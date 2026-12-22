@@ -23,8 +23,8 @@ namespace FootRace.Core
         /// <summary>Chance of going out of the way for a box.</summary>
         public double Greed;
 
-        public static readonly RivalSkill Easy = new RivalSkill { Reaction = 0.55, Pace = 0.86, Mistake = 0.1, Judge = 0.6, Aim = 9, Aggression = 0.25, Mercy = 8, Greed = 0.35 };
-        public static readonly RivalSkill Normal = new RivalSkill { Reaction = 0.35, Pace = 0.94, Mistake = 0.05, Judge = 0.8, Aim = 5, Aggression = 0.5, Mercy = 5, Greed = 0.55 };
+        public static readonly RivalSkill Easy = new RivalSkill { Reaction = 0.55, Pace = 0.86, Mistake = 0.12, Judge = 0.6, Aim = 9, Aggression = 0.25, Mercy = 8, Greed = 0.35 };
+        public static readonly RivalSkill Normal = new RivalSkill { Reaction = 0.35, Pace = 0.94, Mistake = 0.07, Judge = 0.8, Aim = 5, Aggression = 0.5, Mercy = 5, Greed = 0.55 };
         public static readonly RivalSkill Hard = new RivalSkill { Reaction = 0.2, Pace = 1, Mistake = 0.02, Judge = 0.95, Aim = 2.5, Aggression = 0.8, Mercy = 3, Greed = 0.7 };
     }
 

@@ -214,7 +214,7 @@ export class Brain {
       // Right next to it: walk on, or hop up.
       if (rise > 0.3 && far(me, into(rect(to), me)) < Math.min(1.9, 0.6 + rise) + this.early * 0.5) go.jump = this.slip !== 'late' || this.stall > 0.5;
       // Already over it, on a hill for example: head for whatever comes after.
-      const after = this.route[this.k + 2];
+      const after = this.route.slice(this.k + 2).find(q => !inside(this.live(q), me)) || this.route[this.k + 2];
       if (rise <= 0.3 && after && inside(rect(to), me)) { const q = into(this.live(after), me, 0.3), d = far(q, me) || 1; way = { x: (q.x - me.x) / d, z: (q.z - me.z) / d }; }
       else if (l < 0.3) way = { x: 0, z: 0 };
     } else {
@@ -252,7 +252,8 @@ export class Brain {
     const { motor } = this.me;
     if (Math.hypot(way.x, way.z) > 0.3 && Math.hypot(motor.v.x, motor.v.z) < 2) this.stall += TICK; else this.stall = 0;
     if (this.stall > 0.2 && Math.floor(this.stall / TICK) % 14 === 0) go.jump = true;
-    if (this.stall > 3) { this.stall = 0; this.route = this.on = null; this.taste.clear(); }
+    this.idle = Math.hypot(motor.v.x, motor.v.z) < 0.5 ? (this.idle || 0) + TICK : 0;
+    if (this.stall > 3 || this.idle > 4) { this.stall = this.idle = 0; this.route = this.on = null; this.taste.clear(); }
   }
 
   /** Runs up to a wall and jumps at it. */
