@@ -5,7 +5,7 @@ import { Podium } from './podium.js';
 import { DRAFT_TIME, Match, OVERTIME, RARITIES, statsFrom } from './rules-match.js';
 
 const TICK = 1 / 60, YOU = 'you';
-const SETTLE = 0.6; // seconds before a screen takes keys, so a jump at the finish can't skip it
+const SETTLE = 600; // milliseconds before a screen takes keys, so a jump at the finish can't skip it
 const CHEER = 2.5; // seconds to enjoy the finish before the results
 const make = (tag, props = {}, ...kids) => {
   const { data, css, ...rest } = props, e = Object.assign(document.createElement(tag), rest);
@@ -63,6 +63,7 @@ export class MatchGame {
     this.race();
   }
 
+  get ready() { return performance.now() >= this.readyAt; }
   get me() { return this.match.player(YOU); }
   name(id) { return id === YOU ? 'You' : id; }
 
@@ -123,7 +124,6 @@ export class MatchGame {
   /** Called every frame with real seconds. Returns true while the race itself should stand still. */
   frame(dt) {
     for (const w of [...this.waits]) if ((w.left -= dt) <= 0) { this.waits.splice(this.waits.indexOf(w), 1); w.run(); }
-    if (this.settle > 0) this.settle -= dt;
     if (this.timer > 0 && this.me.offer) {
       this.timer -= dt;
       const n = Math.max(0, Math.ceil(this.timer));
@@ -148,21 +148,23 @@ export class MatchGame {
     screen.setAttribute('aria-modal', 'true');
     screen.setAttribute('aria-labelledby', 'match-title');
     root.replaceChildren(screen);
-    this.settle = SETTLE;
+    this.play?.keys.clear();
+    this.readyAt = performance.now() + SETTLE;
     this.host.release();
-    focus?.focus({ preventScroll: true });
+    screen.tabIndex = -1;
+    (focus || screen).focus({ preventScroll: true });
   }
 
   title(text) { return make('h2', { id: 'match-title', textContent: text }); }
 
   key(e) {
     if (!this.screen) return;
-    if (['Enter', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].includes(e.code) && (this.settle > 0 || e.repeat)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (['Enter', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].includes(e.code) && (!this.ready || e.repeat)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     const n = /^(?:Digit|Numpad)([123])$/.exec(e.code);
     if (n && this.me.offer && this.cards) { e.preventDefault(); this.chosen(n[1] - 1); }
     if (e.code === 'Tab') this.trap(e);
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.code], at = this.cards?.indexOf(document.activeElement);
-    if (step && at >= 0) { e.preventDefault(); this.cards[(at + step + this.cards.length) % this.cards.length].focus(); }
+    if (step && this.cards) { e.preventDefault(); this.cards[at < 0 ? step > 0 ? 0 : this.cards.length - 1 : (at + step + this.cards.length) % this.cards.length].focus(); }
     e.stopImmediatePropagation(); // nothing behind the screen should hear it
   }
 
@@ -175,7 +177,7 @@ export class MatchGame {
 
   /** Two buttons: the way on, and out. */
   buttons(text, run) {
-    this.next = make('button', { type: 'button', className: 'go big', textContent: text, onclick: () => { if (this.settle <= 0) run(); } });
+    this.next = make('button', { type: 'button', className: 'go big', textContent: text, onclick: () => { if (this.ready) run(); } });
     return make('div', { className: 'row end' }, make('button', { type: 'button', className: 'leave', textContent: 'Leave match', onclick: () => this.host.quit() }), this.next);
   }
 
@@ -211,8 +213,7 @@ export class MatchGame {
   }
 
   results() {
-    const { match, me } = this, final = match.phase === 'Finished', race = final ? match.race : match.race;
-    const text = final ? 'Final race' : `Race ${race} of ${match.races}`;
+    const { match, me } = this, final = match.phase === 'Finished', text = final ? 'Final race' : `Race ${match.race} of ${match.races}`;
     const buttons = this.buttons(final ? 'To the podium' : 'Pick an upgrade', () => final ? this.finale() : this.draft());
     this.show(make('section', { className: 'card-box results' }, make('p', { className: 'kicker', textContent: text }),
       this.title(me.time === null ? `Time ran out. You came ${nth(me.lastPlace)}` : me.lastPlace === 1 ? 'You won the race!' : `You came ${nth(me.lastPlace)}`),
@@ -226,7 +227,7 @@ export class MatchGame {
     this.cards = me.offer.map((u, i) => {
       const have = me.upgrades.filter(o => o === u).length, pips = make('span', { className: 'pips' }, ...RARITIES.map((_, r) => make('i', { className: r <= u.rarity ? 'on' : '' })));
       pips.setAttribute('aria-hidden', 'true');
-      return make('button', { type: 'button', className: `card r${u.rarity}`, onclick: () => { if (this.settle <= 0) this.chosen(i); } },
+      return make('button', { type: 'button', className: `card r${u.rarity}`, onclick: () => { if (this.ready) this.chosen(i); } },
         make('kbd', { textContent: i + 1 }), icon(u), make('strong', { textContent: u.name }), make('span', { className: 'about', textContent: u.about }),
         make('span', { className: 'have', textContent: have ? `You have ${have} already` : '' }), make('span', { className: 'rarity' }, pips, RARITIES[u.rarity]));
     });
@@ -236,14 +237,14 @@ export class MatchGame {
     this.below = make('div', { className: 'below' }, make('p', { className: 'aside' }, me.lastPlace > 1 && match.players.length > 1 ? `You came ${nth(me.lastPlace)}, so rarer upgrades were more likely. ` : '', 'Press 1, 2 or 3, or click one.'), this.owned(me.upgrades));
     this.show(make('section', { className: 'card-box draft' },
       make('div', { className: 'top' }, make('div', {}, make('p', { className: 'kicker', textContent: `Before race ${match.race + 1} of ${match.races}` }), this.pickTitle), make('div', { className: 'time' }, this.timeText, make('div', { className: 'bar' }, this.timeBar))),
-      make('div', { className: 'cards' }, ...this.cards), this.below), this.cards[0]);
+      make('div', { className: 'cards' }, ...this.cards), this.below));
     this.timer = DRAFT_TIME;
     this.shownTime = null;
   }
 
   owned(upgrades) {
     const list = make('ul', { className: 'owned' }, ...stacks(upgrades).map(([u, n]) => make('li', { title: u.about }, icon(u), u.name, n > 1 ? make('b', { textContent: ` ×${n}` }) : null)));
-    return make('div', { className: 'mine' }, make('h3', { textContent: 'You have' }), upgrades.length ? list : make('p', { textContent: 'Nothing yet. Upgrades last for the whole match.' }));
+    return make('div', { className: 'mine' }, make('h3', { textContent: this.match.phase === 'Finished' ? 'Your upgrades' : 'You have' }), upgrades.length ? list : make('p', { textContent: 'Nothing yet. Upgrades last for the whole match.' }));
   }
 
   /** index is null when time ran out. Rivals pick at the same moment. */
@@ -258,6 +259,7 @@ export class MatchGame {
     this.timer = 0;
     const got = me.upgrades[me.upgrades.length - 1];
     host.sound('upgrade_pick');
+    this.screen.classList.add('done');
     this.pickTitle.textContent = index === null ? `Time’s up, so you got ${got.name}` : `You picked ${got.name}`;
     this.cards.forEach((c, i) => { c.disabled = true; c.classList.add(offer[i] === got ? 'picked' : 'not'); });
     this.cards = null;
@@ -266,7 +268,7 @@ export class MatchGame {
     this.below.replaceChildren(...[
       rivals.length ? make('div', { className: 'theirs' }, make('h3', { textContent: 'Your rivals picked' }), make('ul', { className: 'owned' }, ...rivals.map(([p, u]) => make('li', { title: u.about }, icon(u), make('span', {}, make('b', { textContent: p.id }), make('br'), u.name))))) : null,
       this.owned(me.upgrades), this.buttons(match.isFinal ? 'Start the final' : `Start race ${match.race}`, () => this.race())].filter(Boolean));
-    this.settle = 0.25;
+    this.readyAt = performance.now() + 250;
     this.next.focus({ preventScroll: true });
   }
 

@@ -79,8 +79,11 @@ export class PickupEffects {
   everyone() { return this.play.racers; }
   isMe(runner) { return runner === this.play.me; }
   /** Things far away from the player are silent. */
-  sound(name, where) { if (Math.hypot(where.x - this.play.pos.x, where.z - this.play.pos.z) < 50) this.play.hooks.sound(name); }
+  sound(name, where, range = 50) { if (Math.hypot(where.x - this.play.pos.x, where.z - this.play.pos.z) < range) this.play.hooks.sound(name); }
   tell(runner, title, text) { if (this.isMe(runner)) this.play.hooks.note(title, text); return false; }
+
+  /** For the rivals to step round. */
+  get dangers() { return this.bananas; }
 
   /** Smoke in the way? */
   sees(a, b) {

@@ -35,6 +35,7 @@ export class Runner {
   hit(knockback, damage, stun) {
     if (!this.open) return;
     this.hurt(damage, knockback, stun);
+    this.hitAt = this.world.time;
     this.effects.immune = IMMUNE.hit;
   }
 
@@ -271,5 +272,19 @@ export class Runner {
         this.give(rollItem(rng, racers.filter(r => r !== this && r.z > pos.z).length + 1, racers.length, this.health.current, ITEMS));
       }
     }
+  }
+
+  pickAnimation() {
+    const { motor } = this, speed = Math.hypot(motor.v.x, motor.v.z);
+    if (this.done && this.standing) return 'Victory';
+    if (motor.state === 'Grappling') return 'Fall';
+    if (motor.state === 'Diving') return 'Dive';
+    if (motor.state === 'Sliding') return 'BellySlide';
+    if (motor.state === 'Hanging') return 'LedgeHang';
+    if (motor.state === 'Climbing') return 'LedgeClimb';
+    if (motor.state === 'WallRunning') return motor.wall.x * motor.facing.z - motor.wall.z * motor.facing.x > 0 ? 'WallRunLeft' : 'WallRunRight';
+    if (motor.stun > 0) return 'Stumble';
+    if (!this.standing) return motor.v.y > 0 ? 'Jump' : 'Fall';
+    return speed > 0.5 ? 'Run' : 'Idle';
   }
 }

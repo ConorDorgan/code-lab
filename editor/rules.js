@@ -86,14 +86,14 @@ const JUMP_ALONG = 7, JUMP_ACROSS = 7, ENTER_ABOVE = 0.5, ENTER_RISE = 1.2, ENTE
 const NEVER = { far: Infinity, high: Infinity };
 
 // A spot is somewhere to jump from: a platform's top, or a stretch of a wall's face.
-const floorSpot = (p, piece) => ({ piece, y: p.y, x: [p.x - p.w / 2, p.x + p.w / 2], z: [p.z - p.l / 2, p.z + p.l / 2] });
+export const floorSpot = (p, piece) => ({ piece, y: p.y, x: [p.x - p.w / 2, p.x + p.w / 2], z: [p.z - p.l / 2, p.z + p.l / 2] });
 const gapOf = (a, b) => Math.max(0, b[0] - a[1], a[0] - b[1]);
 const wallAirTime = rise => { const up = BASE.jumpVelocity * WALL.jumpUp; return (up + Math.sqrt(Math.max(0, up * up - 2 * GRAVITY * rise))) / GRAVITY; };
 const other = axis => axis === 'z' ? 'x' : 'z';
 export const runAxis = p => p.l >= p.w ? 'z' : 'x';
 
 /** How far short a comfortable jump falls: { far, high } in metres. Both 0 means it can be made. */
-function toFloor(from, to) {
+export function toFloor(from, to) {
   const gx = gapOf(from.x, to.x), gz = gapOf(from.z, to.z), rise = to.y - from.y;
   if (!from.axis) {
     const distance = Math.hypot(gx, gz), limit = BASE.jumpHeight * MARGIN;
@@ -111,7 +111,7 @@ function toFloor(from, to) {
 const over = (far, high) => ({ far: far > TINY ? far : 0, high: high > TINY ? high : 0 });
 
 /** The same for one side of a wall. When it can be reached, spot is the stretch you could jump off from. */
-function toWall(from, wall, piece, side) {
+export function toWall(from, wall, piece, side) {
   const axis = runAxis(wall), across = other(axis);
   if (from.axis === axis && from.side === side) return NEVER; // same facing: must land first
   const face = wall[across] + side * (across === 'x' ? wall.w : wall.l) / 2, [near, far] = from[across];

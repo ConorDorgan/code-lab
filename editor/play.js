@@ -3,6 +3,7 @@ import { checkpointAt, CHECKPOINT, crumbleDelay, HAZARD, hammerSwing, isIsland, 
 import { animateHazard, ARCH_SCALE, at, decor, model, platform, runnerModel, THREE } from './view.js';
 import { ITEMS } from './items.js';
 import { Dummy } from './opponents.js';
+import { Race } from './race.js';
 import { Dogs } from './dogs.js';
 import { PickupEffects } from './pickups.js';
 import { Abilities } from './abilities.js';
@@ -18,8 +19,10 @@ const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 
 
 /** The course, and the player running it. */
 export class Play extends Runner {
-  constructor(stage, maps, stats, hooks) {
+  /** rivals is how many, or a list of { name, shirt, hair, stats }. Without any there are dummies to shoot at instead, and no countdown. */
+  constructor(stage, maps, stats, hooks, { rivals = 0, skill = 'normal', seed = Date.now(), realRespawn = false } = {}) {
     super(stats);
+    this.realRespawn = realRespawn;
     this.world = this.me = this;
     Object.assign(this, { stage, hooks, group: new THREE.Group(), keys: new Set(), stick: { x: 0, y: 0 }, pressed: {}, time: 0, clock: 0, left: 0 });
     this.look = { yaw: 0, pitch: 0.3 };
@@ -35,10 +38,11 @@ export class Play extends Runner {
       return [c.name, a];
     }));
     this.animations = gltf.animations;
-    this.rng = new Rng(Date.now());
+    this.rng = new Rng(seed);
     this.gear = Object.fromEntries(Object.entries(ITEMS).map(([id, item]) => [id, item.make(this)]));
-    this.opponents = this.platforms.filter(p => p.checkpoint && p !== this.platforms[0]).map(p => new Dummy(p, this.group));
-    this.respawn(this.platforms[0]);
+    this.race = rivals.length || rivals > 0 ? new Race(this, rivals, skill) : null;
+    this.opponents = this.race?.rivals || this.platforms.filter(p => p.checkpoint && p !== this.platforms[0]).map(p => new Dummy(p, this.group));
+    if (this.race) this.race.lineUp(); else this.respawn(this.platforms[0]);
     this.animate('Idle');
     this.systems = SYSTEMS.map(S => new S(this));
     this.abilities = this.systems.find(s => s instanceof Abilities);
@@ -46,13 +50,13 @@ export class Play extends Runner {
 
   build(maps) {
     this.scenery = [];
-    const o = { x: 0, y: 0, z: 0 }, list = [checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l })];
+    const o = { x: 0, y: 0, z: 0 }, list = [{ ...checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l }), gate: true }];
     maps.forEach((map, i) => {
       const move = p => ({ ...p, x: p.x + o.x, y: p.y + o.y, z: p.z + o.z });
       list.push(...map.pieces.map(move));
       map.decor.forEach(d => { const m = decor(move(d)); this.group.add(m); this.scenery.push(m); });
       const end = move(map.exit);
-      list.push({ ...checkpointAt(end), finish: i === maps.length - 1 });
+      list.push({ ...checkpointAt(end), gate: true, finish: i === maps.length - 1 });
       Object.assign(o, { x: end.x, y: end.y, z: end.z + CHECKPOINT.l });
     });
     this.platforms = list.map((p, phase) => ({ ...p, phase, homeX: p.x, checkpoint: isIsland(p), gone: 0, stood: 0, itemBack: 0, dx: 0, mesh: platform(p) }));
@@ -85,7 +89,7 @@ export class Play extends Runner {
   /** Left click. */
   use() {
     const { motor, item } = this;
-    if (!item || this.done || this.falling || !['Normal', 'WallRunning'].includes(motor.state) || motor.stun > 0 || this.effects.frozen) return;
+    if (!item || this.done || this.falling || this.race?.waiting || !['Normal', 'WallRunning'].includes(motor.state) || motor.stun > 0 || this.effects.frozen) return;
     if (!this.gear[item.id].use()) return;
     this.spend();
   }
@@ -114,6 +118,8 @@ export class Play extends Runner {
     this.time += TICK;
     if (!this.done && this.started) this.clock += TICK;
     this.movePlatforms();
+    this.race?.tick();
+    if (this.race?.waiting) { this.pressed = {}; return; }
     Object.values(this.gear).forEach(g => g.tick?.());
     this.opponents.forEach(o => o.tick());
     this.systems.forEach(s => s.tick?.());
@@ -131,7 +137,7 @@ export class Play extends Runner {
 
   sound(name) { this.hooks.sound(name); }
   hurting(amount) { this.hooks.hurt(amount); }
-  finish() { this.hooks.finish(this.clock); }
+  finish() { this.race?.finished(this); this.hooks.finish(this.clock, this.race?.placeOf(this)); }
   got(id, pocketed) { this.hooks.note(ITEMS[id].name, ITEMS[id].about + (pocketed ? ' Press Q to switch to it.' : '')); }
   place(spot) { super.place(spot); this.focus = null; this.eased = false; }
 
@@ -166,20 +172,6 @@ export class Play extends Runner {
     this.playing = name;
   }
 
-  pickAnimation() {
-    const { motor } = this, speed = Math.hypot(motor.v.x, motor.v.z);
-    if (this.done && this.standing) return 'Victory';
-    if (motor.state === 'Grappling') return 'Fall';
-    if (motor.state === 'Diving') return 'Dive';
-    if (motor.state === 'Sliding') return 'BellySlide';
-    if (motor.state === 'Hanging') return 'LedgeHang';
-    if (motor.state === 'Climbing') return 'LedgeClimb';
-    if (motor.state === 'WallRunning') return motor.wall.x * motor.facing.z - motor.wall.z * motor.facing.x > 0 ? 'WallRunLeft' : 'WallRunRight';
-    if (motor.stun > 0) return 'Stumble';
-    if (!this.standing) return motor.v.y > 0 ? 'Jump' : 'Fall';
-    return speed > 0.5 ? 'Run' : 'Idle';
-  }
-
   draw(dt) {
     const { pos, motor, look, stage } = this;
     // Don't draw what the fog hides.
@@ -208,5 +200,6 @@ export class Play extends Runner {
     this.hooks.clock(this.clock);
     this.hooks.health(this.health.current, this.health.max);
     this.hooks.hook?.(this.motor.has('GrapplingHook') ? this.hookBack : null);
+    if (this.race) this.hooks.place(this.race.placeOf(this), this.racers.length);
   }
 }
