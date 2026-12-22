@@ -173,6 +173,7 @@ export class Runner {
         this.sound('respawn');
         if (this.checkpoint !== from) { this.penalty += world.weather.penalty; this.blown?.(world.weather.penalty); }
       }
+      this.pressed = {}; // or a dive pressed on the way down happens at the checkpoint
       return;
     }
     this.health.tick(TICK);
@@ -189,6 +190,7 @@ export class Runner {
     if (hook) this.throwHook(hook);
     const carrier = this.standing || this.held;
     if (carrier) { pos.x += carrier.dx; if (carrier.gone) this.standing = null; }
+    if (this.held?.gone) { motor.letGo(); this.held = null; } // it crumbled away
     const grounded = !!this.standing, before = motor.state, wasFalling = motor.v.y;
     const ledge = grounded ? null : this.findLedge(mx, mz);
     const spot = this.hook && this.hookSpot(), pull = spot && { x: spot.x - pos.x, y: spot.y - pos.y, z: spot.z - pos.z };
@@ -206,10 +208,19 @@ export class Runner {
       if (motor.state === 'Normal') this.held = null;
     }
 
-    if (motor.state === 'Hanging' || motor.state === 'Climbing') { pos.x += d.x; pos.y += d.y; pos.z += d.z; this.standing = null; }
+    if (motor.state === 'Hanging' || motor.state === 'Climbing') this.climb(d);
     else { this.collide(d); if (!grounded && this.standing && wasFalling < -4 && motor.state === 'Normal') this.sound('land'); }
     this.hazards();
     if (pos.y < this.floor() && !this.falling) { this.falling = this.downTime; this.sound('fall'); }
+  }
+
+  /** Hanging from a ledge or climbing it. Low ones would put their feet through the ground, and climbing would then take them too high. */
+  climb(d) {
+    const { pos, held } = this, ground = this.world.platforms.filter(p => !p.gone && p !== held && p.y <= pos.y + 0.05 && this.over(p, 0.1)).reduce((y, p) => Math.max(y, p.y), -Infinity);
+    pos.x += d.x;
+    pos.y = Math.min(Math.max(pos.y + d.y, ground), held ? held.y : Infinity);
+    pos.z += d.z;
+    this.standing = null;
   }
 
   /** Trampoline Butt: throws whoever is close by. */
@@ -223,11 +234,11 @@ export class Runner {
   over(p, grow = 0) { return Math.abs(this.pos.x - p.x) <= p.w / 2 + grow && Math.abs(this.pos.z - p.z) <= p.l / 2 + grow; }
 
   collide(d) {
-    const { pos, motor } = this;
+    const { pos, motor } = this, step = this.standing ? STEP : 0.05; // in the air there's no stepping up: a bit too low means the ledge
     for (const axis of ['x', 'z']) {
       pos[axis] += d[axis];
       for (const p of this.world.platforms) {
-        if (p.gone || p.y - pos.y <= STEP || pos.y + HEIGHT <= bottomOf(p) || !this.over(p, RADIUS)) continue;
+        if (p.gone || p.y - pos.y <= step || pos.y + HEIGHT <= bottomOf(p) || !this.over(p, RADIUS)) continue;
         // Push out through the nearest side, which is short even when clipping the edge of a big island.
         const deep = { x: p.w / 2 + RADIUS - Math.abs(pos.x - p.x), z: p.l / 2 + RADIUS - Math.abs(pos.z - p.z) }, out = deep.x < deep.z ? 'x' : 'z';
         pos[out] += (pos[out] < p[out] ? -1 : 1) * (deep[out] + 0.0001);

@@ -11,7 +11,7 @@ namespace FootRace.Core
     public enum GoblinEventKind
     {
         Appeared,
-        Tripped,   // give the runner PickupRules.Slip and GoblinRules.Damage
+        Tripped,   // give the runner PickupRules.Slip, with GoblinRules.Damage as its damage
         Blocked,   // a shield took it, so pop it with RunnerEffects.TakeHit
         Dodged,
         Collected  // the runner picked up what he dropped: roll them a pick-up as a box would

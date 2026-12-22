@@ -130,7 +130,7 @@ namespace FootRace.Core
         public static ShoveHit? Slip(ShoveBody runner, Vector3 velocity, double now)
         {
             if (!Land(runner, now)) return null;
-            return new ShoveHit { TargetId = runner.PlayerId, Knockback = new Vector3(velocity.X * SlipSpeed, SlipLift, velocity.Z * SlipSpeed), Stun = SlipStun };
+            return new ShoveHit { TargetId = runner.PlayerId, Knockback = new Vector3(velocity.X * SlipSpeed, SlipLift, velocity.Z * SlipSpeed), Damage = SlipDamage, Stun = SlipStun };
         }
 
         /// <summary>Freezes the runner nearest the middle of the view. `canSee` says if platforms or smoke are in the way.</summary>

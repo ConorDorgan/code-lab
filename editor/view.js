@@ -46,6 +46,11 @@ export const dogModel = () => animated('dog');
 export const goblinModel = () => animated('goblin');
 export const runnerModel = () => animated('runner');
 
+/** Gives back the graphics memory of something that's no longer shown. Anything still in use elsewhere is simply sent again. */
+export function free(object) {
+  object.traverse(o => { o.geometry?.dispose(); o.skeleton?.dispose(); if (o.isInstancedMesh) o.dispose(); });
+}
+
 // ---------- Platforms ----------
 
 function random(seed) {

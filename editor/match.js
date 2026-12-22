@@ -151,7 +151,7 @@ export class MatchGame {
     screen.setAttribute('aria-labelledby', 'match-title');
     root.replaceChildren(screen);
     this.play?.keys.clear();
-    this.play?.hooks.loop('wind', 0);
+    this.play?.aim.lower();
     this.readyAt = performance.now() + SETTLE;
     this.host.release();
     screen.tabIndex = -1;

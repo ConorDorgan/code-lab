@@ -115,6 +115,8 @@ const thrown = launch({ x: 0, y: 0, z: 0 }, [{ x: 3, y: 0, z: 0, open: true }, {
 assert.deepEqual(thrown.map(t => +t.knockback.y.toFixed(3)), [11, 7.7]);
 const strong = { x: 0, y: 0, z: 0, stats: statsFrom(['gym_membership', 'long_arms', 'shockwave'].map(upgrade)) }, shoved = W.shove(strong, { x: 0, z: 1 }, [{ x: 0, y: 0, z: -2.7 }, { x: 0, y: 0, z: 1, stats: statsFrom([upgrade('heavy_boots')]) }, { x: 0, y: 0, z: 2.9 }], 0);
 assert.deepEqual(shoved.map(h => +h.knockback.z.toFixed(3)), [-13.2, 9.24]);
+const booted = { x: 1, y: 0, z: 0, open: true, stats: statsFrom([upgrade('heavy_boots')]) };
+assert.ok(Math.abs(W.hitBy(W.WEAPONS.bow, booted, { x: 1, y: 0, z: 0 }, 0).knockback.x - 7.7) < 1e-9 && Math.abs(punch({ x: 0, y: 0, z: 0 }, { x: 1, z: 0 }, [booted])[0].knockback.x - 18.2) < 1e-9);
 assert.equal(W.shove({ x: 0, y: 0, z: 0 }, { x: 0, z: 1 }, [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 2.5 }], 0).length, 0);
 const tough = new Health(statsFrom(['second_breakfast', 'second_breakfast', 'stiff_upper_lip'].map(upgrade)));
 tough.hurt(120);
