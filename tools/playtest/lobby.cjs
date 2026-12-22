@@ -9,56 +9,7 @@ const THREE = process.env.THREE_DIR || path.join(__dirname, 'node_modules/three'
 let failed = 0;
 const check = (ok, what) => { if (!ok) failed++; console.log(ok ? 'ok  ' : 'FAIL', what); };
 
-// Runs in each page before the editor: a room transport that two pages in one browser share.
-function channelTransport() {
-  const bc = new BroadcastChannel('footrace-rooms');
-  const hosted = new Map(), ends = new Map(), waiting = new Map();
-  const id = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-  const endpoint = (link, side, other) => {
-    const e = { onMsg: null, onEnd: null, queue: [], done: false };
-    e.deliver = m => { if (e.done) return; e.onMsg ? e.onMsg(m) : e.queue.push(m); };
-    e.ended = () => { if (e.done) return; e.done = true; ends.delete(link + side); e.onEnd?.(); };
-    e.link = {
-      send: o => { if (!e.done) bc.postMessage({ k: 'data', link, to: other, data: JSON.parse(JSON.stringify(o)) }); },
-      close: () => { if (e.done) return; e.ended(); bc.postMessage({ k: 'end', link, to: other }); },
-      onMessage: fn => { e.onMsg = fn; for (const m of e.queue.splice(0)) fn(m); },
-      onClose: fn => { e.onEnd = fn; },
-    };
-    ends.set(link + side, e);
-    return e;
-  };
-  bc.onmessage = ({ data }) => {
-    if (data.k === 'data' || data.k === 'end') {
-      const e = ends.get(data.link + data.to);
-      if (!e) return;
-      if (data.k === 'data') e.deliver(data.data); else e.ended();
-    } else if (data.k === 'join' && hosted.has(data.code)) {
-      const hostEnd = endpoint(data.link, 'host', 'joiner');
-      bc.postMessage({ k: 'accept', link: data.link });
-      for (const fn of hosted.get(data.code)) fn(hostEnd.link);
-    } else if (data.k === 'probe' && hosted.has(data.code)) {
-      bc.postMessage({ k: 'taken', code: data.code });
-    } else if (data.k === 'accept' && waiting.has(data.link)) {
-      waiting.get(data.link)();
-    } else if (data.k === 'taken' && waiting.has('probe' + data.code)) {
-      waiting.get('probe' + data.code)(true);
-    }
-  };
-  window.footraceTransport = {
-    host: code => new Promise((ok, bad) => {
-      const key = 'probe' + code;
-      waiting.set(key, taken => { waiting.delete(key); if (taken) bad(Object.assign(new Error('That room code is in use.'), { code: 'taken' })); });
-      bc.postMessage({ k: 'probe', code });
-      setTimeout(() => { if (waiting.has(key)) { waiting.delete(key); const subs = []; hosted.set(code, subs); ok({ onPeer: fn => subs.push(fn), close: () => hosted.delete(code) }); } }, 150);
-    }),
-    join: code => new Promise((ok, bad) => {
-      const link = id();
-      const timer = setTimeout(() => { waiting.delete(link); bad(Object.assign(new Error('There is no room with that code.'), { code: 'missing' })); }, 400);
-      waiting.set(link, () => { clearTimeout(timer); waiting.delete(link); ok(endpoint(link, 'joiner', 'host').link); });
-      bc.postMessage({ k: 'join', code, link });
-    }),
-  };
-}
+const { channelTransport } = require('./rooms.cjs');
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -86,6 +37,29 @@ function channelTransport() {
   check(await host.evaluate(() => document.activeElement?.id === 'host-go'), 'focus starts on Host a match');
   await shot(host, 'front');
 
+  // A slow load: nothing works until the course has loaded, and a link waits for it too. Then an empty name is asked for,
+  // a wrong link leaves the full front page with the code editable and no ?join, and hosting works from there.
+  const slow = await c.newPage();
+  await slow.route('**/sections.txt', async r => { await new Promise(res => setTimeout(res, 2500)); await r.continue(); });
+  await slow.goto(`http://localhost:${PORT}/?join=BCDFG`);
+  check(await slow.isDisabled('#join-go'), 'the join button waits for the course to load');
+  check((await slow.textContent('#front-note')).includes('Loading the course'), 'and says so');
+  await slow.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 });
+  check(!(await slow.isDisabled('#join-go')), 'and works once the course has loaded');
+  await slow.click('#join-go');
+  check((await slow.textContent('#front-note')).includes('Type your name first'), 'an empty name is asked for');
+  check(await slow.evaluate(() => document.activeElement?.id === 'name'), 'the focus goes to the name');
+  await slow.fill('#name', 'Kim');
+  await slow.click('#join-go');
+  await slow.waitForFunction(() => document.getElementById('front-note').textContent.includes('no room'), null, { timeout: 10000 });
+  check(!(await slow.evaluate(() => document.getElementById('front').classList.contains('joining'))), 'after a wrong link the front page is full again');
+  check(!(await slow.evaluate(() => document.getElementById('code').readOnly)), 'and the code can be typed');
+  check(!slow.url().includes('join='), 'and ?join is dropped from the address');
+  await slow.click('#host-go');
+  await slow.waitForSelector('#lobby:not([hidden])', { timeout: 10000 });
+  check(true, 'then hosting works');
+  await slow.close();
+
   // Hosting.
   await host.fill('#name', 'Sam');
   await host.click('#host-go');
@@ -93,6 +67,7 @@ function channelTransport() {
   const code = await host.textContent('#room-code');
   check(/^[BCDFGHJKLMNPQRSTVWXZ]{5}$/.test(code), `the room code is five letters (${code})`);
   check(await host.evaluate(() => localStorage.getItem('footrace-name') === 'Sam'), 'the name is saved');
+  check(await host.evaluate(() => editor.play === null), 'the course is not running before a match');
   check((await host.textContent('#players')).includes('Sam (you) · host'), 'the host is in the list');
   check(await host.isDisabled('#start-match'), 'Start needs two players');
   await shot(host, 'lobby');
@@ -151,8 +126,8 @@ function channelTransport() {
   const z1 = await zOf(guest, 'p1');
   check(z0 !== null && z1 !== null && Math.abs(z1 - z0) > 0.2, `the host's runner moves on the joiner's computer (${z0?.toFixed(1)} to ${z1?.toFixed(1)})`);
   // The friend, in view: both runners on the same island, 5 m apart, the host's camera turned to the joiner's runner.
-  await host.evaluate(() => { const s = editor.play.platforms[0]; editor.play.place({ x: s.x + 3, y: s.y, z: s.z + 2, v: { x: 0, y: 0, z: 0 } }); });
-  await guest.evaluate(() => { const s = editor.play.platforms[0]; editor.play.place({ x: s.x + 8, y: s.y, z: s.z + 2, v: { x: 0, y: 0, z: 0 } }); });
+  await host.evaluate(() => { const s = editor.play.platforms[0]; editor.play.place({ x: s.x - 2.5, y: s.y, z: s.z, v: { x: 0, y: 0, z: 0 } }); });
+  await guest.evaluate(() => { const s = editor.play.platforms[0]; editor.play.place({ x: s.x + 2.5, y: s.y, z: s.z, v: { x: 0, y: 0, z: 0 } }); });
   for (const p of [host, guest]) check(await p.evaluate(() => [editor.play.x, editor.play.y, editor.play.z].every(Number.isFinite)), 'both runners have finite positions');
   await host.waitForTimeout(1500);
   await host.evaluate(() => { const p = editor.play, g = p.opponents.find(x => x.id === 'p2'); p.look.yaw = Math.atan2(p.x - g.x, p.z - g.z); }); // the camera looks ahead, so the joiner must be behind the runner
@@ -162,31 +137,41 @@ function channelTransport() {
     const v = [g.x, g.y + 1, g.z, 1], e = cam.matrixWorldInverse.elements, P = cam.projectionMatrix.elements;
     const mul = (M, u) => [0, 1, 2, 3].map(r => M[r] * u[0] + M[4 + r] * u[1] + M[8 + r] * u[2] + M[12 + r] * u[3]);
     const c = mul(P, mul(e, v));
-    return { drawn: !g.hidden && g.look.scene.visible, name: g.look.tag?.visible ?? null, onScreen: c[3] > 0 && Math.abs(c[0] / c[3]) < 1 && Math.abs(c[1] / c[3]) < 1, distance: Math.hypot(g.x - p.x, g.z - p.z) };
+    return { drawn: !g.hidden && g.look.scene.visible, name: g.look.tag?.visible ?? null, onScreen: c[3] > 0 && Math.abs(c[0] / c[3]) < 1 && Math.abs(c[1] / c[3]) < 1, distance: Math.hypot(g.x - p.x, g.z - p.z), me: [p.x, p.y, p.z].map(n => +n.toFixed(1)), friend: [g.x, g.y, g.z].map(n => +n.toFixed(1)), start: [editor.play.platforms[0].x, editor.play.platforms[0].y, editor.play.platforms[0].z] };
   });
   check(seen.drawn, 'the joiner\'s runner is drawn on the host\'s computer');
   if (!seen.onScreen) console.log('DEBUG seen', JSON.stringify(seen), await host.evaluate(() => { const g = editor.play.opponents.find(x => x.id === 'p2'); return { g: [g.x, g.y, g.z], me: [editor.play.x, editor.play.y, editor.play.z], yaw: editor.play.look.yaw, cam: editor.stage.camera.position.toArray(), tgt: editor.stage.camera.getWorldDirection ? 'ok' : 'no' }; }));
   check(seen.onScreen, 'the joiner\'s runner is on the screen');
-  check(seen.distance > 3 && seen.distance < 8, `they are 4 to 6 m apart (${seen.distance.toFixed(1)} m)`);
+  check(seen.distance > 3 && seen.distance < 8, `they are 4 to 6 m apart (${seen.distance.toFixed(1)} m: ${JSON.stringify([seen.me, seen.friend, seen.start])})`);
   await host.screenshot({ path: `${OUT}friend.png` });
   await guest.waitForFunction(() => editor.play.health.current > 50, null, { timeout: 30000 }).catch(() => {});
-  const hp0 = await guest.evaluate(() => editor.play.health.current);
+  const hit0 = await guest.evaluate(() => editor.play.hitAt ?? null);
   await host.waitForFunction(() => editor.play.opponents.find(g => g.id === 'p2')?.open, null, { timeout: 20000 });
   await host.evaluate(() => editor.play.opponents.find(g => g.id === 'p2').hit({ x: 0, y: 6, z: 2 }, 10, 1));
-  await guest.waitForTimeout(1000);
-  const hp1 = await guest.evaluate(() => editor.play.health.current);
-  if (!(hp1 < hp0)) console.log('DEBUG shove', JSON.stringify(await host.evaluate(() => { const g = editor.play.opponents.find(x => x.id === 'p2'); return { open: g.open, gone: g.gone, immune: g.effects.immune, clock: g.clock, heard: g.heard, hidden: g.hidden }; })), JSON.stringify(await guest.evaluate(() => ({ immune: editor.play.effects.immune, shielded: editor.play.effects.shielded, cur: editor.play.health.current, max: editor.play.health.max }))));
-  check(hp1 < hp0, `a shove from the host reaches the joiner (health ${hp0.toFixed(0)} to ${hp1.toFixed(0)})`);
+  await guest.waitForFunction(h => editor.play.hitAt !== h, hit0, { timeout: 10000 }).catch(() => {});
+  const hitAt = await guest.evaluate(() => editor.play.hitAt ?? null);
+  if (!(hitAt !== null && hitAt !== hit0)) console.log('DEBUG shove', JSON.stringify(await guest.evaluate(() => { const r = editor.play; return { open: r.open, falling: r.falling, done: r.done, immune: r.effects.immune, takeHit: r.effects.takeHit(), hitAt: r.hitAt, pos: [r.x, r.y, r.z], time: r.world?.time }; })), JSON.stringify(await host.evaluate(() => { const g = editor.play.opponents.find(x => x.id === 'p2'); return { open: g.open, gone: g.gone, pos: [g.x, g.y, g.z], immune: g.effects.immune, clock: g.clock, heard: g.heard }; })));
+  check(hitAt !== null && hitAt !== hit0, 'a shove from the host reaches the joiner and lands on their runner');
   await host.evaluate(() => editor.play.finish());
   await guest.evaluate(() => editor.play.finish());
   await host.waitForSelector('#match .results', { timeout: 60000 });
   await guest.waitForSelector('#match .results', { timeout: 60000 });
   check((await host.locator('#match .results button').count()) === 0, 'the results have no button to go on');
+  check(await host.evaluate(() => editor.play?.halted === true), 'the course stands still behind the results');
+  check(await host.evaluate(() => editor.play.options.storm === true && editor.play.options.rivals === 0), 'storm is on, and no rivals from the editor reach the online race');
   const table = p => p.evaluate(() => editor.match.match.players.map(q => [q.id, q.points, q.lastPlace, q.time]));
   const [h1, g1] = [await table(host), await table(guest)];
   check(JSON.stringify(h1) === JSON.stringify(g1), `the same results on both (${JSON.stringify(h1)})`);
+  const pendingCards = host.evaluate(() => new Promise(res => {
+    const ready = () => { const d = document.querySelector('#match .draft'); if (d) { res(editor.match.sync.draftLeft()); return true; } return false; };
+    if (ready()) return;
+    const mo = new MutationObserver(() => { if (ready()) mo.disconnect(); });
+    mo.observe(document.getElementById('match'), { childList: true, subtree: true });
+  }));
   await host.screenshot({ path: `${OUT}results.png` });
   await host.waitForSelector('#match .draft', { timeout: 60000 });
+  const left = await pendingCards;
+  check(left >= 19.5 && left <= 20, `the draft clock starts with the cards, with all 20 s (${left.toFixed(2)})`);
   await guest.waitForSelector('#match .draft', { timeout: 60000 });
   await host.keyboard.press('Digit1');
   await guest.keyboard.press('Digit2');
@@ -197,11 +182,15 @@ function channelTransport() {
   check(true, 'race 2 is loaded and shown on both');
 
   // The host leaves: the joiner is told the match is over, and can go back to the front page.
-  await host.click('#stop', { timeout: 15000, force: true }).catch(async e => {
-    console.log('DEBUG top', await host.evaluate(() => { const b = document.getElementById('stop').getBoundingClientRect(); const el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return [el?.tagName, el?.id, el?.className, el?.parentElement?.id]; }));
+  // Escape frees the mouse from the game (the game keeps the pointer while it runs), then the button is clicked.
+  await host.keyboard.press('Escape');
+  await host.waitForTimeout(300);
+  await host.click('#stop', { timeout: 15000 });
+  await host.waitForSelector('#front:not([hidden])', { timeout: 10000 });
+  await guest.waitForFunction(() => document.getElementById('match').textContent.includes('The host has gone'), null, { timeout: 20000 }).catch(async e => {
+    console.log('DEBUG guest', JSON.stringify(await guest.evaluate(() => ({ match: document.getElementById('match').textContent.slice(0, 160), front: !document.getElementById('front').hidden, lobby: !document.getElementById('lobby').hidden, phase: editor.match?.match?.phase, race: editor.match?.match?.race }))));
     throw e;
   });
-  await guest.waitForFunction(() => document.getElementById('match').textContent.includes('The host has gone'), null, { timeout: 20000 });
   check(true, 'the joiner is told the host has gone');
   await guest.click('#match button');
   await guest.waitForSelector('#front:not([hidden])', { timeout: 10000 });

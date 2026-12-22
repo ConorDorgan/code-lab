@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loopback, Room } from './net.js';
 import { MatchSync } from './online-match.js';
-import { OVERTIME } from './rules-match.js';
 import { check, parse } from './rules.js';
 
 const library = parse(readFileSync(new URL('../core/Runtime/Resources/sections.txt', import.meta.url), 'utf8')).filter(m => check(m).ok);
@@ -23,7 +22,7 @@ async function match({ delay = 0, seed = SEED, skipDraftFor = 3, names = ['Host'
   Math.random = seeded(7);
   let T = 0;
   const net = loopback({ delay });
-  const wait = () => new Promise(r => setTimeout(r, 10 + 4 * delay));
+  const wait = () => new Promise(r => setTimeout(r, 40 + 4 * delay));
   const host = await Room.host(net, { name: names[0] });
   const a = await Room.join(net, host.code, { name: names[1] });
   const b = await Room.join(net, host.code, { name: names[2] });
@@ -52,6 +51,9 @@ async function match({ delay = 0, seed = SEED, skipDraftFor = 3, names = ['Host'
   for (let race = 1; race <= 6; race++) {
     // Loading: everyone still here is ready, so the host says go at once.
     assert.equal(events(0, 'raceStarts').at(-1)[2], race, 'race loads');
+    const present = events(0, 'raceStarts').at(-1)[3];
+    if (race === 2) assert.ok(present.includes('p3'), 'Ben still has a runner in race 2, when he leaves during it');
+    if (race >= 3) assert.ok(!present.includes('p3') && present.includes('p2'), `no runner for Ben once he has left (race ${race})`);
     for (let i = 0; i < 3; i++) if (alive[i]) syncs[i].loaded();
     await wait();
     assert.ok(events(0, 'go').some(([, r]) => r === race), `race ${race} is told to go`);
@@ -66,17 +68,26 @@ async function match({ delay = 0, seed = SEED, skipDraftFor = 3, names = ['Host'
     await wait();
     same(`race ${race} finishes`);
     if (race === 1) syncs[0].finishedHere(40);
-    await advance(OVERTIME + 1);
+    const overs = events(0, 'over').length;
+    for (let i = 0; events(0, 'over').length === overs && i < 400; i++) await advance(0.25);
+    assert.ok(events(0, 'over').length === overs + 1 && events(0, 'over').at(-1)[1].race === race, 'the race ends');
     same(`race ${race} over`);
-    assert.equal(events(0, "over").at(-1)[1].race, race);
 
     // A late done after the race is over is ignored.
     if (race === 1) { syncs[1].finishedHere(70); await wait(); same('late done'); }
 
-    if (race === 6) break;
+    // The results come up 2.5 s after the race, the cards 8 s after them. The draft clock starts with the cards.
+    const results = events(0, 'results').length, drafts = events(0, 'draft').length;
+    for (let i = 0; events(0, 'results').length === results && i < 200; i++) await advance(0.25);
+    assert.equal(events(0, 'results').length, results + 1, 'the results come up 2.5 s after the race');
+    if (race === 6) { await advance(8); assert.equal(events(0, 'podium').length, 1, 'the podium comes up after the final'); break; }
+    for (let i = 0; events(0, 'draft').length === drafts && i < 200; i++) await advance(0.25);
+    assert.equal(events(0, 'draft').length, drafts + 1, 'the cards come up 8 s after the results');
+    assert.ok(syncs[0].draftLeft() >= 19.5 && syncs[0].draftLeft() <= 20, 'the draft clock starts with the cards, so everyone has all 20 s');
+    same(`race ${race} cards`);
     // The draft: each computer picks for itself after 20 s, the host picks index 0 for anyone left after 25 s. In race 3 Ann's
     // computer is not ticked, so she never picks and the host decides for her.
-    await advance(30, race === skipDraftFor ? [1] : []);
+    await advance(31, race === skipDraftFor ? [1] : []);
     same(`race ${race} draft`);
     assert.ok(events(0, 'allPicked').length >= race, 'the draft ends');
     assert.equal(syncs[0].match.race, race + 1, 'the next race is loaded');

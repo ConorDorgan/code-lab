@@ -595,7 +595,7 @@ function randomRace() {
 
 /** What MatchGame needs from this page. Online, leaving goes back to the front page and playing again goes to the lobby. */
 function matchHost(online) {
-  return { stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; }, stopRace: () => endPlay(),
+  return { stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; },
     endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => mouse.release(true),
     quit: online ? () => lobby.leave() : stopPlay, again: online ? () => lobby.again() : () => startMatch() };
 }
@@ -761,6 +761,7 @@ async function start(kept) {
   open(maps.find(m => m.id === kept?.id) || maps.find(m => m.id === 'canyon_run') || maps[0]);
   $('loading').remove();
   document.body.classList.add('ready');
+  lobby.loaded();
   let last = performance.now(), time = 0;
   stage.renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000);

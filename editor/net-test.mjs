@@ -287,7 +287,7 @@ for (const bad of [{ t: 'constructor' }, { t: '__proto__' }, { t: 'toString' }, 
   const host = await Room.host(net, { clock: () => now });
   const raw = await net.join(host.code);
   const at = listen(host, 'at');
-  raw.send({ t: 'hello', name: 'Flood', v: VERSION });
+  raw.send({ t: 'hello', name: 'Flood', v: VERSION, b: 'dev' });
   await settle();
   host.start(1); await settle();
   for (let i = 0; i < 150; i++) raw.send({ t: 'at', ...AT });
@@ -359,7 +359,7 @@ for (const bad of [{ t: 'constructor' }, { t: '__proto__' }, { t: 'toString' }, 
   const net = loopback();
   const host = await Room.host(net, { name: 'Host', pingMs: 10, deadMs: 60 });
   const quiet = await net.join(host.code);
-  quiet.send({ t: 'hello', name: 'Quiet', v: VERSION });
+  quiet.send({ t: 'hello', name: 'Quiet', v: VERSION, b: 'dev' });
   await settle(20);
   assert.equal(host.players.length, 2);
   await settle(150);
@@ -460,6 +460,17 @@ for (const bad of [{ t: 'constructor' }, { t: '__proto__' }, { t: 'toString' }, 
   host.start(6); await settle();
   assert.equal(seeds.start[0].seed, '6', 'a second match starts');
   assert.throws(() => a.reopen(), /only the host/i);
+  host.leave();
+}
+
+// A different build is refused with `version`, the same build joins.
+{
+  const net = loopback();
+  const host = await Room.host(net, { name: 'Host', build: 'abc123' });
+  await rejects(Room.join(net, host.code, { build: 'def456' }), 'version');
+  await rejects(Room.join(net, host.code), 'version');
+  const same = await Room.join(net, host.code, { name: 'Same', build: 'abc123' });
+  assert.equal(same.me, 'p2');
   host.leave();
 }
 

@@ -1,4 +1,5 @@
 // Builds the static website: node tools/site.mjs <folder>
+import { createHash } from 'node:crypto';
 import { access, cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,25 @@ await mkdir(join(target, 'icons'));
 await cp(join(root, 'art/icons/upgrades'), join(target, 'icons/upgrades'), { recursive: true });
 await writeFile(join(target, '.nojekyll'), '');
 
+// The build: a short hash of every file copied. Rooms only join the same build, and the page's own files get ?v=<build>.
+// (The other modules are imported by name, so the browser may still hold an older copy of them; the build check catches that.)
+async function walk(dir, base = dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...await walk(path, base));
+    else out.push(relative(base, path).split(sep).join('/'));
+  }
+  return out;
+}
+const hash = createHash('sha256');
+for (const file of (await walk(target)).filter(f => f !== 'build.js' && f !== '.nojekyll').sort()) {
+  hash.update(`${file}\0`).update(await readFile(join(target, file))).update('\0');
+}
+const build = hash.digest('hex').slice(0, 12);
+await writeFile(join(target, 'build.js'), `export const BUILD = '${build}';\n`);
+await writeFile(join(target, 'index.html'), (await readFile(join(target, 'index.html'), 'utf8')).replace(/(src|href)="(app\.js|match\.css)"/g, `$1="$2?v=${build}"`));
+
 // Every local file the pages name must be there. Packages and web addresses are left alone.
 const missing = [];
 async function checkRef(from, ref, relativeOnly) {
@@ -71,5 +91,5 @@ async function tally(dir) {
   return { count, bytes };
 }
 const { count, bytes } = await tally(target);
-console.log(`Built ${target}: ${count} files, ${(bytes / 1048576).toFixed(2)} MB`);
+console.log(`Built ${target}: ${count} files, ${(bytes / 1048576).toFixed(2)} MB, build ${build}`);
 if (missing.length) fail(`Missing local files:\n  ${missing.join('\n  ')}`);

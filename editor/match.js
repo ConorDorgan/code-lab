@@ -59,7 +59,7 @@ export class MatchGame {
     this.skill = skill;
     this.online = online ?? null;
     if (online) {
-      Object.assign(this, { room: online.room, sync: online.sync, match: online.sync.match, you: online.room.me, picksSeen: [], shownOffer: null, progress: {}, timers: new Set() });
+      Object.assign(this, { room: online.room, sync: online.sync, match: online.sync.match, you: online.room.me, picksSeen: [], shownOffer: null, progress: {} });
       this.cast = Object.fromEntries(online.room.players.filter(p => p.id !== online.room.me).map(p => [p.id, { name: p.name, shirt: p.colour, hair: '#3b2a00' }]));
     } else {
       this.you = YOU;
@@ -80,7 +80,10 @@ export class MatchGame {
 
   onSync(event, ...args) {
     switch (event) {
-      case 'raceStarts': return this.loadRace(args[0]);
+      case 'raceStarts': return this.loadRace(args[0], args[2]);
+      case 'results': return this.results();
+      case 'draft': return this.draft();
+      case 'podium': return this.finale();
       case 'go': return this.play?.race?.begin?.();
       case 'finished': return this.finished(...args);
       case 'left': return this.clockLeft(args[0]);
@@ -92,14 +95,15 @@ export class MatchGame {
     }
   }
 
-  loadRace(list) {
-    const { match, sync, room } = this;
+  /** ids: who is still in the room, the same on every computer. Only they get a runner. Editor settings don't reach an online race, except storm. */
+  loadRace(list, ids) {
+    const { match, sync, room } = this, here = p => ids.includes(p.id);
     this.podium?.dispose();
     this.podium = null;
     this.show(null);
-    this.play = this.host.startPlay(list, { stats: statsFrom(this.me.upgrades), skill: this.skill, seed: Number(match.rng.state % 4294967296n), race: match.race, realRespawn: true,
+    this.play = this.host.startPlay(list, { stats: statsFrom(this.me.upgrades), skill: 'normal', rivals: 0, storm: true, seed: Number(match.rng.state % 4294967296n), race: match.race, realRespawn: true,
       finish: t => sync.finishedHere(t - this.play.penalty, this.play.penalty),
-      online: { room, players: room.players.map(p => ({ id: p.id, name: p.name, colour: p.colour })), stats: Object.fromEntries(match.players.map(p => [p.id, statsFrom(p.upgrades)])) } });
+      online: { room, players: room.players.filter(here).map(p => ({ id: p.id, name: p.name, colour: p.colour })), stats: Object.fromEntries(match.players.filter(here).map(p => [p.id, statsFrom(p.upgrades)])) } });
     this.hud();
     sync.loaded();
   }
@@ -127,19 +131,11 @@ export class MatchGame {
     if (n && n <= 5) this.host.sound('countdown');
   }
 
-  /** Online screens change on the clock, not on frames, so they still change when the tab is hidden. */
-  later(seconds, run) {
-    const t = setTimeout(() => { this.timers.delete(t); run(); }, seconds * 1000);
-    this.timers.add(t);
-  }
-
   raceOver({ ranOut, progress }) {
     this.picksSeen = [];
     this.progress = progress;
     if (ranOut && !this.play?.done) this.banner('Time’s up!', '');
-    this.host.stopRace?.();  // the course stops: no more hits or positions while the results are up
-    this.play = null;
-    this.later(CHEER, () => this.results());
+    this.play?.halt();  // the course stands still behind the results: nothing is sent or heard
   }
 
   /** Online: the draft pick is sent, and the screen changes when the pick comes back. */
@@ -363,7 +359,6 @@ export class MatchGame {
         this.title(me.time === null ? `Time ran out. You came ${nth(me.lastPlace)}` : me.lastPlace === 1 ? 'You won the race!' : `You came ${nth(me.lastPlace)}`),
         this.table(true), make('p', { className: 'aside', textContent: final ? 'The podium is next.' : 'Upgrades are next.' })));
       this.slide();
-      this.later(8, () => final ? this.finale() : this.draft());
       return;
     }
     const buttons = this.buttons(final ? 'To the podium' : 'Pick an upgrade', () => final ? this.finale() : this.draft());
@@ -450,7 +445,6 @@ export class MatchGame {
 
   dispose() {
     removeEventListener('keydown', this.keys, true);
-    for (const t of this.timers ?? []) clearTimeout(t);
     this.podium?.dispose();
     this.podium = null;
     this.show(null);

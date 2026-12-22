@@ -22,8 +22,8 @@ Plain JSON objects with `t` for the type. `from` is a player id, set by the host
 
 | t | Sent by | Fields |
 |---|---|---|
-| `hello` | joiner to host | `name`, `v` (protocol version, 1) |
-| `no` | host to joiner | `why`: `full`, `started` or `version`. Then the host closes the connection |
+| `hello` | joiner to host | `name`, `v` (protocol version, 1), `b` (the site's build, a short hash of its files). A different `v` or `b` is refused with `version` |
+| `no` | host to joiner | `why`: `full`, `started` or `version`. The host closes the connection half a second later, so this arrives |
 | `room` | host to all | `players: [{ id, name, colour }]`, `you` |
 | `start` | host to all | `seed` (a string of digits), `players` (ids in order) |
 | `ready` | each to host | `race`: this player's course is loaded |
@@ -64,3 +64,13 @@ Each kind has its fields in `ghost.js` (`Online.seen`):
 
 The storm, lightning, meteors, wind, dogs and goblin act on each player's own runner only. Friends don't see them, and aren't struck or tripped by them.
 Each computer runs its own; they aren't sent.
+
+## The match, step by step
+
+- `start` (the seed) makes everyone's match. `next` loads a race (its course, for the players still in the room). When every present player has loaded, the host sends `go`, which starts the countdown. The host sends `go` anyway after 25 seconds.
+- A player who leaves is out of the next race onwards: they get no runner, and count as not finished. The host gives them index 0 straight away in every draft.
+- Racing: `done` reaches the host, which sends `finish`. The first finish starts a 45-second limit on the host's clock, and `end` goes out when the limit is up or when everyone still here has finished. `end` carries each player's progress, from 0 to 1.
+- Results come up 2.5 seconds after `end`, and the cards 8 seconds after the results. The draft clock (20 seconds) starts with the cards: after 20 seconds each computer picks at random for its own player, and the host picks index 0 for anyone still picking after 25 seconds.
+- When everyone has picked, the host sends `next` four seconds later.
+- The course stops when the race ends: nothing is sent or heard, and it stays on screen behind the results and cards, still for the picks, until the next race or the podium.
+- Storm is on in every online race. Nothing else from the editor (runner upgrades, rivals, skill) reaches an online race.

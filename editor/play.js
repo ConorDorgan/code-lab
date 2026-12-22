@@ -113,6 +113,12 @@ export class Play extends Runner {
   /** Where someone whose last checkpoint is p comes back. The storm can move them on. */
   respawnFrom(p) { return this.systems.reduce((q, s) => s.respawnAt?.(q) || q, p); }
 
+  /** The race stops where it is: nothing is sent or heard, the course stands still and is still drawn, until it's disposed. */
+  halt() {
+    this.halted = true;
+    this.net?.dispose();
+  }
+
   dispose() {
     this.systems.forEach(s => s.dispose?.());
     this.opponents.forEach(o => o.dispose());
@@ -132,7 +138,7 @@ export class Play extends Runner {
   /** Online: the course's clock is the real time since begin, so a slow or hidden computer catches up rather than falling behind. 30 ticks a frame at most. */
   catchUp() {
     const { sync } = this;
-    if (sync.began === null) return;
+    if (sync.began === null || this.halted) return;
     const due = Math.floor((sync.now() - sync.began) / 1000 / TICK + 1e-6);
     for (let n = 0; n < 30 && sync.ticks < due; n++) { sync.ticks++; this.tick(); }
   }
@@ -144,7 +150,7 @@ export class Play extends Runner {
   }
 
   tick() {
-    if (this.sync?.began === null) return; // online, before begin(): the course stands still at time 0
+    if (this.sync?.began === null || this.halted) return; // online, before begin(): the course stands still at time 0
     this.time += TICK;
     if (this.started && (!this.done || this.race)) this.clock += TICK; // goes on for the others
     this.movePlatforms();

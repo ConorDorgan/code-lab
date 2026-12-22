@@ -77,7 +77,7 @@ const free = (v, depth = 0) => {
 
 const RULES = {
   ping: {},
-  hello: { name: text(), v: int(0, 1e6) },
+  hello: { name: text(), v: int(0, 1e6), b: text(64) },
   no: { why: v => ['full', 'started', 'version'].includes(v) ? v : undefined },
   room: { players: list(player, MOST), you: pid },
   start: { seed: digits, players: list(pid, MOST) },
@@ -96,7 +96,7 @@ const RULES = {
   pick: { index: int(0, 99) },
   left: { id: pid },
 };
-const OPTIONAL = { pick: ['id'] };
+const OPTIONAL = { pick: ['id'], hello: ['b'] };
 
 // The clean copy of a message, or null. Only the fields the type allows are copied.
 export function valid(message) {
@@ -252,34 +252,34 @@ const PLAYER_SENDS = ['ready', 'done', 'at', 'show', 'pick', ...TARGETED];  // j
 const REASONS = { full: 'The room is full.', started: 'The race has already started.', version: 'This page is out of date. Reload it.' };
 
 export class Room {
-  static async host(transport, { name = '', clock = Date.now, pingMs = 2000, deadMs = 15000, refuseMs = 500 } = {}) {
+  static async host(transport, { name = '', clock = Date.now, pingMs = 2000, deadMs = 15000, refuseMs = 500, build = 'dev' } = {}) {
     let session = null, code = '';
     for (let tries = 0; tries < 3 && !session; tries++) {
       code = newCode();
       try { session = await transport.host(code); } catch (e) { if (e.code !== 'taken') throw e; }
     }
     if (!session) throw fail('taken', 'Could not find a free room code. Try again.');
-    const room = new Room(code, true, { session, clock, pingMs, deadMs, refuseMs });
+    const room = new Room(code, true, { session, clock, pingMs, deadMs, refuseMs, build });
     room.players.push({ id: 'p1', name: room.uniqueName(name), colour: COLOURS[0] });
     session.onPeer(link => room.accept(link));
     return room;
   }
 
-  static async join(transport, code, { name = '', timeout = WAIT, clock = Date.now, pingMs = 2000, deadMs = 15000 } = {}) {
+  static async join(transport, code, { name = '', timeout = WAIT, clock = Date.now, pingMs = 2000, deadMs = 15000, build = 'dev' } = {}) {
     const clean = cleanCode(code);
     if (!clean) throw fail('code', 'That is not a room code.');
     const link = await transport.join(clean);
-    const room = new Room(clean, false, { link, clock, pingMs, deadMs });
+    const room = new Room(clean, false, { link, clock, pingMs, deadMs, build });
     room.beat = room.keepAlive(link, () => link.close());
     link.onMessage(raw => { room.beat.touch(); room.fromHost(raw); });
     link.onClose(() => room.lost());
     const joined = new Promise((ok, bad) => { room.joining = { ok, bad }; });
-    link.send({ t: 'hello', name: cleanName(name), v: VERSION });
+    link.send({ t: 'hello', name: cleanName(name), v: VERSION, b: build });
     try { await within(joined, timeout); } catch (e) { room.leave(); throw e; }
     return room;
   }
 
-  constructor(code, isHost, { session = null, link = null, clock = Date.now, pingMs = 2000, deadMs = 15000, refuseMs = 500 } = {}) {
+  constructor(code, isHost, { session = null, link = null, clock = Date.now, pingMs = 2000, deadMs = 15000, refuseMs = 500, build = 'dev' } = {}) {
     this.code = code;
     this.isHost = isHost;
     this.me = isHost ? 'p1' : null;
@@ -293,6 +293,7 @@ export class Room {
     this.pingMs = pingMs;
     this.deadMs = deadMs;
     this.refuseMs = refuseMs;
+    this.build = build;  // rooms only join the same build: a different site version would give different courses
     this.links = new Map();  // host only: joiner id -> link
     this.nextId = 2;
     this.handlers = new Map();
@@ -380,7 +381,7 @@ export class Room {
       if (!m || m.t === 'ping') return;
       if (id === null) {
         if (m.t !== 'hello') return;
-        const why = m.v !== VERSION ? 'version' : this.started ? 'started' : this.players.length >= MOST ? 'full' : null;
+        const why = m.v !== VERSION || (m.b ?? '') !== this.build ? 'version' : this.started ? 'started' : this.players.length >= MOST ? 'full' : null;
         if (why) { refused = true; link.send({ t: 'no', why }); this.later(() => link.close(), this.refuseMs); return; }
         id = `p${this.nextId++}`;
         this.players.push({ id, name: this.uniqueName(m.name), colour: this.colour() });

@@ -3,7 +3,7 @@
 // Times here are seconds on `now()`, which the page or a test gives. Nothing here reads match.rng: the Match does that.
 import { DRAFT_TIME, Match, OVERTIME } from './rules-match.js';
 
-const TICK = 250, LOAD_WAIT = 25, NEXT_WAIT = 4, STRAGGLER = 5;
+const TICK = 250, LOAD_WAIT = 25, NEXT_WAIT = 4, STRAGGLER = 5, CHEER = 2.5, RESULTS = 8;  // seconds: the results come up after the race, the cards after them
 
 export class MatchSync {
   /**
@@ -102,7 +102,7 @@ export class MatchSync {
     this.racing = false;
     this.overAt = null;
     this.lastLeft = undefined;
-    this.fire('raceStarts', this.course, race);
+    this.fire('raceStarts', this.course, race, this.present.map(p => p.id));  // only those still here get a runner
   }
 
   onReady(from, { race }) {
@@ -162,16 +162,21 @@ export class MatchSync {
     this.racing = false;
     const ranOut = this.present.some(p => !m.finished.has(p.id));
     m.endRace(id => progress[id] ?? 0);
-    if (m.phase === 'Finished') {
-      this.room.ended = true;
-      this.fire('over', { ranOut, race, final: true, progress });
-      return;
-    }
-    this.draftAt = this.now();
+    const final = m.phase === 'Finished';
+    if (final) this.room.ended = true;
+    this.fire('over', { ranOut, race, final, progress });
+    this.after(CHEER, () => this.fire('results', { race, final }));
+    this.after(CHEER + RESULTS, () => this.nextScreen(final));
+  }
+
+  /** The cards (or the podium) come up. The draft clock starts here, so everyone gets the full DRAFT_TIME. */
+  nextScreen(final) {
+    if (final) { this.fire('podium'); return; }
     this.sentPick = null;
     this.forcedFor = null;
     this.autoPicks();
-    this.fire('over', { ranOut, race, final: false, progress });
+    this.fire('draft');  // the cards are on the screen when this returns
+    this.draftAt = this.now();
   }
 
   // ---------- Draft ----------

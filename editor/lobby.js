@@ -1,5 +1,6 @@
 // The front page and the waiting room: hosting, joining by code or link, and leaving. app.js builds the match itself,
 // through begin(room, seed) when the host starts, and end() when the match is over or left.
+import { BUILD } from './build.js';
 import { cleanCode, peerTransport, Room } from './net.js';
 
 const $ = id => document.getElementById(id);
@@ -14,7 +15,7 @@ const make = (tag, props = {}, ...kids) => {
 export function createLobby({ begin, end, cpu }) {
   const transport = window.footraceTransport || peerTransport();
   const front = $('front'), lobby = $('lobby');
-  let room = null, hooks = [], inMatch = false;
+  let room = null, hooks = [], inMatch = false, loading = true, connecting = false;
 
   // ---------- Names ----------
 
@@ -25,13 +26,33 @@ export function createLobby({ begin, end, cpu }) {
 
   // ---------- Screens ----------
 
-  const busy = on => { for (const b of front.querySelectorAll('button')) b.disabled = on; };
-  const note = (text, el = $('front-note')) => { el.textContent = text; };
+  /** The buttons wait for the course to load, and for a connection to be made. */
+  function busy() {
+    const off = loading || connecting;
+    for (const b of front.querySelectorAll('button')) b.disabled = off;
+    if (loading) $('front-note').textContent = 'Loading the course…';
+    else if ($('front-note').textContent === 'Loading the course…') $('front-note').textContent = '';
+  }
+  const note = text => { $('front-note').textContent = text; };
 
   function showFront(focus = $('host-go')) {
     front.hidden = false;
     lobby.hidden = true;
+    busy();
     focus.focus();
+  }
+
+  /** The full front page, with the code editable, and ?join taken out of the address. */
+  function fullFront(text = '', code = '') {
+    front.classList.remove('joining');
+    $('join-form').hidden = false;
+    $('code').readOnly = false;
+    $('code').value = code;
+    const url = new URL(location.href);
+    url.searchParams.delete('join');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    showFront($('join-open'));
+    note(text);
   }
 
   function showLobby() {
@@ -65,7 +86,7 @@ export function createLobby({ begin, end, cpu }) {
       r.on('room', () => { if (inMatch) finish(); renderRoom(); }),
       r.on('left', () => renderRoom()),
       r.on('start', m => { inMatch = true; lobby.hidden = true; begin(r, m.seed); }),
-      r.on('closed', e => { if (!inMatch) gone('The host left the room.'); }),
+      r.on('closed', () => { if (!inMatch) gone('The host left the room.'); }),
     ];
   }
 
@@ -81,40 +102,51 @@ export function createLobby({ begin, end, cpu }) {
     lobby.hidden = false;
   }
 
-  /** The room is gone before a match: back to the front page. */
+  /** The room is gone before a match: the full front page, with the code editable. */
   function gone(text) {
     unwatch();
     room = null;
     inMatch = false;
     lobby.hidden = true;
-    busy(false);
-    showFront($('join-open'));
-    note(text);
+    fullFront(text, $('code').value);
   }
 
-  async function enter(promise) {
-    busy(true);
+  async function enter(promise, { joining = false, code = '' } = {}) {
+    connecting = true;
+    busy();
     note('');
     let entered;
     try { entered = await promise; } catch (e) {
-      busy(false);
-      note(plain(e));
+      connecting = false;
+      busy();
+      if (joining) fullFront(plain(e), code);
+      else note(plain(e));
       return;
     }
-    busy(false);
+    connecting = false;
+    busy();
     room = entered;
     watch(room);
     showLobby();
   }
 
-  function host() {
-    enter(Room.host(transport, { name: myName() }));
+  /** Typing a name comes first: the name is what the others see. */
+  function needName() {
+    $('name').focus();
+    note('Type your name first.');
+    return !myName();
   }
 
-  function join(code) {
+  function host() {
+    if (needName()) return;
+    enter(Room.host(transport, { name: myName(), build: BUILD }));
+  }
+
+  function join(code, from = {}) {
+    if (needName()) return;
     const clean = cleanCode(code);
     if (!clean) return note('That is not a room code. Codes have five letters.');
-    enter(Room.join(transport, clean, { name: myName() }));
+    enter(Room.join(transport, clean, { name: myName(), build: BUILD }), { ...from, code: clean });
   }
 
   const joinLink = () => `${location.origin}${location.pathname}?join=${room.code}`;
@@ -137,7 +169,7 @@ export function createLobby({ begin, end, cpu }) {
     try { room.start(String(Math.floor(Math.random() * 2 ** 48))); } catch (e) { $('lobby-error').textContent = plain(e); }
   };
 
-  /** Leaves the room and any match, and shows the front page. */
+  /** Leaves the room and any match, and shows the full front page. */
   function leave() {
     const r = room;
     room = null;
@@ -146,8 +178,7 @@ export function createLobby({ begin, end, cpu }) {
     r?.leave();
     end();
     lobby.hidden = true;
-    busy(false);
-    showFront($('join-open'));
+    fullFront();
   }
 
   $('leave-room').onclick = leave;
@@ -163,7 +194,10 @@ export function createLobby({ begin, end, cpu }) {
   };
   $('cpu-go').onclick = () => { front.hidden = true; cpu(); };
   $('editor-go').onclick = () => { front.hidden = true; };
-  $('join-form').onsubmit = e => { e.preventDefault(); join($('code').value); };
+  $('join-form').onsubmit = e => {
+    e.preventDefault();
+    join($('code').value, front.classList.contains('joining') ? { joining: true } : {});
+  };
 
   /** Opens with the front page, or with the join form when a link brought a code. The editor opens with ?editor. */
   function init() {
@@ -176,12 +210,23 @@ export function createLobby({ begin, end, cpu }) {
       $('join-form').hidden = false;
       $('code').value = code || params.get('join') || '';
       $('code').readOnly = true;
-      note(code ? '' : 'That is not a room code. Codes have five letters.');
-      $('name').focus();
+      busy();
+      if (!code) note('That is not a room code. Codes have five letters.');
+      else $('name').focus();
       return;
     }
     showFront();
   }
 
-  return { init, host, join, leave, again: () => { if (room?.isHost) room.reopen(); } };
+  /** The course has loaded: the buttons work now. */
+  function loaded() {
+    loading = false;
+    busy();
+    if (!front.hidden) $('host-go').focus({ preventScroll: true });
+  }
+
+  // Joining from a link: the name comes first, then Join.
+  $('name').addEventListener('keydown', e => { if (e.key === 'Enter' && front.classList.contains('joining')) { e.preventDefault(); $('join-go').click(); } });
+
+  return { init, loaded, host, join, leave, again: () => { if (room?.isHost) room.reopen(); } };
 }
