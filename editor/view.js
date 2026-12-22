@@ -5,9 +5,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fanScale, HAZARD, hammerScale, isIsland } from './rules.js';
+import { CHECKPOINT, fanScale, HAZARD, hammerScale, isIsland } from './rules.js';
 
 export { THREE };
+export const ARCH_SCALE = CHECKPOINT.w / 10; // the arch model is made for a 10 m platform
 export const at = (p, up = 0) => new THREE.Vector3(-p.x, p.y + up, p.z);
 export const fromThree = v => ({ x: -v.x, y: v.y, z: v.z });
 
@@ -68,7 +69,7 @@ function platformParts(kind, w, l, h) {
       add('dirtDark', box(w * 0.58, deep, l * 0.62, 0.4, 0.55), 0, -1.4 - deep / 2, 0);
     }
     for (const [span, edge, side] of [[w, l / 2, false], [l, w / 2, true]]) for (const s of [1, -1]) {
-      const count = Math.max(2, Math.round(span / (span <= 10 ? 0.55 : 0.9)));
+      const count = Math.max(2, Math.round(span / (span <= 10 ? 0.55 : span <= 30 ? 0.9 : 1.4)));
       for (let i = 0; i < count; i++) {
         const t = (i + 0.5) / count * (span - 0.3) - (span - 0.3) / 2, r = span / count * 0.54, drop = 0.18 + rnd() * 0.09, e = s * (edge - 0.1);
         side ? add('grass', ball(0.085, drop, r), e, -drop - 0.02, t) : add('grass', ball(r, drop, 0.085), t, -drop - 0.02, e);
@@ -185,16 +186,16 @@ export function createStage(canvas) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1600);
   const stage = {
     renderer, scene, camera,
-    light(p) { sun.target.position.copy(p); sun.position.copy(p).add(new THREE.Vector3(28, 68, -32)); },
+    light(p) { sun.target.position.copy(p); sun.position.copy(p).add(new THREE.Vector3(56, 136, -64)); },
     /** Playing keeps shadows sharp near the runner. Editing shows the whole section. */
     wide(on) {
-      const size = on ? 100 : 34;
-      Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, far: 260 });
+      const size = on ? 180 : 40;
+      Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, far: 420 });
       sun.shadow.camera.updateProjectionMatrix();
-      Object.assign(scene.fog, on ? { near: 260, far: 700 } : { near: 90, far: 280 });
+      Object.assign(scene.fog, on ? { near: 500, far: 1300 } : { near: 130, far: 380 });
       camera.fov = on ? 50 : 60;
       camera.updateProjectionMatrix();
     },
@@ -211,8 +212,8 @@ export function createStage(canvas) {
       for (let i = 0; i < 56; i++) {
         const c = model('cloud');
         c.traverse(o => { o.castShadow = o.receiveShadow = false; });
-        c.position.set((i % 2 ? 1 : -1) * (38 + rnd() * 70), -30 + rnd() * 48, -30 + i * 17);
-        c.scale.setScalar(3 + rnd() * 5);
+        c.position.set((i % 2 ? 1 : -1) * (60 + rnd() * 110), -30 + rnd() * 48, -30 + i * 26);
+        c.scale.setScalar(5 + rnd() * 8);
         scene.add(c);
       }
     },

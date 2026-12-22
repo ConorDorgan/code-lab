@@ -7,7 +7,7 @@ const f = Math.fround; // timers use 32-bit floats, as in C#, so both flip on th
 
 export const KINDS = ['solid', 'crumbling', 'sliding', 'hammer', 'fan', 'wall'];
 export const DECOR = ['tree_round', 'tree_pine', 'rocks', 'cloud', 'checkpoint_flag'];
-export const CHECKPOINT = { w: 16, l: 10 };
+export const CHECKPOINT = { w: 24, l: 12 };
 
 export function parse(text) {
   const maps = [];

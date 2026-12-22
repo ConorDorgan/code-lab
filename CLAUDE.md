@@ -14,3 +14,6 @@ Every course section must pass `SectionValidator`, and each new platform size ne
 - `core/Runtime/Resources/sections.txt`: every course section, and the only place they are kept. `SectionText` reads it.
 - `editor/`: browser map editor and playtest. `rules.js` copies the C# movement, validator, hazards and map format;
   change both together, then run `UPDATE_RECORDING=1 dotnet test tests` and `node editor/test.mjs`. See `editor/README.md`.
+- `tools/maps.py` generates `sections.txt`. `tools/playtest/` drives the browser playtest: with `node editor/serve.mjs` running,
+  `node bot.cjs 0 1` has a bot finish every map (`0 3`, `1 3`, `2 3` split the work), `node trace.cjs "Canyon Run"` shows where it falls.
+  Set `PORT` for both to use another port, and `THREE_DIR` to a copy of the `three` 0.180.0 package.

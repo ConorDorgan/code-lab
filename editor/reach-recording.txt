@@ -1570,7 +1570,7 @@ wall 9 9 36 1 9 6
 wall 8.5 7.5 39 1 6 10
 wall 9 6 43.5 12 1 10
 exit 1.5 -2 30
-# reach 0 2
+# reach 0 2 3 4 5 6 7 8
 section m143 1 M
 piece solid 6 -2.5 1.5 7 5
 piece solid -8.5 3 7.5 4 7

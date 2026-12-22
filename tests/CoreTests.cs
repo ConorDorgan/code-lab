@@ -86,7 +86,7 @@ public class CourseTests
         Assert.False(SectionValidator.IsFinishable(Section(0, 0, 5.5f)));
         Assert.True(SectionValidator.IsFinishable(Section(0, 1.5f, 1)));
         Assert.False(SectionValidator.IsFinishable(Section(0, 1.6f, 1)));
-        Assert.False(SectionValidator.IsFinishable(Section(22, 0, 1)));
+        Assert.False(SectionValidator.IsFinishable(Section(30, 0, 1)));
     }
 
     [Fact]
@@ -129,10 +129,10 @@ public class CourseTests
         Assert.False(SectionValidator.IsFinishable(Section(0, 0, 16, w)));
     }
 
-    // Around 1 to 2 minutes for five sections at 8 m/s.
+    // Around 2 to 3 minutes for a race at 8 m/s, plus climbs.
     [Fact]
     public void RacesAreLongEnough() =>
-        Assert.All(Enumerable.Range(0, 50), s => Assert.InRange(CourseBuilder.Build((ulong)s, 1 + s % 6, 6, Repo.Sections).Finish.Z, 550, 1000));
+        Assert.All(Enumerable.Range(0, 50), s => Assert.InRange(CourseBuilder.Build((ulong)s, 1 + s % 6, 6, Repo.Sections).Finish.Z, 950, 1500));
 
     [Fact]
     public void MapFileMistakesNameTheLine()

@@ -14,8 +14,8 @@ MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
 
 
 def platform_sizes():
-    """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 16 x 10."""
-    sizes = {"grass": {(16, 10)}, "crumbling": set(), "sliding": set(), "wall": set()}
+    """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 24 x 12."""
+    sizes = {"grass": {(24, 12)}, "crumbling": set(), "sliding": set(), "wall": set()}
     for line in open(MAPS):
         w = line.split()
         if w and w[0] == "piece":
@@ -39,7 +39,7 @@ def grass_platform(w, l):
     # Grass drips over the edge in uneven scallops.
     for axis, span, edge in ((0, w, l / 2), (1, l, w / 2)):
         for sign in (1, -1):
-            n = max(2, round(span / (.55 if span <= 10 else .9)))
+            n = max(2, round(span / (.55 if span <= 10 else .9 if span <= 30 else 1.4)))
             for i in range(n):
                 t = (i + .5) / n * (span - .3) - (span - .3) / 2
                 r = span / n * .54

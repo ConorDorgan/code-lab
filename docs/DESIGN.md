@@ -10,7 +10,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 - **Wall running:** jump at an orange wall while moving along it. You rise a little, then sink, for up to 1.8 seconds and about 16 metres. Jumping pushes you off, so you can swap between facing walls. You can't use a wall facing the same way twice without landing.
 - **Interference:** everyone has a short-range shove on a cooldown. Single-use pick-ups on the course add bigger sabotage.
 - **Bow and arrow:** a pick-up with three sucker arrows. It aims at runners near the middle of your view, and a hit knocks them back about as hard as a shove.
-- **Scale:** big. Grass islands are mostly 20 to 40 metres wide, and a five-section race is 550 to 1,000 metres, about two minutes for a clean run.
+- **Scale:** big. Grass islands are mostly 25 to 55 metres wide with hills on them, and a four-section race is 950 to 1,500 metres, about two and a half to three and a half minutes for a clean run.
 - **Joining:** one player hosts and shares a join code, through Unity's Relay service. If the host leaves, the match ends.
 - **Engine:** Unity, as a download.
 - **Look:** Super Battle Golf is the minimum standard, characters included. The current character style is approved.
@@ -20,7 +20,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 
 - A match is 6 races of 1–2 minutes. The last race is worth double.
 - Upgrades stack during a match and reset for the next one.
-- Courses are 5 handmade sections shuffled together, harder as the match goes on. They're made in the [map editor](../editor/README.md).
+- Courses are 4 handmade sections shuffled together, harder as the match goes on. They're made in the [map editor](../editor/README.md).
 - Every section can be finished with no upgrades.
 - Every big grass island is a checkpoint. Falling respawns you at the last one you reached after about 2.5 seconds.
 - You can't be shoved for 1.5 seconds after a hit or 2 seconds after respawning.

@@ -211,9 +211,9 @@ namespace FootRace.Core
 
     public static class CourseBuilder
     {
-        public const int SectionsPerCourse = 5;
-        public const float CheckpointLength = 10f;
-        public const float CheckpointWidth = 16f;
+        public const int SectionsPerCourse = 4;
+        public const float CheckpointLength = 12f;
+        public const float CheckpointWidth = 24f;
         /// <summary>Grass platforms at least this big (square metres) also count as checkpoints.</summary>
         public const float IslandArea = 140f;
 

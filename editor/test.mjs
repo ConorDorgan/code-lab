@@ -39,6 +39,6 @@ for (const map of maps) assert.ok(check(map).ok, `${map.id} can't be finished`);
 
 // Same limits as SectionValidator's tests.
 const exit = (x, y, z) => ({ id: 't', name: 't', difficulty: 1, pieces: [], decor: [], exit: { x, y, z } });
-for (const [e, ok] of [[[0, 0, 5], 1], [[0, 0, 5.5], 0], [[0, 1.5, 1], 1], [[0, 1.6, 1], 0], [[22, 0, 1], 0]]) assert.equal(check(exit(...e)).ok, !!ok, String(e));
+for (const [e, ok] of [[[0, 0, 5], 1], [[0, 0, 5.5], 0], [[0, 1.5, 1], 1], [[0, 1.6, 1], 0], [[30, 0, 1], 0]]) assert.equal(check(exit(...e)).ok, !!ok, String(e));
 assert.throws(() => parse('section a 1 A\npiece solid 0 0'), /Line 2/);
 console.log(`OK: movement matches the game, ${maps.length} maps finishable, ${cases.length} random maps agree`);

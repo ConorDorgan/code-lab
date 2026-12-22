@@ -1,13 +1,13 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BASE, check, checkpointAt, CHECKPOINT, DECOR, hammerScale, hammerSwing, KINDS, LATE_GAME, parse, slideOffset, write } from './rules.js';
-import { animateHazard, at, createStage, decor, fromThree, loadModels, model, platform, THREE } from './view.js';
+import { animateHazard, ARCH_SCALE, at, createStage, decor, fromThree, loadModels, model, platform, THREE } from './view.js';
 import { Play } from './play.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const KIND_NAMES = { solid: 'Grass', crumbling: 'Crumbling', sliding: 'Sliding', hammer: 'Hammer', fan: 'Fan', wall: 'Wall run' };
 const DECOR_NAMES = { tree_round: 'Round tree', tree_pine: 'Pine tree', rocks: 'Rocks', cloud: 'Cloud', checkpoint_flag: 'Flag' };
-const SIZES = { solid: [16, 14], crumbling: [6, 6], sliding: [8, 8], hammer: [12, 16], fan: [12, 24], wall: [1, 16] };
+const SIZES = { solid: [36, 30], crumbling: [8, 8], sliding: [12, 10], hammer: [20, 24], fan: [18, 34], wall: [1, 16] };
 const WALL_HEIGHT = 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const snap = v => Math.round(v * 2) / 2;
@@ -144,7 +144,7 @@ const stage = createStage(canvas);
 const orbit = new OrbitControls(stage.camera, canvas);
 orbit.maxPolarAngle = Math.PI * 0.49;
 orbit.minDistance = 5;
-orbit.maxDistance = 420;
+orbit.maxDistance = 900;
 const world = new THREE.Group(), overlay = new THREE.Group();
 stage.scene.add(world, overlay);
 let handles = []; // { type, i, object }
@@ -160,11 +160,11 @@ function rebuild() {
   add(platform(start));
   const first = add(model('start_arch'));
   first.position.copy(at(start));
-  first.scale.setScalar(1.6);
+  first.scale.setScalar(ARCH_SCALE);
   map.pieces.forEach((p, i) => add(platform(p), 'piece', i));
   map.decor.forEach((d, i) => add(decor(d), 'decor', i));
   const end = platform(checkpointAt(map.exit)), arch = model('finish_arch');
-  arch.scale.setScalar(1.6);
+  arch.scale.setScalar(ARCH_SCALE);
   end.add(arch);
   add(end, 'exit', 0);
 }
@@ -237,7 +237,7 @@ function drawOverlay() {
   arrow.position.copy(box.getCenter(new THREE.Vector3()));
   const size = clamp(orbit.getDistance() / 30, 1, 5);
   arrow.scale.setScalar(size);
-  arrow.position.y = box.max.y + 1.3 * size + (selected.type === 'exit' ? 8.5 : t.kind === 'hammer' ? 4 * hammerScale(t.w) : 0);
+  arrow.position.y = box.max.y + 1.3 * size + (selected.type === 'exit' ? 12.5 : t.kind === 'hammer' ? 4 * hammerScale(t.w) : 0);
   overlay.add(arrow);
 }
 
@@ -297,7 +297,7 @@ canvas.addEventListener('pointermove', e => {
   if (!p) return;
   const now = fromThree(p), t = target();
   if (drag.hit.lift) t.y = clamp(snap(drag.start.y + now.y - drag.from.y), -80, 80);
-  else { t.x = clamp(snap(drag.start.x + now.x - drag.from.x), -100, 100); t.z = clamp(snap(drag.start.z + now.z - drag.from.z), -10, 400); }
+  else { t.x = clamp(snap(drag.start.x + now.x - drag.from.x), -100, 100); t.z = clamp(snap(drag.start.z + now.z - drag.from.z), -10, 600); }
   placeSelected();
 });
 const release = () => {
@@ -420,7 +420,7 @@ function inspector() {
         ...KINDS.map(k => make('option', { value: k, textContent: KIND_NAMES[k], selected: t.kind === k })));
       const item = make('input', { id: 'item', type: 'checkbox', checked: t.item, onchange: e => { t.item = e.target.checked; changed(); } });
       parts.push(make('h2', { textContent: `${t.kind === 'wall' ? 'Wall' : 'Platform'} ${selected.i + 1}` }), field('Type', kind),
-        numberField('w', 'Width', 'w', 1, 40, 1, t), numberField('l', 'Length', 'l', 1, 60, 1, t));
+        numberField('w', 'Width', 'w', 1, 60, 1, t), numberField('l', 'Length', 'l', 1, 80, 1, t));
       if (t.kind === 'wall') parts.push(numberField('h', 'Tall', 'h', 3, 30, 1, t), make('button', { type: 'button', id: 'turn-wall', textContent: 'Turn sideways', onclick: () => { [t.w, t.l] = [t.l, t.w]; changed(); } }),
         make('p', { textContent: 'Jump at a long side while running along it. A run covers about 14 m. Jump to push off to another wall facing it.' }));
       else parts.push(make('label', { className: 'check' }, item, 'Has a pick-up box'));
@@ -430,7 +430,7 @@ function inspector() {
       parts.push(make('h2', { textContent: 'Scenery' }), field('Type', which), numberField('scale', 'Size', 'scale', 0.5, 10, 0.5, t),
         numberField('turn', 'Turn', 'turn', -180, 180, 15, t), make('p', { textContent: 'Runners pass straight through scenery.' }));
     } else parts.push(make('h2', { textContent: 'Finish' }), make('p', { textContent: 'The next section starts here. Drag it to where this one should end.' }));
-    parts.push(numberField('y', 'Height', 'y', -80, 80, 0.5, t), numberField('x', 'Left / right', 'x', -100, 100, 0.5, t), numberField('z', 'Forwards', 'z', -10, 400, 0.5, t));
+    parts.push(numberField('y', 'Height', 'y', -80, 80, 0.5, t), numberField('x', 'Left / right', 'x', -100, 100, 0.5, t), numberField('z', 'Forwards', 'z', -10, 600, 0.5, t));
     if (selected.type !== 'exit') parts.push(make('div', { className: 'row' }, make('button', { type: 'button', textContent: 'Duplicate', onclick: duplicateSelected }),
       make('button', { type: 'button', className: 'danger', textContent: 'Delete', onclick: removeSelected })));
     box.replaceChildren(...parts);
@@ -573,7 +573,7 @@ $('add-decor').onchange = e => { addDecor(e.target.value); e.target.value = ''; 
 $('undo').onclick = () => travel('undo', 'redo');
 $('redo').onclick = () => travel('redo', 'undo');
 $('fit').onclick = frameMap;
-$('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 1, decor: [], exit: { x: 0, y: 0, z: 21 }, pieces: [{ kind: 'solid', x: 0, y: 0, z: 10.5, w: 16, l: 14, item: false }] });
+$('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 1, decor: [], exit: { x: 0, y: 0, z: 37 }, pieces: [{ kind: 'solid', x: 0, y: 0, z: 18, w: 36, l: 30, item: false }] });
 $('play').onclick = () => startPlay([map]);
 $('race').onclick = randomRace;
 $('stop').onclick = stopPlay;

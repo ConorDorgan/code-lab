@@ -1,9 +1,8 @@
 // Runs the course with the game's movement, so jumps can be felt before the Unity version exists.
 import { aimBow, arrowHits, BOW, checkpointAt, CHECKPOINT, crumbleDelay, fanScale, GRAVITY, HAZARD, hammerScale, hammerSwing, isIsland, LEDGE, Motor, runAxis, slideOffset, WALL } from './rules.js';
-import { animateHazard, at, decor, model, platform, runnerModel, THREE } from './view.js';
+import { animateHazard, ARCH_SCALE, at, decor, model, platform, runnerModel, THREE } from './view.js';
 
 const TICK = 1 / 60, RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
-const ARCH = 1.6; // checkpoints are 1.6 times as wide as the arch model
 const THICK = { solid: 1.4, hammer: 1.4, fan: 1.4, crumbling: 0.6, sliding: 0.5 };
 const bottomOf = p => p.y - (p.kind === 'wall' ? p.h : THICK[p.kind]);
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
@@ -50,7 +49,7 @@ export class Play {
       if (!extra) continue;
       const m = model(extra);
       m.position.copy(at(p));
-      m.scale.setScalar(ARCH);
+      m.scale.setScalar(ARCH_SCALE);
       this.group.add(m);
       if (extra === 'start_arch') this.arch = m;
     }
@@ -212,9 +211,10 @@ export class Play {
       pos[axis] += d[axis];
       for (const p of this.platforms) {
         if (p.gone || p.y - pos.y <= STEP || pos.y + HEIGHT <= bottomOf(p) || !this.over(p, RADIUS)) continue;
-        const half = (axis === 'x' ? p.w : p.l) / 2 + RADIUS;
-        pos[axis] = p[axis] + (pos[axis] < p[axis] ? -half : half) * 1.0001;
-        motor.v[axis] = 0;
+        // Push out through the nearest side, which is short even when clipping the edge of a big island.
+        const deep = { x: p.w / 2 + RADIUS - Math.abs(pos.x - p.x), z: p.l / 2 + RADIUS - Math.abs(pos.z - p.z) }, out = deep.x < deep.z ? 'x' : 'z';
+        pos[out] += (pos[out] < p[out] ? -1 : 1) * (deep[out] + 0.0001);
+        motor.v[out] = 0;
       }
     }
     const from = pos.y, snap = this.standing && motor.v.y <= 0 ? STEP : 0;
@@ -314,8 +314,8 @@ export class Play {
   draw(dt) {
     const { pos, motor, look, stage } = this;
     // Don't draw what the fog hides.
-    for (const p of this.platforms) p.mesh.visible = Math.abs(p.z - pos.z) < 290 && p.gone < 1.2;
-    for (const m of this.scenery) m.visible = Math.abs(m.position.z - pos.z) < 290;
+    for (const p of this.platforms) p.mesh.visible = Math.abs(p.z - pos.z) < 390 && p.gone < 1.2;
+    for (const m of this.scenery) m.visible = Math.abs(m.position.z - pos.z) < 390;
     for (const p of this.platforms) animateHazard(p.mesh, p.kind === 'hammer' ? hammerSwing(this.time, p.phase, p.w) : 0, dt);
     this.runner.position.copy(at(pos));
     // Turn the short way round towards the way we're facing.
@@ -326,14 +326,14 @@ export class Play {
     this.bow.visible = this.ammo > 0 || this.shootClip.isRunning();
     this.mixer.update(dt);
     for (const d of this.dummies) if (d.mesh.visible = Math.abs(d.z - pos.z) < 110) d.mixer.update(dt);
-    const focus = at(pos, 1.2), away = 9, flat = Math.cos(look.pitch) * away;
+    const focus = at(pos, 1.2), away = 10, flat = Math.cos(look.pitch) * away;
     const eye = focus.clone().add(new THREE.Vector3(Math.sin(look.yaw) * flat, Math.sin(look.pitch) * away, -Math.cos(look.yaw) * flat));
     const ease = this.eased ? 1 - Math.exp(-dt * 12) : 1;
     this.eased = true;
     stage.camera.position.lerp(eye, ease);
     (this.focus ||= focus.clone()).lerp(focus, ease);
     stage.camera.lookAt(this.focus);
-    this.arch.visible = Math.abs(stage.camera.position.z - this.arch.position.z) > 9; // don't block the view at the start
+    this.arch.visible = Math.abs(stage.camera.position.z - this.arch.position.z) > 10; // don't block the view at the start
     stage.light(this.focus);
     this.hooks.clock(this.clock);
   }
@@ -343,8 +343,8 @@ export class Play {
 class Dummy {
   constructor(p, group) {
     const { scene, animations } = runnerModel();
-    // At the edge of the island, facing the runner.
-    this.home = { x: p.x - p.w / 4, y: p.y, z: p.z };
+    // In the clear middle of the island (hills are at the sides), facing the runner.
+    this.home = { x: p.x - 3, y: p.y, z: p.z };
     Object.assign(this, { platform: p, mesh: scene, time: 0 }, this.home);
     scene.rotation.y = Math.PI;
     scene.traverse(o => { if (o.isMesh && o.material.name === 'Shirt') { o.material = o.material.clone(); o.material.color.set('#3fa7f5'); } });
