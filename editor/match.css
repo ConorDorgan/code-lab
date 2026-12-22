@@ -60,7 +60,8 @@
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 
 /* The front page and the waiting room cover the editor. */
-.screen{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:20px;background:#9fd8ff;color:#14304a;overflow:auto}
+.screen{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:20px;background:#0b1e3073;color:#14304a;overflow:auto}
+body:has(.screen:not([hidden])) :is(#list,#head,#side,#toast,#loading){visibility:hidden}
 .screen[hidden]{display:none}
 .screen .card-box{color:var(--ink)}
 .screen .card-box p.kicker{color:var(--soft)}
@@ -79,8 +80,11 @@
 .players li{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:12px;padding:8px 14px;font-size:18px}
 .players .dot{flex:none;width:18px;height:18px;border-radius:6px;background:var(--shirt);border:2px solid #14304a}
 .link-field{width:100%;font-size:15px}
-.error{color:var(--bad);font-weight:700;min-height:1.4em;margin:0}
-.lobby .aside{min-height:1.4em}
+.error{color:var(--bad);font-weight:700;margin:0}.error:empty{display:none}
 .below-online{display:grid;gap:10px}
 .below-online .theirs[hidden],.below-online p[hidden]{display:none}
 @media(max-height:760px){.card-box.front,.card-box.lobby{padding:20px 24px;gap:10px}.front h1{font-size:42px}.lobby .code{font-size:48px}}
+
+/* Behind the front page and the lobby: the course fills the window, with none of the race or editor controls. */
+body.backdrop{grid-template:"stage" minmax(0,1fr) / minmax(0,1fr)}
+body.backdrop :is(#list,#head,#side,#fit,#status,#bonus,#hud,#hint,#health,#item,#note,#storm,#event,#ability,#count,#match,#flash,#finish,#loading){display:none!important}

@@ -106,7 +106,7 @@ export class MatchGame {
 
   /** How far through the course a player is, 0 to 1, for those who haven't finished. */
   progressOf(id) {
-    const runner = id === this.you ? this.play : this.play?.opponents?.find(g => g.player?.id === id);
+    const runner = id === this.you ? this.play : this.play?.opponents?.find(g => g.id === id);
     if (!runner) return 0;
     if (runner.done) return 1;
     const start = this.play.platforms[0].z, end = this.play.platforms.find(p => p.finish);
@@ -137,6 +137,8 @@ export class MatchGame {
     this.picksSeen = [];
     this.progress = progress;
     if (ranOut && !this.play?.done) this.banner('Time’s up!', '');
+    this.host.stopRace?.();  // the course stops: no more hits or positions while the results are up
+    this.play = null;
     this.later(CHEER, () => this.results());
   }
 
@@ -156,6 +158,9 @@ export class MatchGame {
     this.pickTitle.textContent = `You picked ${upgrade.name}`;
     this.shownOffer.forEach((u, i) => { const c = cards?.[i]; if (c) { c.disabled = true; c.classList.add(u === upgrade ? 'picked' : 'not'); } });
     this.timeText.parentElement.hidden = true;
+    this.hint.hidden = true;
+    this.below.querySelector('.mine')?.replaceWith(this.owned(this.me.upgrades));
+    this.below.append(make('div', { className: 'row end' }, make('button', { type: 'button', className: 'leave', textContent: 'Leave match', onclick: () => this.host.quit() })));
     this.waiting();
   }
 
@@ -381,7 +386,8 @@ export class MatchGame {
     this.timeText = make('b', { textContent: DRAFT_TIME });
     this.timeBar = make('i');
     this.pickTitle = this.title('Pick an upgrade');
-    this.below = make('div', { className: 'below' }, make('p', { className: 'aside' }, me.lastPlace > 1 && match.players.length > 1 ? `You came ${nth(me.lastPlace)}, so rarer upgrades were more likely. ` : '', 'Press 1, 2 or 3, or click one.'), this.online ? this.onlineDraft() : null, this.owned(me.upgrades));
+    this.hint = make('p', { className: 'aside' }, me.lastPlace > 1 && match.players.length > 1 ? `You came ${nth(me.lastPlace)}, so rarer upgrades were more likely. ` : '', 'Press 1, 2 or 3, or click one.');
+    this.below = make('div', { className: 'below' }, this.hint, this.online ? this.onlineDraft() : null, this.owned(me.upgrades));
     this.shownOffer = me.offer;
     this.show(make('section', { className: 'card-box draft' },
       make('div', { className: 'top' }, make('div', {}, make('p', { className: 'kicker', textContent: match.race + 1 === match.races ? 'Before the final' : `Before race ${match.race + 1} of ${match.races}` }), this.pickTitle), make('div', { className: 'time' }, this.timeText, make('div', { className: 'bar' }, this.timeBar))),

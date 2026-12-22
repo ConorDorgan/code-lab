@@ -595,7 +595,7 @@ function randomRace() {
 
 /** What MatchGame needs from this page. Online, leaving goes back to the front page and playing again goes to the lobby. */
 function matchHost(online) {
-  return { stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; },
+  return { stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; }, stopRace: () => endPlay(),
     endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => mouse.release(true),
     quit: online ? () => lobby.leave() : stopPlay, again: online ? () => lobby.again() : () => startMatch() };
 }
@@ -613,6 +613,29 @@ function startOnline(room, seed) {
   const sync = new MatchSync(room, library, { seed, now: () => performance.now() / 1000, fire: (...args) => game?.onSync(...args), progress: id => game?.progressOf(id) ?? 0 });
   game = new MatchGame(matchHost(true), library, { seed, skill: $('skill').value, online: { room, sync } });
   sync.begin();
+}
+let kept = null, backdropOn = false;
+/** Behind the front page and the lobby the full window shows a shipped section, in the playing layout. The editor's map comes back after. */
+function backdrop(on) {
+  backdropOn = on;
+  if (on) {
+    kept = map;
+    map = shipped.find(m => m.id === 'canyon_run') || shipped[0];
+    rebuild();
+    const p = map.pieces.find(q => q.kind === 'solid') || map.pieces[0];
+    orbit.target.set(p.x, p.y + 2, p.z);
+    stage.camera.position.set(p.x + 9, p.y + 6, p.z - 13);
+    orbit.update();
+    stage.wide(false);
+  } else if (kept) {
+    map = kept;
+    kept = null;
+    rebuild();
+    stage.wide(true);
+    frameMap();
+  }
+  document.body.classList.toggle('backdrop', on);
+  stage.resize();
 }
 const lobby = createLobby({ begin: startOnline, end: () => stopPlay(), cpu: () => startMatch() });
 lobby.init();
@@ -743,6 +766,11 @@ async function start(kept) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const still = mouse.paused || game?.frame(dt); // waiting for a click, or a screen is up
+    const covered = !$('front').hidden || !$('lobby').hidden;
+    if (covered !== backdropOn) backdrop(covered);
+    orbit.autoRotate = covered && !calm.matches; // the course turns slowly behind the front page and the lobby
+    orbit.autoRotateSpeed = 0.5;
+    if (!play && !game) overlay.visible = !covered;
     if (play) { play.frame(still ? 0 : dt); aimHud.draw(play, stage.camera); }
     else if (!game) {
       time += dt;
