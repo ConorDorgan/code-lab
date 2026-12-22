@@ -6,7 +6,7 @@
 #match h2,#match h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;margin:0}
 
 .race-no{position:absolute;left:12px;top:142px;background:var(--panel);border-radius:12px;padding:6px 13px}.race-no b{font:600 17px/1.3 Fredoka,system-ui,sans-serif}
-.ends{position:absolute;right:12px;top:104px;background:var(--panel);border-radius:16px;padding:6px 18px;display:flex;align-items:baseline;gap:10px}
+.ends{position:absolute;right:12px;top:124px;background:var(--panel);border-radius:16px;padding:6px 18px;display:flex;align-items:baseline;gap:10px}
 .ends b{font:600 30px/1.1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:right}.ends.soon{background:#b3261e;color:#fff}
 .told{position:absolute;left:50%;top:24%;translate:-50%;text-align:center;color:#fff;font:600 24px/1.2 Fredoka,sans-serif;-webkit-text-stroke:6px #14304a;paint-order:stroke fill;width:max-content;max-width:90%}
 .told strong{display:block;font-size:56px;font-weight:600;-webkit-text-stroke-width:10px}
@@ -49,8 +49,8 @@
 .podium .card-box{width:min(470px,44%);position:relative;padding:22px 24px;gap:14px;max-height:100%;overflow:auto}.podium h2{font-size:30px}.podium .line{min-height:40px}
 .names{position:absolute;inset:0;pointer-events:none}
 .names div{position:absolute;left:0;top:0;display:grid;justify-items:center;color:#14304a;font:600 19px/1.15 Fredoka,sans-serif;text-align:center;background:#ffffffe6;border-radius:14px;padding:4px 14px 6px}.names b{font-size:26px}.names small{font:700 14px Nunito,system-ui,sans-serif}
-.playing.at-podium :is(#hud,#item,#health,#hint,#note,#ability,#storm,#event){display:none!important}
-.playing:has(#match.open) :is(#hud,#item,#note,#hint,#count,#health,#ability,#aim,#storm,#event){display:none}
+.playing.at-podium :is(#hud,#item,#health,#hint,#note,#ability,#storm,#event,.cross,.scope,.lock,.mark){display:none!important}
+.playing:has(#match.open) :is(#hud,#item,#note,#hint,#count,#health,#ability,#storm,#event,.cross,.scope,.lock,.mark){display:none}
 #match section:focus{outline:0}
 .done .card img{width:min(96px,12vh)}.done .have{display:none!important}.done .card{grid-template-rows:auto auto minmax(2.6em,1fr) auto}
 .in-match #finish,.in-match #retry{display:none!important}

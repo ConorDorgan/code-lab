@@ -6,7 +6,7 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'o
   const { b, p } = await open({ rivals: true, viewport: { width: 700, height: 420 } });
   const frames = () => p.evaluate(() => new Promise(done => { let n = 3; const next = () => --n ? requestAnimationFrame(next) : done(); requestAnimationFrame(next); }));
   await p.evaluate(() => { const { play, pause } = HTMLMediaElement.prototype; HTMLMediaElement.prototype.play = function () { if (this.loop) window.blowing = true; return play.call(this); }; HTMLMediaElement.prototype.pause = function () { if (this.loop) window.blowing = false; return pause.call(this); }; });
-  const look = () => p.evaluate(() => ({ scope: !document.querySelector('.scope').hidden, fov: Math.round(editor.stage.camera.fov), wind: !!window.blowing, textures: editor.stage.renderer.info.memory.textures, geometries: editor.stage.renderer.info.memory.geometries }));
+  const look = () => p.evaluate(() => ({ scope: !document.querySelector('.scope').hidden, cross: getComputedStyle(document.querySelector('.cross')).display !== 'none', fov: Math.round(editor.stage.camera.fov), wind: !!window.blowing, textures: editor.stage.renderer.info.memory.textures, geometries: editor.stage.renderer.info.memory.geometries }));
   await p.selectOption('#rivals', '7');
   await p.click('#full-match');
   await p.waitForFunction(() => document.pointerLockElement);
@@ -31,7 +31,7 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'o
     await p.evaluate(() => { while (!editor.match.screen) editor.match.frame(0.1); });
     await frames();
     const now = await look();
-    check(`race ${race}: the results put the scope away and stop the wind`, last.wind && !now.scope && now.fov === 60 && !now.wind, JSON.stringify([last, now]));
+    check(`race ${race}: the results put the scope away and stop the wind`, last.wind && !now.scope && !now.cross && now.fov === 60 && !now.wind, JSON.stringify([last, now]));
     await p.waitForTimeout(700);
     await p.keyboard.press('Enter');
     await p.waitForTimeout(700);
@@ -42,7 +42,7 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'o
     await p.waitForFunction(() => !editor.match.screen);
   }
   const podium = await look();
-  check('the podium is seen from the right place', podium.fov === 60 && !podium.scope);
+  check('the podium is seen from the right place', podium.fov === 60 && !podium.scope && !podium.cross);
   check('races don’t fill up the graphics memory', start[5].textures < start[1].textures + 12, start.map(s => `${s.textures}/${s.geometries}`).join(' '));
   await p.keyboard.press('Enter');
   await p.waitForFunction(() => editor.play);
