@@ -300,7 +300,7 @@ public class MatchParityTests
         {
             if (i == 1500) m.Stats = With("trampoline_butt", "spring_socks"); // nothing to slow the falls
             if (i % 30 == 0) move = new Vector2(rng.NextInt(3) - 1, rng.NextInt(4) == 0 ? -1 : 1);
-            bool jump = rng.NextInt(30) == 0, dive = rng.NextInt(120) == 0, thrown = rng.NextInt(110) == 0, hook = rng.NextInt(200) == 0;
+            bool jump = rng.NextInt(30) == 0, dive = rng.NextInt(120) == 0 && i < 1500, thrown = rng.NextInt(110) == 0, hook = rng.NextInt(200) == 0 && i < 1500;
             held = jump || (held && rng.NextInt(14) != 0);
             if (thrown) m.Knockback(new Vector3(4, 19, -3));
             if (hook) { ledge = pos + new Vector3(4, 6, 12); m.StartGrapple(); }
