@@ -115,7 +115,7 @@ export class Dogs {
     const { play } = this;
     this.quiet = Math.max(0, this.quiet - TICK);
     if (!this.packs.length) return;
-    const runners = play.racers.filter(r => r.motor ? !r.falling && !r.done : r.open !== false).map(r => ({ id: r, x: r.x, y: r.y, z: r.z }));
+    const runners = play.racers.filter(r => !r.remote && (r.motor ? !r.falling && !r.done : r.open !== false)).map(r => ({ id: r, x: r.x, y: r.y, z: r.z }));
     for (const { pack } of this.packs) {
       const calm = pack.dogs.map(d => d.state !== 'Bark');
       for (const bite of pack.tick(TICK, runners)) {

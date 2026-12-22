@@ -98,7 +98,7 @@ export class Goblins {
   tick() {
     const { play, rules } = this;
     if (!this.on || !play.started) return;
-    const runners = play.racers.filter(r => !r.gone)
+    const runners = play.racers.filter(r => !r.gone && !r.remote)
       .map(r => ({ id: r, x: r.x, y: r.y, z: r.z, grounded: r.grounded !== false, open: r.open !== false, shielded: r.effects.shielded > 0 || r.effects.covered > 0, bystander: r.bystander }));
     for (const e of rules.tick(TICK, runners, play.platforms.filter(p => !p.gone), play.weather.events.marks, play.weather.front)) this[e.kind](e.goblin, e.id);
     for (const g of rules.goblins) {

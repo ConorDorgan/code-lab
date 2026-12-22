@@ -106,9 +106,9 @@ export class Weather {
   }
 
   tick() {
-    const { play, events, storm } = this, racing = play.racers.filter(r => r.motor && !r.falling && !r.done); // not dummies
+    const { play, events, storm } = this, racing = play.racers.filter(r => r.motor && !r.falling && !r.done && !r.remote); // not dummies, or friends' runners
     if (play.started || events.current || events.marks.length) {
-      const others = play.opponents.filter(o => o.open !== false || o.effects?.immune);
+      const others = play.opponents.filter(o => !o.remote && (o.open !== false || o.effects?.immune));
       const runners = others.map(o => ({ id: o, x: o.x, y: o.y, z: o.z, bystander: o.bystander }));
       if (racing.includes(play)) runners.unshift({ id: play, ...play.pos });
       const { marked, landed, hits } = events.tick(TICK, runners, play.platforms.filter(p => !p.gone));
