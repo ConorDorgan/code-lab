@@ -5,7 +5,7 @@ import sys
 
 import bpy  # must come before bmesh and mathutils
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 import props
 from kit import ROOT, ball, box, capsule_rings, cylinder, extrude, finish, join, render, reset, ring, tube
@@ -228,8 +228,19 @@ def bow_and_arrow():
     return join(parts, "bow_and_arrow")
 
 
-ITEMS = {"banana": props.banana, "freeze_ray": props.freeze_ray, "swap": props.swapper, "energy_drink": props.energy_drink, "giant_fist": props.giant_fist, "bow": bow_and_arrow}
-ITEM_YAW = {"bow": -70, "freeze_ray": -65, "giant_fist": -50}
+def tipped(make, angle, length=1.0):
+    """Point a long item up at an angle, and shorten it, so it fills a square picture."""
+    obj = make()
+    obj.data.transform(Matrix.Diagonal((1, length, 1, 1)))
+    obj.data.transform(Matrix.Rotation(math.radians(-angle), 4, "X"))
+    return obj
+
+
+ITEMS = {"banana": props.banana, "freeze_ray": props.freeze_ray, "swap": props.swapper, "energy_drink": props.energy_drink, "giant_fist": props.giant_fist, "bow": bow_and_arrow,
+         "pistol": lambda: tipped(props.pistol, 12), "sniper": lambda: tipped(props.sniper, 32, .68), "rope_spear": lambda: tipped(props.rope_spear, 42, .50),
+         "first_aid_kit": props.first_aid_kit, "shield_bubble": props.shield_bubble, "smoke_bomb": props.smoke_bomb,
+         "balloons": props.balloons, "air_horn": lambda: tipped(props.air_horn, 10)}
+ITEM_YAW = {"bow": -70, "freeze_ray": -65, "giant_fist": -50, "pistol": -62, "sniper": -68, "rope_spear": -72, "air_horn": -55}
 
 
 def icon(name, folder, objs, yaw=-18):

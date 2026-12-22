@@ -6,6 +6,7 @@ import { DogPack } from './rules-dogs.js';
 import { Effects, freezeTarget, inEarshot, lift, PICKUP, PICKUPS, punch, rollItem, slip, smokeHides, swapTarget, trips, weightFor } from './rules-pickups.js';
 import { Rng } from './rules-rng.js';
 import { aimError, pickTarget, RESCUE_AFTER, SKILLS, wantsItem } from './rules-rivals.js';
+import { RaceEvents, Storm } from './rules-storm.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -46,6 +47,25 @@ assert.ok(bitten > 10, 'the recording has bites in it');
 const kennels = parse('section kennels 3 Kennels\npiece dogs 0 0 23 30 40\nexit 0 0 46')[0];
 assert.ok(check(kennels).ok && !isIsland(kennels.pieces[0]));
 assert.deepEqual(parse(write(kennels))[0], kennels);
+
+// So do the storm and the random events.
+const events = new RaceEvents(2024, 5), storm = new Storm([0, 40, 90, 130, 200]), near = (a, b, why) => assert.ok(Math.abs(a - b) < 0.002, `${why} is ${a}, expected ${b}`);
+const ground = [['solid', 0, 0, 0, 40, 30], ['crumbling', 4, 2, 30, 8, 8], ['solid', -6, 5, 0, 10, 12], ['solid', 0, -3, 60, 30, 34], ['wall', 0, 9, 20, 1, 20]].map(([kind, x, y, z, w, l]) => ({ kind, x, y, z, w, l }));
+let struck = 0;
+read('events-recording.txt').trim().split('\n').forEach((line, i) => {
+  const w = line.split(' '), who = (id, k) => ({ id, x: +w[k], y: +w[k + 1], z: +w[k + 2] }), at = `events tick ${i}`;
+  const list = text => text === '-' ? [] : text.split(',').map(t => t.split(':'));
+  const tick = events.tick(1 / 60, [who('a', 0), who('b', 3), { ...who('c', 6), bystander: i > 5000 }], ground);
+  assert.equal(events.current || '-', w[9], at);
+  [events.gravityFactor, events.traction, events.windPush(false, false)].forEach((v, k) => near(v, w[10].split(':')[k], at));
+  if (w[11] !== '-') [storm.front(i / 60), storm.damageRate(+w[2], i / 60), storm.respawnAt(40, i / 60)].forEach((v, k) => near(v, w[11].split(':')[k], `${at}: storm`));
+  const marks = list(w[12]), hits = list(w[13]);
+  assert.deepEqual([tick.marked.length, tick.hits.length], [marks.length, hits.length], at);
+  tick.marked.forEach((m, k) => [m.x, m.y, m.z, m.radius].forEach((v, n) => near(v, marks[k][n], `${at}: circle`)));
+  tick.hits.forEach((h, k) => { assert.equal(h.id, hits[k][0], at); [h.damage, h.knockback.x, h.knockback.z].forEach((v, n) => near(v, hits[k][n + 1], `${at}: hit`)); });
+  struck += tick.hits.length;
+});
+assert.ok(struck > 10, 'the recording has hits in it');
 
 // A slightly wide shot at a far-off runner still hits, and one well to the side doesn't.
 const shoot = target => {

@@ -28,7 +28,7 @@ function overNothing(a, b, from, to) {
   return Math.max(0, cut(to, false) - cut(from, true)) * long;
 }
 /** Seconds until something at height y with upwards speed v is falling through `to`. */
-const fallTime = (y, v, to) => { const inside = v * v + 2 * GRAVITY * (y - to); return inside < 0 ? 0 : (v + Math.sqrt(inside)) / GRAVITY; };
+const fallTime = (y, v, to, factor) => { const g = GRAVITY * factor, inside = v * v + 2 * g * (y - to); return inside < 0 ? 0 : (v + Math.sqrt(inside)) / g; };
 
 // ---------- Finding a way ----------
 
@@ -98,6 +98,7 @@ export class Brain {
     if (motor.state === 'WallRunning') this.onWall(go, next);
     else if (me.standing) this.onGround(go, next);
     else this.inAir(go, next);
+    if (me.standing) this.circles(go);
     this.meddle(go);
     return go;
   }
@@ -147,7 +148,7 @@ export class Brain {
     const price = (i, seconds) => this.price(platforms[i], seconds);
     let way = findWay(platforms, from, last, first, last, price);
     // Is there a box worth going out of the way for?
-    if (way && !me.item && this.chance(skill.greed)) {
+    if (way && !me.item && world.storm(me) > 25 && this.chance(skill.greed)) {
       const cost = way[way.length - 1].cost, boxes = platforms.slice(first, last).filter(p => p.item && !p.itemBack && p.phase !== from && p.z > me.z - 3 && far(p, me) < 45 && Math.abs(p.y - me.y) < 4 && !way.some(s => s.piece === p.phase));
       if (boxes.length) {
         const box = boxes[this.rng.nextInt(boxes.length)], there = findWay(platforms, from, box.phase, first, last, price);
@@ -189,6 +190,7 @@ export class Brain {
   steer(go, x, z, most = 1) {
     const { motor, standing } = this.me;
     if (standing?.kind === 'fan') x -= HAZARD.fanSpeed / motor.speed;
+    x -= this.world.wind(this.me) / motor.speed; // lean into it
     const l = Math.max(1, Math.hypot(x, z) / most);
     go.mx = x / l;
     go.mz = z / l;
@@ -198,10 +200,11 @@ export class Brain {
     const { me, world } = this, { motor, standing: p } = me;
     this.landed = null;
     if (!next) return this.steer(go, 0, 1);
+    if (this.world.storm(me) < 20) { this.wait = 0; this.pace = 1; } // run!
     if (this.wait > 0 && !p.stood && p.kind !== 'dogs') { this.wait -= TICK; return; }
     if (next.axis) return this.toWall(go, next);
     const here = rect(p), to = world.platforms[next.piece], rise = to.y - me.y, speed = motor.speed;
-    const flight = fallTime(0, motor.stats.jumpVelocity, Math.min(rise, motor.stats.jumpHeight)), there = this.live(next, flight), goal = this.landing(next, flight);
+    const flight = fallTime(0, motor.stats.jumpVelocity, Math.min(rise, motor.stats.jumpHeight), motor.gravityFactor), there = this.live(next, flight), goal = this.landing(next, flight);
     const gap = Math.hypot(Math.max(0, there.x[0] - here.x[1], here.x[0] - there.x[1]), Math.max(0, there.z[0] - here.z[1], here.z[0] - there.z[1]));
     const dx = goal.x - me.x, dz = goal.z - me.z, l = Math.hypot(dx, dz) || 1;
     const nextStep = { x: me.x + motor.v.x * 0.05, z: me.z + motor.v.z * 0.05 };
@@ -292,14 +295,14 @@ export class Brain {
       go[`m${a}`] = 0.7 * way;
       if ((next[a][way > 0 ? 1 : 0] - me[a]) * way > 0 && me.y > next.y - 9) return;
     }
-    let to = next && !next.axis ? world.platforms[next.piece] : null, time = to ? fallTime(me.y, v.y, to.y) : 0, goal = to && this.landing(next, time);
+    let to = next && !next.axis ? world.platforms[next.piece] : null, time = to ? fallTime(me.y, v.y, to.y, motor.gravityFactor) : 0, goal = to && this.landing(next, time);
     const short = (p, spot, t) => far(me, into(spot, me)) - motor.speed * t;
     if (!to || to.gone || !time || short(to, this.live(next, time), time) > 0.5) {
       // Off course: head for whatever can still be reached.
       let best = null;
       for (const p of world.platforms) {
         if (p.gone || p.kind === 'wall' || Math.abs(p.z - me.z) > p.l / 2 + 20) continue;
-        const t = fallTime(me.y, v.y, p.y), miss = t ? short(p, rect(p), t) + (p === to ? -0.5 : 0) + (p.y < me.y - 12 ? 1 : 0) : 99;
+        const t = fallTime(me.y, v.y, p.y, motor.gravityFactor), miss = t ? short(p, rect(p), t) + (p === to ? -0.5 : 0) + (p.y < me.y - 12 ? 1 : 0) : 99;
         if (!best || miss < best.miss) best = { p, t, miss };
       }
       this.lost = !best || best.miss > 1;
@@ -387,6 +390,32 @@ export class Brain {
     if (!inside(here, { x: me.x + x * k * 1.2, z: me.z + z * k * 1.2 }) && inside(here, { x: me.x + go.mx * 1.2, z: me.z + go.mz * 1.2 })) return;
     go.mx = x * k;
     go.mz = z * k;
+  }
+
+  /** Gets out of, or stops short of, a circle that lightning or a meteor is about to hit. */
+  circles(go) {
+    const { me, world, skill } = this, { motor, standing: p } = me;
+    this.marks = (this.marks || []).filter(k => world.marks.includes(k.m));
+    for (const m of world.marks) {
+      let seen = this.marks.find(k => k.m === m);
+      if (!seen) this.marks.push(seen = { m, wait: skill.reaction * this.between(0.7, 1.3), dodge: this.chance(skill.judge) });
+      if ((seen.wait -= TICK) > 0 || !seen.dodge || Math.abs(m.y - me.y) > 4) continue;
+      const wide = m.radius + 0.6, v = { x: go.mx * motor.speed, z: go.mz * motor.speed };
+      const will = { x: me.x + v.x * m.timeLeft, z: me.z + v.z * m.timeLeft }; // where they're heading
+      if (far(will, m) > wide) continue;
+      const dx = me.x - m.x, dz = me.z - m.z, l = Math.hypot(dx, dz), here = rect(p);
+      // The quickest of the ways out that still leaves ground to stand on.
+      const ways = [{ x: me.x, z: me.z }, ...[...Array(8).keys()].map(i => ({ x: me.x + Math.sin(i * Math.PI / 4) * motor.speed * m.timeLeft, z: me.z + Math.cos(i * Math.PI / 4) * motor.speed * m.timeLeft, dir: { x: Math.sin(i * Math.PI / 4), z: Math.cos(i * Math.PI / 4) } }))]
+        .filter(w => far(w, m) > wide && inside(here, w, -0.3));
+      if (ways.length) {
+        const to = ways.sort((a, b) => far(a, will) - far(b, will))[0];
+        go.mx = to.dir?.x || 0;
+        go.mz = to.dir?.z || 0;
+      } else if (l > 0.01 && l < wide) { go.mx = dx / l; go.mz = dz / l; } // off the edge if need be
+      else continue;
+      go.jump = false;
+      return;
+    }
   }
 
   /** Jumps over a dog that's ducking to lunge, if they see it in time. */
