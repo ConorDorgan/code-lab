@@ -56,6 +56,46 @@ def mix(*parts):
     return out
 
 
+def band(sec, low, high):
+    """Noise between two frequencies. It joins up with itself, so it can loop."""
+    n = int(RATE * sec)
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    shape = 1 / (1 + (f / high) ** 4) * (f / low) ** 4 / (1 + (f / low) ** 4)
+    out = np.fft.irfft(np.fft.rfft(rng.normal(size=n)) * shape, n)
+    return out / np.abs(out).max()
+
+
+def voice(f0, f1, sec, formants, rough=0.0):
+    """A buzzy throat sound shaped by mouth resonances, for barks and grunts."""
+    x = t(sec)
+    phase = 2 * np.pi * np.cumsum(f0 + (f1 - f0) * x / sec) / RATE
+    s = sum(np.sin(k * phase) / k for k in range(1, 24)) + rough * rng.normal(size=len(x))
+    f = np.fft.rfftfreq(len(s), 1 / RATE)
+    gain = .12 / (1 + (f / 3500) ** 4) + sum(a * np.exp(-((f - c) / w) ** 2) for c, w, a in formants)
+    s = np.fft.irfft(np.fft.rfft(s) * gain, len(s))
+    return s / np.abs(s).max()
+
+
+def after(delay, sig):
+    return np.concatenate([np.zeros(int(RATE * delay)), sig])
+
+
+def chirps(times, make):
+    return mix(*(after(d, make(i)) for i, d in enumerate(times)))
+
+
+def swell(sig, power=1.5):
+    """Grow from nothing to full, with a short release."""
+    x = np.arange(len(sig)) / len(sig)
+    return sig * x ** power * np.minimum(1, (1 - x) / .06)
+
+
+def glass(sec, count, low, high):
+    x = t(sec)
+    return sum(env(np.sin(2 * np.pi * f * x), .001, d) * a for f, d, a in
+               zip(rng.uniform(low, high, count), rng.uniform(6, 16, count), rng.uniform(.3, 1, count))) / count ** .5
+
+
 SOUNDS = {
     "jump": lambda: env(sweep(280, 720, .20, "triangle", .6), decay=3),
     "air_jump": lambda: env(sweep(420, 1150, .22, "triangle", .6), decay=3),
@@ -82,6 +122,38 @@ SOUNDS = {
     "upgrade_pick": lambda: seq([523, 784, 1047, 1319], .30, .06),
     "hammer_swing": lambda: env(noise(.55, 500), attack=.25, decay=2.5),
     "platform_crumble": lambda: env(noise(.60, 900) * (.5 + .5 * (noise(.60, 28) > 0)), decay=3),
+    # New sounds go at the end, so the noise in the older ones stays the same.
+    "dog_bark": lambda: np.tanh(2.2 * env(voice(430, 230, .26, ((620, 260, 1), (1350, 350, .6)), .5), .008, 4.5)),
+    "dog_bite": lambda: mix(env(band(.05, 900, 5000), .001, 7), after(.045, env(voice(150, 95, .24, ((420, 200, 1), (1100, 300, .5)), .9), .004, 4)),
+                            env(sweep(420, 110, .10), .001, 6) * .8),
+    "hurt": lambda: env(voice(310, 165, .30, ((520, 200, 1), (950, 260, .6)), .12), .012, 3.2),
+    "pistol_shot": lambda: mix(env(noise(.26, 5200), .001, 13), env(sweep(880, 110, .20, "square", .5), .001, 9) * .7),
+    "sniper_shot": lambda: mix(env(noise(.95, 4200), .001, 22) * 1.2, env(sweep(420, 48, .45, "square", .4), .001, 6) * .8, env(noise(.95, 420), .01, 5) * .55,
+                               after(.19, env(noise(.60, 1500), .004, 10)) * .28),
+    "spear_throw": lambda: mix(env(band(.34, 500, 2600), .09, 4), env(sweep(300, 620, .30, "triangle"), .05, 5) * .25),
+    "spear_hit": lambda: mix(env(sweep(260, 75, .22, "square"), .001, 7), env(noise(.08, 3500), .001, 9) * .7,
+                             env(np.sin(2 * np.pi * 47 * t(.40)) * sweep(520, 500, .40), .002, 5) * .35),
+    "rope_pull": lambda: mix(chirps([.62 * (i / 15) ** .8 for i in range(16)], lambda i: env(band(.035, 700 + 60 * i, 2600 + 120 * i), .001, 6)) * .8,
+                             env(sweep(170, 520, .70, "triangle"), .05, 1) * .5),
+    "empty_click": lambda: mix(env(band(.03, 1800, 6500), .0005, 9), after(.032, env(band(.04, 1100, 4200), .0005, 9) * .7), env(sweep(900, 500, .05), .001, 8) * .4),
+    "banana_slip": lambda: np.concatenate([env(sweep(480, 1500, .20, "triangle"), .01, .4), env(sweep(1500, 240, .40, "triangle", .7), .004, 1.6)]),
+    "drink": lambda: mix(chirps((0, .20, .40), lambda i: env(sweep(170 + 30 * i, 430 + 50 * i, .13, curve=2), .012, 2.5)),
+                         after(.64, env(band(.34, 700, 2300), .05, 4)) * .35),
+    "heal": lambda: mix(seq([523, 659, 784, 1047], .50, .09, "sine", 4), after(.27, env(sweep(2093, 2093, .55) * (.7 + .3 * np.sin(2 * np.pi * 9 * t(.55))), .02, 5)) * .25),
+    "shield_up": lambda: mix(env(sweep(240, 960, .55, "triangle", .7), .02, 1.6), env(sweep(363, 1446, .55, "sine", .7), .04, 1.6) * .6, env(band(.55, 2500, 7000), .25, 2) * .18),
+    "shield_break": lambda: mix(env(band(.12, 1500, 8000), .001, 9), glass(.60, 16, 1300, 5200), env(sweep(600, 120, .20, "triangle"), .001, 6) * .6),
+    "smoke": lambda: mix(env(noise(.20, 700), .006, 6), env(band(1.00, 900, 5000), .06, 4.5) * .45),
+    "swap": lambda: mix(env(sweep(300, 1300, .42, "triangle"), .02, 1.5), env(sweep(1300, 300, .42, "triangle"), .02, 1.5) * .8, after(.38, env(sweep(1568, 1568, .22), .003, 6)) * .7),
+    "thunder": lambda: env(np.tanh(2 * noise(3.0, 230)) * (.45 + .55 * np.abs(noise(3.0, 5))) + .75 * band(3.0, 200, 900) * np.abs(noise(3.0, 9)), .25, 3),
+    "lightning_strike": lambda: mix(env(noise(1.4, 9000), .0005, 30) * 1.1, chirps((.03, .07, .12), lambda i: env(band(.09, 1200, 7000), .0005, 8)) * .7,
+                                    env(np.tanh(2 * noise(1.4, 420)), .01, 5) * .4),
+    "wind": lambda: band(4.0, 180, 700) * (.62 + .30 * np.sin(2 * np.pi * t(4.0) / 4) + .08 * np.sin(2 * np.pi * 3 * t(4.0) / 4)),
+    "meteor_fall": lambda: mix(swell(sweep(1500, 330, 1.5, "sine", 1.3)) * .55, swell(noise(1.5, 800), 2)),
+    "meteor_hit": lambda: mix(env(np.tanh(2 * noise(1.1, 420)), .001, 6), env(sweep(170, 38, .50, "square", .5), .001, 5) * .8,
+                              chirps((.22, .33, .41, .55, .70), lambda i: env(band(.07, 700, 3200), .001, 8)) * .30),
+    "balloon_up": lambda: mix(swell(sweep(330, 1250, .50, "triangle") * (1 + .35 * np.sin(2 * np.pi * 31 * t(.50))), .5) * .7, swell(band(.50, 900, 4000), .6) * .45),
+    "balloon_pop": lambda: chirps((0, .09, .17), lambda i: mix(env(noise(.10, 6500), .0005, 10), env(sweep(700 + 130 * i, 180, .08), .0005, 7) * .7)),
+    "air_horn": lambda: np.tanh(1.6 * mix(*(env(voice(f, f * .985, .80, ((900, 500, 1), (2000, 700, .8))), .012, .5) for f in (415, 523, 622)))),
 }
 
 if __name__ == "__main__":
