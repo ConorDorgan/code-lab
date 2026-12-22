@@ -6,6 +6,7 @@ import { findHook, HOOK, launch, LAUNCH, Match, RARITIES, statsFrom, upgrade, UP
 import { DogPack } from './rules-dogs.js';
 import { Effects, freezeTarget, inEarshot, lift, PICKUP, PICKUPS, punch, rollItem, slip, smokeHides, swapTarget, trips, weightFor } from './rules-pickups.js';
 import { Rng } from './rules-rng.js';
+import { aimError, pickTarget, RESCUE_AFTER, SKILLS, wantsItem } from './rules-rivals.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -165,6 +166,23 @@ bubble.shielded = shield.time;
 assert.ok(!bubble.takeHit() && !bubble.takeHit());
 bubble.tick(shield.cover + 0.1);
 assert.ok(bubble.takeHit());
+
+// Computer rivals have the same skills as in C#, and choose the same things.
+const rivals = read('../core/Runtime/Rivals.cs');
+for (const [name, skill] of Object.entries(SKILLS)) {
+  const line = rivals.match(new RegExp(`RivalSkill ${name} = new RivalSkill \\{ (.+) \\}`, 'i'))[1];
+  assert.deepEqual(skill, Object.fromEntries(line.split(', ').map(p => p.split(' = ')).map(([k, v]) => [k.toLowerCase(), +v])), name);
+}
+assert.equal(RESCUE_AFTER, +rivals.match(/RescueAfter = (\d+)/)[1]);
+const choose = new Rng(31), number0 = t => t === '-' ? Infinity : +t;
+read('rivals-recording.txt').trim().split('\n').forEach((line, i) => {
+  const [health, ahead, behind, inFront, near, grounded, clear, falling, danger, held, wanted, others, pick, speed, off] = line.split(' '), skill = Object.values(SKILLS)[i % 3];
+  const s = { health: +health, ahead: number0(ahead), behind: number0(behind), inFront: number0(inFront), near: +near, grounded: grounded === '1', clear: clear === '1', falling: falling === '1', danger: danger === '1', held: +held };
+  assert.equal(Object.keys(items).filter(id => wantsItem(id, s)).join(','), wanted, `rivals line ${i}: pick-ups`);
+  const list = others.split(',').map(t => t.split(':').map(Number)).map(([distance, sinceHit, a, last]) => ({ distance, sinceHit, ahead: !!a, last: !!last }));
+  assert.equal(pickTarget(skill, list, 45, choose), +pick, `rivals line ${i}: target`);
+  assert.ok(Math.abs(aimError(skill, +speed, choose) - off) < 1e-5, `rivals line ${i}: aim`);
+});
 
 // Maps survive a round trip and can all be finished.
 const maps = parse(read('../core/Runtime/Resources/sections.txt'));
