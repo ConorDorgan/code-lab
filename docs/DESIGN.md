@@ -11,6 +11,8 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 - **Interference:** everyone has a short-range shove on a cooldown. Single-use pick-ups on the course add bigger sabotage.
 - **Dogs:** a big yard full of dogs that chase, duck, then lunge. Jump or sidestep the lunge and don't stop. It isn't a checkpoint.
 - **Pick-ups:** boxes give one at random, and racers further back get stronger ones more often. You hold one (more with Big Pockets, Q switches). Banana, freeze ray, swapper, energy drink, giant fist, first aid kit, shield bubble, smoke bomb, party balloons, air horn, and weapons. A shield blocks one hit of any kind.
+- **Storm:** a wall of cloud sets off 8 seconds after the race and follows everyone along the course. Inside it you lose health, faster the deeper you are. If it has passed your checkpoint, you respawn at one ahead of it and 5 seconds are added to your time.
+- **Random events:** lightning (a marker, then instant death 1.25 seconds later), meteor showers, gusts of wind, moon gravity and butter rain. Everyone sees the same ones, and later races have more. A shield bubble stops lightning and meteors.
 - **Health:** 100 points. Bites, hammers, shots and shoves take it away, and the less you have the slower you run, down to 65%. At zero you respawn at the last checkpoint. Every respawn gives full health, and it slowly comes back after 6 seconds without being hurt.
 - **Difficulty:** hard. Even with nobody near you, a decent player should fall or run out of health three to five times a race.
 - **Controls:** PC only, mouse and keyboard. The mouse always aims, right click aims down sights and left click uses what you're holding.
