@@ -24,6 +24,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 - **Rope spear:** hold right click to lock on to a runner and left click to throw. It sticks and drags them to just in front of you. A shield pops it and a wall snaps the rope.
 - **Scale:** big. Grass islands are mostly 25 to 55 metres wide with hills on them, and a four-section race is 950 to 1,500 metres, about two and a half to three and a half minutes for a clean run.
 - **Joining:** one player hosts and shares a join code, through Unity's Relay service. If the host leaves, the match ends.
+- **Until Unity:** a free web version friends can open from a link and race each other in. See [ONLINE.md](ONLINE.md).
 - **Engine:** Unity, as a download.
 - **Look:** Super Battle Golf is the minimum standard, characters included. The current character style is approved.
 - **Budget:** free. Models are made with Blender scripts in this repo.
