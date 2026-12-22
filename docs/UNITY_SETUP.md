@@ -18,8 +18,10 @@ Unity, and the models have been re-imported into Blender, but not into the Unity
 ## Model notes
 
 - 1 unit is 1 metre. Models should face +Z; check this on the first import.
-- **Runner:** `characters/runner.fbx`. Turn on Loop Time for Idle, Run, Fall and Victory. Animations play
+- **Runner:** `characters/runner.fbx`. Turn on Loop Time for Idle, Run, Fall, Victory, BellySlide and LedgeHang. Animations play
   in place, so code moves the character. Recolour a player through the `Shirt`, `Skin`, `Hair` and `Shorts` materials.
+- **Moves:** pick the animation from `RunnerMotor.State`. When a slide ends, play GetUp blended with running. Each tick, look for
+  a ledge in front, check it with `LedgeRules.CanGrab`, and pass it in through `RunnerInput`. Only allow shoves and pick-ups while `CanAct` is true.
 - **Hair:** the runner file holds every `Hair_` mesh. Show one at a time. Hide hair under every hat except the crown.
 - **Hats and face accessories:** place at the runner's root plus 0.98 m up, then parent to the `Head` bone keeping world position.
 - **Platforms:** named `kind_WIDTHxLENGTH`, with the origin at the centre of the walkable top. This matches

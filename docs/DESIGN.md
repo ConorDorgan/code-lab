@@ -6,6 +6,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 
 - **Race:** everyone runs a parkour course at once. First to the finish wins the race.
 - **Upgrades:** after each race every player is offered 3 random upgrades and keeps 1. The further back you finished, the better your odds of a rare one.
+- **Moves:** everyone can run, jump, shove, dive and grab ledges. The dive gains distance but ends in a belly slide you can't steer, and diving repeatedly is slower than running. Ledge grabs rescue near misses, and a shove knocks you off.
 - **Interference:** everyone has a short-range shove on a cooldown. Single-use pick-ups on the course add bigger sabotage.
 - **Engine:** Unity, as a download.
 - **Look:** Super Battle Golf is the minimum standard, characters included. The current character style is approved.
@@ -25,7 +26,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 ## Still open
 
 - How friends connect. Suggested: one player hosts and shares a join code, using Unity's relay service. Check its current free limits first.
-- Extra moves for everyone, such as wall jumps, ledge grabs or a dive.
+- Whether wall jumping should be a rare upgrade.
 - When a race ends after the first finisher (suggested: 30 seconds later).
 - Camera, controls and gamepad support.
 - The game's name.

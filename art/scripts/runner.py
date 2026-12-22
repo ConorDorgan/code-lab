@@ -443,9 +443,64 @@ def victory(p, t):
         p.arm(s, 6, 132 + 12 * wave(t * 2, o), 10 + 12 * hop)
 
 
+def dive_pose(p, k, flutter=0.0, down=0.0):
+    """Superman pose. k blends in from upright, down lowers the belly to the floor."""
+    p.move(z=-.33 * down)
+    p.body("Hips", 84 * k); p.body("Spine", -8 * k); p.body("Chest", -8 * k); p.body("Head", -52 * k, 6 * flutter)
+    for s, o in (("L", 1), ("R", -1)):
+        p.leg(s, -4 * k + 9 * flutter * o, (14 + 9 * flutter * o) * k, 45 * k, 7 * k)
+        p.arm(s, 4 * flutter * o, 20 + 138 * k, 10, 0)
+
+
+def dive(p, t):
+    k = smooth(t / .7)
+    dive_pose(p, k)
+    p.move(z=.10 * math.sin(math.pi * min(1, t)))
+
+
+def belly_slide(p, t):
+    dive_pose(p, 1, wave(t), 1)
+
+
+def get_up(p, t):
+    k = 1 - smooth(t)
+    push = math.sin(math.pi * min(1, t * 1.2)) if t < .83 else 0
+    p.move(z=-.33 * k - .10 * push)
+    p.body("Hips", 84 * k); p.body("Spine", -8 * k + 14 * push); p.body("Chest", -8 * k); p.body("Head", -52 * k)
+    p.leg("L", 78 * push + 7 * (1 - k), 14 * k + 88 * push + 13 * (1 - k), 45 * k - 6 * (1 - k), 5)
+    p.leg("R", 30 * push + 7 * (1 - k), 14 * k + 80 * push + 13 * (1 - k), 45 * k - 6 * (1 - k), 5)
+    for s in "LR":
+        p.arm(s, 70 * push + 6 * (1 - k), 17 + 141 * k * (1 - push), 10 + 40 * push + 18 * (1 - k), -30 * push)
+
+
+def ledge_hang(p, t):
+    f = wave(t)
+    p.move(z=.008 * f)
+    p.body("Hips", 0, 0, 2.5 * f); p.body("Head", -14 + 3 * f)
+    for s, o in (("L", 1), ("R", -1)):
+        p.leg(s, 8 + 12 * f * o, 18 - 10 * f * o, 24, 3)
+        p.arm(s, 152, 12, 8, -40)
+
+
+def ledge_climb(p, t):
+    up, over = smooth(t / .65), smooth((t - .55) / .45)
+    tuck = up * (1 - over)
+    p.body("Hips", 34 * tuck); p.body("Spine", 16 * tuck); p.body("Head", -14 * (1 - over) - 20 * tuck)
+    p.move(z=-.10 * tuck)
+    p.leg("L", 8 + 84 * tuck, 18 + 84 * tuck, 24 * (1 - up) - 6 * over, 5)
+    p.leg("R", 8 + 22 * tuck, 18 + 50 * tuck, 24 * (1 - up) - 6 * over, 5)
+    for s in "LR":
+        p.arm(s, 152 * (1 - up) + 26 * tuck + 6 * over, 14, 8 + 20 * over + 10 * tuck, -40 * (1 - over) - 25 * tuck)
+
+
 # name: (function, frames at 30 fps)
-ANIMATIONS = {"Idle": (idle, 60), "Run": (run, 14), "Jump": (jump, 12), "Fall": (fall, 20),
+ANIMATIONS = {"Dive": (dive, 8), "BellySlide": (belly_slide, 12), "GetUp": (get_up, 10),
+              "LedgeHang": (ledge_hang, 45), "LedgeClimb": (ledge_climb, 14),
+              "Idle": (idle, 60), "Run": (run, 14), "Jump": (jump, 12), "Fall": (fall, 20),
               "Shove": (shove, 16), "Stumble": (stumble, 24), "Victory": (victory, 28)}
+
+
+LOOPS = ("Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang")
 
 
 def build_animations(rig):
@@ -479,10 +534,13 @@ def attach(mesh, rig):
 
 def check_animations(rig):
     """Render four frames of every animation for a visual check."""
+    only = sys.argv[sys.argv.index("--check") + 1:]
     for name, (_, frames) in ANIMATIONS.items():
+        if only and name not in only:
+            continue
         rig.animation_data.action = bpy.data.actions[name]
         for i in range(4):
-            bpy.context.scene.frame_set(round(frames * (i / 4 if name in ("Idle", "Run", "Fall", "Victory") else i / 3)))
+            bpy.context.scene.frame_set(round(frames * (i / 4 if name in LOOPS else i / 3)))
             render(f"check/{name}_{i}.png", (0, 0, .85), 5.2, (320, 320), yaw=-55, pitch=8, samples=12)
 
 

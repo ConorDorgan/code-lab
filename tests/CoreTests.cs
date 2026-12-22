@@ -83,7 +83,8 @@ public class CourseTests
     public void EveryUpgradeAndItemHasAnIcon()
     {
         var wanted = UpgradeCatalog.All.Select(u => $"upgrades/{u.Id}.png").Concat(ItemCatalog.All.Select(i => $"items/{i.Id}.png"));
-        Assert.Empty(wanted.Where(f => !File.Exists(Path.Combine(ArtFolder, "icons", f))));
+        var missing = wanted.Where(f => !File.Exists(Path.Combine(ArtFolder, "icons", f))).ToList();
+        Assert.Empty(missing);
     }
 
     [Fact]
@@ -191,6 +192,152 @@ public class MovementTests
         m.Step(new RunnerInput { Move = -Vector2.UnitX, Grounded = true }, Dt);
         Assert.Equal(10, m.Velocity.X, 3);
         Assert.True(m.IsStunned);
+    }
+}
+
+public class DiveAndLedgeTests
+{
+    const float Dt = 1f / 60;
+    static readonly RunnerInput Forward = new() { Move = Vector2.UnitY };
+
+    static CharacterStats Stats(params string[] ids) => CharacterStats.From(UpgradeCatalog.All.Where(u => ids.Contains(u.Id)));
+
+    // A flat world: y = 0 is ground, or nothing at all past the edge.
+    static Vector3 Tick(RunnerMotor m, Vector3 pos, RunnerInput input, float edge = float.MaxValue)
+    {
+        input.Grounded = pos.Y <= 0 && pos.Z < edge;
+        pos += m.Step(input, Dt);
+        if (pos.Z < edge) pos.Y = Math.Max(0, pos.Y);
+        return pos;
+    }
+
+    static RunnerMotor Running(CharacterStats stats)
+    {
+        var m = new RunnerMotor(stats);
+        for (int i = 0; i < 60; i++) m.Step(new RunnerInput { Move = Vector2.UnitY, Grounded = true }, Dt);
+        return m;
+    }
+
+    [Theory]
+    [InlineData()]
+    [InlineData("quick_feet", "racing_shoes", "rocket_legs")]
+    public void DivingOverAndOverIsSlowerThanRunning(params string[] upgrades)
+    {
+        var stats = Stats(upgrades);
+        var m = Running(stats);
+        var pos = Vector3.Zero;
+        for (int i = 0; i < 600; i++) pos = Tick(m, pos, new RunnerInput { Move = Vector2.UnitY, DivePressed = true });
+        Assert.InRange(pos.Z, 0.6f * stats.MoveSpeed * 10, 0.97f * stats.MoveSpeed * 10);
+    }
+
+    [Fact]
+    public void DivingLateInAJumpReachesFurtherButNotAbsurdlyFar()
+    {
+        float Reach(int diveTick)
+        {
+            var m = Running(Stats());
+            var pos = Tick(m, Vector3.Zero, new RunnerInput { Move = Vector2.UnitY, JumpPressed = true, JumpHeld = true });
+            for (int i = 0; pos.Y > 0; i++)
+                pos = Tick(m, pos, new RunnerInput { Move = Vector2.UnitY, JumpHeld = true, DivePressed = i == diveTick });
+            return pos.Z;
+        }
+        float plain = Reach(-1);
+        float best = Enumerable.Range(0, 45).Max(Reach);
+        Assert.InRange(best / plain, 1.2f, 1.7f);
+    }
+
+    [Fact]
+    public void OnlyOneDivePerJump()
+    {
+        var m = new RunnerMotor(Stats());
+        m.SetVelocity(new Vector3(0, 5, 0));
+        m.Step(new RunnerInput { DivePressed = true }, Dt);
+        Assert.Equal(RunnerState.Diving, m.State);
+        for (int i = 0; i < 20; i++) m.Step(new RunnerInput(), Dt);
+        float falling = m.Velocity.Y;
+        m.Step(new RunnerInput { DivePressed = true }, Dt);
+        Assert.True(m.Velocity.Y < falling);
+    }
+
+    [Fact]
+    public void SlidingCannotBeSteeredOrJumpedOutOfAndThenEnds()
+    {
+        var m = Running(Stats());
+        var pos = Tick(m, Vector3.Zero, new RunnerInput { Move = Vector2.UnitY, DivePressed = true });
+        while (m.State == RunnerState.Diving) pos = Tick(m, pos, Forward);
+        Assert.Equal(RunnerState.Sliding, m.State);
+        Assert.False(m.CanAct);
+        float x = pos.X;
+        pos = Tick(m, pos, new RunnerInput { Move = Vector2.UnitX, JumpPressed = true });
+        Assert.Equal(x, pos.X, 3);
+        Assert.Equal(0, pos.Y, 3);
+        for (int i = 0; i < 45; i++) pos = Tick(m, pos, new RunnerInput());
+        Assert.Equal(RunnerState.Normal, m.State);
+    }
+
+    [Fact]
+    public void YouCanSlideOffAnEdge()
+    {
+        var m = Running(Stats());
+        var pos = Tick(m, Vector3.Zero, new RunnerInput { Move = Vector2.UnitY, DivePressed = true });
+        for (int i = 0; i < 60; i++) pos = Tick(m, pos, Forward, edge: 6);
+        Assert.True(pos.Y < -1);
+        Assert.Equal(RunnerState.Diving, m.State);
+    }
+
+    static RunnerInput AtLedge(float height, Vector2 move = default, bool jump = false) => new()
+    {
+        Move = move, JumpPressed = jump, LedgeInReach = true, LedgeHeight = height, LedgeDirection = Vector2.UnitY
+    };
+
+    [Fact]
+    public void HoldingForwardGrabsAndClimbsOntoTheLedge()
+    {
+        var m = new RunnerMotor(Stats());
+        m.SetVelocity(new Vector3(0, -3, 6));
+        var pos = m.Step(AtLedge(1.0f, Vector2.UnitY), Dt);
+        Assert.Equal(RunnerState.Hanging, m.State);
+        for (int i = 0; i < 60 && m.State != RunnerState.Normal; i++) pos += m.Step(AtLedge(1.3f, Vector2.UnitY), Dt);
+        Assert.Equal(RunnerState.Normal, m.State);
+        Assert.Equal(1.0f, pos.Y, 2);
+        Assert.Equal(RunnerMotor.ClimbForward, pos.Z, 2);
+    }
+
+    [Fact]
+    public void HangingWaitsUntilYouClimbOrLetGo()
+    {
+        var m = new RunnerMotor(Stats());
+        m.Step(AtLedge(1), Dt);
+        for (int i = 0; i < 120; i++) m.Step(AtLedge(1.3f), Dt);
+        Assert.Equal(RunnerState.Hanging, m.State);
+        m.Step(AtLedge(1.3f, -Vector2.UnitY), Dt);
+        m.Step(AtLedge(1.3f), Dt);
+        Assert.Equal(RunnerState.Normal, m.State); // no instant re-grab
+        Assert.True(m.Velocity.Y < 0);
+    }
+
+    [Fact]
+    public void AShoveKnocksYouOffALedge()
+    {
+        var m = new RunnerMotor(Stats());
+        m.Step(AtLedge(1), Dt);
+        m.Knockback(new Vector3(0, 3, -9));
+        m.Step(AtLedge(1.3f), Dt);
+        Assert.Equal(RunnerState.Normal, m.State);
+        Assert.True(m.Velocity.Z < -8);
+    }
+
+    [Fact]
+    public void ADiveCanCatchALedgeButARisingJumpDoesNot()
+    {
+        var m = new RunnerMotor(Stats());
+        m.SetVelocity(new Vector3(0, 6, 8));
+        m.Step(AtLedge(1), Dt);
+        Assert.Equal(RunnerState.Normal, m.State);
+        m.Step(new RunnerInput { DivePressed = true }, Dt);
+        for (int i = 0; i < 20; i++) m.Step(new RunnerInput(), Dt);
+        m.Step(AtLedge(1), Dt);
+        Assert.Equal(RunnerState.Hanging, m.State);
     }
 }
 

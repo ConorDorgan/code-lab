@@ -9,7 +9,29 @@ namespace FootRace.Core
         public Vector2 Move;
         public bool JumpPressed;
         public bool JumpHeld;
+        public bool DivePressed;
         public bool Grounded;
+
+        /// <summary>True when LedgeRules.CanGrab says there is a ledge in front.</summary>
+        public bool LedgeInReach;
+        /// <summary>How far the top of that ledge is above the runner's feet.</summary>
+        public float LedgeHeight;
+        /// <summary>Ground-plane direction from the runner towards the ledge, length 1.</summary>
+        public Vector2 LedgeDirection;
+    }
+
+    /// <summary>What the runner is doing. The game layer uses this to pick the animation.</summary>
+    public enum RunnerState { Normal, Diving, Sliding, Hanging, Climbing }
+
+    public static class LedgeRules
+    {
+        public const float MaxDistance = 0.6f;
+        public const float MinHeight = 0.5f;
+        public const float MaxHeight = 1.6f;
+
+        /// <summary>Height is measured from the feet to the ledge top, distance from the runner to the wall.</summary>
+        public static bool CanGrab(float height, float distance) =>
+            distance <= MaxDistance && height >= MinHeight && height <= MaxHeight;
     }
 
     /// <summary>
@@ -25,30 +47,62 @@ namespace FootRace.Core
         public const float KnockbackStun = 0.35f;  // no steering just after being shoved
         public const float MaxFallSpeed = 30f;
 
+        // Dive: a lunge that gains distance, paid for with a belly slide you can't steer.
+        public const float DiveSpeedMultiplier = 1.35f;
+        public const float DiveGroundLift = 5f;
+        public const float DiveAirLift = 3.5f;
+        public const float SlideTime = 0.7f;
+        public const float SlideFriction = 2f;     // share of run speed lost per second
+
+        // Ledge grab.
+        public const float HangHeight = 1.3f;      // ledge top above the feet while hanging
+        public const float AutoClimbDelay = 0.15f; // holding towards the ledge climbs after this
+        public const float ClimbTime = 0.45f;
+        public const float ClimbForward = 0.6f;
+        public const float RegrabDelay = 0.4f;
+
         public CharacterStats Stats { get; set; }
         public Vector3 Velocity { get; private set; }
         public bool IsStunned => _stun > 0;
+        public RunnerState State { get; private set; }
+        /// <summary>Runners can only shove or use pick-ups while on their feet or jumping normally.</summary>
+        public bool CanAct => State == RunnerState.Normal && !IsStunned;
 
         private float _coyote, _buffer, _stun;
         private int _airJumpsLeft;
         private bool _canCutJump;
+        private bool _diveUsed;
+        private float _stateTime, _regrab;
+        private Vector2 _facing = Vector2.UnitY;
+        private Vector2 _ledgeDirection;
 
         public RunnerMotor(CharacterStats stats) { Stats = stats; }
 
         /// <summary>Advances one tick and returns how far to move.</summary>
         public Vector3 Step(RunnerInput input, float dt)
         {
+            _stun = Math.Max(0, _stun - dt);
+            _regrab = Math.Max(0, _regrab - dt);
+            _stateTime += dt;
+
+            if (State == RunnerState.Hanging) return Hang(input);
+            if (State == RunnerState.Climbing) return Climb(dt);
+
+            bool grounded = input.Grounded && Velocity.Y <= 0;
+            if (CanGrabNow(input, grounded)) return Grab(input);
+
+            if (State == RunnerState.Normal && input.DivePressed && !_diveUsed && _stun <= 0) StartDive(input, ref grounded);
+            if (State == RunnerState.Diving || State == RunnerState.Sliding) return DiveOrSlide(grounded, dt);
+
             var start = Velocity;
             var v = Velocity;
-            bool grounded = input.Grounded && v.Y <= 0;
-
-            _stun = Math.Max(0, _stun - dt);
             _buffer = input.JumpPressed ? JumpBuffer : Math.Max(0, _buffer - dt);
             if (grounded)
             {
                 _coyote = CoyoteTime;
                 _airJumpsLeft = Stats.AirJumps;
                 _canCutJump = false;
+                _diveUsed = false;
                 v.Y = 0;
                 start.Y = 0;
             }
@@ -60,6 +114,7 @@ namespace FootRace.Core
             if (_stun <= 0)
             {
                 var move = input.Move.LengthSquared() > 1 ? Vector2.Normalize(input.Move) : input.Move;
+                if (move.LengthSquared() > 0.01f) _facing = Vector2.Normalize(move);
                 var target = move * Stats.MoveSpeed;
                 var flat = new Vector2(v.X, v.Z);
                 float maxChange = (grounded ? GroundAcceleration : Stats.AirAcceleration) * dt;
@@ -92,8 +147,102 @@ namespace FootRace.Core
             return (start + v) * 0.5f * dt;
         }
 
+        private void StartDive(RunnerInput input, ref bool grounded)
+        {
+            if (input.Move.LengthSquared() > 0.01f) _facing = Vector2.Normalize(input.Move);
+            var flat = _facing * Stats.MoveSpeed * DiveSpeedMultiplier;
+            float lift = grounded ? DiveGroundLift : Math.Max(Velocity.Y, DiveAirLift);
+            Velocity = new Vector3(flat.X, lift, flat.Y);
+            grounded = false;
+            _diveUsed = true;
+            _coyote = 0;
+            _buffer = 0;
+            _canCutJump = false;
+            Enter(RunnerState.Diving);
+        }
+
+        private Vector3 DiveOrSlide(bool grounded, float dt)
+        {
+            var start = Velocity;
+            var v = Velocity;
+            if (grounded)
+            {
+                if (State == RunnerState.Diving) Enter(RunnerState.Sliding);
+                start.Y = 0;
+                var flat = new Vector2(v.X, v.Z);
+                float speed = flat.Length();
+                float slower = Math.Max(0, speed - SlideFriction * Stats.MoveSpeed * dt);
+                flat = speed > 0 ? flat * (slower / speed) : flat;
+                v = new Vector3(flat.X, 0, flat.Y);
+                if (_stateTime >= SlideTime) Enter(RunnerState.Normal);
+            }
+            else
+            {
+                // Sliding off an edge carries on as a dive.
+                if (State == RunnerState.Sliding) Enter(RunnerState.Diving);
+                v.Y = Math.Max(-MaxFallSpeed, v.Y - CharacterStats.Gravity * dt);
+            }
+            Velocity = v;
+            return (start + v) * 0.5f * dt;
+        }
+
+        private bool CanGrabNow(RunnerInput input, bool grounded) =>
+            input.LedgeInReach && !grounded && _stun <= 0 && _regrab <= 0 && Velocity.Y <= 1f
+            && (State == RunnerState.Normal || State == RunnerState.Diving);
+
+        private Vector3 Grab(RunnerInput input)
+        {
+            Velocity = Vector3.Zero;
+            _ledgeDirection = input.LedgeDirection;
+            _facing = input.LedgeDirection;
+            _buffer = 0;
+            _coyote = 0;
+            _canCutJump = false;
+            Enter(RunnerState.Hanging);
+            // Settle so the hands meet the ledge.
+            return new Vector3(0, input.LedgeHeight - HangHeight, 0);
+        }
+
+        private Vector3 Hang(RunnerInput input)
+        {
+            float towards = Vector2.Dot(input.Move, _ledgeDirection);
+            if (input.JumpPressed || (towards > 0.3f && _stateTime >= AutoClimbDelay)) Enter(RunnerState.Climbing);
+            else if (towards < -0.3f) LetGo();
+            return Vector3.Zero;
+        }
+
+        /// <summary>Goes up for the first part of the climb, then forward onto the ledge.</summary>
+        private Vector3 Climb(float dt)
+        {
+            const float upShare = 0.65f;
+            float now = Math.Min(1, _stateTime / ClimbTime);
+            float before = Math.Max(0, (_stateTime - dt) / ClimbTime);
+            float Up(float t) => HangHeight * Math.Min(1, t / upShare);
+            float Forward(float t) => ClimbForward * Math.Max(0, (t - upShare) / (1 - upShare));
+            float forward = Forward(now) - Forward(before);
+            if (now >= 1)
+            {
+                Enter(RunnerState.Normal);
+                _diveUsed = false;
+            }
+            return new Vector3(_ledgeDirection.X * forward, Up(now) - Up(before), _ledgeDirection.Y * forward);
+        }
+
+        private void LetGo()
+        {
+            _regrab = RegrabDelay;
+            Enter(RunnerState.Normal);
+        }
+
+        private void Enter(RunnerState state)
+        {
+            State = state;
+            _stateTime = 0;
+        }
+
         public void Knockback(Vector3 velocity)
         {
+            if (State != RunnerState.Normal) LetGo();
             Velocity = velocity;
             _stun = KnockbackStun;
             _coyote = 0;
@@ -111,6 +260,9 @@ namespace FootRace.Core
             _coyote = _buffer = _stun = 0;
             _airJumpsLeft = 0;
             _canCutJump = false;
+            _diveUsed = false;
+            _regrab = 0;
+            Enter(RunnerState.Normal);
         }
     }
 
