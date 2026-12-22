@@ -16,6 +16,14 @@ const MAP = 'section kennels 3 Kennels\npiece solid 0 0 18 36 30\npiece dogs 0 0
   await p.screenshot({ path: OUT + 'dogs-editor.png' });
   console.log(await p.textContent('#status'), '|', await p.evaluate(() => editor.stage.renderer.info.render.calls), 'draw calls in the editor');
 
+  // The add bar makes a big one, with its own note in the panel.
+  await p.click('#new');
+  await p.click('#add >> text="Dogs"');
+  await p.waitForTimeout(300);
+  await p.screenshot({ path: OUT + 'dogs-add.png' });
+  console.log('added', await p.evaluate(() => { const q = editor.map.pieces.at(-1); return `${q.kind} ${q.w}x${q.l}`; }), '|', (await p.textContent('#inspector')).match(/\d+ dogs/)[0], '|', await p.textContent('#status'));
+  await p.click('.map >> text="Kennels"');
+
   await p.click('#play');
   await p.evaluate(async () => {
     const { DogPack, Rng } = await import(new URL('./rules-dogs.js', location.href));
