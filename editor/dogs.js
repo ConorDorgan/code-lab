@@ -115,16 +115,14 @@ export class Dogs {
     const { play } = this;
     this.quiet = Math.max(0, this.quiet - TICK);
     if (!this.packs.length) return;
-    // The runner, and everyone else who can be hit just now.
-    const runners = play.opponents.filter(o => o.open !== false).map(o => ({ id: o, x: o.x, y: o.y, z: o.z }));
-    if (!play.falling && !play.done) runners.unshift({ id: play, ...play.pos });
+    const runners = play.racers.filter(r => r.motor ? !r.falling && !r.done : r.open !== false).map(r => ({ id: r, x: r.x, y: r.y, z: r.z }));
     for (const { pack } of this.packs) {
       const calm = pack.dogs.map(d => d.state !== 'Bark');
       for (const bite of pack.tick(TICK, runners)) {
-        if (bite.id !== play) { bite.id.hit(bite.knockback, bite.damage); continue; }
-        play.hooks.sound('dog_bite');
-        play.hooks.sound('hurt');
-        play.hurt(bite.damage, bite.knockback);
+        if (!bite.id.motor) { bite.id.hit(bite.knockback, bite.damage); continue; }
+        bite.id.sound('dog_bite');
+        bite.id.sound('hurt');
+        bite.id.hurt(bite.damage * bite.id.stats.biteDamage, bite.knockback);
       }
       if (this.quiet || !pack.dogs.some((d, i) => calm[i] && d.state === 'Bark' && Math.hypot(d.x - play.pos.x, d.z - play.pos.z) < 40)) continue;
       play.hooks.sound('dog_bark');

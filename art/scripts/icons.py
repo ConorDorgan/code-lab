@@ -219,8 +219,69 @@ def trampoline_butt():
     return parts + [arrow_up(0, .28, .95, "Yellow")]
 
 
+def second_breakfast():
+    """A fried egg and bacon on a plate."""
+    egg = [((.36 + .05 * math.sin(3 * a) + .03 * math.cos(5 * a)) * math.cos(a) + .12, (.33 + .04 * math.cos(2 * a)) * math.sin(a) + .08) for a in (math.radians(i * 12) for i in range(30))]
+    parts = [cylinder("Plate", (0, 0, 0), .72, .72, .07, "Blue", 48, .03, (90, 0, 0)), cylinder("Well", (0, -.03, 0), .56, .56, .06, "Ice", 48, .02, (90, 0, 0)),
+             extrude("White", egg, .09, "White", (0, -.10, 0), bevel=.035), ball("Yolk", (.10, -.15, .09), (.16, .11, .16), "Yellow")]
+    for k in range(2):
+        for w, mat, out in ((.075, "Red", 0), (.024, "White", -.02)):
+            path = [(-.50 + .13 * i, -.10 + out, -.26 - .15 * k + .04 * (-1) ** i + .02 * i) for i in range(8)]
+            parts.append(tube("Bacon", [(p, w, w) for p in path if p[0] ** 2 + p[2] ** 2 < .42], mat, 10))
+    return parts
+
+
+def iron_pants():
+    """Riveted metal shorts."""
+    shorts = [(-.50, .40), (.50, .40), (.62, -.46), (.12, -.50), (0, -.06), (-.12, -.50), (-.62, -.46)]
+    parts = [extrude("Shorts", shorts, .40, "Metal", (0, 0, 0), bevel=.09), box("Belt", (0, 0, .42), (1.08, .46, .15), "MetalDark", .05, 4),
+             box("Buckle", (0, -.25, .42), (.24, .08, .20), "Yellow", .04, 3)]
+    for x, z in ((-.40, .20), (.40, .20), (-.46, -.05), (.46, -.05), (-.50, -.32), (.50, -.32), (-.24, -.36), (.24, -.36)):
+        parts.append(ball("Rivet", (x, -.21, z), (.05, .04, .05), "Yellow", 14, 8))
+    return parts
+
+
+def fast_healer():
+    """A sticking plaster with speed streaks."""
+    parts = [tube("Plaster", capsule_rings((-.36, 0, 0), (.36, 0, 0), .24, .24, 4), "Skin", 28), box("Pad", (0, -.04, 0), (.36, .46, .40), "White", .05, 4),
+             box("Up", (0, -.27, 0), (.09, .05, .26), "Red", .02, 3), box("Across", (0, -.275, 0), (.26, .05, .09), "Red", .02, 3)]
+    for x in (-.40, .40):
+        for z in (-.09, .09):
+            parts.append(ball("Hole", (x, -.21, z), (.028, .02, .028), "Orange", 10, 6))
+    plaster = join(parts, "Plaster")
+    plaster.rotation_euler = (0, math.radians(-32), 0)
+    return [plaster] + [tube("Streak", capsule_rings((x, 0, z), (x + l, 0, z - l * .62), .04, .02, 3, 3), "Yellow", 10) for x, z, l in ((-.02, .62, .34), (.26, .62, .28), (-.62, .02, .28))]
+
+
+def stiff_upper_lip():
+    """A smart moustache over a firm mouth."""
+    parts = []
+    for s in (1, -1):
+        path = [(.02, .16, .07), (.14, .20, .15), (.30, .14, .16), (.46, .08, .12), (.58, .16, .08), (.62, .28, .05), (.54, .36, .015)]
+        parts.append(tube("Half", [((s * x, 0, z), r, r) for x, z, r in path], "Dark", 20))
+    parts.append(tube("Upper", [((x, 0, -.20 + .05 * math.cos(x * 9)), r, r) for x, r in ((-.32, .02), (-.2, .07), (-.08, .09), (0, .075), (.08, .09), (.2, .07), (.32, .02))], "Red", 18))
+    parts.append(tube("Lower", [((x, 0, -.35 - .02 * math.cos(x * 5)), r, r) for x, r in ((-.27, .02), (-.14, .085), (0, .105), (.14, .085), (.27, .02))], "Red", 18))
+    return parts
+
+
+def lucky_clover():
+    """Four heart-shaped leaves."""
+    parts = [tube("Stem", [((x, .03, z), .04, .04) for x, z in ((0, 0), (.04, -.24), (.14, -.46), (.30, -.62))], "GrassDark", 12)]
+    heart = []
+    for i in range(36):
+        t = (i + .5) / 36 * 2 * math.pi
+        heart.append((.0215 * 16 * math.sin(t) ** 3, .0215 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) + .37))
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        parts.append(extrude("Leaf", [(x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a)) for x, z in heart], .13, "Leaf", (0, 0, .06), bevel=.012))
+    return parts + [ball("Middle", (0, -.07, .06), (.07, .05, .07), "Yellow")]
+
+
 UPGRADES = [quick_feet, spring_socks, air_legs, gym_membership, quick_recovery, racing_shoes, long_arms, itchy_palms, heavy_boots,
-            big_pockets, double_jump, shockwave, umbrella, moon_boots, grappling_hook, rocket_legs, trampoline_butt]
+            big_pockets, double_jump, shockwave, umbrella, moon_boots, grappling_hook, rocket_legs, trampoline_butt,
+            second_breakfast, iron_pants, fast_healer, stiff_upper_lip, lucky_clover]
+
+
 def bow_and_arrow():
     """The arrow nocked on the string."""
     parts = [props.bow(), props.arrow()]

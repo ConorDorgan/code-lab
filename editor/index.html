@@ -6,6 +6,7 @@
 <meta name="claude:search" content="A 3D map editor for a parkour foot race game. Place floating platforms, walls to run along, hammers, fans and scenery, see whether the course can be finished, then run it yourself with jumps, wall runs, dives, ledge grabs and a bow. Bright toy-like sky and grass look. Also called a level editor or course builder.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap">
+<link rel="stylesheet" href="match.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <style>
 :root{color-scheme:light dark;--panel:light-dark(#fff,#17324d);--ink:light-dark(#14304a,#eef7ff);--soft:light-dark(#55708a,#a9c4dc);--line:light-dark(#d3e4f1,#2c4d6e);--tint:light-dark(#e6f4ff,#214465);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#2b7a1f,#a3e07a)}
@@ -53,6 +54,8 @@ input::-webkit-inner-spin-button{appearance:none}
 .playing #list,.playing #head,.playing #side,.playing #status,.playing #bonus,.playing #fit{display:none}.playing #view{outline:0}
 .playing #hud{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}.playing #hud>*{pointer-events:auto}
 #clock{font:600 30px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}
+.playing #place{font:600 24px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}.playing #place:not([hidden])+#clock{margin-left:12px}
+.playing #count:not([hidden]){position:absolute;left:0;right:0;top:11%;text-align:center;pointer-events:none;color:#fff;font:600 min(20vh,170px)/1 Fredoka,sans-serif;-webkit-text-stroke:12px #14304a;paint-order:stroke fill}#count{display:none}
 .playing #grab{display:block;position:absolute;left:50%;top:40%;translate:-50% -50%;min-height:64px;padding:0 34px;border-radius:20px;font-size:26px}
 .playing .cross{display:block;position:absolute;left:50%;top:50%;pointer-events:none;--gap:0px}
 .cross i{position:absolute;width:3px;height:11px;margin:-5.5px -1.5px;background:#fff;border-radius:2px;box-shadow:0 0 0 1.5px #14304a}
@@ -101,12 +104,15 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
   <canvas id="view" tabindex="0" aria-label="3D view of the course"></canvas>
   <button id="fit" type="button">Show all</button>
   <div id="status" role="status"></div><div id="bonus"></div>
-  <div id="hud"><button id="stop" type="button">Back to editing</button><button id="retry" type="button">Restart</button><button id="mute" type="button">Sound on</button><div id="clock">0.0</div></div>
+  <div id="hud"><button id="stop" type="button">Back to editing</button><button id="retry" type="button">Restart</button><button id="mute" type="button">Sound on</button><div id="place" hidden></div><div id="clock">0.0</div></div>
   <div id="hint">Mouse to look, WASD to run, Space to jump, E to dive, F to shove, Q to swap items. Purple boxes hold weapons and tricks: left click uses one, hold right click to aim. Run along an orange wall and jump at it to wall run, then jump again to push off. Esc frees the mouse.</div>
   <button id="grab" type="button" class="go" hidden>Click to play</button><div id="item" role="status" hidden></div>
   <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-text">Health 100</span></div><div id="flash"></div><div id="note" role="status" hidden></div>
+  <div id="ability" role="status" hidden></div>
+  <div id="match"></div>
   <div id="storm" hidden></div><div id="event" role="status" hidden></div>
-  <div id="finish" hidden><strong id="result"></strong><div class="row"><button id="again" type="button" class="go">Run it again</button><button id="back" type="button">Back to editing</button></div></div>
+  <div id="finish" hidden><strong id="result"><span id="came"></span><span id="time"></span></strong><div class="row"><button id="again" type="button" class="go">Run it again</button><button id="back" type="button">Back to editing</button></div></div>
+  <div id="count" role="status" hidden></div>
   <div id="loading">Loading the course<progress id="bar" max="1" value="0"></progress></div>
 </main>
 <aside id="side">
@@ -115,7 +121,11 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
     <h2>Playtest</h2>
     <button id="play" type="button" class="go">Run this section</button>
     <button id="race" type="button">Run a random race</button>
+    <button id="full-match" type="button">Play a full match</button>
     <label class="field"><span>Runner</span><select id="stats"><option value="base">No upgrades</option><option value="late">Late-match upgrades</option></select></label>
+    <label class="field"><span>Rivals</span><select id="rivals"><option value="">Usual number</option><option value="0">None, just dummies</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+    <label class="field"><span>Rival skill</span><select id="skill"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+    <p>Usually 3 rivals in one section and 5 in a race.</p>
     <label class="field" style="grid-template-columns:1fr;gap:3px"><span>Storm and events</span><select id="storms"><option value="races">In random races</option><option value="always">Always</option><option value="never">Off</option></select></label>
     <p>Drag things to move them, and the yellow arrow to change height. Drag the sky to turn the view.</p>
   </div>

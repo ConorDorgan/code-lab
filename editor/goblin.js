@@ -92,10 +92,13 @@ export class Goblins {
   /** What weapons see. There's no pull(), so a rope spear only pricks him. */
   get targets() { return [...this.shown.values()].map(s => s.target); }
 
+  /** For rivals to step round. They only see a third of them coming, or they'd hardly ever be tripped. */
+  get dangers() { return this.rules.goblins.filter(g => (g.state === 'Appear' || g.state === 'Trip') && g.mood % 3 === 0); }
+
   tick() {
     const { play, rules } = this;
     if (!this.on || !play.started) return;
-    const runners = play.pickups.everyone().filter(r => r !== play.me || (!play.falling && !play.done))
+    const runners = play.racers.filter(r => !r.gone)
       .map(r => ({ id: r, x: r.x, y: r.y, z: r.z, grounded: r.grounded !== false, open: r.open !== false, shielded: r.effects.shielded > 0 || r.effects.covered > 0, bystander: r.bystander }));
     for (const e of rules.tick(TICK, runners, play.platforms.filter(p => !p.gone), play.weather.events.marks, play.weather.front)) this[e.kind](e.goblin, e.id);
     for (const g of rules.goblins) {
@@ -135,10 +138,9 @@ export class Goblins {
   Dodged(g) { this.play.pickups.sound('goblin_angry', g); }
 
   Collected(_, runner) {
-    const { play } = this, all = play.pickups.everyone();
+    const { play } = this, { racers } = play;
     play.pickups.sound('pickup', runner);
-    const id = rollItem(play.rng, all.filter(o => o.z > runner.z).length + 1, all.length, runner.health?.current ?? 100, ITEMS);
-    if (runner === play.me) play.give(id); else runner.give?.(id);
+    runner.give?.(rollItem(play.rng, racers.filter(r => r.z > runner.z).length + 1, racers.length, runner.health.current, ITEMS));
   }
 
   showDrops() {

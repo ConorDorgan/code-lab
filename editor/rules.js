@@ -63,7 +63,8 @@ export const checkpointAt = e => ({ kind: 'solid', x: e.x, y: e.y, z: e.z + CHEC
 
 export const GRAVITY = 25;
 export function stats(o = {}) {
-  const s = { moveSpeed: 8, jumpHeight: 1.8, airAcceleration: 25, airJumps: 0, itemSlots: 1, ...o };
+  const s = { moveSpeed: 8, jumpHeight: 1.8, airAcceleration: 25, airJumps: 0, itemSlots: 1, shoveForce: 11, shoveRange: 2, shoveCooldown: 2.5, shoveResist: 0, respawnTime: 2.5,
+    maxHealth: 100, healRate: 1, hurtSlowdown: 1, biteDamage: 1, freeUse: 0, abilities: [], ...o };
   s.jumpVelocity = Math.sqrt(2 * GRAVITY * s.jumpHeight);
   return s;
 }
@@ -85,14 +86,14 @@ const JUMP_ALONG = 7, JUMP_ACROSS = 7, ENTER_ABOVE = 0.5, ENTER_RISE = 1.2, ENTE
 const NEVER = { far: Infinity, high: Infinity };
 
 // A spot is somewhere to jump from: a platform's top, or a stretch of a wall's face.
-const floorSpot = (p, piece) => ({ piece, y: p.y, x: [p.x - p.w / 2, p.x + p.w / 2], z: [p.z - p.l / 2, p.z + p.l / 2] });
+export const floorSpot = (p, piece) => ({ piece, y: p.y, x: [p.x - p.w / 2, p.x + p.w / 2], z: [p.z - p.l / 2, p.z + p.l / 2] });
 const gapOf = (a, b) => Math.max(0, b[0] - a[1], a[0] - b[1]);
 const wallAirTime = rise => { const up = BASE.jumpVelocity * WALL.jumpUp; return (up + Math.sqrt(Math.max(0, up * up - 2 * GRAVITY * rise))) / GRAVITY; };
 const other = axis => axis === 'z' ? 'x' : 'z';
 export const runAxis = p => p.l >= p.w ? 'z' : 'x';
 
 /** How far short a comfortable jump falls: { far, high } in metres. Both 0 means it can be made. */
-function toFloor(from, to) {
+export function toFloor(from, to) {
   const gx = gapOf(from.x, to.x), gz = gapOf(from.z, to.z), rise = to.y - from.y;
   if (!from.axis) {
     const distance = Math.hypot(gx, gz), limit = BASE.jumpHeight * MARGIN;
@@ -110,7 +111,7 @@ function toFloor(from, to) {
 const over = (far, high) => ({ far: far > TINY ? far : 0, high: high > TINY ? high : 0 });
 
 /** The same for one side of a wall. When it can be reached, spot is the stretch you could jump off from. */
-function toWall(from, wall, piece, side) {
+export function toWall(from, wall, piece, side) {
   const axis = runAxis(wall), across = other(axis);
   if (from.axis === axis && from.side === side) return NEVER; // same facing: must land first
   const face = wall[across] + side * (across === 'x' ? wall.w : wall.l) / 2, [near, far] = from[across];
@@ -181,10 +182,11 @@ export const hammerSwing = (time, phase, width) => HAZARD.hammerAngle * Math.PI 
 export const HEALTH = { max: 100, slowest: 0.65, regenDelay: 6, regenRate: 5 };
 
 export class Health {
-  constructor() { this.reset(); }
-  reset() { this.current = HEALTH.max; this.sinceHurt = 0; }
+  constructor(s = BASE) { this.stats = s; this.reset(); }
+  get max() { return this.stats.maxHealth; }
+  reset() { this.current = this.max; this.sinceHurt = 0; }
   get gone() { return this.current <= 0; }
-  get speedFactor() { return HEALTH.slowest + (1 - HEALTH.slowest) * this.current / HEALTH.max; }
+  get speedFactor() { return 1 - (1 - HEALTH.slowest) * this.stats.hurtSlowdown * (1 - this.current / this.max); }
   /** Returns true if this used up the last of it. */
   hurt(amount) {
     if (this.gone || amount <= 0) return false;
@@ -192,23 +194,30 @@ export class Health {
     this.sinceHurt = 0;
     return this.gone;
   }
-  heal(amount) { if (!this.gone) this.current = Math.min(HEALTH.max, this.current + amount); }
-  tick(dt) { this.sinceHurt += dt; if (this.sinceHurt > HEALTH.regenDelay) this.heal(HEALTH.regenRate * dt); }
+  heal(amount) { if (!this.gone) this.current = Math.min(this.max, this.current + amount); }
+  tick(dt) {
+    const rate = this.stats.healRate;
+    this.sinceHurt += dt;
+    if (this.sinceHurt > HEALTH.regenDelay / rate) this.heal(HEALTH.regenRate * rate * dt);
+  }
 }
 
 // ---------- Movement: a copy of RunnerMotor ----------
 
 export const LEDGE = { maxDistance: 0.6, minHeight: 0.5, maxHeight: 1.6 };
+/** The umbrella, Trampoline Butt and grappling hook: copies of GlideRules, SpringRules and GrappleRules. */
+export const GLIDE = { fall: 3, brake: 70 }, SPRING = { minFall: 12, share: 0.75, max: 16 }, REEL = { speed: 24, time: 1.2, hop: 4 };
 const M = {
   groundAcceleration: 60, coyote: f(0.1), buffer: f(0.12), jumpCut: 0.45, stun: f(0.35), maxFall: 30,
   diveSpeed: 1.35, diveGroundLift: 5, diveAirLift: 3.5, slideTime: f(0.7), slideFriction: 2,
   hangHeight: 1.3, autoClimb: f(0.15), climbTime: f(0.45), climbForward: 0.6, regrab: f(0.4),
-  wallRunTime: f(1.8), noSteer: f(0.35), wallCoyote: f(0.15),
+  wallRunTime: f(1.8), noSteer: f(0.35), wallCoyote: f(0.15), reelTime: f(REEL.time),
 };
 
 export class Motor {
   constructor(s) { this.stats = s; this.speedFactor = this.gravityFactor = this.traction = 1; this.reset(); }
 
+  has(ability) { return this.stats.abilities.includes(ability); }
   get speed() { return this.stats.moveSpeed * this.speedFactor; }
 
   reset() {
@@ -216,14 +225,14 @@ export class Motor {
     this.coyote = this.buffer = this.stun = this.regrab = this.wallCoyote = this.noSteer = 0;
     this.wall = this.along = this.lastWall = { x: 0, z: 0 };
     this.airJumps = 0;
-    this.canCut = this.diveUsed = false;
+    this.canCut = this.diveUsed = this.gliding = this.bounced = false;
     this.facing = { x: 0, z: 1 };
     this.enter('Normal');
   }
 
   enter(state) { this.state = state; this.time = 0; }
 
-  /** input: { mx, mz, jump, held, dive, grounded, ledge: null | { height, x, z }, wall: null | { x, z } (out of the wall) }. Returns how far to move. */
+  /** input: { mx, mz, jump, held, dive, grounded, ledge: null | { height, x, z }, wall: null | { x, z } (out of the wall), hook: from the feet to where it's hooked, while Grappling }. Returns how far to move. */
   step(input, step) {
     const dt = f(step), s = this.stats;
     this.stun = Math.max(0, f(this.stun - dt));
@@ -231,6 +240,8 @@ export class Motor {
     this.time = f(this.time + dt);
     this.wallCoyote = Math.max(0, f(this.wallCoyote - dt));
     this.noSteer = Math.max(0, f(this.noSteer - dt));
+    this.gliding = false;
+    if (this.state === 'Grappling') return this.reel(input, dt);
     if (this.state === 'Hanging') return this.hang(input);
     if (this.state === 'Climbing') return this.climb(dt);
 
@@ -247,6 +258,7 @@ export class Motor {
     if (this.state === 'Normal' && input.dive && !this.diveUsed && this.stun <= 0) { this.startDive(input, grounded); grounded = false; }
     if (this.state === 'Diving' || this.state === 'Sliding') return this.diveOrSlide(grounded, dt);
 
+    if (grounded && this.stun <= 0 && this.v.y <= -SPRING.minFall && this.has('SpringLanding')) { this.bounce(); grounded = false; }
     const start = { ...this.v }, v = { ...this.v };
     this.buffer = input.jump ? M.buffer : Math.max(0, f(this.buffer - dt));
     if (grounded) {
@@ -282,8 +294,43 @@ export class Motor {
       }
     }
     if (!grounded) v.y = Math.max(-M.maxFall, v.y - GRAVITY * this.gravityFactor * dt);
+    this.gliding = !grounded && this.stun <= 0 && !!input.held && v.y < -GLIDE.fall && this.has('Glide');
+    if (this.gliding) v.y = Math.min(-GLIDE.fall, v.y + GLIDE.brake * dt);
     this.v = v;
     return average(start, v, dt);
+  }
+
+  /** Sets bounced, for the caller to clear once it has launched whoever is nearby. */
+  bounce() {
+    this.v.y = Math.min(SPRING.max, -this.v.y * SPRING.share);
+    this.airJumps = this.stats.airJumps;
+    this.canCut = this.diveUsed = false;
+    this.lastWall = { x: 0, z: 0 };
+    this.bounced = true;
+  }
+
+  /** The hook has caught something: see findHook in rules-match.js. */
+  startReel() {
+    if (this.state !== 'Normal') this.letGo();
+    this.coyote = this.buffer = this.wallCoyote = this.noSteer = 0;
+    this.canCut = this.diveUsed = false;
+    this.lastWall = { x: 0, z: 0 };
+    this.airJumps = this.stats.airJumps;
+    this.enter('Grappling');
+  }
+
+  /** Reeled in until just short of the ledge, then hops onto it. Jumping lets go early. */
+  reel({ hook, jump }, dt) {
+    const left = Math.hypot(hook.x, hook.y, hook.z), flat = Math.hypot(hook.x, hook.z), there = left <= REEL.speed * dt, move = v => ({ x: v.x * dt, y: v.y * dt, z: v.z * dt });
+    if (flat > 0.1) this.facing = { x: hook.x / flat, z: hook.z / flat };
+    if (!there && !jump && this.time < M.reelTime) {
+      const k = REEL.speed / left;
+      this.v = { x: hook.x * k, y: hook.y * k, z: hook.z * k };
+      return move(this.v);
+    }
+    this.v = { x: this.facing.x * this.speed, y: REEL.hop, z: this.facing.z * this.speed };
+    this.enter('Normal');
+    return there ? { ...hook } : move(this.v);
   }
 
   startDive(input, grounded) {

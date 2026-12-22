@@ -1,8 +1,8 @@
 // Every pick-up except weapons: what's in the runner's hand, what it does to anyone on the course, and how that looks.
 // PickupEffects.use(id, user, direction) works for any runner, so opponents can use them too (see opponents.js).
-import { bottomOf, isIsland } from './rules.js';
+import { bottomOf } from './rules.js';
 import { freezeTarget, IMMUNE, inEarshot, PICKUP, punch, slip, smokeHides, swapTarget, trips } from './rules-pickups.js';
-import { muzzle, size, sub, unit, WEAPONS } from './rules-weapons.js';
+import { muzzle, sub, unit, WEAPONS } from './rules-weapons.js';
 import { at, hasModel, model, THREE } from './view.js';
 
 const TICK = 1 / 60, STILL = { x: 0, y: 0, z: 0 }, FORWARD = { x: 0, z: 1 };
@@ -67,44 +67,6 @@ export class Pickup {
   }
 }
 
-/** The player's own runner, looking like everyone else on the course. */
-export class Me {
-  constructor(play) { this.play = play; }
-  get x() { return this.play.pos.x; }
-  get y() { return this.play.pos.y; }
-  get z() { return this.play.pos.z; }
-  get v() { return this.play.motor.v; }
-  get facing() { return this.play.motor.facing; }
-  get grounded() { return !!this.play.standing; }
-  get effects() { return this.play.effects; }
-  get health() { return this.play.health; }
-  get open() { return !this.play.done && !this.play.falling && !this.effects.immune; }
-
-  /** Out of the race for the moment, not just safe from hits. */
-  get gone() { return !!this.play.done || !!this.play.falling; }
-
-  hit(knockback, damage, stun, immune = IMMUNE.hit) {
-    if (!this.open) return;
-    this.play.hurt(damage, knockback && size(knockback) ? knockback : null, stun);
-    this.effects.immune = immune;
-  }
-
-  /** Called every tick while a rope drags them. */
-  pull(v) { this.play.motor.knockback(v); this.play.held = null; }
-
-  drop() { if (this.play.item) this.play.loseItem(); }
-
-  place({ x, y, z, v }) {
-    const { play } = this, { facing } = this, islands = play.platforms.filter(p => isIsland(p) || p.checkpoint);
-    play.pos = { x, y, z };
-    play.standing = play.held = play.focus = null;
-    play.motor.reset();
-    Object.assign(play.motor, { v: { ...v }, facing });
-    play.checkpoint = islands.filter(p => !p.finish && p.z - p.l / 2 <= z).reduce((a, b) => b.z > a.z ? b : a, play.platforms[0]);
-    play.safe = 1;
-  }
-}
-
 // ---------- What they do ----------
 
 export class PickupEffects {
@@ -113,11 +75,14 @@ export class PickupEffects {
     play.pickups = this;
   }
 
-  everyone() { return [this.play.me, ...this.play.opponents]; }
+  everyone() { return this.play.racers; }
   isMe(runner) { return runner === this.play.me; }
   /** Things far away from the player are silent. */
-  sound(name, where) { if (Math.hypot(where.x - this.play.pos.x, where.z - this.play.pos.z) < 50) this.play.hooks.sound(name); }
+  sound(name, where, range = 50) { if (Math.hypot(where.x - this.play.pos.x, where.z - this.play.pos.z) < range) this.play.hooks.sound(name); }
   tell(runner, title, text) { if (this.isMe(runner)) this.play.hooks.note(title, text); return false; }
+
+  /** For the rivals to step round. */
+  get dangers() { return this.bananas; }
 
   /** Smoke in the way? */
   sees(a, b) {
@@ -181,7 +146,7 @@ export class PickupEffects {
   giant_fist(user, others, direction) {
     // Turn to where you're looking first.
     const l = Math.hypot(direction.x, direction.z) || 1, facing = { x: direction.x / l, z: direction.z / l };
-    if (this.isMe(user)) this.play.motor.facing = facing;
+    if (user.motor) user.motor.facing = facing;
     const hits = punch(user, facing, [...others, ...this.play.systems.flatMap(s => s.targets || [])]), fist = look('giant_fist'), from = at(user, 0.7), way = at({ ...facing, y: 0 });
     if (!hits.length) return this.tell(user, 'Nobody in reach', 'Get within 4.5 metres.');
     fist.rotation.y = Math.atan2(way.x, way.z);
@@ -197,7 +162,7 @@ export class PickupEffects {
 
   first_aid_kit(user) {
     const { health } = user;
-    if (!health || health.gone || health.current >= 100) return this.tell(user, 'You’re not hurt', 'Keep the kit until you are.');
+    if (!health || health.gone || health.current >= health.max) return this.tell(user, 'You’re not hurt', 'Keep the kit until you are.');
     health.heal(PICKUP.heal);
     this.puff(user, '#6be27a');
     this.sound('heal', user);
@@ -250,8 +215,8 @@ export class PickupEffects {
     for (const r of this.everyone()) {
       const e = r.effects;
       e.tick(TICK);
-      // Whatever else moves an opponent, being frozen wins.
-      if (this.isMe(r)) continue;
+      // Whatever else moves a dummy, being frozen wins. Runners see to it themselves.
+      if (r.motor) continue;
       if (e.frozen) Object.assign(r, e.pin ||= { x: r.x, y: r.y, z: r.z }); else e.pin = null;
     }
     for (const b of this.bananas) {

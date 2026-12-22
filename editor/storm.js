@@ -94,6 +94,8 @@ export class Weather {
   get penalty() { return STORM.carryPenalty; }
 
   get front() { return this.storm ? this.storm.front(this.play.clock) : -Infinity; }
+  /** How fast the wind moves a runner. */
+  push(r) { return this.events.windPush(!!r.standing, HOLDING.includes(r.motor.state)); }
   trigger(kind) { this.events.trigger(kind); }
 
   /** The checkpoint to use instead, if the storm has passed this one. Works for anyone on the course. */
@@ -104,25 +106,23 @@ export class Weather {
   }
 
   tick() {
-    const { play, events, storm } = this, { motor, pos } = play, here = !play.falling && !play.done;
+    const { play, events, storm } = this, racing = play.racers.filter(r => r.motor && !r.falling && !r.done); // not dummies
     if (play.started || events.current || events.marks.length) {
       const others = play.opponents.filter(o => o.open !== false || o.effects?.immune);
       const runners = others.map(o => ({ id: o, x: o.x, y: o.y, z: o.z, bystander: o.bystander }));
-      if (here) runners.unshift({ id: play, ...pos });
+      if (racing.includes(play)) runners.unshift({ id: play, ...play.pos });
       const { marked, landed, hits } = events.tick(TICK, runners, play.platforms.filter(p => !p.gone));
       if (events.current === 'Lightning' && this.last !== 'Lightning') play.hooks.sound('thunder');
       this.last = events.current;
       marked.forEach(m => this.mark(m));
       landed.forEach(m => this.land(m));
       // A shield bubble stops these inside hurt() and hit().
-      for (const h of hits) if (h.id === play) play.hurt(h.damage, h.knockback); else h.id.hit(h.knockback, h.damage);
+      for (const h of hits) if (h.id.hurt) h.id.hurt(h.damage, h.knockback); else h.id.hit(h.knockback, h.damage);
     }
-    motor.gravityFactor = events.gravityFactor;
-    motor.traction = events.traction;
-    if (here && !play.effects.frozen) pos.x += events.windPush(!!play.standing, HOLDING.includes(motor.state)) * TICK;
+    for (const { motor } of racing) { motor.gravityFactor = events.gravityFactor; motor.traction = events.traction; }
+    for (const r of racing) if (!r.effects.frozen) r.pos.x += this.push(r) * TICK;
     if (!storm || !play.started) return;
-    if (here) play.drain(storm.damageRate(pos.z, play.clock) * TICK);
-    for (const o of play.opponents) o.drain?.(storm.damageRate(o.z, play.clock) * TICK);
+    for (const o of play.racers) o.drain?.(storm.damageRate(o.z, play.clock) * TICK);
   }
 
   near(p) { return Math.hypot(p.x - this.play.pos.x, p.z - this.play.pos.z); }

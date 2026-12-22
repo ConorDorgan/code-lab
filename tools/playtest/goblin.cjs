@@ -135,7 +135,7 @@ const fails = [], ok = (what, good, detail = '') => { console.log(good ? 'ok  ' 
   r = await act(() => {
     T.meet(5);
     const { g } = T, me = g.me, hits = [];
-    const o = { x: g.pos.x + 9, y: g.pos.y, z: g.pos.z, v: { x: 0, y: 0, z: 8 }, grounded: true, open: true, effects: { shielded: 0, covered: 0, tick() {} }, hit(...a) { hits.push(a); this.open = false; }, tick() { this.z += this.v.z / 60; }, draw() {}, dispose() {} };
+    const o = { x: g.pos.x + 9, y: g.pos.y, z: g.pos.z, v: { x: 0, y: 0, z: 8 }, grounded: true, open: true, effects: { shielded: 0, covered: 0, tick() {} }, hit(...a) { hits.push(a); this.open = false; }, tick() { this.z += this.v.z / 60; }, draw() {}, dispose() {}, gone: false, health: { current: 100 } };
     g.opponents.push(o);
     g.keys.clear();
     // Straight on to the next visit, with nobody else worth tripping.
@@ -146,6 +146,26 @@ const fails = [], ok = (what, good, detail = '') => { console.log(good ? 'ok  ' 
     return [hits.length, hits[0], T.notes.length, g.goblins.rules.goblins.some(k => k.victim === o && k.state === 'Laugh')];
   });
   ok('trips opponents through hit(), without a message', r[0] === 1 && r[1][1] === 5 && r[1][2] === 1.1 && Math.abs(r[1][0].z - 2.8) < 0.01 && r[2] === 0 && r[3], JSON.stringify(r));
+
+  // Real rivals, from start to finish, while the player stands about. Harder ones see him coming more often.
+  for (const skill of ['easy', 'normal', 'hard']) {
+    r = await act(skill => {
+      const n = { came: 0, tripped: 0, dodged: 0, blocked: 0, atMe: 0, wrongHurt: 0 };
+      for (let seed = 1; seed <= 2; seed++) {
+        editor.run(picks(seed), { storm: false, seed, race: 3, rivals: 7, skill });
+        editor.stage.renderer.setAnimationLoop(null);
+        const g = editor.play, { goblins } = g;
+        g.hooks.sound = g.hooks.item = () => {};
+        g.hooks.note = title => { if (title === 'Goblined!') n.atMe++; };
+        for (const [kind, key] of [['Appeared', 'came'], ['Dodged', 'dodged'], ['Blocked', 'blocked']]) { const was = goblins[kind]; goblins[kind] = function (...a) { n[key]++; was.apply(goblins, a); }; }
+        const { Tripped } = goblins;
+        goblins.Tripped = function (k, who) { n.tripped++; const h = who.health.current; Tripped.call(goblins, k, who); if (Math.abs(h - who.health.current - 5) > 0.01 || who.motor.stun < 1) n.wrongHurt++; };
+        for (let i = 0; i < 60 * 150; i++) g.tick();
+      }
+      return n;
+    }, skill);
+    ok(`trips ${skill} rivals`, r.came > 10 && r.tripped > 3 && !r.atMe && !r.wrongHurt, JSON.stringify(r));
+  }
 
   // Whole races.
   if (RACES) {
