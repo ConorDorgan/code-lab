@@ -77,7 +77,8 @@ export function punch(user, facing, others) {
   return others.flatMap(o => {
     const d = flat(o.x - user.x, o.z - user.z, facing);
     if (!o.open || Math.abs(o.y - user.y) > height || flatDistance(o, user) > range || d.x * facing.x + d.z * facing.z < least) return [];
-    return [{ target: o, knockback: { x: d.x * force, y: force * UPWARD, z: Math.min(d.z * force, forwards) } }];
+    const push = force * (1 - (o.stats?.shoveResist || 0));
+    return [{ target: o, knockback: { x: d.x * push, y: push * UPWARD, z: Math.min(d.z * push, forwards) } }];
   });
 }
 

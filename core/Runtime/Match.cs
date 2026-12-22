@@ -37,7 +37,6 @@ namespace FootRace.Core
     {
         public const int DefaultRaceCount = 6;
         public const int MaxPlayers = 8;
-        public const int DidNotFinishPoints = 1;
         /// <summary>Everyone else has this long to finish once the first runner has.</summary>
         public const double OvertimeSeconds = 30;
         /// <summary>Time to pick an upgrade. After this, call PickForStragglers.</summary>
@@ -107,7 +106,7 @@ namespace FootRace.Core
             Progress = progress(p.Id)
         }).ToList());
 
-        /// <summary>Scores the race. Players missing from the results count as not finishing.</summary>
+        /// <summary>Scores the race. No finish, no points. Players missing from the results count as not finishing.</summary>
         public void EndRace(IEnumerable<RaceResult> results)
         {
             Require(MatchPhase.Racing);
@@ -125,7 +124,7 @@ namespace FootRace.Core
                 bool finished = result.FinishTime.HasValue;
                 player.LastPlace = i + 1;
                 if (i == 0 && finished) player.Wins++;
-                player.LastPoints = (finished ? PointsByPlace[i] : DidNotFinishPoints) * (IsFinalRace ? 2 : 1);
+                player.LastPoints = (finished ? PointsByPlace[i] : 0) * (IsFinalRace ? 2 : 1);
                 player.Points += player.LastPoints;
             }
             // Nobody was above anyone else before the first race.

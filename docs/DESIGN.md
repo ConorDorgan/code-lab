@@ -8,6 +8,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 - **Upgrades:** after each race every player is offered 3 random upgrades and keeps 1. The further back you finished, the better your odds of a rare one.
 - **Match:** six races, courses harder and events busier each time, final worth double, then a podium. The upgrade choice picks for you after 20 seconds. In the playtest a match runs against up to 7 computer rivals.
 - **Computer rivals:** easy, normal or hard, up to 7 (5 by default in a race). They use the same movement, health, pick-ups and weapons as players, and skill changes their reactions, aim and how often they misjudge a jump. One that gets nowhere for 60 seconds moves to the next checkpoint. Their route finding is only in the browser so far and still has to be moved to C# for Unity.
+- **Not finishing:** the race ends 30 seconds after the winner finishes, and anyone still running scores nothing. How far they got still decides their place, and so their upgrade odds.
 - **Moves:** everyone can run, jump, shove, dive, grab ledges and run along walls. The dive gains distance but ends in a belly slide you can't steer, and diving repeatedly is slower than running. Ledge grabs rescue near misses, and a shove knocks you off.
 - **Wall running:** jump at an orange wall while moving along it. You rise a little, then sink, for up to 1.8 seconds and about 16 metres. Jumping pushes you off, so you can swap between facing walls. You can't use a wall facing the same way twice without landing.
 - **Interference:** everyone has a short-range shove on a cooldown. Single-use pick-ups on the course add bigger sabotage.
@@ -29,18 +30,15 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 
 ## Assumed, not yet confirmed
 
-- A race ends 30 seconds after the first runner finishes.
 - Upgrades stack during a match and reset for the next one.
 - Courses are 4 handmade sections shuffled together, harder as the match goes on. They're made in the [map editor](../editor/README.md).
 - Every section can be finished with no upgrades.
 - Every big grass island is a checkpoint. Falling respawns you at the last one you reached after about 2.5 seconds.
 - You can't be shoved for 1.5 seconds after a hit or 2 seconds after respawning.
 - Players pass through each other unless someone shoves.
-- Runners who don't finish score 1 point and rank by how far they got.
 
 ## Still open
 
-- What unfinished runners score. One point each, whatever their place, lets the leaders run away.
 - The game's name.
 
 ## Networking plan

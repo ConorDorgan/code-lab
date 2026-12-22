@@ -99,7 +99,7 @@ export const shielded = r => !!r.effects && (r.effects.shielded > 0 || r.effects
 /** Marks the target as hit and returns { damage, knockback }. Quick weapons only push now and then. */
 export function hitBy(w, target, way, now) {
   if (shielded(target)) return { blocked: true, damage: 0, knockback: { x: 0, y: 0, z: 0 } };
-  const push = w.immunity >= SHOVE.immunity || now >= (target.steadyUntil || 0), force = push ? w.force : 0, flat = unit({ ...way, y: 0 });
+  const push = w.immunity >= SHOVE.immunity || now >= (target.steadyUntil || 0), force = push ? w.force * (1 - (target.stats?.shoveResist || 0)) : 0, flat = unit({ ...way, y: 0 });
   target.immuneUntil = now + w.immunity;
   if (push) target.steadyUntil = now + SHOVE.immunity;
   return { damage: w.damage, knockback: { x: flat.x * force, y: force * w.upwardShare, z: flat.z * force } };

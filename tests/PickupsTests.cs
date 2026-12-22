@@ -65,6 +65,7 @@ public class PickupsTests
         var runner = At("b", 0, 0, 0);
         var hit = PickupRules.Slip(runner, new Vector3(0, 0, 8), 5).Value;
         Assert.Equal(2.8f, hit.Knockback.Z, 3);
+        Assert.Equal(PickupRules.SlipDamage, hit.Damage);
         Assert.Equal(6.5, runner.ImmuneUntil);
         var motor = new RunnerMotor(runner.Stats);
         motor.Knockback(hit.Knockback, hit.Stun.Value);

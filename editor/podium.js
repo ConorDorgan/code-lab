@@ -1,5 +1,5 @@
 // The end of a match: the best three on a podium, with confetti.
-import { runnerModel, platform, THREE } from './view.js';
+import { free, runnerModel, platform, THREE } from './view.js';
 
 const SPOTS = [{ x: 0, h: 2.1, color: '#ffc93c' }, { x: 2.5, h: 1.4, color: '#c9d2dc' }, { x: -2.5, h: 0.9, color: '#ff8a3d' }];
 const CONFETTI = ['#ff5a4f', '#ffc93c', '#3fa7f5', '#7ccb4b', '#9b5de5', '#ff7ac0'];
@@ -78,7 +78,7 @@ export class Podium {
 
   dispose() {
     this.mixers.forEach(m => m.stopAllAction());
-    this.paper?.dispose();
     this.group.removeFromParent();
+    free(this.group);
   }
 }

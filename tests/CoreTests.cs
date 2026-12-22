@@ -684,13 +684,13 @@ public class MatchTests
     }
 
     [Fact]
-    public void UnfinishedRunnersRankByProgressAndScoreOne()
+    public void UnfinishedRunnersRankByProgressAndScoreNothing()
     {
         var m = new Match(new[] { "gone", "slow", "ahead", "winner" }, 1, Repo.Sections);
         m.StartRace();
         m.EndRace(new[] { new RaceResult { PlayerId = "slow", Progress = 10 }, new RaceResult { PlayerId = "ahead", Progress = 50 }, Done("winner", 70) });
         Assert.Equal(new[] { 4, 3, 2, 1 }, m.Players.Select(p => p.LastPlace));
-        Assert.Equal(new[] { 1, 1, 1, 10 }, m.Players.Select(p => p.Points));
+        Assert.Equal(new[] { 0, 0, 0, 10 }, m.Players.Select(p => p.Points));
     }
 
     [Fact]

@@ -28,7 +28,7 @@ const check = (ok, what) => { if (!ok) { failed++; console.log('  FAIL', what); 
     const firstTime = Math.min(...r.players.map(q => q.time ?? Infinity));
     check(r.clock <= firstTime + 30.1, 'it ended 30 seconds after the first finisher');
     for (const q of r.players) {
-      totals[q.id] = (totals[q.id] || 0) + (q.time === null ? 1 : POINTS[q.lastPlace - 1]) * (race === 6 ? 2 : 1);
+      totals[q.id] = (totals[q.id] || 0) + (q.time === null ? 0 : POINTS[q.lastPlace - 1]) * (race === 6 ? 2 : 1);
       check(totals[q.id] === q.points, `${q.id} has ${q.points} points, expected ${totals[q.id]}`);
     }
     if (race === 2) await shot('results');

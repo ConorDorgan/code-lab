@@ -83,7 +83,7 @@ export class MatchGame {
         const first = match.finished.size === 1, all = match.finished.size === match.players.length;
         // The storm's extra seconds mean someone behind can still take the place.
         if (id === YOU) this.banner(penalty && !all ? `You’re ${nth(place)} so far` : `You came ${nth(place)}!`, penalty ? `The storm added ${penalty} seconds` : all ? '' : 'Waiting for the others');
-        else if (first) this.banner(`${id} is over the line!`, `You have ${OVERTIME} seconds to finish`);
+        else if (first) this.banner(`${id} is over the line!`, `Finish in ${OVERTIME} seconds or score nothing`);
       },
       left: n => {
         this.ends.hidden = n === null;
@@ -151,7 +151,7 @@ export class MatchGame {
     screen.setAttribute('aria-labelledby', 'match-title');
     root.replaceChildren(screen);
     this.play?.keys.clear();
-    this.play?.hooks.loop('wind', 0);
+    this.play?.aim.lower();
     this.readyAt = performance.now() + SETTLE;
     this.host.release();
     screen.tabIndex = -1;
@@ -195,7 +195,7 @@ export class MatchGame {
       moved.setAttribute('aria-label', move ? `${move > 0 ? 'up' : 'down'} ${Math.abs(move)}` : 'no change');
       const name = make('span', { className: 'who' }, make('i', { css: { '--shirt': p.id === YOU ? '#ff5a4f' : this.cast[p.id].shirt } }), make('span', { textContent: this.name(p.id) }));
       const did = make('span', { className: 'did' }, make('b', { textContent: nth(p.lastPlace) }), p.time === null ? `${Math.round((this.progress[p.id] || 0) * 100)}% of the way` : clockText(p.time), p.time !== null && p.penalty ? make('span', { className: 'extra', textContent: `+${p.penalty} s storm` }) : null);
-      const cells = race ? [make('span', { className: 'rank', textContent: i + 1 }), moved, name, did, make('span', { className: 'gain', textContent: `+${p.lastPoints}` }), make('span', { className: 'total', textContent: p.points })]
+      const cells = race ? [make('span', { className: 'rank', textContent: i + 1 }), moved, name, did, make('span', { className: 'gain', textContent: p.lastPoints ? `+${p.lastPoints}` : '0' }), make('span', { className: 'total', textContent: p.points })]
         : [make('span', { className: 'rank', textContent: i + 1 }), name, make('span', { className: 'gain', textContent: p.wins }), make('span', { className: 'total', textContent: p.points })];
       cells.forEach(c => c.setAttribute('role', 'cell'));
       const row = make('div', { className: `line${p.id === YOU ? ' you' : ''}` }, ...cells);
