@@ -93,7 +93,12 @@ export class Race {
     if (n <= 0) { this.left = 0; play.started = true; }
   }
 
-  finished(runner) { this.order.push(runner); }
+  /** Time added by the storm counts, so the first over the line can still be overtaken. */
+  finished(runner) {
+    runner.took = this.play.clock + runner.penalty;
+    this.order.push(runner);
+    this.order.sort((a, b) => a.took - b.took);
+  }
 
   /** 1 for first. */
   placeOf(runner) {
@@ -109,6 +114,12 @@ export class Race {
   get dogs() { return this.play.systems.flatMap(s => s.packs?.flatMap(p => p.pack.dogs) || []); }
   /** Things to step round: { x, y, z, radius }. */
   get dangers() { return this.play.systems.flatMap(s => s.dangers || []); }
+  /** Circles on the ground that are about to be hit: { x, y, z, radius, timeLeft }. */
+  get marks() { return this.play.weather.events.marks; }
+  /** How fast the wind pushes a runner to the right. */
+  wind(runner) { return this.play.weather.push(runner); }
+  /** How far behind someone the storm is. */
+  storm(runner) { return runner.z - this.play.weather.front; }
   sees(a, b) { return this.play.systems.every(s => s.sees?.(a, b) ?? true); }
   /** How a weapon shoots, or null if it isn't one. */
   weapon(id) { return id === 'bow' ? BOW : null; }

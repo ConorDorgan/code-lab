@@ -33,7 +33,7 @@ const [only] = process.argv.slice(2);
     });
     await p.evaluate(() => { const { frame } = editor.play; editor.play.eased = false; editor.play.focus = null; editor.play.frame = d => frame.call(editor.play, d && 0); }); // hold still for the picture
     await shot('race');
-    await p.evaluate(() => { const g = editor.play; for (const r of g.race.rivals.slice(2, 6)) { r.respawn(g.platforms.at(-1)); r.done = true; g.race.finished(r); } while (!editor.match.watch.over) g.tick(); while (!editor.match.screen) editor.match.frame(0.1); });
+    await p.evaluate(() => { const g = editor.play; for (const r of g.race.rivals.slice(2, 6)) { r.penalty = 5; r.respawn(g.platforms.at(-1)); r.done = true; g.race.finished(r); } while (!editor.match.watch.over) g.tick(); while (!editor.match.screen) editor.match.frame(0.1); });
     await shot('results');
     await p.keyboard.press('Enter');
     await shot('draft');
@@ -43,7 +43,7 @@ const [only] = process.argv.slice(2);
     await shot('picked');
     await p.keyboard.press('Enter');
     await p.waitForFunction(() => editor.match.match.isFinal && editor.play);
-    await p.evaluate(() => { const g = editor.play; g.started = true; [g, ...g.race.rivals].forEach((r, i) => { r.at = 100 + i; r.respawn(g.platforms.at(-1)); r.done = true; }); g.race.left = 0; while (!editor.match.watch.over) g.tick(); while (!editor.match.screen) editor.match.frame(0.1); });
+    await p.evaluate(() => { const g = editor.play; g.started = true; [g, ...g.race.rivals].forEach((r, i) => { r.respawn(g.platforms.at(-1)); r.done = true; g.race.finished(r); }); g.race.left = 0; while (!editor.match.watch.over) g.tick(); while (!editor.match.screen) editor.match.frame(0.1); });
     await p.waitForTimeout(700);
     await p.keyboard.press('Enter');
     await shot('podium');

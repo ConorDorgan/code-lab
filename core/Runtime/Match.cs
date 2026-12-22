@@ -48,6 +48,7 @@ namespace FootRace.Core
         private readonly IReadOnlyList<SectionDef> _sections;
         private readonly List<PlayerState> _players;
         private readonly Dictionary<string, double> _finished = new Dictionary<string, double>();
+        private double? _firstOver;
 
         public int RaceCount { get; }
         public int RaceNumber { get; private set; } = 1;
@@ -56,7 +57,7 @@ namespace FootRace.Core
         public IReadOnlyList<PlayerState> Players => _players;
         public bool IsFinalRace => RaceNumber == RaceCount;
         /// <summary>When the race ends on the race clock, or null until someone finishes.</summary>
-        public double? RaceEndsAt => _finished.Count == 0 ? (double?)null : _finished.Values.Min() + OvertimeSeconds;
+        public double? RaceEndsAt => _firstOver + OvertimeSeconds;
 
         public Match(IEnumerable<string> playerIds, ulong seed, IReadOnlyList<SectionDef> sections, int raceCount = DefaultRaceCount)
         {
@@ -79,15 +80,19 @@ namespace FootRace.Core
             Require(MatchPhase.ReadyToRace);
             Course = CourseBuilder.Build(_rng.NextULong(), RaceNumber, RaceCount, _sections);
             _finished.Clear();
+            _firstOver = null;
             Phase = MatchPhase.Racing;
             return Course;
         }
 
-        /// <summary>Someone crossed the line, in seconds on the race clock. Only their first time counts, and not if it's too late.</summary>
-        public void Finish(string playerId, double time)
+        /// <summary>Someone crossed the line, in seconds on the race clock. Only their first time counts, and not if it's too late.
+        /// penalty is what the storm added. It counts for places, but not for how long everyone else has left.</summary>
+        public void Finish(string playerId, double time, double penalty = 0)
         {
             Require(MatchPhase.Racing);
-            if (!_finished.ContainsKey(Player(playerId).Id) && !(time > RaceEndsAt)) _finished[playerId] = time;
+            if (_finished.ContainsKey(Player(playerId).Id) || time > RaceEndsAt) return;
+            _firstOver ??= time;
+            _finished[playerId] = time + penalty;
         }
 
         /// <summary>True once everyone has finished or the time after the first finisher has run out.</summary>

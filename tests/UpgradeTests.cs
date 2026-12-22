@@ -46,6 +46,20 @@ public class MatchScoringTests
     }
 
     [Fact]
+    public void TheStormsSecondsCountForPlacesButNotForTheTimeLeft()
+    {
+        var m = Racing("a", "b", "c");
+        m.Finish("a", 100, 10);
+        m.Finish("b", 105);
+        Assert.Equal(130, m.RaceEndsAt);
+        m.Finish("c", 129, 5);
+        m.EndRace(_ => 0);
+        Assert.Equal(new[] { 2, 1, 3 }, m.Players.Select(p => p.LastPlace));
+        Assert.Equal(1, m.Player("b").Wins);
+        Assert.Equal(6, m.Player("c").LastPoints); // over the line in time, so it's a finish
+    }
+
+    [Fact]
     public void TheTableSaysWhoMovedUpAndTheFinalCountsDouble()
     {
         var m = new Match(new[] { "a", "b", "c" }, 1, Repo.Sections, 2);
@@ -268,7 +282,7 @@ public class MatchParityTests
             lines.Add("race " + string.Join(" ", m.StartRace().Sections.Select(s => s.Id)));
             var times = ids.ToDictionary(id => id, _ => luck.NextInt(5) == 0 ? 0 : 60 + luck.NextInt(45));
             var far = ids.ToDictionary(id => id, _ => luck.NextInt(900));
-            foreach (var id in ids.Where(id => times[id] > 0).OrderBy(id => times[id])) m.Finish(id, times[id]);
+            foreach (var id in ids.Where(id => times[id] > 0).OrderBy(id => times[id])) m.Finish(id, times[id], luck.NextInt(4) == 0 ? 5 : 0);
             m.EndRace(id => far[id]);
             lines.Add("scores " + string.Join(" ", m.Players.Select(p => $"{p.Id}:{p.LastPlace}:{p.LastPoints}:{p.Points}:{p.LastMove}:{p.Wins}")));
             lines.Add("table " + string.Join("", m.Standings().Select(p => p.Id)));

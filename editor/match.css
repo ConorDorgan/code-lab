@@ -5,8 +5,8 @@
 #match.open:has(.podium){background:none;padding:0}
 #match h2,#match h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;margin:0}
 
-.race-no{position:absolute;left:12px;top:108px;background:var(--panel);border-radius:12px;padding:6px 13px}.race-no b{font:600 17px/1.3 Fredoka,system-ui,sans-serif}
-.ends{position:absolute;left:50%;top:84px;translate:-50%;background:var(--panel);border-radius:16px;padding:6px 18px;display:flex;align-items:baseline;gap:10px}
+.race-no{position:absolute;left:12px;top:142px;background:var(--panel);border-radius:12px;padding:6px 13px}.race-no b{font:600 17px/1.3 Fredoka,system-ui,sans-serif}
+.ends{position:absolute;right:12px;top:104px;background:var(--panel);border-radius:16px;padding:6px 18px;display:flex;align-items:baseline;gap:10px}
 .ends b{font:600 30px/1.1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:right}.ends.soon{background:#b3261e;color:#fff}
 .told{position:absolute;left:50%;top:24%;translate:-50%;text-align:center;color:#fff;font:600 24px/1.2 Fredoka,sans-serif;-webkit-text-stroke:6px #14304a;paint-order:stroke fill;width:max-content;max-width:90%}
 .told strong{display:block;font-size:56px;font-weight:600;-webkit-text-stroke-width:10px}
@@ -17,12 +17,13 @@
 
 .table{display:grid;gap:4px}
 .line{display:grid;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:14px;grid-template-columns:28px minmax(0,1fr) 54px 64px;font-size:18px;font-variant-numeric:tabular-nums}
-.race .line{grid-template-columns:28px 52px minmax(0,1fr) 200px 70px 64px}
+.race .line{grid-template-columns:28px 52px minmax(0,1fr) 220px 70px 64px}
 .line:not(.head){background:var(--tint)}.line.head{min-height:24px;font-size:14px;color:var(--soft)}
 .line.you{background:#ffc93c;color:#3b2a00;font-weight:700}
 .rank,.total{font:600 22px/1 Fredoka,sans-serif}.total,.gain,.line.head span:nth-last-child(-n+2){text-align:right}
 .who{display:flex;align-items:center;gap:10px}.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who i{flex:none;width:18px;height:18px;border-radius:6px;background:var(--shirt);border:2px solid #14304a}
 .did b{display:inline-block;width:44px;font-family:Fredoka,sans-serif;font-weight:600}
+.did .extra{margin-left:8px;font-size:14px;font-weight:700;color:var(--bad)}.you .extra{color:inherit!important}
 .move{font-weight:700;font-size:16px;color:var(--soft)}.move.up{color:var(--ok)}.move.down{color:var(--bad)}.you .move{color:inherit}
 .gain{font-weight:700}
 
@@ -48,12 +49,12 @@
 .podium .card-box{width:min(470px,44%);position:relative;padding:22px 24px;gap:14px;max-height:100%;overflow:auto}.podium h2{font-size:30px}.podium .line{min-height:40px}
 .names{position:absolute;inset:0;pointer-events:none}
 .names div{position:absolute;left:0;top:0;display:grid;justify-items:center;color:#14304a;font:600 19px/1.15 Fredoka,sans-serif;text-align:center;background:#ffffffe6;border-radius:14px;padding:4px 14px 6px}.names b{font-size:26px}.names small{font:700 14px Nunito,system-ui,sans-serif}
-.playing.at-podium :is(#hud,#item,#health,#hint,#note,#ability){display:none!important}
-.playing:has(#match.open) :is(#hud,#item,#note,#hint,#count,#health,#ability,#aim){display:none}
+.playing.at-podium :is(#hud,#item,#health,#hint,#note,#ability,#storm,#event){display:none!important}
+.playing:has(#match.open) :is(#hud,#item,#note,#hint,#count,#health,#ability,#aim,#storm,#event){display:none}
 #match section:focus{outline:0}
 .done .card img{width:min(96px,12vh)}.done .have{display:none!important}.done .card{grid-template-rows:auto auto minmax(2.6em,1fr) auto}
 .in-match #finish,.in-match #retry{display:none!important}
 
-#ability{display:none}.playing #ability:not([hidden]){display:block;position:absolute;left:12px;top:150px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700}
+#ability{display:none}.playing #ability:not([hidden]){display:block;position:absolute;left:12px;top:186px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700}
 @media(max-height:760px){.card-box{padding:18px 22px;gap:10px}.line{min-height:38px}.card-box h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}

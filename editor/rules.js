@@ -242,7 +242,7 @@ const M = {
 };
 
 export class Motor {
-  constructor(s) { this.stats = s; this.speedFactor = 1; this.reset(); }
+  constructor(s) { this.stats = s; this.speedFactor = this.gravityFactor = this.traction = 1; this.reset(); }
 
   has(ability) { return this.stats.abilities.includes(ability); }
   get speed() { return this.stats.moveSpeed * this.speedFactor; }
@@ -304,7 +304,7 @@ export class Motor {
       if (len > 1) { mx /= len; mz /= len; }
       if (len > 0.1 && this.noSteer <= 0) this.facing = { x: mx / Math.hypot(mx, mz), z: mz / Math.hypot(mx, mz) };
       const dx = mx * this.speed - v.x, dz = mz * this.speed - v.z, d = Math.hypot(dx, dz);
-      const max = (grounded ? M.groundAcceleration : s.airAcceleration) * dt;
+      const max = (grounded ? M.groundAcceleration * this.traction : s.airAcceleration) * dt;
       const k = this.noSteer > 0 ? 0 : d <= max ? 1 : max / d;
       v.x += dx * k;
       v.z += dz * k;
@@ -320,7 +320,7 @@ export class Motor {
         this.canCut = false;
       }
     }
-    if (!grounded) v.y = Math.max(-M.maxFall, v.y - GRAVITY * dt);
+    if (!grounded) v.y = Math.max(-M.maxFall, v.y - GRAVITY * this.gravityFactor * dt);
     this.gliding = !grounded && this.stun <= 0 && !!input.held && v.y < -GLIDE.fall && this.has('Glide');
     if (this.gliding) v.y = Math.min(-GLIDE.fall, v.y + GLIDE.brake * dt);
     this.v = v;
@@ -384,7 +384,7 @@ export class Motor {
       if (this.time >= M.slideTime) this.enter('Normal');
     } else {
       if (this.state === 'Sliding') this.enter('Diving');
-      v.y = Math.max(-M.maxFall, v.y - GRAVITY * dt);
+      v.y = Math.max(-M.maxFall, v.y - GRAVITY * this.gravityFactor * dt);
     }
     this.v = v;
     return average(start, v, dt);
@@ -445,7 +445,7 @@ export class Motor {
   wallJump(dt) {
     const speed = this.speed * WALL.runSpeed, { along, wall } = this;
     const start = { x: along.x * speed + wall.x * WALL.jumpPush, y: this.stats.jumpVelocity * WALL.jumpUp, z: along.z * speed + wall.z * WALL.jumpPush };
-    this.v = { ...start, y: start.y - GRAVITY * dt };
+    this.v = { ...start, y: start.y - GRAVITY * this.gravityFactor * dt };
     this.buffer = this.coyote = this.wallCoyote = 0;
     this.canCut = false;
     this.noSteer = M.noSteer;

@@ -7,24 +7,27 @@ import { Race } from './race.js';
 import { Dogs } from './dogs.js';
 import { PickupEffects } from './pickups.js';
 import { Abilities } from './abilities.js';
+import { Weather } from './storm.js';
 import { Rng } from './rules-rng.js';
 import { Runner, TICK } from './runner.js';
 
 // Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
-// tick() (60 times a second), draw(dt) and dispose(). Built after the course and the opponents.
+// tick() (60 times a second), draw(dt), camera(dt, camera), respawnAt(checkpoint) and dispose(). Built after the course and the opponents.
 // `targets` lists anything in it that weapons can hit.
-const SYSTEMS = [Dogs, PickupEffects, Abilities];
+const SYSTEMS = [Dogs, PickupEffects, Abilities, Weather];
 
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
 
 /** The course, and the player running it. */
 export class Play extends Runner {
-  /** rivals is how many, or a list of { name, shirt, hair, stats }. Without any there are dummies to shoot at instead, and no countdown. */
-  constructor(stage, maps, stats, hooks, { rivals = 0, skill = 'normal', seed = Date.now(), realRespawn = false } = {}) {
+  /** options: { storm, seed, race }, for storm.js, and { rivals, skill, realRespawn }. rivals is how many, or a list of
+   * { name, shirt, hair, stats }. Without any there are dummies to shoot at instead, and no countdown. */
+  constructor(stage, maps, stats, hooks, options = {}) {
     super(stats);
+    const { rivals = 0, skill = 'normal', seed = Date.now(), realRespawn = false } = options;
     this.realRespawn = realRespawn;
     this.world = this.me = this;
-    Object.assign(this, { stage, hooks, group: new THREE.Group(), keys: new Set(), stick: { x: 0, y: 0 }, pressed: {}, time: 0, clock: 0, left: 0 });
+    Object.assign(this, { stage, hooks, options, maps, group: new THREE.Group(), keys: new Set(), stick: { x: 0, y: 0 }, pressed: {}, time: 0, clock: 0, left: 0 });
     this.look = { yaw: 0, pitch: 0.3 };
     this.build(maps);
     stage.scene.add(this.group);
@@ -98,6 +101,8 @@ export class Play extends Runner {
   clear(a, b) { return this.pickups.clear(a, b); }
   hookWay() { return { x: Math.sin(this.look.yaw), z: Math.cos(this.look.yaw) }; }
   lucky() { this.hooks.note('Lucky!', 'Your clover made that one free.'); }
+  /** Where someone whose last checkpoint is p comes back. The storm can move them on. */
+  respawnFrom(p) { return this.systems.reduce((q, s) => s.respawnAt?.(q) || q, p); }
 
   dispose() {
     this.systems.forEach(s => s.dispose?.());
@@ -116,7 +121,7 @@ export class Play extends Runner {
 
   tick() {
     this.time += TICK;
-    if (!this.done && this.started) this.clock += TICK;
+    if (this.started && (!this.done || this.race)) this.clock += TICK; // goes on for the others
     this.movePlatforms();
     this.race?.tick();
     if (this.race?.waiting) { this.pressed = {}; return; }
@@ -137,7 +142,8 @@ export class Play extends Runner {
 
   sound(name) { this.hooks.sound(name); }
   hurting(amount) { this.hooks.hurt(amount); }
-  finish() { this.race?.finished(this); this.hooks.finish(this.clock, this.race?.placeOf(this)); }
+  finish() { this.race?.finished(this); this.hooks.finish(this.clock + this.penalty); }
+  blown(seconds) { this.hooks.note(`Blown ahead: +${seconds} seconds`, 'The storm reached your checkpoint, so you’re at the next one.'); }
   got(id, pocketed) { this.hooks.note(ITEMS[id].name, ITEMS[id].about + (pocketed ? ' Press Q to switch to it.' : '')); }
   place(spot) { super.place(spot); this.focus = null; this.eased = false; }
 
@@ -195,9 +201,10 @@ export class Play extends Runner {
     stage.camera.position.lerp(eye, ease);
     (this.focus ||= focus.clone()).lerp(focus, ease);
     stage.camera.lookAt(this.focus);
+    this.systems.forEach(s => s.camera?.(dt, stage.camera));
     this.arch.visible = Math.abs(stage.camera.position.z - this.arch.position.z) > 10; // don't block the view at the start
     stage.light(this.focus);
-    this.hooks.clock(this.clock);
+    this.hooks.clock(this.took ?? this.clock + this.penalty);
     this.hooks.health(this.health.current, this.health.max);
     this.hooks.hook?.(this.motor.has('GrapplingHook') ? this.hookBack : null);
     if (this.race) this.hooks.place(this.race.placeOf(this), this.racers.length);

@@ -466,13 +466,28 @@ function sound(name) {
   a.volume = 0.5;
   a.play().catch(() => {});
 }
+/** A sound that keeps going, such as wind. Volume 0 stops it. */
+function loop(name, volume) {
+  const a = sounds[`${name} loop`] ||= Object.assign(new Audio(`sounds/${name}.wav`), { loop: true });
+  a.volume = muted ? 0 : volume;
+  if (a.volume > 0.01) { if (a.paused) a.play().catch(() => {}); } else if (!a.paused) a.pause();
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let flashed = 0;
+/** Lights up the screen, at most three times a second whatever happens. */
+function flash(strength, time, look = {}) {
+  if (performance.now() - flashed < 340) return;
+  flashed = performance.now();
+  $('flash').animate([{ opacity: strength, ...look }, { opacity: 0, ...look }], time);
+}
 let noteTimer;
-let run = null; // the maps being played, for Retry
-let countTimer;
 let game = null; // the full match, if one is being played
-/** options replaces what's chosen in the Playtest panel, and may have its own finish(seconds, place). */
-function startPlay(list, options = {}) {
+let run = null, racing = false; // the maps being played, for Retry, and whether it's a random race
+let countTimer;
+/** options replace what's chosen in the Playtest panel: { storm, seed, race, rivals, skill, stats, realRespawn }, and may have finish(). */
+function startPlay(list, race = racing, options = {}) {
   run = list;
+  racing = race;
   play?.dispose();
   world.visible = overlay.visible = orbit.enabled = false;
   document.body.classList.add('playing');
@@ -481,6 +496,7 @@ function startPlay(list, options = {}) {
   $('hint').hidden = game?.match.race > 1;
   $('ability').hidden = true;
   $('place').hidden = $('count').hidden = true;
+  $('came').textContent = '';
   play = new Play(stage, list, options.stats || ($('stats').value === 'late' ? LATE_GAME : BASE), {
     sound,
     item: (item, uses, pocket = []) => {
@@ -502,7 +518,18 @@ function startPlay(list, options = {}) {
       $('health').classList.toggle('low', n <= 35);
       $('health-text').textContent = `Health ${n}`;
     },
-    hurt: () => { $('flash').getAnimations().forEach(a => a.cancel()); $('flash').animate([{ opacity: 0.55 }, { opacity: 0 }], 350); },
+    hurt: () => flash(calm.matches ? 0.25 : 0.55, 350),
+    flash: () => { if (!calm.matches) flash(0.6, 300, { background: '#eef4ff', boxShadow: 'none' }); },
+    loop,
+    storm: (text, close) => {
+      $('storm').hidden = !text;
+      $('storm').classList.toggle('close', !!close);
+      if (text && $('storm').textContent !== text) $('storm').textContent = text;
+    },
+    event: words => {
+      $('event').hidden = !words;
+      if (words && $('event').textContent !== words.join('')) $('event').replaceChildren(make('b', { textContent: words[0] }), words[1]);
+    },
     clock: t => {
       if (t > 12) $('hint').hidden = true;
       const s = t.toFixed(1); if ($('clock').textContent !== s) $('clock').textContent = s; },
@@ -512,12 +539,20 @@ function startPlay(list, options = {}) {
       clearTimeout(countTimer);
       if (!n) countTimer = setTimeout(() => { $('count').hidden = true; }, 700);
     },
-    place: (n, of) => { const s = `${nth(n)} of ${of}`; if ($('place').textContent !== s) $('place').textContent = s; $('place').hidden = false; },
+    place: (n, of) => {
+      const s = `${nth(n)} of ${of}`, came = `You came ${nth(n)}. `;
+      if ($('place').textContent !== s) $('place').textContent = s;
+      $('place').hidden = false;
+      if ($('came').textContent !== came) $('came').textContent = came; // can still change if the storm added seconds
+    },
     hook: left => {
       $('ability').hidden = left === null;
       const s = left ? `Hook ready in ${Math.ceil(left)}` : 'Press G to throw your hook'; if ($('ability').textContent !== s) $('ability').textContent = s; },
-    finish: options.finish || ((t, place) => { $('result').textContent = `${place ? `You came ${nth(place)}. ` : ''}Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; }),
-  }, { rivals: Number($('rivals').value || (list.length > 1 ? 5 : 3)), skill: $('skill').value, ...options });
+    finish: options.finish || (t => { $('time').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; }),
+  }, {
+    storm: $('storms').value === 'always' || ($('storms').value === 'races' && race), race: $('stats').value === 'late' ? 6 : 1,
+    rivals: Number($('rivals').value || (list.length > 1 ? 5 : 3)), skill: $('skill').value, ...options,
+  });
   stage.wide(false);
   stage.resize();
   canvas.focus();
@@ -544,7 +579,7 @@ function randomRace() {
   const pool = maps.filter(m => check(m).ok), pick = [];
   while (pick.length < 4 && pool.length) pick.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
   if (!pick.length) return toast('No section can be finished yet.');
-  startPlay(pick.sort((a, b) => a.difficulty - b.difficulty));
+  startPlay(pick.sort((a, b) => a.difficulty - b.difficulty), true);
 }
 
 /** Six races, with upgrades in between. The same seed gives the same courses and the same offers for the same results. */
@@ -555,7 +590,7 @@ function startMatch(seed = Math.floor(Math.random() * 2 ** 48)) {
   document.body.classList.add('in-match');
   $('stop').textContent = 'Leave match';
   document.body.classList.remove('at-podium');
-  game = new MatchGame({ stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, options); return play; }, quit: stopPlay, again: () => startMatch(),
+  game = new MatchGame({ stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; }, quit: stopPlay, again: () => startMatch(),
     endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => {} }, library, { seed, cast, skill: $('skill').value });
 }
 
@@ -620,14 +655,14 @@ $('undo').onclick = () => travel('undo', 'redo');
 $('redo').onclick = () => travel('redo', 'undo');
 $('fit').onclick = frameMap;
 $('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 1, decor: [], exit: { x: 0, y: 0, z: 37 }, pieces: [{ kind: 'solid', x: 0, y: 0, z: 18, w: 36, l: 30, item: false }] });
-$('play').onclick = () => startPlay([map]);
+$('play').onclick = () => startPlay([map], false);
 $('race').onclick = randomRace;
 $('full-match').onclick = () => startMatch();
 $('stop').onclick = stopPlay;
 $('back').onclick = stopPlay;
 $('again').onclick = $('retry').onclick = () => startPlay(run);
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sound off' : 'Sound on'; };
-for (const id of ['stats', 'rivals', 'skill']) $(id).onchange = () => { if (play) startPlay(run); };
+for (const id of ['stats', 'storms', 'rivals', 'skill']) $(id).onchange = () => { if (play) startPlay(run); };
 $('open-share').onclick = () => { $('text').value = maps.map(write).join('\n\n') + '\n'; $('share-note').textContent = ''; $('share').showModal(); };
 $('close-share').onclick = () => $('share').close();
 $('copy').onclick = async () => {
@@ -699,6 +734,7 @@ async function start(kept) {
     stage.renderer.render(stage.scene, stage.camera);
   });
   window.claude?.hot?.snapshot?.(() => ({ id: map.id }));
-  window.editor = { get map() { return map; }, get play() { return play; }, get result() { return result; }, get selected() { return selected; }, get match() { return game; }, startMatch, stage }; // for tests
+  window.editor = { get map() { return map; }, get play() { return play; }, get result() { return result; }, get selected() { return selected; }, get match() { return game; }, startMatch, stage,
+    run: (ids, options) => startPlay(ids.map(id => maps.find(m => m.id === id)), true, options) }; // for tests
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);

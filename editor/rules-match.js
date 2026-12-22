@@ -106,13 +106,13 @@ export const RACES = 6, OVERTIME = 30, DRAFT_TIME = 20;
 export class Match {
   constructor(ids, seed, library, races = RACES) {
     if (ids.length < 1 || ids.length > 8 || new Set(ids).size !== ids.length) throw new Error('A match needs 1 to 8 different players.');
-    this.players = ids.map(id => ({ id, points: 0, wins: 0, lastPlace: 0, lastPoints: 0, lastMove: 0, time: null, upgrades: [], offer: null }));
-    Object.assign(this, { races, library, rng: new Rng(seed), race: 1, phase: 'ReadyToRace', course: null, finished: new Map() });
+    this.players = ids.map(id => ({ id, points: 0, wins: 0, lastPlace: 0, lastPoints: 0, lastMove: 0, time: null, penalty: 0, upgrades: [], offer: null }));
+    Object.assign(this, { races, library, rng: new Rng(seed), race: 1, phase: 'ReadyToRace', course: null, finished: new Map(), firstOver: null });
   }
 
   get isFinal() { return this.race === this.races; }
   /** When the race ends on the race clock, or null until someone finishes. */
-  get endsAt() { return this.finished.size ? Math.min(...this.finished.values()) + OVERTIME : null; }
+  get endsAt() { return this.firstOver === null ? null : this.firstOver + OVERTIME; }
   need(phase) { if (this.phase !== phase) throw new Error(`Needs phase ${phase}, but the match is in ${this.phase}.`); }
   player(id) { return this.players.find(p => p.id === id) || (() => { throw new Error(`No player "${id}".`); })(); }
 
@@ -120,14 +120,20 @@ export class Match {
     this.need('ReadyToRace');
     this.course = buildCourse(this.rng.nextULong(), this.race, this.races, this.library);
     this.finished.clear();
+    this.firstOver = null;
+    for (const p of this.players) p.penalty = 0;
     this.phase = 'Racing';
     return this.course;
   }
 
-  /** Someone crossed the line. Only their first time counts, and not if it's too late. */
-  finish(id, time) {
+  /** Someone crossed the line. Only their first time counts, and not if it's too late. penalty is what the storm added: it counts for places, not for the time left. */
+  finish(id, time, penalty = 0) {
     this.need('Racing');
-    if (!this.finished.has(this.player(id).id) && !(this.endsAt !== null && time > this.endsAt)) this.finished.set(id, time);
+    const p = this.player(id);
+    if (this.finished.has(id) || (this.endsAt !== null && time > this.endsAt)) return;
+    this.firstOver ??= time;
+    p.penalty = penalty;
+    this.finished.set(id, time + penalty);
   }
 
   isRaceOver(time) { return this.phase === 'Racing' && ((this.endsAt !== null && time >= this.endsAt) || this.players.every(p => this.finished.has(p.id))); }

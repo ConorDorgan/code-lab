@@ -4,7 +4,7 @@
 import { Podium } from './podium.js';
 import { DRAFT_TIME, Match, OVERTIME, RARITIES, statsFrom } from './rules-match.js';
 
-const TICK = 1 / 60, YOU = 'you';
+const YOU = 'you';
 const SETTLE = 600; // milliseconds before a screen takes keys, so a jump at the finish can't skip it
 const CHEER = 2.5; // seconds to enjoy the finish before the results
 const make = (tag, props = {}, ...kids) => {
@@ -36,11 +36,12 @@ class RaceWatch {
   tick() {
     const { match, play } = this;
     if (this.over || !play.started) return;
-    this.clock += TICK;
+    this.clock = play.clock;
     for (const e of this.entries) {
       if (!e.runner.done || match.finished.has(e.id)) continue;
-      match.finish(e.id, this.clock);
-      this.tell.finished(e.id, match.finished.size);
+      match.finish(e.id, e.runner.took - e.runner.penalty, e.runner.penalty);
+      const time = match.finished.get(e.id);
+      if (time !== undefined) this.tell.finished(e.id, [...match.finished.values()].filter(t => t < time).length + 1, e.runner.penalty);
     }
     const left = match.endsAt === null ? null : Math.max(0, Math.ceil(match.endsAt - this.clock));
     if (left !== this.last) { this.last = left; this.tell.left(left); }
@@ -75,13 +76,14 @@ export class MatchGame {
     this.podium = null;
     this.show(null);
     this.play = host.startPlay(list, { stats: statsFrom(this.me.upgrades), rivals: match.players.slice(1).map(p => ({ ...this.cast[p.id], stats: statsFrom(p.upgrades) })), skill: this.skill,
-      seed: Number(match.rng.state % 4294967296n), realRespawn: true, finish: () => {} });
+      seed: Number(match.rng.state % 4294967296n), race: match.race, realRespawn: true, finish: () => {} });
     const entries = match.players.map((p, i) => ({ id: p.id, runner: i ? this.play.opponents[i - 1] : this.play }));
     this.watch = new RaceWatch(this.play, match, entries, {
-      finished: (id, place) => {
-        const first = place === 1, all = place === match.players.length;
-        if (id === YOU) this.banner(`You came ${nth(place)}!`, all ? '' : 'Waiting for the others');
-        else if (first) this.banner(`${id} is first!`, `You have ${OVERTIME} seconds to finish`);
+      finished: (id, place, penalty) => {
+        const first = match.finished.size === 1, all = match.finished.size === match.players.length;
+        // The storm's extra seconds mean someone behind can still take the place.
+        if (id === YOU) this.banner(penalty && !all ? `You’re ${nth(place)} so far` : `You came ${nth(place)}!`, penalty ? `The storm added ${penalty} seconds` : all ? '' : 'Waiting for the others');
+        else if (first) this.banner(`${id} is over the line!`, `You have ${OVERTIME} seconds to finish`);
       },
       left: n => {
         this.ends.hidden = n === null;
@@ -149,6 +151,7 @@ export class MatchGame {
     screen.setAttribute('aria-labelledby', 'match-title');
     root.replaceChildren(screen);
     this.play?.keys.clear();
+    this.play?.hooks.loop('wind', 0);
     this.readyAt = performance.now() + SETTLE;
     this.host.release();
     screen.tabIndex = -1;
@@ -191,7 +194,7 @@ export class MatchGame {
       const move = p.lastMove, moved = make('span', { className: `move ${move > 0 ? 'up' : move < 0 ? 'down' : ''}`, textContent: move ? `${move > 0 ? '▲' : '▼'} ${Math.abs(move)}` : '–' });
       moved.setAttribute('aria-label', move ? `${move > 0 ? 'up' : 'down'} ${Math.abs(move)}` : 'no change');
       const name = make('span', { className: 'who' }, make('i', { css: { '--shirt': p.id === YOU ? '#ff5a4f' : this.cast[p.id].shirt } }), make('span', { textContent: this.name(p.id) }));
-      const did = make('span', { className: 'did' }, make('b', { textContent: nth(p.lastPlace) }), p.time === null ? `${Math.round((this.progress[p.id] || 0) * 100)}% of the way` : clockText(p.time));
+      const did = make('span', { className: 'did' }, make('b', { textContent: nth(p.lastPlace) }), p.time === null ? `${Math.round((this.progress[p.id] || 0) * 100)}% of the way` : clockText(p.time), p.time !== null && p.penalty ? make('span', { className: 'extra', textContent: `+${p.penalty} s storm` }) : null);
       const cells = race ? [make('span', { className: 'rank', textContent: i + 1 }), moved, name, did, make('span', { className: 'gain', textContent: `+${p.lastPoints}` }), make('span', { className: 'total', textContent: p.points })]
         : [make('span', { className: 'rank', textContent: i + 1 }), name, make('span', { className: 'gain', textContent: p.wins }), make('span', { className: 'total', textContent: p.points })];
       cells.forEach(c => c.setAttribute('role', 'cell'));

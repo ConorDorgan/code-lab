@@ -1,6 +1,6 @@
 // Someone running the course: movement, collisions, health, hazards, checkpoints and pick-ups. The player and the
 // computer rivals are both one of these, so they play by the same rules. A subclass has controls(), which says what it
-// wants to do this tick, and may have sound(name), finish(), hurting(amount), got(id, pocketed) and showItem().
+// wants to do this tick, and may have sound(name), finish(), blown(seconds), hurting(amount), got(id, pocketed) and showItem().
 import { bottomOf, fanScale, HAZARD, Health, hammerScale, hammerSwing, isIsland, LEDGE, Motor, runAxis, WALL } from './rules.js';
 import { ITEMS } from './items.js';
 import { Effects, IMMUNE, lift, rollItem } from './rules-pickups.js';
@@ -10,7 +10,7 @@ export const TICK = 1 / 60;
 const RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
 
 export class Runner {
-  /** `world` has platforms, time, rng and racers (everyone in the race). */
+  /** `world` is the Play. */
   constructor(stats) {
     this.motor = new Motor(stats);
     this.health = new Health(stats);
@@ -19,6 +19,7 @@ export class Runner {
     this.pocket = []; // more of them, with Big Pockets
     this.hook = null; // where the grappling hook is pulling to: { platform, x, y, z, was }
     this.hookBack = 0; // seconds until it can be fired again
+    this.penalty = 0; // seconds added to their time
   }
 
   // ---------- As pick-ups, weapons, dogs and rivals see them ----------
@@ -110,7 +111,12 @@ export class Runner {
     if (this.done || this.falling || !this.effects.takeHit()) return;
     if (knockback) { this.motor.knockback(knockback, stun); this.standing = this.held = null; }
     if (amount) this.hurting?.(amount);
-    if (!this.health.hurt(amount)) return;
+    this.drain(amount);
+  }
+
+  /** Takes health without it being a hit: no flash, and shields don't stop it or pop. */
+  drain(amount) {
+    if (this.done || this.falling || !this.health.hurt(amount)) return;
     this.falling = this.downTime;
     this.sound('fall');
   }
@@ -141,7 +147,12 @@ export class Runner {
     this.hookBack = Math.max(0, this.hookBack - TICK);
     if (this.falling) {
       this.falling -= TICK;
-      if (this.falling <= 0) { this.respawn(this.checkpoint); this.sound('respawn'); }
+      if (this.falling <= 0) {
+        const from = this.checkpoint, { world } = this;
+        this.respawn(world.respawnFrom(from));
+        this.sound('respawn');
+        if (this.checkpoint !== from) { this.penalty += world.weather.penalty; this.blown?.(world.weather.penalty); }
+      }
       return;
     }
     this.health.tick(TICK);
