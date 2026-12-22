@@ -1,6 +1,6 @@
 // How a computer rival thinks. It sees the same course and runners as everyone else and answers with what a player would press.
 // Nothing here draws or touches the browser: decisions come from the game's state and an Rng, so it can move to C#.
-import { floorSpot, GRAVITY, HAZARD, hammerScale, hammerSwing, maxGap, isIsland, slideOffset, toFloor, toWall } from './rules.js';
+import { crumbleDelay, floorSpot, GRAVITY, HAZARD, hammerScale, hammerSwing, maxGap, isIsland, slideOffset, toFloor, toWall } from './rules.js';
 import { aimError, pickTarget, wantsItem } from './rules-rivals.js';
 
 const TICK = 1 / 60, HEIGHT = 1.5;
@@ -216,7 +216,8 @@ export class Brain {
       else if (l < 0.3) way = { x: 0, z: 0 };
     } else {
       const reach = maxGap({ ...motor.stats, moveSpeed: speed }, rise), open = overNothing(me, goal, here, there);
-      const ready = !to.gone && !(to.stood && to.stood > 0.5) && open < reach * 0.92;
+      const going = q => q.gone || q.stood > crumbleDelay(q.l) - flight - 0.15; // it won't be there in time
+      const ready = !going(to) && open < reach * 0.92;
       const edge = into(here, goal, 0.35), toEdge = far(me, edge);
       const near = toEdge < 3 || !inside({ x: [here.x[0] + 1, here.x[1] - 1], z: [here.z[0] + 1, here.z[1] - 1] }, me);
       if (near) most = 1;
@@ -226,11 +227,13 @@ export class Brain {
         waiting = true;
         this.waited = (this.waited || 0) + TICK;
         // The ground's going, or it's been too long: find another way, or just go for it.
-        if (p.stood > 0.3 || this.waited > 2.5) { this.waited = 0; this.fails.set(next.piece, (this.fails.get(next.piece) || 0) + 1); this.on = null; this.route = null; }
+        if (p.stood && going(to) || p.stood > 0.3 || this.waited > 2.5) { this.waited = 0; this.fails.set(next.piece, (this.fails.get(next.piece) || 0) + 1); this.on = null; this.route = null; }
       } else this.waited = 0;
       const leaving = !inside(here, { x: nextStep.x + Math.sign(motor.v.x) * this.early, z: nextStep.z + Math.sign(motor.v.z) * this.early });
       const towards = motor.v.x * dx + motor.v.z * dz > 0;
       if (leaving && towards && (ready || p.stood > 0.8 && open < reach * 1.1) && this.slip !== 'late') go.jump = true;
+      // No time to run to the edge of something that's about to drop.
+      if (p.stood > crumbleDelay(p.l) * 0.4 && ready && far(me, into(there, me, 0.3)) < reach * 0.85 && this.slip !== 'late') go.jump = true;
       if (leaving && !ready && !go.jump && towards) way = { x: -motor.v.x / speed, z: -motor.v.z / speed };
     }
     if (p.kind === 'hammer') way = this.hammer(p, way, go) || way;
