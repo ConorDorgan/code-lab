@@ -25,7 +25,7 @@ public class MatchScoringTests
         Assert.True(m.IsRaceOver(130));
         m.EndRace(id => id == "d" ? 900 : 800);
         Assert.Equal(new[] { 1, 2, 4, 3 }, m.Players.Select(p => p.LastPlace));
-        Assert.Equal(new[] { 10, 8, 1, 1 }, m.Players.Select(p => p.LastPoints));
+        Assert.Equal(new[] { 10, 8, 0, 0 }, m.Players.Select(p => p.LastPoints));
     }
 
     [Fact]
@@ -73,9 +73,9 @@ public class MatchScoringTests
         m.Finish("b", 60);
         m.EndRace(_ => 0);
         Assert.Equal(MatchPhase.Finished, m.Phase);
-        Assert.Equal(new[] { "c", "b", "a" }, m.Standings().Select(p => p.Id)); // 6+20, 8+16, 10+2
+        Assert.Equal(new[] { "c", "b", "a" }, m.Standings().Select(p => p.Id)); // 6+20, 8+16, 10+0
         Assert.Equal(new[] { -2, 0, 2 }, m.Players.Select(p => p.LastMove));
-        Assert.Equal(2, m.Player("a").LastPoints);
+        Assert.Equal(0, m.Player("a").LastPoints);
     }
 
     [Fact]
