@@ -152,6 +152,28 @@ public class WeaponsTests
     }
 
     [Fact]
+    public void AShieldTakesAShotAShoveOrASpear()
+    {
+        ShoveBody me = Body("me", 0, 0, 0), you = Body("you", 0, 0, 1.5f);
+        var aim = new Vector3(0, 0.75f, 1.5f);
+        you.Effects.Shield();
+        Assert.Empty(ShoveRules.TryShove(me, new[] { you }, 0));
+        Assert.Equal(0, you.Effects.Shielded);
+        you.Effects.Reset();
+        you.Effects.Shield();
+        var hit = Shoot("sniper", me, aim, true, new Rng(1), 0, you);
+        Assert.True(hit!.Value.Blocked && hit.Value.Damage == 0);
+        you.Effects.Reset();
+        Assert.Equal(60, Shoot("sniper", me, aim, true, new Rng(1), 0.1, you)!.Value.Damage);
+        you.Effects.Shield();
+        you.ImmuneUntil = 0;
+        var spear = new RopeSpear(me, you);
+        for (int i = 0; i < 60; i++) spear.Step(Dt, i * Dt, Open);
+        Assert.Equal(RopeSpear.Phase.Snapped, spear.State);
+        Assert.Equal(0, you.ImmuneUntil);
+    }
+
+    [Fact]
     public void TheRopeSnapsAfterATimeLimit()
     {
         var spear = new RopeSpear(Body("me", 0, 0, 0), Body("stuck", 0, 0, 20));

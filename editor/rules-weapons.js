@@ -1,26 +1,26 @@
 // The weapons, and how shots are fired and resolved: a copy of Weapons.cs and Shove.cs. weapons.js draws them.
 // Runners are anything with x, y, z (feet). A hit writes immuneUntil and steadyUntil on them.
 
-export const SHOVE = { immunity: 1.5, immunityAfterRespawn: 2, damage: 5, halfAngle: 60, maxHeight: 1.5, upward: 0.45, force: 11, range: 2, cooldown: 2.5 };
-const HEIGHT = 1.5;
+export const SHOVE = { immunity: 1.5, damage: 5, halfAngle: 60, maxHeight: 1.5, upward: 0.45, force: 11, range: 2, cooldown: 2.5 };
+export const HEIGHT = 1.5;
 
 const DEFAULTS = { hipSpread: 0, aimedSpread: 0, force: 0, upwardShare: SHOVE.upward, speed: 0, gravity: 0, hitRadius: 0.45, shootHeight: 1.1, assistDegrees: 0,
   assistRange: 0, lockDegrees: 0, immunity: SHOVE.immunity, zoom: 1.5, aimSpeed: 0.6, scope: false, projectile: null };
 
-// To add a weapon, add an entry here, in Weapons.cs, and in Items.cs. `name` and `left` are only for the screen.
+// To add a weapon, add an entry here, in Weapons.cs, and in Items.cs. `left` is only for the screen.
 export const WEAPONS = Object.fromEntries(Object.entries({
-  bow: { name: 'Bow and Arrow', left: n => `${n} ${n === 1 ? 'arrow' : 'arrows'}`,
+  bow: { name: 'Bow and Arrow', about: 'Three sucker arrows. Each one knocks a runner back.', weight: [12, 12], left: n => `${n} ${n === 1 ? 'arrow' : 'arrows'}`,
     ammo: 3, cooldown: 0.6, damage: 10, force: 11, range: 76, speed: 38, gravity: 9, hitRadius: 0.55, shootHeight: 0.95, assistDegrees: 8, assistRange: 45, zoom: 1.4, aimSpeed: 0.6,
     model: 'bow', projectile: 'arrow', aimClip: 'BowShoot', shootClip: 'BowShoot', shootSound: 'bow_shoot', hitSound: 'arrow_hit' },
-  pistol: { name: 'Pistol', left: n => `Pistol, ${n} ${n === 1 ? 'shot' : 'shots'}`,
+  pistol: { name: 'Pistol', about: 'Eight quick shots. They sting, and slow a runner down.', weight: [10, 14], left: n => `Pistol, ${n} ${n === 1 ? 'shot' : 'shots'}`,
     ammo: 8, cooldown: 0.25, damage: 12, force: 4, hipSpread: 3, aimedSpread: 0.4, range: 60, speed: 120, immunity: 0.2, zoom: 1.5, aimSpeed: 0.65,
     model: 'pistol', aimClip: 'PistolAim', shootClip: 'PistolShoot', shootSound: 'pistol_shot', hitSound: 'shove_hit' },
-  sniper: { name: 'Sniper Rifle', left: n => `Sniper, ${n} ${n === 1 ? 'shot' : 'shots'}`,
+  sniper: { name: 'Sniper Rifle', about: 'Two huge shots from any distance. Aim first, or you’ll miss.', weight: [4, 10], left: n => `Sniper, ${n} ${n === 1 ? 'shot' : 'shots'}`,
     ammo: 2, cooldown: 1.6, damage: 60, force: 16, hipSpread: 9, range: 220, hitRadius: 0.4, zoom: 5, aimSpeed: 0.3, scope: true,
     model: 'sniper', aimClip: 'RifleAim', shootClip: 'RifleShoot', shootSound: 'sniper_shot', hitSound: 'shove_hit' },
-  rope_spear: { name: 'Rope Spear', left: n => `${n} rope ${n === 1 ? 'spear' : 'spears'}`,
+  rope_spear: { name: 'Rope Spear', about: 'Lock on to a runner, then reel them in to just in front of you.', weight: [3, 16], left: n => `${n} rope ${n === 1 ? 'spear' : 'spears'}`,
     ammo: 2, cooldown: 1, damage: 8, range: 30, speed: 45, lockDegrees: 9, zoom: 1.3, aimSpeed: 0.6,
-    model: 'rope_spear', projectile: 'rope_spear', aimClip: 'SpearThrow', shootClip: 'SpearThrow', shootSound: 'spear_throw', hitSound: 'spear_hit' },
+    model: 'rope_spear', projectile: 'rope_spear', aimClip: 'SpearAim', shootClip: 'SpearThrow', shootSound: 'spear_throw', hitSound: 'spear_hit' },
 }).map(([id, w]) => [id, { id, ...DEFAULTS, ...w }]));
 
 // ---------- Vectors ----------
@@ -93,8 +93,12 @@ export function touch(from, step, mid, radius) {
   return Math.abs(miss.y) > HEIGHT / 2 + 0.15 || miss.x ** 2 + miss.z ** 2 > radius ** 2 ? -1 : t;
 }
 
+/** Would their shield take a hit? */
+export const shielded = r => !!r.effects && (r.effects.shielded > 0 || r.effects.covered > 0);
+
 /** Marks the target as hit and returns { damage, knockback }. Quick weapons only push now and then. */
 export function hitBy(w, target, way, now) {
+  if (shielded(target)) return { blocked: true, damage: 0, knockback: { x: 0, y: 0, z: 0 } };
   const push = w.immunity >= SHOVE.immunity || now >= (target.steadyUntil || 0), force = push ? w.force : 0, flat = unit({ ...way, y: 0 });
   target.immuneUntil = now + w.immunity;
   if (push) target.steadyUntil = now + SHOVE.immunity;
@@ -155,9 +159,10 @@ export class RopeSpear {
       if (!clear(this.at, next) || safe(target, now) || this.time > w.range * 1.5 / w.speed) { this.snap(); return null; }
       this.at = next;
       if (far > step) return null;
+      const hit = hitBy(w, target, way, now);
+      if (hit.blocked) { this.snap(); return hit; }
       this.state = 'Pulling';
       this.time = 0;
-      const hit = hitBy(w, target, way, now);
       target.immuneUntil = now + ROPE.time; // nobody else can hit them while they're on the rope
       return hit;
     }

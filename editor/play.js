@@ -6,10 +6,15 @@ import { Aim } from './aim.js';
 import { Shots } from './weapons.js';
 import { SHOVE } from './rules-weapons.js';
 import { Dummy } from './opponents.js';
+import { Dogs } from './dogs.js';
+import { Me, PickupEffects } from './pickups.js';
+import { Effects, IMMUNE, lift, rollItem } from './rules-pickups.js';
+import { Rng } from './rules-rng.js';
 
 // Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
-// tick() (60 times a second), draw(dt), dispose() and `targets`, a list of things to shoot at (see opponents.js). Built after the course and the opponents.
-const SYSTEMS = [Shots];
+// tick() (60 times a second), draw(dt) and dispose(). Built after the course and the opponents.
+// `targets` lists anything in it that weapons can hit.
+const SYSTEMS = [Dogs, PickupEffects, Shots];
 
 const TICK = 1 / 60, RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
@@ -32,9 +37,13 @@ export class Play {
     }));
     this.animations = gltf.animations;
     this.health = new Health();
+    this.effects = new Effects();
+    this.me = new Me(this); // the runner, as pick-ups and opponents see them
+    this.rng = new Rng(Date.now());
     this.item = null; // { id, uses }
     this.aim = new Aim(this);
     this.shoveBack = 0;
+    this.pocket = []; // more of them, with Big Pockets
     this.gear = Object.fromEntries(Object.entries(ITEMS).map(([id, item]) => [id, item.make(this)]));
     this.opponents = this.platforms.filter(p => p.checkpoint && p !== this.platforms[0]).map(p => new Dummy(p, this.group));
     this.respawn(this.platforms[0]);
@@ -66,23 +75,43 @@ export class Play {
     }
   }
 
-  /** Everything someone at `from` could shoot at, apart from the player. */
-  targets(from) { return [...this.opponents, ...(this.systems || []).flatMap(s => s.targets || [])]; }
+  /** Everything that can be hit: { x, y, z, open, hit(knockback, damage) }. Only opponents are racers. */
+  get everyone() { return [...this.opponents, ...this.systems.flatMap(s => s.targets || [])]; }
 
   give(id) {
-    this.item = { id, uses: ITEMS[id].uses };
+    const got = { id, uses: ITEMS[id].uses }, room = this.item && this.pocket.length + 1 < this.motor.stats.itemSlots;
+    if (room) this.pocket.push(got); else this.item = got;
     this.spent = false;
-    this.hooks.item(ITEMS[id], this.item.uses);
+    this.showItem();
+    this.hooks.note(ITEMS[id].name, ITEMS[id].about + (room ? ' Press Q to switch to it.' : ''));
   }
+
+  /** Q: swaps what's in hand with what's in the pocket. */
+  switchItem() {
+    if (!this.pocket.length) return;
+    this.pocket.push(this.item);
+    this.item = this.pocket.shift();
+    this.showItem();
+  }
+
+  /** Used up or dropped, so the next one comes out of the pocket. */
+  loseItem() { this.item = this.pocket.shift() || null; this.showItem(); }
+
+  showItem() {
+    const { item } = this;
+    this.hooks.item(item && ITEMS[item.id], item?.uses || 0, this.pocket.map(i => ITEMS[i.id].name));
+  }
+
+  /** What can be aimed at from here. Smoke hides things. */
+  targets(from) { return this.everyone.filter(o => o.open && this.systems.every(s => s.sees?.(from, o) ?? true)); }
 
   /** Left click. */
   use() {
     const { motor, item } = this;
     if (!item && this.spent) this.hooks.sound('empty_click');
-    if (!item || this.done || this.falling || !['Normal', 'WallRunning'].includes(motor.state) || motor.stun > 0) return;
+    if (!item || this.done || this.falling || !['Normal', 'WallRunning'].includes(motor.state) || motor.stun > 0 || this.effects.frozen) return;
     if (!this.gear[item.id].use()) return;
-    if (!--item.uses) { this.item = null; this.spent = true; }
-    this.hooks.item(ITEMS[item.id], item.uses);
+    if (--item.uses) this.showItem(); else { this.loseItem(); this.spent = !this.item; }
   }
 
   /** F. */
@@ -91,14 +120,14 @@ export class Play {
     if (this.shoveBack || this.done || motor.state !== 'Normal' || motor.stun > 0) return;
     this.shoveBack = SHOVE.cooldown;
     motor.facing = { x: Math.sin(look.yaw), z: Math.cos(look.yaw) };
-    this.shots.shove(this.shots.me, motor.facing);
+    this.shots.shove(this.me, motor.facing);
   }
 
   /** Takes health, and pushes the runner if there's a knockback. No health left means back to the checkpoint. */
-  hurt(amount, knockback) {
-    if (this.done || this.falling) return;
-    if (knockback) { this.motor.knockback(knockback); this.standing = this.held = null; }
-    this.hooks.hurt(amount);
+  hurt(amount, knockback, stun) {
+    if (this.done || this.falling || !this.effects.takeHit()) return;
+    if (knockback) { this.motor.knockback(knockback, stun); this.standing = this.held = null; }
+    if (amount) this.hooks.hurt(amount);
     if (!this.health.hurt(amount)) return;
     this.falling = 0.8;
     this.hooks.sound('fall');
@@ -125,6 +154,8 @@ export class Play {
     this.falling = 0;
     this.motor.reset();
     this.health.reset();
+    this.effects.reset();
+    this.effects.immune = IMMUNE.respawn;
   }
 
   press(name) { this.pressed[name] = true; }
@@ -150,7 +181,14 @@ export class Play {
       return;
     }
     this.health.tick(TICK);
-    motor.speedFactor = this.health.speedFactor * this.aim.speed;
+    motor.speedFactor = this.health.speedFactor * this.effects.speedFactor * this.aim.speed;
+    if (this.effects.frozen) {
+      pos.x += (this.standing || this.held)?.dx || 0;
+      if (this.standing?.gone) this.standing = null;
+      this.pressed = {};
+      return this.hazards();
+    }
+    if (this.effects.floating) motor.v.y = lift(motor.v.y, TICK);
     this.shoveBack = Math.max(0, this.shoveBack - TICK);
     if (this.pressed.shove) this.shove();
 
@@ -270,7 +308,7 @@ export class Play {
     const { pos, motor } = this;
     this.safe = Math.max(0, (this.safe || 0) - TICK);
     for (const p of this.platforms) {
-      if (p.kind === 'fan' && this.over(p) && pos.y >= p.y - 0.1 && pos.y < p.y + HAZARD.fanHeight * fanScale(p.l) && motor.state !== 'Hanging') pos.x += HAZARD.fanSpeed * TICK;
+      if (p.kind === 'fan' && !this.effects.frozen && this.over(p) && pos.y >= p.y - 0.1 && pos.y < p.y + HAZARD.fanHeight * fanScale(p.l) && motor.state !== 'Hanging') pos.x += HAZARD.fanSpeed * TICK;
       if (p.kind === 'hammer' && !this.safe) {
         const a = hammerSwing(this.time, p.phase, p.w), size = hammerScale(p.w), length = HAZARD.hammerLength * size, force = 10 * Math.sqrt(size);
         const x = p.x + Math.sin(a) * length, y = p.y + HAZARD.hammerPivot * size - Math.cos(a) * length;
@@ -285,8 +323,8 @@ export class Play {
         p.itemBack = 5;
         p.mesh.userData.item.visible = false;
         this.hooks.sound('pickup');
-        const ids = Object.keys(ITEMS);
-        this.give(ids[Math.floor(Math.random() * ids.length)]);
+        const ahead = this.opponents.filter(o => o.z > pos.z).length;
+        this.give(rollItem(this.rng, ahead + 1, this.opponents.length + 1, this.health.current, ITEMS));
       }
     }
   }
@@ -326,7 +364,7 @@ export class Play {
     this.animate(this.pickAnimation());
     this.clips.Run.timeScale = Math.max(0.5, Math.hypot(motor.v.x, motor.v.z) / 8) * (motor.v.x * motor.facing.x + motor.v.z * motor.facing.z < -0.5 ? -1 : 1); // backwards when backing away
     for (const [id, g] of Object.entries(this.gear)) g.draw?.(dt, this.item?.id === id);
-    this.mixer.update(dt);
+    this.mixer.update(this.effects.frozen ? 0 : dt);
     for (const o of this.opponents) o.draw(dt, Math.abs(o.z - pos.z) < 110);
     this.systems.forEach(s => s.draw?.(dt));
     this.aim.draw(dt, stage.camera);

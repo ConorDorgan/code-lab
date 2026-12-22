@@ -1,8 +1,11 @@
 // Run with: node editor/test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { check, Motor, parse, stats, write } from './rules.js';
+import { check, isIsland, Motor, parse, stats, write } from './rules.js';
 import * as W from './rules-weapons.js';
+import { DogPack } from './rules-dogs.js';
+import { Effects, freezeTarget, inEarshot, lift, PICKUP, PICKUPS, punch, rollItem, slip, smokeHides, swapTarget, trips, weightFor } from './rules-pickups.js';
+import { Rng } from './rules-rng.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -23,11 +26,32 @@ read('motor-recording.txt').trim().split('\n').forEach((line, i) => {
 const cases = read('reach-recording.txt').trim().split(/\n(?=section)/);
 for (const text of cases) assert.equal([...check(parse(text)[0]).reached].sort((a, b) => a - b).join(' '), text.split('# reach ')[1].trim(), text);
 
+// The dogs do exactly what they do in C#.
+const pack = new DogPack({ x: 3, y: 2, z: 20, w: 30, l: 40 }, new Rng(2024));
+let bitten = 0;
+read('dogs-recording.txt').trim().split('\n').forEach((line, i) => {
+  const w = line.split(' '), a = { id: 'a', x: +w[0], y: +w[1], z: +w[2] }, b = { id: 'b', x: +w[3], y: +w[4], z: +w[5] };
+  if (w[6] === 'bang') pack.scareNear(a, 9);
+  const bites = pack.tick(1 / 60, [a, b]), want = w[7] === '-' ? [] : w[7].split(',').map(t => t.split(':'));
+  assert.deepEqual(bites.map(t => [t.id, pack.dogs.indexOf(t.dog)]), want.map(t => [t[0], +t[1]]), `dogs tick ${i}: bites`);
+  bites.forEach((t, k) => assert.ok(Math.abs(t.knockback.x - want[k][2]) < 0.002 && Math.abs(t.knockback.z - want[k][3]) < 0.002, `dogs tick ${i}: knockback`));
+  bitten += bites.length;
+  w.slice(8).forEach((text, k) => {
+    const [state, ...at] = text.split(':'), d = pack.dogs[k];
+    assert.equal(d.state, state, `dogs tick ${i}: dog ${k}`);
+    ['x', 'y', 'z'].forEach((axis, n) => assert.ok(Math.abs(d[axis] - at[n]) < 0.002, `dogs tick ${i}: dog ${k} ${axis} is ${d[axis]}, expected ${at[n]}`));
+  });
+});
+assert.ok(bitten > 10, 'the recording has bites in it');
+const kennels = parse('section kennels 3 Kennels\npiece dogs 0 0 23 30 40\nexit 0 0 46')[0];
+assert.ok(check(kennels).ok && !isIsland(kennels.pieces[0]));
+assert.deepEqual(parse(write(kennels))[0], kennels);
+
 // Weapons match the C# ones: their numbers, where shots go and what they hit, and a whole rope pull.
 const near = (a, b, why, by = 0.02) => assert.ok(Math.abs(a - b) <= by, `${why}: ${a}, expected ${b}`);
 const points = (w, i) => ({ x: +w[i], y: +w[i + 1], z: +w[i + 2] });
 const closeTo = (p, w, i, why) => { const q = points(w, i); for (const k of 'xyz') near(p[k], q[k], `${why} ${k}`); };
-const me = { x: 0, y: 0, z: 0 }, dragged = { x: -6, y: 3, z: 24 }, spear = new W.RopeSpear(me, dragged), clear = () => true;
+const thrower = { x: 0, y: 0, z: 0 }, dragged = { x: -6, y: 3, z: 24 }, spear = new W.RopeSpear(thrower, dragged), clear = () => true;
 let listed = 0, tick = 0;
 read('weapons-recording.txt').trim().split('\n').forEach((line, i) => {
   const w = line.split(' '), why = `weapons-recording.txt line ${i + 1}`;
@@ -44,7 +68,7 @@ read('weapons-recording.txt').trim().split('\n').forEach((line, i) => {
     assert.equal(!hit, w[14] === 'miss', why);
     if (hit) { assert.equal(hit.damage, +w[14]); closeTo(hit.knockback, w, 15, why); }
   } else {
-    me.x += 0.06; me.z += 0.08;
+    thrower.x += 0.06; thrower.z += 0.08;
     spear.step(1 / 60, tick++ / 60, { x: 0.6, z: 0.8 }, clear);
     if (spear.pull) for (const k of 'xyz') dragged[k] += spear.pull[k] / 60;
     closeTo(dragged, w, 4, why);
@@ -71,6 +95,43 @@ assert.ok(!shoot({ x: 8, y: 0, z: 20 }) && !shoot({ x: 0, y: 0, z: 90 }));
   assert.equal(W.shove(self, { x: 0, z: 1 }, all, 11).length, 0);
   assert.equal(W.cover({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 20 }, { x: -3, y: -5, z: 5 }, { x: 3, y: 3, z: 6 }), 0.25);
 }
+// Pick-ups have the same names, words, weights and numbers as the C# ones, and boxes roll the same things.
+const items = Object.fromEntries([...read('../core/Runtime/Items.cs').matchAll(/new ItemDef\("(\w+)", "(.+?)", "(.+?)", ([\d.]+), ([\d.]+)\)/g)].map(([, id, name, about, a, b]) => [id, { name, about, weight: [+a, +b] }]));
+for (const id in PICKUPS) assert.deepEqual(PICKUPS[id], items[id], id);
+for (const { id, name, about, weight } of Object.values(W.WEAPONS)) assert.deepEqual({ name, about, weight }, items[id], id);
+const cs = read('../core/Runtime/Pickups.cs'), number = name => +cs.match(new RegExp(`const \\w+ ${name} = ([\\d.]+)f?;`))[1];
+const { banana, freeze, swap, boost, fist, shield, smoke, float, horn } = PICKUP;
+for (const [name, value] of Object.entries({
+  BananaRadius: banana.radius, BananaOwnerDelay: banana.ownerDelay, BananaTime: banana.time, BananaBehind: banana.behind, SlipSpeed: banana.speed, SlipLift: banana.lift, SlipStun: banana.stun, SlipDamage: banana.damage,
+  FreezeTime: freeze.time, FreezeRange: freeze.range, FreezeDegrees: freeze.degrees, SwapRange: swap.range, BoostTime: boost.time, BoostSpeed: boost.speed,
+  FistForce: fist.force, FistRange: fist.range, FistHalfAngle: fist.halfAngle, FistHeight: fist.height, FistForwards: fist.forwards, FistStun: fist.stun, FistDamage: fist.damage, HealAmount: PICKUP.heal,
+  ShieldTime: shield.time, ShieldCover: shield.cover, SmokeTime: smoke.time, SmokeRadius: smoke.radius, SmokeHeight: smoke.height,
+  FloatTime: float.time, FloatRise: float.rise, FloatAcceleration: float.acceleration, HornRange: horn.range, HornHeight: horn.height, HornLift: horn.lift, HornStun: horn.stun,
+})) assert.equal(value, number(name), name);
+const rng = new Rng(42);
+assert.equal([1, 2, 3, 4, 5, 6, 7, 8].map(place => rollItem(rng, place, 8, 50, PICKUPS)).join(' '), read('../tests/PickupsTests.cs').match(/Assert.Equal\("([a-z_ ]+)", string.Join/)[1]);
+assert.equal(weightFor('new', undefined, 3, 8, 100), 10);
+
+const someone = (x, y, z, more) => ({ x, y, z, open: true, grounded: true, effects: new Effects(), ...more });
+const me = someone(0, 0, 0), ahead = { x: 0, y: 0, z: 1 }, see = () => true;
+const peel = { x: 0, y: 0, z: 0, owner: me, time: 10 };
+assert.ok(trips(peel, someone(0.5, 0, 0), 10) && !trips(peel, me, 11) && trips(peel, me, 11.6) && !trips(peel, someone(0, 0, 0, { open: false }), 12) && !trips(peel, someone(1, 0, 0), 12));
+assert.equal(slip({ x: 0, y: 0, z: 8 }).z, 2.8);
+const centre = someone(0.2, 0, 30), close = someone(1.5, 0, 20);
+assert.equal(freezeTarget(me, ahead, [close, centre], see), centre);
+assert.ok(freezeTarget(me, ahead, [someone(0.4, 0, 1.5)], see) && !freezeTarget(me, ahead, [someone(0, 0, 36), someone(5, 0, 20), someone(0, 0, -3)], see) && !freezeTarget(me, ahead, [centre], () => false));
+assert.equal(swapTarget(me, [centre, close, someone(0, 0, -5)]), close);
+assert.ok(!swapTarget(someone(0, 3, 0, { grounded: false }), [close]) && !swapTarget(centre, [close]) && !swapTarget(me, [someone(0, 0, 151)]));
+assert.equal(punch(me, ahead, [someone(0, 0, 4), someone(0, 0, -1), someone(0, 0, 5)]).length, 1);
+assert.equal(inEarshot(me, [someone(0, 0, 11), someone(0, 2, -8), someone(13, 0, 0)]).length, 2);
+const cloud = { x: 0, y: 0, z: 10 }, eye = { x: 0, y: 1, z: -10 };
+assert.ok(smokeHides(cloud, eye, { x: 0, y: 1, z: 30 }) && !smokeHides(cloud, eye, { x: 0, y: 1, z: 0 }) && !smokeHides(cloud, eye, { x: 20, y: 1, z: 10 }));
+assert.ok(lift(-20, 1 / 60) === -19 && lift(3.9, 1 / 60) === 4 && lift(7, 1 / 60) === 7);
+const bubble = new Effects();
+bubble.shielded = shield.time;
+assert.ok(!bubble.takeHit() && !bubble.takeHit());
+bubble.tick(shield.cover + 0.1);
+assert.ok(bubble.takeHit());
 
 // Maps survive a round trip and can all be finished.
 const maps = parse(read('../core/Runtime/Resources/sections.txt'));
@@ -81,4 +142,4 @@ for (const map of maps) assert.ok(check(map).ok, `${map.id} can't be finished`);
 const exit = (x, y, z) => ({ id: 't', name: 't', difficulty: 1, pieces: [], decor: [], exit: { x, y, z } });
 for (const [e, ok] of [[[0, 0, 5], 1], [[0, 0, 5.5], 0], [[0, 1.5, 1], 1], [[0, 1.6, 1], 0], [[30, 0, 1], 0]]) assert.equal(check(exit(...e)).ok, !!ok, String(e));
 assert.throws(() => parse('section a 1 A\npiece solid 0 0'), /Line 2/);
-console.log(`OK: movement and ${listed} weapons match the game, ${maps.length} maps finishable, ${cases.length} random maps agree`);
+console.log(`OK: movement and ${listed} weapons match the game, ${maps.length} maps finishable, ${cases.length} random maps agree, ${Object.keys(PICKUPS).length} pick-ups match`);

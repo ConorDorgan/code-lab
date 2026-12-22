@@ -1,6 +1,6 @@
 // Weapons in the playtest. Weapon puts one in the player's hands. Shots runs everything in the air, whoever fired it,
 // so computer rivals can call play.shots.fire() and play.shots.shove() too. The numbers are in rules-weapons.js.
-import { add, dot, findLock, fire, flight, hitBy, middle, muzzle, RopeSpear, SHOVE, shotAt, shove, size, sub, touched, unit, WEAPONS } from './rules-weapons.js';
+import { add, dot, findLock, fire, flight, hitBy, middle, muzzle, ROPE, RopeSpear, SHOVE, shotAt, shove, size, sub, touched, unit, WEAPONS } from './rules-weapons.js';
 import { block } from './aim.js';
 import { at, hasModel, model, THREE } from './view.js';
 
@@ -8,7 +8,7 @@ const TICK = 1 / 60;
 const YELLOW = '#ffc93c', WHITE = '#fff4e0', ROPE_COLOR = '#e8c48a';
 
 /** For items.js: every weapon as a pick-up. */
-export const WEAPON_ITEMS = Object.fromEntries(Object.values(WEAPONS).map(w => [w.id, { name: w.name, uses: w.ammo, left: w.left, make: play => new Weapon(play, w),
+export const WEAPON_ITEMS = Object.fromEntries(Object.values(WEAPONS).map(w => [w.id, { name: w.name, about: w.about, weight: w.weight, uses: w.ammo, left: w.left, make: play => new Weapon(play, w),
   help: w.lockDegrees ? 'Hold right click to lock on, left click to throw.' : 'Left click to shoot, right click to aim.' }]));
 
 // ---------- In the player's hands ----------
@@ -32,7 +32,7 @@ export class Weapon {
     this.aimClip = upper(w.aimClip);
     this.shootClip = upper(w.shootClip).setLoop(THREE.LoopOnce).setEffectiveWeight(1000);
     // A clip that shoots or throws is held where it's drawn back.
-    this.held = w.aimClip === w.shootClip || !own ? this.aimClip.getClip().duration * (w.aimClip === 'SpearThrow' && own ? 0.3 : 0.4) : null;
+    this.held = w.aimClip === w.shootClip || !own ? this.aimClip.getClip().duration * 0.4 : null;
     this.aimClip.setEffectiveWeight(1000).play();
     play.mixer.setTime(this.held ?? 0.01);
     play.runner.updateMatrixWorld(true);
@@ -72,7 +72,7 @@ export class Weapon {
     this.reload = Math.max(0, this.reload - TICK);
     if (!w.lockDegrees) return;
     const { eye, way } = play.aim.view(), { shots } = play;
-    this.lock = play.item?.id === w.id && play.aim.active ? findLock(w, shots.me, eye, way, shots.others(shots.me).filter(r => r.pull), this.lock, play.time, shots.clear) : null;
+    this.lock = play.item?.id === w.id && play.aim.active ? findLock(w, shots.me, eye, way, shots.seen(shots.me).filter(r => r.pull), this.lock, play.time, shots.clear) : null;
   }
 
   draw(dt, holding) {
@@ -90,26 +90,17 @@ const play01 = k => Math.min(1, Math.max(0, k));
 
 // ---------- Everything in the air ----------
 
-/** The player, as something others can hit and pull. */
-class Me {
-  constructor(play) { this.play = play; }
-  get x() { return this.play.pos.x; }
-  get y() { return this.play.pos.y; }
-  get z() { return this.play.pos.z; }
-  get facing() { return this.play.motor.facing; }
-  get open() { return !this.play.falling && !this.play.done; }
-  hit(knockback, damage) { this.play.hurt(damage, size(knockback) ? knockback : null); }
-  pull(v) { this.play.motor.knockback(v); this.play.held = null; }
-}
-
 export class Shots {
   constructor(play) {
-    Object.assign(this, { play, me: new Me(play), flying: [], ropes: [], effects: [] });
+    Object.assign(this, { play, me: play.me, flying: [], ropes: [], effects: [] });
     play.shots = this;
     this.clear = (a, b) => block(play.platforms, a, sub(b, a)).t >= 1;
   }
 
-  others(owner) { return [this.me, ...this.play.targets(owner)].filter(r => r !== owner && r.open); }
+  /** Everyone a shot could hit. */
+  others(owner) { return [this.me, ...this.play.everyone].filter(r => r !== owner && r.open); }
+  /** Everyone who could be aimed at, so not through smoke. */
+  seen(owner) { return owner === this.me ? this.play.targets(owner) : this.others(owner).filter(r => this.play.systems.every(s => s.sees?.(owner, r) ?? true)); }
 
   /**
    * Fires for anyone with x, y, z. `aimAt` is a point. A rope spear needs `target`. `barrel` returns where to draw the flash.
@@ -123,7 +114,7 @@ export class Shots {
       this.ropes.push({ rope, mesh: this.show(projectile(w)), line: new Line(play.group), barrel });
       return;
     }
-    const shot = fire(owner, w, aimAt, aimed, this.others(owner), random, now), from = barrel ? barrel() : at(shot.from);
+    const shot = fire(owner, w, aimAt, aimed, this.seen(owner), random, now), from = barrel ? barrel() : at(shot.from);
     if (w.projectile) return void this.flying.push(Object.assign(shot, { at: shot.from, mesh: this.show(projectile(w)) }));
     this.flash(from, shot.v);
     if (w.speed) return void this.flying.push(Object.assign(shot, { at: shot.from, mesh: this.show(streak()), bullet: true }));
@@ -144,23 +135,22 @@ export class Shots {
     return { at: end, platform };
   }
 
-  land(owner, w, target, { knockback, damage }) {
-    target.hit(knockback, damage);
+  /** `immune` is how long the target is safe afterwards. */
+  land(owner, w, target, { knockback, damage, blocked }, immune = w.immunity) {
+    target.hit(knockback, damage, undefined, immune);
     this.play.hooks.sound(w.hitSound);
-    if (owner === this.me) this.play.hooks.marker?.(!target.open);
+    if (owner === this.me && !blocked) this.play.hooks.marker?.(!!target.health?.gone);
   }
 
   /** F, or a rival's shove. `facing` is which way they push. */
   shove(owner, facing) {
     const { play } = this;
     play.hooks.sound('shove_whoosh');
-    for (const h of shove(owner, facing, this.others(owner), play.time)) this.land(owner, { hitSound: 'shove_hit' }, h.target, h);
+    for (const h of shove(owner, facing, this.others(owner), play.time)) this.land(owner, { hitSound: 'shove_hit', immunity: SHOVE.immunity }, h.target, h);
   }
 
   tick() {
     const { play } = this, now = play.time;
-    if (this.down && !play.falling) this.me.immuneUntil = now + SHOVE.immunityAfterRespawn;
-    this.down = play.falling;
     this.tickRopes(now);
     for (const s of this.flying) {
       if (s.stuck) { if (s.stuck.gone || now > s.until) s.over = true; else s.mesh.position.x = s.stickX - (s.stuck.x - s.stuck.homeX); continue; }
@@ -180,10 +170,12 @@ export class Shots {
     const { play } = this;
     for (const r of this.ropes) {
       const { rope } = r, { owner, target } = rope, was = rope.state, from = rope.at;
-      if (!target.open || owner.open === false) rope.snap();
+      if (target.gone || owner.gone) rope.snap();
       const hit = rope.step(TICK, now, owner.facing || sub(target, owner), this.clear);
-      if (hit) { this.land(owner, rope.w, target, hit); play.hooks.sound('rope_pull'); }
+      if (hit) this.land(owner, rope.w, target, hit, ROPE.time);
+      if (hit && !rope.over) play.hooks.sound('rope_pull');
       if (rope.pull) target.pull(rope.pull);
+      if (rope.over && was === 'Pulling' && target.effects) target.effects.immune = SHOVE.immunity;
       point(r.mesh, rope.at, rope.state === 'Flying' || was === 'Flying' ? sub(middle(target), from) : sub(middle(target), owner));
       if (!rope.over) continue;
       const wall = was === 'Flying' && block(play.platforms, from, sub(middle(target), from));

@@ -12,6 +12,9 @@ namespace FootRace.Core
         public const int Arrows = 3;
         public const float Damage = 10f;
         public const float FlightTime = 2f;
+        public const float ShootHeight = 0.95f;    // above the feet
+        public const float HitRadius = 0.55f;      // generous, since everyone is moving
+        public const float RunnerHeight = WeaponRules.RunnerHeight;
 
         /// <summary>Looks along `direction`, bending towards the runner nearest the middle of the view.</summary>
         public static Shot Fire(ShoveBody shooter, Vector3 direction, IEnumerable<ShoveBody> others, double now)

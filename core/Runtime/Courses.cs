@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace FootRace.Core
 {
-    public enum PlatformKind { Solid, Crumbling, Sliding, Hammer, Fan, Wall }
+    public enum PlatformKind { Solid, Crumbling, Sliding, Hammer, Fan, Wall, Dogs }
 
     /// <summary>
     /// A platform in a section. Top is the centre of the walkable surface. Walls hang down from

@@ -13,7 +13,7 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'o
   // Puts the runner in front of the first dummy, looking at its chest, holding something.
   const face = (id, away = 14, off = 0) => read(([id, away, off]) => {
     const g = editor.play, t = g.opponents[0];
-    Object.assign(t, t.home); t.health.reset(); t.immuneUntil = t.steadyUntil = 0; t.time = 0;
+    Object.assign(t, t.home); t.health.reset(); t.immuneUntil = t.steadyUntil = 0; t.time = 0; t.effects.reset(); g.effects.reset();
     t.platform.l = 140; // room to stand back
     g.pos = { x: t.x, y: t.y, z: t.z - away }; g.standing = t.platform; g.checkpoint = t.platform; g.motor.reset(); g.health.reset(); g.focus = null; g.falling = 0;
     if (id) g.give(id); else g.item = null;
@@ -79,7 +79,7 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'o
   // A wall in the way stops it.
   check('platforms stop shots', await read(() => {
     const g = editor.play, t = g.opponents[0], wall = { kind: 'solid', x: t.x, y: t.y + 5, z: t.z - 5, w: 6, l: 1, gone: 0 };
-    Object.assign(t, t.home); t.health.reset(); t.immuneUntil = 0; wall.y = t.y + 1.3;
+    Object.assign(t, t.home); t.health.reset(); t.immuneUntil = 0; t.effects.reset(); wall.y = t.y + 1.3;
     g.platforms.push(wall);
     const before = t.health.current;
     g.shots.fire(g.shots.me, 'sniper', { x: t.x, y: t.y + 0.75, z: t.z }, {});
@@ -113,7 +113,7 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'o
 
   // The same thing done to the player.
   await face(null, 16);
-  await read(() => { const g = editor.play; g.shots.me.immuneUntil = 0; g.shots.fire(g.opponents[0], 'rope_spear', null, { target: g.shots.me }); });
+  await read(() => { const g = editor.play; g.me.immuneUntil = 0; g.effects.reset(); g.shots.fire(g.opponents[0], 'rope_spear', null, { target: g.shots.me }); });
   check('a rival can spear the player', await until(() => editor.play.shots.ropes[0]?.rope.state === 'Pulling'));
   await shot('pulled');
   await until(() => !editor.play.shots.ropes.length);

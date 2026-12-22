@@ -42,7 +42,7 @@ namespace FootRace.Core
             new WeaponDef
             {
                 Id = "bow", Ammo = BowRules.Arrows, Cooldown = 0.6f, Damage = BowRules.Damage, Force = 11, Range = 76, Speed = 38, Gravity = 9,
-                HitRadius = 0.55f, ShootHeight = 0.95f, AssistDegrees = 8, AssistRange = 45, Zoom = 1.4f, AimSpeed = 0.6f,
+                HitRadius = BowRules.HitRadius, ShootHeight = BowRules.ShootHeight, AssistDegrees = 8, AssistRange = 45, Zoom = 1.4f, AimSpeed = 0.6f,
                 Model = "bow", Projectile = "arrow", AimClip = "BowShoot", ShootClip = "BowShoot", ShootSound = "bow_shoot", HitSound = "arrow_hit",
             },
             new WeaponDef
@@ -60,7 +60,7 @@ namespace FootRace.Core
             new WeaponDef
             {
                 Id = "rope_spear", Ammo = 2, Cooldown = 1, Damage = 8, Range = 30, Speed = 45, LockDegrees = 9, Zoom = 1.3f, AimSpeed = 0.6f,
-                Model = "rope_spear", Projectile = "rope_spear", AimClip = "SpearThrow", ShootClip = "SpearThrow", ShootSound = "spear_throw", HitSound = "spear_hit",
+                Model = "rope_spear", Projectile = "rope_spear", AimClip = "SpearAim", ShootClip = "SpearThrow", ShootSound = "spear_throw", HitSound = "spear_hit",
             },
         };
 
@@ -189,6 +189,7 @@ namespace FootRace.Core
         /// <summary>Damage and knockback for a runner who has been hit, and how long they're safe afterwards.</summary>
         public static ShoveHit Hit(WeaponDef weapon, ShoveBody target, Vector3 direction, double now)
         {
+            if (!target.Effects.TakeHit()) return new ShoveHit { TargetId = target.PlayerId, Blocked = true };
             bool push = !weapon.Rapid || now >= target.SteadyUntil;
             target.ImmuneUntil = now + weapon.Immunity;
             if (push) target.SteadyUntil = now + ShoveRules.ImmunityAfterHit;
@@ -296,9 +297,10 @@ namespace FootRace.Core
                 if (!clear(Position, next) || now < Target.ImmuneUntil || _time > Weapon.Range * 1.5f / Weapon.Speed) { Snap(); return null; }
                 Position = next;
                 if (far > step) return null;
+                var hit = WeaponRules.Hit(Weapon, Target, way, now);
+                if (hit.Blocked) { Snap(); return hit; }
                 State = Phase.Pulling;
                 _time = 0;
-                var hit = WeaponRules.Hit(Weapon, Target, way, now);
                 Target.ImmuneUntil = now + PullTime; // nobody else can hit them while they're on the rope
                 return hit;
             }

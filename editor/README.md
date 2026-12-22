@@ -31,3 +31,6 @@ Platform collisions in `play.js` are simple boxes. Unity's character controller 
 - `opponents.js`: everyone else on the course. Anything in `play.opponents` can be aimed at and hit.
 - `SYSTEMS` in `play.js`: things that run alongside the race and don't belong to a runner.
 - `rules.js`: copies of the C# rules. Big new ones go in their own `rules-*.js` file.
+- `dogs.js` and `rules-dogs.js`: the dog packs. `pickups.js` and `rules-pickups.js`: the other pick-ups and their effects.
+- `play.everyone` is everything that can be hit, dogs included. `play.targets(from)` is what can be aimed at. `play.me` is the player in the same shape.
+- `rules-rng.js`: the same random numbers as C# for the same seed.
