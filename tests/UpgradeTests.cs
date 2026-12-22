@@ -12,17 +12,17 @@ public class MatchScoringTests
     }
 
     [Fact]
-    public void TheRaceEndsHalfAMinuteAfterTheFirstFinisher()
+    public void TheRaceEnds45SecondsAfterTheFirstFinisher()
     {
         var m = Racing("a", "b", "c", "d");
         Assert.False(m.IsRaceOver(500));
         m.Finish("a", 100);
         m.Finish("b", 120);
         m.Finish("b", 125); // only the first counts
-        m.Finish("c", 131); // too late
-        Assert.Equal(130, m.RaceEndsAt);
-        Assert.False(m.IsRaceOver(129.9));
-        Assert.True(m.IsRaceOver(130));
+        m.Finish("c", 146); // too late
+        Assert.Equal(145, m.RaceEndsAt);
+        Assert.False(m.IsRaceOver(144.9));
+        Assert.True(m.IsRaceOver(145));
         m.EndRace(id => id == "d" ? 900 : 800);
         Assert.Equal(new[] { 1, 2, 4, 3 }, m.Players.Select(p => p.LastPlace));
         Assert.Equal(new[] { 10, 8, 0, 0 }, m.Players.Select(p => p.LastPoints));
@@ -51,8 +51,8 @@ public class MatchScoringTests
         var m = Racing("a", "b", "c");
         m.Finish("a", 100, 10);
         m.Finish("b", 105);
-        Assert.Equal(130, m.RaceEndsAt);
-        m.Finish("c", 129, 5);
+        Assert.Equal(145, m.RaceEndsAt);
+        m.Finish("c", 144, 5);
         m.EndRace(_ => 0);
         Assert.Equal(new[] { 2, 1, 3 }, m.Players.Select(p => p.LastPlace));
         Assert.Equal(1, m.Player("b").Wins);
