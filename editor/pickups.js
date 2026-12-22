@@ -122,7 +122,7 @@ export class PickupEffects {
     this.show(beam, 0.3, (m, t) => { m.material.opacity = 1 - t; });
     this.sound('freeze', user);
     if (!target || !this.touch(target, PICKUP.freeze.time + IMMUNE.hit)) return;
-    target.effects.frozen = PICKUP.freeze.time;
+    target.freeze ? target.freeze(PICKUP.freeze.time) : (target.effects.frozen = PICKUP.freeze.time);
     this.tell(target, 'Frozen!');
   }
 
