@@ -4,7 +4,7 @@
 export const DOGS = {
   areaPerDog: 100, min: 2, max: 24, damage: 12, runSpeed: 7, homeSpeed: 4, scaredSpeed: 8, acceleration: 24, notice: 14, lose: 24,
   lungeRange: 3.2, lungeFrom: 2.2, crouchTime: 0.22, crouchSpeed: 0.7, lungeTime: 0.42, lungeSpeed: 11, lungeHop: 0.5, recoverTime: 1,
-  biteReach: 0.7, biteHeight: 1, biteGap: 0.55, scareTime: 3, spacing: 1, edge: 0.6, keepSpeed: 0.5, push: 2.5,
+  biteReach: 0.7, biteHeight: 1, highBite: 1.7, highHop: 1.2, biteGap: 0.55, scareTime: 3, spacing: 1, edge: 0.6, keepSpeed: 0.5, push: 2.5,
 };
 
 export const dogCount = (w, l) => Math.min(DOGS.max, Math.max(DOGS.min, Math.floor(w * l / DOGS.areaPerDog + 0.5)));
@@ -22,7 +22,7 @@ export class DogPack {
       const x = p.x - w / 2 + (i % columns + 0.2 + rng.nextDouble() * 0.6) * w / inRow;
       const z = p.z - l / 2 + (row + 0.2 + rng.nextDouble() * 0.6) * l / rows;
       const speed = DOGS.runSpeed * (0.94 + rng.nextDouble() * 0.12), reaction = 0.15 + rng.nextDouble() * 0.35;
-      this.dogs.push({ state: 'Idle', x, y: p.y, z, home: { x, z }, vx: 0, vz: 0, fx: 0, fz: rng.nextDouble() < 0.5 ? -1 : 1, timer: 0, speed, reaction, fear: { x: 0, z: 0 }, bitten: false });
+      this.dogs.push({ state: 'Idle', x, y: p.y, z, home: { x, z }, vx: 0, vz: 0, fx: 0, fz: rng.nextDouble() < 0.5 ? -1 : 1, timer: 0, speed, reaction, fear: { x: 0, z: 0 }, bitten: false, high: false });
     }
   }
 
@@ -89,8 +89,8 @@ export class DogPack {
       else face(d, toX, toZ);
     } else if (d.state === 'Chase') {
       if (!target) enter(d, 'GoHome');
-      // Dogs don't jump at someone on the way up, so hopping all the way across doesn't work.
-      else if (Math.sqrt(toX * toX + toZ * toZ) < DOGS.lungeRange && target.vy <= 0.5) enter(d, 'Crouch', DOGS.crouchTime);
+      // Dogs don't jump at someone on the way up, and leap higher at someone in the air, so hopping all the way across doesn't work.
+      else if (Math.sqrt(toX * toX + toZ * toZ) < DOGS.lungeRange && target.vy <= 0.5) { d.high = target.y > this.p.y + 0.3; enter(d, 'Crouch', DOGS.crouchTime); }
       else want = head(target, d, d.speed, 0.7, d.speed);
     } else if (d.state === 'Crouch') {
       if (!target) enter(d, 'GoHome');
@@ -126,14 +126,14 @@ export class DogPack {
     d.z += d.vz * dt;
     this.stayOn(d);
     const t = 1 - d.timer / DOGS.lungeTime;
-    d.y = this.p.y + (d.state === 'Lunge' ? 4 * DOGS.lungeHop * t * (1 - t) : 0);
+    d.y = this.p.y + (d.state === 'Lunge' ? 4 * (d.high ? DOGS.highHop : DOGS.lungeHop) * t * (1 - t) : 0);
     if (d.state === 'Lunge' && !d.bitten) this.bite(d, bites);
   }
 
   bite(d, bites) {
     for (const t of this.tracks) {
       const x = t.x - d.x, z = t.z - d.z;
-      if (!t.here || t.safe > 0 || t.y > this.p.y + DOGS.biteHeight || x * x + z * z > DOGS.biteReach * DOGS.biteReach) continue;
+      if (!t.here || t.safe > 0 || t.y > this.p.y + (d.high ? DOGS.highBite : DOGS.biteHeight) || x * x + z * z > DOGS.biteReach * DOGS.biteReach) continue;
       t.safe = DOGS.biteGap;
       d.bitten = true;
       bites.push({ id: t.id, dog: d, damage: DOGS.damage, knockback: { x: t.vx * DOGS.keepSpeed + d.fx * DOGS.push, y: 0, z: t.vz * DOGS.keepSpeed + d.fz * DOGS.push } });
