@@ -1,7 +1,9 @@
 // Someone running the course: movement, collisions, health, hazards, checkpoints and pick-ups. The player and the
 // computer rivals are both one of these, so they play by the same rules. A subclass has controls(), which says what it
-// wants to do this tick, and may have sound(name), finish(), blown(seconds), hurting(amount), got(id, pocketed) and showItem().
+// wants to do this tick, and may have sound(name), finish(), blown(seconds), hurting(amount), got(id, pocketed) and showItem(). `sight` is the direction
+// they're aiming in, if they are, and `aimSpeed` how much that slows them.
 import { bottomOf, fanScale, HAZARD, Health, hammerScale, hammerSwing, isIsland, LEDGE, Motor, runAxis, WALL } from './rules.js';
+import { size } from './rules-weapons.js';
 import { ITEMS } from './items.js';
 import { Effects, IMMUNE, lift, rollItem } from './rules-pickups.js';
 import { findHook, HOOK, launch, useIsFree } from './rules-match.js';
@@ -37,10 +39,9 @@ export class Runner {
   /** Out of the race for the moment, not just safe from hits. */
   get gone() { return !!this.done || !!this.falling; }
 
-  /** A knockback of 0 only hurts. `immune` is how long they're safe afterwards. */
   hit(knockback, damage, stun, immune = IMMUNE.hit) {
     if (!this.open) return;
-    this.hurt(damage, knockback && (knockback.x || knockback.y || knockback.z) ? knockback : null, stun);
+    this.hurt(damage, knockback && size(knockback) ? knockback : null, stun);
     this.hitAt = this.world.time;
     this.effects.immune = immune;
   }
@@ -48,14 +49,14 @@ export class Runner {
   /** Called every tick while a rope drags them. */
   pull(v) { this.motor.knockback(v); this.held = null; }
 
-  get canShove() { return !this.shoveBack && !this.gone && this.motor.state === 'Normal' && this.motor.stun <= 0; }
+  get canShove() { return !this.shoveBack && !this.gone && !this.effects.frozen && this.motor.state === 'Normal' && this.motor.stun <= 0; }
 
   /** Pushes whoever is close in the direction { x, z }. */
-  shove(way) {
+  shove(facing) {
     if (!this.canShove) return;
     this.shoveBack = this.stats.shoveCooldown;
-    this.motor.facing = { ...way };
-    this.world.shots.shove(this, way);
+    this.motor.facing = facing;
+    this.world.shots.shove(this, facing);
   }
 
   drop() { if (this.item) this.loseItem(); }
@@ -175,7 +176,7 @@ export class Runner {
       return;
     }
     this.health.tick(TICK);
-    motor.speedFactor = this.health.speedFactor * this.effects.speedFactor * (this.aim?.speed ?? 1);
+    motor.speedFactor = this.health.speedFactor * this.effects.speedFactor * (this.aimSpeed ?? 1);
     if (this.effects.frozen) {
       pos.x += (this.standing || this.held)?.dx || 0;
       if (this.standing?.gone) this.standing = null;
@@ -184,8 +185,7 @@ export class Runner {
     }
     if (this.effects.floating) motor.v.y = lift(motor.v.y, TICK);
 
-    const { mx, mz, jump, dive, held, hook, shove } = this.controls();
-    if (shove) this.shove(shove);
+    const { mx, mz, jump, dive, held, hook } = this.controls();
     if (hook) this.throwHook(hook);
     const carrier = this.standing || this.held;
     if (carrier) { pos.x += carrier.dx; if (carrier.gone) this.standing = null; }
@@ -194,6 +194,7 @@ export class Runner {
     const spot = this.hook && this.hookSpot(), pull = spot && { x: spot.x - pos.x, y: spot.y - pos.y, z: spot.z - pos.z };
     const d = motor.step({ mx, mz, jump, dive, held, grounded, ledge, wall: grounded ? null : this.findWall(), hook: pull }, TICK);
     this.pressed = {};
+    if (this.sight && motor.state === 'Normal') motor.facing = this.sight;
     if (motor.jumped) { this.sound('jump'); motor.jumped = false; }
     if (motor.state !== 'Grappling') this.hook = null;
     if (motor.bounced) this.bounce();

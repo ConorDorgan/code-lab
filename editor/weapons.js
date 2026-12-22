@@ -57,9 +57,15 @@ export class Weapon {
     this.reload = w.cooldown;
     play.motor.facing = { x: Math.sin(look.yaw), z: Math.cos(look.yaw) };
     shots.fire(shots.me, w.id, this.lock ? middle(this.lock) : aim.point(), { aimed: aim.steady, target: this.lock, barrel: () => this.barrel() });
+    this.kick();
+    return true;
+  }
+
+  /** Plays the shot. */
+  kick() {
+    const { play, w } = this;
     // Skip the wind-up, so the click and the shot happen together.
     this.shootClip.reset().play().time = this.shootClip.getClip().duration * (w.shootClip === 'BowShoot' || !play.clips[w.shootClip] ? 0.35 : w.shootClip === 'SpearThrow' ? 0.4 : 0);
-    return true;
   }
 
   /** Where the end of the barrel is drawn. */
@@ -142,7 +148,7 @@ export class Shots {
   /** `immune` is how long the target is safe afterwards. */
   land(owner, w, target, { knockback, damage, blocked }, immune = w.immunity) {
     target.hit(knockback, damage, undefined, immune);
-    this.play.pickups.sound(w.hitSound, target, 50);
+    this.play.pickups.sound(w.hitSound, owner === this.me ? this.me : target);
     if (owner === this.me && !blocked) this.play.hooks.marker?.(!!target.health?.gone);
   }
 
@@ -162,7 +168,7 @@ export class Shots {
       point(s.mesh, end.at, sub(next, s.at));
       s.at = next;
       if (end.target) s.over = true;
-      else if (end.platform && s.w.projectile) { this.stick(s, end.platform); play.hooks.sound(s.w.hitSound); }
+      else if (end.platform && s.w.projectile) { this.stick(s, end.platform); play.pickups.sound(s.w.hitSound, s.at); }
       else if (end.platform || now - s.firedAt > flight(s.w)) s.over = true;
     }
     this.flying = this.flying.filter(s => { if (s.over) s.mesh.removeFromParent(); return !s.over; });
@@ -177,7 +183,7 @@ export class Shots {
       if (target.gone || owner.gone) rope.snap();
       const hit = rope.step(TICK, now, owner.facing || sub(target, owner), this.clear);
       if (hit) this.land(owner, rope.w, target, hit, ROPE.time);
-      if (hit && !rope.over) play.hooks.sound('rope_pull');
+      if (hit && !rope.over) play.pickups.sound('rope_pull', target);
       if (rope.pull) target.pull(rope.pull);
       if (rope.over && was === 'Pulling' && target.effects) target.effects.immune = SHOVE.immunity;
       point(r.mesh, rope.at, rope.state === 'Flying' || was === 'Flying' ? sub(middle(target), from) : sub(middle(target), owner));
@@ -188,7 +194,7 @@ export class Shots {
         const s = { mesh: r.mesh, w: rope.w };
         this.stick(s, wall.platform);
         this.flying.push(s);
-        play.hooks.sound(rope.w.hitSound);
+        play.pickups.sound(rope.w.hitSound, target);
       } else r.mesh.removeFromParent();
       r.line.drop();
     }

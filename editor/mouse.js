@@ -1,6 +1,6 @@
 // The mouse while playing. It's captured, so moving it always turns the view: left button uses, right button aims.
 // Where the browser won't capture it, dragging turns the view instead.
-const TURN = 0.0022, DRAG = 0.0055, RETRY = 1300; // browsers refuse to capture again for about a second after Esc
+const TURN = 0.0022, DRAG = 0.0055, SETTLE = 100, RETRY = 1300; // browsers refuse to capture again for about a second after Esc
 
 export class Mouse {
   /** playing() gives the Play, or null. changed(state) hears 'asking', 'captured', 'free' (click to carry on) or 'drag'. */
@@ -43,6 +43,7 @@ export class Mouse {
   got() {
     clearTimeout(this.timer);
     this.worked = true;
+    this.gotAt = performance.now();
     if (this.state === 'done') document.exitPointerLock();
     else this.set('captured');
   }
@@ -88,7 +89,11 @@ export class Mouse {
 
   move(e) {
     const { aim } = this.playing(), x = e.movementX, y = e.movementY;
-    if (this.captured) { if (Math.abs(x) + Math.abs(y) < 600) aim.turn(x * TURN, y * TURN); return; } // some browsers jump now and then
+    if (this.captured) {
+      // Browsers can jump now and then, mostly just after capturing it.
+      if (performance.now() - this.gotAt > SETTLE && Math.abs(x) + Math.abs(y) < 600) aim.turn(x * TURN, y * TURN);
+      return;
+    }
     if (!this.grip || this.state !== 'drag') return;
     if (!e.buttons) { this.grip = null; aim.held = false; return; } // let go outside the page
     this.grip.far += Math.abs(x) + Math.abs(y);

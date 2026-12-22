@@ -9,6 +9,7 @@ using Xunit;
 public class RivalsTests
 {
     static readonly RivalSkill[] Skills = { RivalSkill.Easy, RivalSkill.Normal, RivalSkill.Hard };
+    static readonly string[] Choices = { "banana", "swap", "energy_drink", "giant_fist", "first_aid_kit", "shield_bubble", "smoke_bomb", "balloons", "air_horn", "anything_else" };
     static RivalTarget Someone(double distance, double sinceHit = 99, bool ahead = false, bool last = false) =>
         new RivalTarget { Distance = distance, SinceHit = sinceHit, Ahead = ahead, Last = last };
 
@@ -101,7 +102,7 @@ public class RivalsTests
         for (int i = 0; i < 300; i++)
         {
             var s = new RivalSituation { Health = rng.NextInt(101), Ahead = Far(), Behind = Far(), InFront = Far(), Near = rng.NextInt(4), Grounded = rng.NextInt(3) > 0, Clear = rng.NextInt(2) == 0, Falling = rng.NextInt(3) == 0, Danger = rng.NextInt(4) == 0, Held = rng.NextInt(30) };
-            var wanted = ItemCatalog.All.Select(d => d.Id).Where(id => RivalRules.WantsItem(id, s));
+            var wanted = Choices.Where(id => RivalRules.WantsItem(id, s));
             var others = Enumerable.Range(0, 4).Select(_ => Someone(rng.NextInt(60), rng.NextInt(12), rng.NextInt(2) == 0, rng.NextInt(4) == 0)).ToList();
             var skill = Skills[i % 3];
             int speed = rng.NextInt(12);

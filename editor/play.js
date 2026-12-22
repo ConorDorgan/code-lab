@@ -104,8 +104,6 @@ export class Play extends Runner {
 
   /** Neither a platform nor smoke between two points. */
   clear(a, b) { return this.pickups.clear(a, b); }
-  /** Where the camera points, along the ground. */
-  ahead() { return { x: Math.sin(this.look.yaw), z: Math.cos(this.look.yaw) }; }
   lucky() { this.hooks.note('Lucky!', 'Your clover made that one free.'); }
   /** Where someone whose last checkpoint is p comes back. The storm can move them on. */
   respawnFrom(p) { return this.systems.reduce((q, s) => s.respawnAt?.(q) || q, p); }
@@ -129,31 +127,35 @@ export class Play extends Runner {
     this.time += TICK;
     if (this.started && (!this.done || this.race)) this.clock += TICK; // goes on for the others
     this.movePlatforms();
-    this.aim.tick();
     this.race?.tick();
     if (this.race?.waiting) { this.pressed = {}; return; }
+    this.aim.tick();
     Object.values(this.gear).forEach(g => g.tick?.());
     this.opponents.forEach(o => o.tick());
     this.systems.forEach(s => s.tick?.());
     this.move();
-    if (this.aim.active && this.motor.state === 'Normal') this.motor.facing = this.ahead();
   }
 
   /** What the player is pressing, relative to the camera. */
   controls() {
+    if (this.pressed.shove) this.shove(this.ahead);
     const { keys: k, pressed, done } = this, sx = (k.has('right') - k.has('left')) + this.stick.x, sy = (k.has('up') - k.has('down')) + this.stick.y;
     const len = Math.max(1, Math.hypot(sx, sy)), c = Math.cos(this.look.yaw), s = Math.sin(this.look.yaw);
     const mx = done ? 0 : (sx * c + sy * s) / len, mz = done ? 0 : (sy * c - sx * s) / len;
     if (mx || mz) this.started = true;
-    return { mx, mz, jump: !!pressed.jump && !done, dive: !!pressed.dive && !done, held: k.has('jump'), hook: pressed.hook && !done ? this.ahead() : null, shove: pressed.shove ? this.ahead() : null };
+    return { mx, mz, jump: !!pressed.jump && !done, dive: !!pressed.dive && !done, held: k.has('jump'), hook: pressed.hook && !done ? this.ahead : null };
   }
 
+  /** Where the camera points, along the ground. */
+  get ahead() { return { x: Math.sin(this.look.yaw), z: Math.cos(this.look.yaw) }; }
+  get sight() { return this.aim.active ? this.ahead : null; }
+  get aimSpeed() { return this.aim.speed; }
   sound(name) { this.hooks.sound(name); }
   hurting(amount) { this.hooks.hurt(amount); }
   finish() { this.race?.finished(this); this.hooks.finish(this.clock + this.penalty); }
   blown(seconds) { this.hooks.note(`Blown ahead: +${seconds} seconds`, 'The storm reached your checkpoint, so you’re at the next one.'); }
   got(id, pocketed) { this.spent = false; this.hooks.note(ITEMS[id].name, ITEMS[id].about + (pocketed ? ' Press Q to switch to it.' : '')); }
-  place(spot) { super.place(spot); this.focus = null; this.eased = false; }
+  place(spot) { super.place(spot); this.focus = null; }
 
   movePlatforms() {
     for (const p of this.platforms) {

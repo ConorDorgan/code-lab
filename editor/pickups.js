@@ -2,7 +2,7 @@
 // PickupEffects.use(id, user, direction) works for any runner, so opponents can use them too (see opponents.js).
 import { bottomOf } from './rules.js';
 import { freezeTarget, IMMUNE, inEarshot, PICKUP, punch, slip, smokeHides, swapTarget, trips } from './rules-pickups.js';
-import { muzzle, size, sub, unit, WEAPONS } from './rules-weapons.js';
+import { muzzle, sub, unit, WEAPONS } from './rules-weapons.js';
 import { at, hasModel, model, THREE } from './view.js';
 
 const TICK = 1 / 60, STILL = { x: 0, y: 0, z: 0 }, FORWARD = { x: 0, z: 1 };

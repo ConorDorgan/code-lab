@@ -236,11 +236,12 @@ for (const [name, skill] of Object.entries(SKILLS)) {
   assert.deepEqual(skill, Object.fromEntries(line.split(', ').map(p => p.split(' = ')).map(([k, v]) => [k.toLowerCase(), +v])), name);
 }
 assert.equal(RESCUE_AFTER, +rivals.match(/RescueAfter = (\d+)/)[1]);
+const CHOICES = ['banana', 'swap', 'energy_drink', 'giant_fist', 'first_aid_kit', 'shield_bubble', 'smoke_bomb', 'balloons', 'air_horn', 'anything_else'];
 const choose = new Rng(31), number0 = t => t === '-' ? Infinity : +t;
 read('rivals-recording.txt').trim().split('\n').forEach((line, i) => {
   const [health, ahead, behind, inFront, near, grounded, clear, falling, danger, held, wanted, others, pick, speed, off] = line.split(' '), skill = Object.values(SKILLS)[i % 3];
   const s = { health: +health, ahead: number0(ahead), behind: number0(behind), inFront: number0(inFront), near: +near, grounded: grounded === '1', clear: clear === '1', falling: falling === '1', danger: danger === '1', held: +held };
-  assert.equal(Object.keys(items).filter(id => wantsItem(id, s)).join(','), wanted, `rivals line ${i}: pick-ups`);
+  assert.equal(CHOICES.filter(id => wantsItem(id, s)).join(','), wanted, `rivals line ${i}: pick-ups`);
   const list = others.split(',').map(t => t.split(':').map(Number)).map(([distance, sinceHit, a, last]) => ({ distance, sinceHit, ahead: !!a, last: !!last }));
   assert.equal(pickTarget(skill, list, 45, choose), +pick, `rivals line ${i}: target`);
   assert.ok(Math.abs(aimError(skill, +speed, choose) - off) < 1e-5, `rivals line ${i}: aim`);

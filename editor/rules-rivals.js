@@ -7,8 +7,8 @@ import { PICKUP } from './rules-pickups.js';
  * mercy: seconds they leave someone alone after anyone hits them. greed: chance of going out of the way for a box.
  */
 export const SKILLS = {
-  easy: { reaction: 0.55, pace: 0.86, mistake: 0.1, judge: 0.6, aim: 9, aggression: 0.25, mercy: 8, greed: 0.35 },
-  normal: { reaction: 0.35, pace: 0.94, mistake: 0.05, judge: 0.8, aim: 5, aggression: 0.5, mercy: 5, greed: 0.55 },
+  easy: { reaction: 0.55, pace: 0.86, mistake: 0.12, judge: 0.6, aim: 9, aggression: 0.25, mercy: 8, greed: 0.35 },
+  normal: { reaction: 0.35, pace: 0.94, mistake: 0.07, judge: 0.8, aim: 5, aggression: 0.5, mercy: 5, greed: 0.55 },
   hard: { reaction: 0.2, pace: 1, mistake: 0.02, judge: 0.95, aim: 2.5, aggression: 0.8, mercy: 3, greed: 0.7 },
 };
 

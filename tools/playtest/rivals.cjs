@@ -1,5 +1,6 @@
 // Races with computer rivals only, much faster than real time: node rivals.cjs [skill] [part] [parts] [races] [map name].
 // With "races" for the map name, it's whole races of four sections with the storm and events, and "races late" is the last race of a match.
+// "Kennels" is a made-up section with dogs, since none of the real ones have any.
 // Prints how many finish, their times, what makes them fall or run out of health, and how often one had to be rescued.
 const { open } = require('./lib.cjs');
 const [skill = 'normal', part = 0, parts = 1, races = 2, only = ''] = process.argv.slice(2);
@@ -8,6 +9,11 @@ const [skill = 'normal', part = 0, parts = 1, races = 2, only = ''] = process.ar
   await p.evaluate(() => editor.stage.renderer.setAnimationLoop(null));
   await p.selectOption('#rivals', '7');
   await p.selectOption('#skill', skill);
+  if (only === 'Kennels') {
+    await p.click('#open-share');
+    await p.fill('#text', 'section kennels 3 Kennels\npiece solid 0 0 18 36 30\npiece dogs 0 0 56 30 40\nexit 0 0 79');
+    await p.click('#import');
+  }
   const whole = only.startsWith('races');
   const names = whole ? [only] : (await p.locator('.map span').allTextContents()).filter((n, i) => only ? n === only : i % parts == part);
   const all = {};
