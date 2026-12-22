@@ -1,5 +1,18 @@
-node_modules/
-dist/
+# .NET
+bin/
+obj/
+
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Bb]uilds/
+*.csproj.user
+*.sln
+.vs/
+.idea/
+
 .env*
 .DS_Store
 *.log

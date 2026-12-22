@@ -1,0 +1,7 @@
+{
+  "name": "com.footrace.core",
+  "version": "0.1.0",
+  "displayName": "Foot Race Core",
+  "description": "Engine-independent rules for the foot race game: movement, shoves, upgrades, courses and match flow.",
+  "unity": "2021.3"
+}

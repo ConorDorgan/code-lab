@@ -1,0 +1,250 @@
+using System.Numerics;
+using FootRace.Core;
+using Xunit;
+
+public class DraftTests
+{
+    [Fact]
+    public void LastPlaceSeesFarMoreRareUpgradesThanFirst()
+    {
+        double Share(int place)
+        {
+            var rng = new Rng(1);
+            var all = Enumerable.Range(0, 5000)
+                .SelectMany(_ => UpgradeDraft.Roll(rng, place, 8, Array.Empty<UpgradeDef>())).ToList();
+            return all.Count(u => u.Rarity >= Rarity.Rare) / (double)all.Count;
+        }
+        double first = Share(1), middle = Share(4), last = Share(8);
+        Assert.InRange(first, 0.03, 0.08);
+        Assert.InRange(last, 0.38, 0.50);
+        Assert.InRange(middle, first, last);
+    }
+
+    [Fact]
+    public void FirstPlaceNeverSeesLegendaries()
+    {
+        var rng = new Rng(2);
+        for (int i = 0; i < 5000; i++)
+            Assert.DoesNotContain(UpgradeDraft.Roll(rng, 1, 4, Array.Empty<UpgradeDef>()), u => u.Rarity == Rarity.Legendary);
+    }
+
+    [Fact]
+    public void OffersAreThreeDifferentUpgradesAndRespectMaxStacks()
+    {
+        var rng = new Rng(3);
+        var maxed = UpgradeCatalog.All.Where(u => u.Rarity >= Rarity.Rare)
+            .SelectMany(u => Enumerable.Repeat(u, u.MaxStacks)).ToList();
+        for (int i = 0; i < 2000; i++)
+        {
+            var offer = UpgradeDraft.Roll(rng, 8, 8, maxed);
+            Assert.Equal(3, offer.Select(u => u.Id).Distinct().Count());
+            Assert.All(offer, u => Assert.True(u.Rarity < Rarity.Rare));
+        }
+    }
+
+    [Fact]
+    public void CatalogIdsAreUniqueAndMaxedStatsStaySane()
+    {
+        Assert.Equal(UpgradeCatalog.All.Count, UpgradeCatalog.All.Select(u => u.Id).Distinct().Count());
+        var s = CharacterStats.From(UpgradeCatalog.All.SelectMany(u => Enumerable.Repeat(u, u.MaxStacks)));
+        Assert.True(s.ShoveCooldown > 0.5f);
+        Assert.True(s.RespawnTime > 0.5f);
+        Assert.InRange(s.ShoveResist, 0f, 0.8f);
+    }
+}
+
+public class CourseTests
+{
+    public static IEnumerable<object[]> Sections => SectionLibrary.All.Select(s => new object[] { s.Id });
+
+    [Theory, MemberData(nameof(Sections))]
+    public void EverySectionIsFinishableWithNoUpgrades(string id) =>
+        Assert.Empty(SectionValidator.Problems(SectionLibrary.All.Single(s => s.Id == id)));
+
+    [Fact]
+    public void ValidatorCatchesImpossibleJumps()
+    {
+        Assert.NotEmpty(SectionValidator.Problems(new SectionDef("far", "", 1, new Step(9, 0, 4))));
+        Assert.NotEmpty(SectionValidator.Problems(new SectionDef("high", "", 1, new Step(0, 2.5f, 4))));
+        Assert.NotEmpty(SectionValidator.Problems(new SectionDef("side", "", 1, new Step(1, 0, 4, 3, side: 14))));
+    }
+
+    [Fact]
+    public void SameSeedGivesSameCourse()
+    {
+        var a = CourseBuilder.Build(42, 3, 6);
+        var b = CourseBuilder.Build(42, 3, 6);
+        Assert.Equal(a.Platforms, b.Platforms);
+        Assert.Equal(CourseBuilder.SectionsPerCourse, a.Sections.Distinct().Count());
+    }
+
+    [Fact]
+    public void LaterRacesAreHarder()
+    {
+        double Avg(int race) => Enumerable.Range(0, 500)
+            .Average(s => CourseBuilder.Build((ulong)s, race, 6).Sections.Average(x => x.Difficulty));
+        Assert.True(Avg(6) > Avg(1) + 0.4);
+    }
+}
+
+public class MovementTests
+{
+    const float Dt = 1f / 60;
+    static CharacterStats Base => CharacterStats.From(Array.Empty<UpgradeDef>());
+
+    // Runs until full speed, jumps, and returns (distance, peak height) on landing level.
+    static (float distance, float peak) RunningJump(CharacterStats stats, bool hold, bool airJump = false)
+    {
+        var m = new RunnerMotor(stats);
+        for (int i = 0; i < 60; i++) m.Step(new RunnerInput { Move = Vector2.UnitY, Grounded = true }, Dt);
+        var pos = m.Step(new RunnerInput { Move = Vector2.UnitY, Grounded = true, JumpPressed = true, JumpHeld = true }, Dt);
+        float peak = pos.Y;
+        for (int i = 0; i < 600 && pos.Y > 0; i++)
+        {
+            pos += m.Step(new RunnerInput { Move = Vector2.UnitY, JumpHeld = hold, JumpPressed = airJump && i == 20 }, Dt);
+            peak = Math.Max(peak, pos.Y);
+        }
+        return (pos.Z, peak);
+    }
+
+    [Fact]
+    public void RealJumpsMatchTheMathTheCourseValidatorUses()
+    {
+        var (distance, peak) = RunningJump(Base, hold: true);
+        Assert.InRange(distance, JumpMath.MaxGap(Base, 0) - 0.2f, JumpMath.MaxGap(Base, 0) + 0.2f);
+        Assert.InRange(peak, Base.JumpHeight - 0.05f, Base.JumpHeight + 0.05f);
+    }
+
+    [Fact]
+    public void TappingJumpGivesAShorterHop() =>
+        Assert.True(RunningJump(Base, false).peak < RunningJump(Base, true).peak * 0.6f);
+
+    [Fact]
+    public void AirJumpOnlyWorksWithTheUpgrade()
+    {
+        var dj = CharacterStats.From(UpgradeCatalog.All.Where(u => u.Id == "double_jump"));
+        Assert.Equal(RunningJump(Base, true).peak, RunningJump(Base, true, true).peak, 3);
+        Assert.True(RunningJump(dj, true, true).peak > Base.JumpHeight + 1);
+    }
+
+    [Theory]
+    [InlineData(4, true)]   // ~0.07s after leaving the ledge
+    [InlineData(12, false)] // 0.2s after
+    public void CoyoteTimeForgivesSlightlyLateJumps(int ticksLate, bool jumps)
+    {
+        var m = new RunnerMotor(Base);
+        m.Step(new RunnerInput { Grounded = true }, Dt);
+        for (int i = 0; i < ticksLate; i++) m.Step(new RunnerInput(), Dt);
+        m.Step(new RunnerInput { JumpPressed = true, JumpHeld = true }, Dt);
+        Assert.Equal(jumps, m.Velocity.Y > 0);
+    }
+
+    [Fact]
+    public void JumpPressedJustBeforeLandingStillCounts()
+    {
+        var m = new RunnerMotor(Base);
+        m.SetVelocity(new Vector3(0, -5, 0));
+        m.Step(new RunnerInput { JumpPressed = true, JumpHeld = true }, Dt);
+        for (int i = 0; i < 4; i++) m.Step(new RunnerInput { JumpHeld = true }, Dt);
+        m.Step(new RunnerInput { Grounded = true, JumpHeld = true }, Dt);
+        Assert.True(m.Velocity.Y > 0);
+    }
+
+    [Fact]
+    public void KnockbackCannotBeSteeredOutOfStraightAway()
+    {
+        var m = new RunnerMotor(Base);
+        m.Knockback(new Vector3(10, 4, 0));
+        m.Step(new RunnerInput { Move = -Vector2.UnitX, Grounded = true }, Dt);
+        Assert.Equal(10, m.Velocity.X, 3);
+        Assert.True(m.IsStunned);
+    }
+}
+
+public class ShoveTests
+{
+    static ShoveBody Body(string id, float x, float z, params string[] upgrades) => new()
+    {
+        PlayerId = id, Position = new Vector3(x, 0, z),
+        Stats = CharacterStats.From(UpgradeCatalog.All.Where(u => upgrades.Contains(u.Id)))
+    };
+
+    [Fact]
+    public void HitsInFrontButNotBehindOrOutOfRange()
+    {
+        var hits = ShoveRules.TryShove(Body("a", 0, 0), new[] { Body("front", 0, 1), Body("behind", 0, -1), Body("far", 0, 5) }, 0);
+        Assert.Equal("front", Assert.Single(hits).TargetId);
+        Assert.True(hits[0].Knockback.Z > 0 && hits[0].Knockback.Y > 0);
+    }
+
+    [Fact]
+    public void ShockwaveHitsAllAround() =>
+        Assert.Equal(2, ShoveRules.TryShove(Body("a", 0, 0, "shockwave"), new[] { Body("b", 0, 1), Body("c", 0, -1) }, 0).Count);
+
+    [Fact]
+    public void CooldownAndImmunityStopChainShoving()
+    {
+        var a = Body("a", 0, 0); var b = Body("b", 0, 0); var t = Body("t", 0, 1);
+        Assert.Single(ShoveRules.TryShove(a, new[] { t }, 0));
+        Assert.Null(ShoveRules.TryShove(a, new[] { t }, 1));
+        Assert.Empty(ShoveRules.TryShove(b, new[] { t }, 1));
+        Assert.Single(ShoveRules.TryShove(a, new[] { t }, 3));
+    }
+
+    [Fact]
+    public void RespawnedRunnersAreSafeAndHeavyBootsReduceKnockback()
+    {
+        var t = Body("t", 0, 1);
+        ShoveRules.OnRespawn(t, 10);
+        Assert.Empty(ShoveRules.TryShove(Body("a", 0, 0), new[] { t }, 11));
+        float normal = ShoveRules.TryShove(Body("a", 0, 0), new[] { Body("n", 0, 1) }, 0)[0].Knockback.Z;
+        float heavy = ShoveRules.TryShove(Body("a", 0, 0), new[] { Body("h", 0, 1, "heavy_boots") }, 0)[0].Knockback.Z;
+        Assert.Equal(normal * 0.7f, heavy, 3);
+    }
+}
+
+public class MatchTests
+{
+    static RaceResult Done(string id, double t) => new() { PlayerId = id, FinishTime = t };
+
+    [Fact]
+    public void FullMatchRunsToAWinner()
+    {
+        var m = new Match(new[] { "a", "b", "c" }, 7);
+        for (int race = 1; race <= 6; race++)
+        {
+            Assert.Equal(race, m.RaceNumber);
+            m.StartRace();
+            m.EndRace(new[] { Done("a", 60), Done("b", 61), Done("c", 62) });
+            if (race < 6) m.PickForStragglers();
+        }
+        Assert.Equal(MatchPhase.Finished, m.Phase);
+        Assert.Equal(new[] { "a", "b", "c" }, m.Standings().Select(p => p.Id));
+        Assert.Equal(70, m.Player("a").Points); // 5 x 10, then 20 for the final
+        Assert.All(m.Players, p => Assert.Equal(5, p.Upgrades.Count));
+    }
+
+    [Fact]
+    public void UnfinishedRunnersRankByProgressAndScoreOne()
+    {
+        var m = new Match(new[] { "gone", "slow", "ahead", "winner" }, 1);
+        m.StartRace();
+        m.EndRace(new[] { new RaceResult { PlayerId = "slow", Progress = 10 }, new RaceResult { PlayerId = "ahead", Progress = 50 }, Done("winner", 70) });
+        Assert.Equal(new[] { 4, 3, 2, 1 }, m.Players.Select(p => p.LastPlace));
+        Assert.Equal(new[] { 1, 1, 1, 10 }, m.Players.Select(p => p.Points));
+    }
+
+    [Fact]
+    public void DraftWaitsForEveryoneButNotForPlayersWhoLeft()
+    {
+        var m = new Match(new[] { "a", "b" }, 1);
+        m.StartRace();
+        m.EndRace(new[] { Done("a", 1), Done("b", 2) });
+        m.Pick("a", 0);
+        Assert.Throws<InvalidOperationException>(() => m.Pick("a", 0));
+        Assert.Equal(MatchPhase.Drafting, m.Phase);
+        m.RemovePlayer("b");
+        Assert.Equal(MatchPhase.ReadyToRace, m.Phase);
+        Assert.Equal(2, m.RaceNumber);
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "name": "FootRace.Core",
+    "rootNamespace": "FootRace.Core",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
