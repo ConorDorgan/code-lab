@@ -30,7 +30,7 @@ Everything is in metres and faces -Y in Blender, which is +Z in Unity and three.
 
 **Things to hold.** `pistol`, `sniper`, `rope_spear` and `air_horn` have their origin at the grip, and `balloons` at the knot. They go
 in the right hand (`Hand.R`, or `HandR` in three.js), 0.09 m along the bone. Pose the runner in the aim clip, put the weapon there
-unrotated in the runner's space, then attach it to the hand, the way `editor/bow.js` does.
+unrotated in the runner's space, then attach it to the hand, the way `editor/weapons.js` does.
 
 | Weapon | Hold (loops) | Use | Front end, from the grip |
 |---|---|---|---|
