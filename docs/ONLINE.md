@@ -29,15 +29,38 @@ Plain JSON objects with `t` for the type. `from` is a player id, set by the host
 | `ready` | each to host | `race`: this player's course is loaded |
 | `go` | host to all | `race`: start the 3-2-1 now |
 | `next` | host to all | `race`: load this race (its course), and wait at the start for `go` |
-| `at` | each to all | 20 times a second: `s` (sequence number), `p` [x,y,z], `v` [x,y,z], `f` (facing, radians), `a` (animation name), `h` (health 0 to 1), `o` (bits: 1 open, 2 gone, 4 grounded, 8 frozen, 16 shielded), `i` (item id or null) |
+| `at` | each to all | 20 times a second: `s` (sequence number), `p` [x,y,z], `v` [x,y,z], `f` (facing, radians), `a` (animation name), `h` (health 0 to 1), `o` (bits, added up: 1 open, 2 gone, 4 grounded, 8 frozen, 16 shielded, 32 floating, 64 boosted; at most 127), `i` (item id or null) |
 | `hit` | attacker to victim | `to`, `k` [x,y,z] knockback, `d` damage, `s` stun, `m` immunity |
 | `pull` | attacker to victim | `to`, `v` [x,y,z], at most 20 a second |
 | `place` | swapper to victim | `to`, `p`, `v` |
-| `effect` | attacker to victim | `to`, `name`, `time`: such as frozen |
-| `show` | each to all | `kind`, plus what it needs: something for others to see or hear, such as a shot or a banana |
+| `effect` | attacker to victim | `to`, `name`, `time`. `name` is `frozen` (`time`: seconds frozen), `touch` (`time` 0: they're hit by something that does nothing else, so their shield decides) or `drop` (`time` 0: the air horn knocked their pick-up out of their hands) |
+| `show` | each to all, except the sender | `kind`, plus what it needs (see Shows). It hurts nobody: it's only something for others to see and hear |
 | `done` | each to host | `race`, `time`, `penalty` |
 | `finish` | host to all | `id`, `time`, `penalty` |
 | `end` | host to all | `race`, `progress: { id: 0 to 1 }` |
 | `pick` | each to host, then host to all | `id`, `index`. The host may send it for a player: the id is kept if it is a player's, otherwise it is the host's |
 | `left` | host to all | `id` |
 | `ping` | each to each link | nothing. Sent every 2 seconds. A link that hears nothing for 15 seconds counts as closed. Never passed on |
+
+## Clocks
+
+Platforms that move, hammers and bananas run on the course's clock. Online, that clock starts at `begin()` (the countdown's start) and counts
+real time: each frame runs the ticks that are due, at most 30, so a slow or hidden computer catches up instead of falling behind.
+Before `begin()` the course stands still at time 0. Without online, the clock runs from when the course was made, as before.
+
+## Shows
+
+A `show` is sent by the computer of whoever did the thing. It's only drawn and played on the others; nobody is hit, moved or changed by it.
+Each kind has its fields in `ghost.js` (`Online.seen`):
+
+- `use` { `item`, `p` [x,y,z], `d` [x,y,z], `to`? }: any pick-up but a banana. The others play its sound and see its look (freeze beam, fist, horn ring, swap puff, heal puff). Smoke makes a real cloud at `p` on every computer, which blocks aiming like a local one.
+- `banana` { `n`, `p` }: a real banana on every computer, with `n` unique for its owner. Each computer trips only its own runner on any banana, and then sends `slip`.
+- `slip` { `owner`, `n` }: that banana is gone everywhere.
+- `shot` { `w`, `p`, `v`, `to`? }: a tracer, arrow or bullet, with its flash and sound, stopping at platforms. A rope spear (`w` rope_spear) is a line from the thrower to `to` until `rope` says it's over.
+- `rope` { `over`: true }: the rope spear is over. It also ends by itself after ROPE's longest time.
+- `shove`: the whoosh.
+
+## Random events
+
+The storm, lightning, meteors, wind, dogs and goblin act on each player's own runner only. Friends don't see them, and aren't struck or tripped by them.
+Each computer runs its own; they aren't sent.

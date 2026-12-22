@@ -1,5 +1,7 @@
 // The computer rivals in a playtest: who they are, the countdown, everyone's place, and getting anyone who's stuck moving again.
 import { Brain } from './rivals.js';
+import { Ghost } from './ghost.js';
+import { BASE } from './rules.js';
 import { RivalLook } from './rival-look.js';
 import { RESCUE_AFTER, SKILLS } from './rules-rivals.js';
 import { Rng } from './rules-rng.js';
@@ -81,12 +83,23 @@ export class Rival extends Runner {
 }
 
 export class Race {
-  /** rivals is how many, or a list of { name, shirt, hair, stats }. */
-  constructor(play, rivals, skill) {
-    Object.assign(this, { play, order: [], left: COUNT, shown: COUNT + 1 });
-    const { rng, platforms } = play, start = platforms[0], cast = Array.isArray(rivals) ? rivals : shuffle(RIVALS, rng).slice(0, rivals), count = cast.length, spots = shuffle([...Array(count + 1).keys()], rng);
-    this.rivals = cast.map(who => new Rival(play, who, new Brain(SKILLS[skill], new Rng(rng.nextInt(2 ** 31)))));
-    this.line = [play, ...this.rivals].map((runner, i) => ({ runner, x: start.x + ((spots[i] + 0.5) / (count + 1) - 0.5) * (start.w - 2) }));
+  /** rivals is how many, or a list of { name, shirt, hair, stats }. online is { room, players, stats }: then the others are Ghosts, and the countdown waits for begin(). */
+  constructor(play, rivals, skill, online) {
+    Object.assign(this, { play, order: [], left: COUNT, shown: COUNT + 1, held: !!online });
+    const { rng, platforms } = play, start = platforms[0], players = online?.players || [];
+    const cast = online ? players.filter(p => p.id !== online.room.me) : Array.isArray(rivals) ? rivals : shuffle(RIVALS, rng).slice(0, rivals);
+    const count = online ? players.length - 1 : cast.length, spots = shuffle([...Array(count + 1).keys()], rng);
+    this.rivals = online ? cast.map(who => new Ghost(play, who, online.stats?.[who.id] || BASE)) : cast.map(who => new Rival(play, who, new Brain(SKILLS[skill], new Rng(rng.nextInt(2 ** 31)))));
+    // Online, the spots follow the order of players, which is the same on every computer.
+    const runners = online ? players.map(p => p.id === online.room.me ? play : this.rivals.find(g => g.id === p.id)) : [play, ...this.rivals];
+    this.line = runners.map((runner, i) => ({ runner, x: start.x + ((spots[i] + 0.5) / (count + 1) - 0.5) * (start.w - 2) }));
+  }
+
+  /** Online: everyone has loaded, so the countdown can start, and the course's clock with it. */
+  begin() {
+    if (!this.held) return;
+    this.held = false;
+    this.play.startClock();
   }
 
   /** Everyone in a row across the start. */
@@ -100,7 +113,7 @@ export class Race {
 
   tick() {
     const { play } = this;
-    if (!this.waiting) return;
+    if (!this.waiting || this.held) return;
     this.left -= TICK;
     const n = Math.ceil(this.left - 1e-6);
     if (n === this.shown) return;
@@ -111,10 +124,15 @@ export class Race {
   }
 
   /** Time added by the storm counts, so the first over the line can still be overtaken. */
-  finished(runner) {
-    runner.took = this.play.clock + runner.penalty;
+  finished(runner, took = this.play.clock + runner.penalty) {
+    runner.took = took;
     this.order.push(runner);
-    this.order.sort((a, b) => a.took - b.took || this.racers.indexOf(a) - this.racers.indexOf(b)); // a tie goes as in Match
+    this.order.sort((a, b) => a.took - b.took || this.seat(a) - this.seat(b)); // a tie goes as in Match, and in the order of players
+  }
+
+  /** Where someone is in line: the order of players online, and the same as the racers otherwise. */
+  seat(runner) {
+    return this.line.findIndex(l => l.runner === runner);
   }
 
   /** 1 for first. */

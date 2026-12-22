@@ -169,7 +169,7 @@ export function check(map) {
 
 // ---------- Hazards: a copy of Hazards.cs ----------
 
-export const HAZARD = { hammerDamage: 30, hammerAngle: 55, hammerPivot: 4, hammerLength: 2.9, hammerRadius: 1, crumbleReturn: 3, fanSpeed: 3, fanHeight: 2.5 };
+export const HAZARD = { hammerDamage: 30, hammerAngle: 55, hammerPivot: 4, hammerLength: 2.9, hammerRadius: 1, crumbleReturn: 2, fanSpeed: 3, fanHeight: 2.5 };
 const wave = (time, period, phase) => Math.sin(2 * Math.PI * time / period + phase * 1.7);
 export const slideOffset = (time, phase, width) => width / 2 * wave(time, 4 * Math.sqrt(width / 4), phase);
 export const crumbleDelay = length => 0.2 + 0.12 * length;
@@ -213,6 +213,7 @@ const M = {
   hangHeight: 1.3, autoClimb: f(0.15), climbTime: f(0.45), climbForward: 0.6, regrab: f(0.4),
   wallRunTime: f(1.8), noSteer: f(0.35), wallCoyote: f(0.15), reelTime: f(REEL.time),
 };
+export const STUN = M.stun; // what a knockback stuns for when nothing else says
 
 export class Motor {
   constructor(s) { this.stats = s; this.speedFactor = this.gravityFactor = this.traction = 1; this.reset(); }

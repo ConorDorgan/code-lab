@@ -5,6 +5,7 @@ import { block } from './aim.js';
 import { at, hasModel, model, THREE } from './view.js';
 
 const TICK = 1 / 60;
+const spot = v => [v.x, v.y, v.z];
 const YELLOW = '#ffc93c', WHITE = '#fff4e0', ROPE_COLOR = '#e8c48a';
 
 /** For items.js: every weapon as a pick-up. */
@@ -102,7 +103,7 @@ export class Weapon {
 
 export class Shots {
   constructor(play) {
-    Object.assign(this, { play, me: play.me, flying: [], ropes: [], effects: [] });
+    Object.assign(this, { play, me: play.me, flying: [], ropes: [], effects: [], lines: new Map(), glimpses: [] });
     play.shots = this;
     this.clear = (a, b) => block(play.platforms, a, sub(b, a)).t >= 1;
   }
@@ -122,9 +123,11 @@ export class Shots {
     if (w.lockDegrees) {
       const rope = new RopeSpear(owner, target, w);
       this.ropes.push({ rope, mesh: this.show(projectile(w)), line: new Line(play.group), barrel });
+      if (owner === this.me && play.net) play.net.show('shot', { w: id, p: spot(muzzle(w, owner)), v: [0, 0, 0], to: target?.remote ? target.id : undefined });
       return;
     }
     const shot = fire(owner, w, aimAt, aimed, this.seen(owner), random, now), from = barrel ? barrel() : at(shot.from);
+    if (owner === this.me && play.net) play.net.show('shot', { w: id, p: spot(shot.from), v: spot(shot.v) });
     if (w.projectile) return void this.flying.push(Object.assign(shot, { at: shot.from, mesh: this.show(projectile(w)) }));
     this.flash(from, shot.v);
     if (w.speed) return void this.flying.push(Object.assign(shot, { at: shot.from, mesh: this.show(streak()), bullet: true }));
@@ -156,12 +159,15 @@ export class Shots {
   shove(owner, facing) {
     const { play } = this;
     play.pickups.sound('shove_whoosh', owner, 25);
+    if (owner === this.me && play.net) play.net.show('shove');
     for (const h of shove(owner, facing, this.others(owner), play.time)) this.land(owner, { hitSound: 'shove_hit', immunity: SHOVE.immunity }, h.target, h);
   }
 
   tick() {
     const { play } = this, now = play.time;
     this.tickRopes(now);
+    this.tickLines();
+    this.glimpses = this.glimpses.filter(s => this.tickGlimpse(s, now));
     for (const s of this.flying) {
       if (s.stuck) { if (s.stuck.gone || now > s.until) s.over = true; else s.mesh.position.x = s.stickX - (s.stuck.x - s.stuck.homeX); continue; }
       const next = shotAt(s, now), end = this.travel(s, s.at, next);
@@ -188,6 +194,7 @@ export class Shots {
       if (rope.over && was === 'Pulling' && target.effects) target.effects.immune = SHOVE.immunity;
       point(r.mesh, rope.at, rope.state === 'Flying' || was === 'Flying' ? sub(middle(target), from) : sub(middle(target), owner));
       if (!rope.over) continue;
+      if (owner === this.me && play.net) play.net.show('rope', { over: true });
       const wall = was === 'Flying' && block(play.platforms, from, sub(middle(target), from));
       if (wall?.platform && size(sub(middle(target), from)) * wall.t < 2) { // it hit something on the way
         point(r.mesh, add(from, sub(middle(target), from), wall.t), sub(middle(target), from));
@@ -202,6 +209,52 @@ export class Shots {
     for (const r of done) this.effects.push({ mesh: r.line.group, age: 0, life: 0.5, change: (_, k) => r.line.fall(k) });
     this.ropes = this.ropes.filter(r => !r.rope.over);
   }
+
+  // ---------- What friends show us: looks only, nothing is hit or pulled ----------
+
+  /** A friend's shot. A hitscan one is a tracer up to the platform it stops at. A bullet or arrow flies on until it stops. A rope spear is a line to its target. */
+  seenShot(g, id, p, v, to) {
+    const w = WEAPONS[id];
+    if (!w) return;
+    const { play } = this;
+    play.pickups.sound(w.shootSound, g, 70);
+    if (w.lockDegrees) { if (to) this.lines.set(g.id, { g, to, line: new Line(play.group), age: 0 }); return; }
+    if (!w.speed && !w.projectile) {
+      const { t } = block(play.platforms, p, v), from = at(p);
+      this.flash(from);
+      const line = this.show(streak(0.05));
+      stretch(line, from, at(add(p, v, Math.min(1, t))));
+      this.effect(line, 0.3, (m, k) => { m.scale.x = m.scale.y = 1 - k; });
+      return;
+    }
+    this.glimpses.push({ w, from: p, v, firedAt: play.time, at: p, mesh: this.show(w.projectile ? projectile(w) : streak()) });
+  }
+
+  /** Moves a friend's bullet or arrow on. Returns true while it's still flying. */
+  tickGlimpse(s, now) {
+    const next = shotAt(s, now), step = sub(next, s.at), { t, platform } = block(this.play.platforms, s.at, step), end = add(s.at, step, Math.min(1, t));
+    point(s.mesh, end, step);
+    s.at = end;
+    const over = !!platform || now - s.firedAt > flight(s.w);
+    if (over) s.mesh.removeFromParent();
+    return !over;
+  }
+
+  /** A friend's rope spear lasts as long as the rope can, or until they say it's over. */
+  tickLines() {
+    for (const [id, r] of [...this.lines]) if ((r.age += TICK) > ROPE.time) this.endLine(id);
+  }
+
+  endLine(id) {
+    const r = this.lines.get(id);
+    if (!r) return;
+    this.lines.delete(id);
+    r.line.drop();
+    this.effects.push({ mesh: r.line.group, age: 0, life: 0.5, change: (_, k) => r.line.fall(k) });
+  }
+
+  seenRope(g, over) { if (over) this.endLine(g.id); }
+  seenShove(g) { this.play.pickups.sound('shove_whoosh', g, 25); }
 
   // ---------- Effects ----------
 
@@ -224,6 +277,7 @@ export class Shots {
 
   draw(dt) {
     for (const r of this.ropes) r.line.draw(r.barrel ? r.barrel() : at(muzzle(r.rope.w, r.rope.owner)), r.mesh.position, r.rope.state === 'Flying' ? 0.6 : 0.05);
+    for (const r of this.lines.values()) r.line.draw(at(muzzle(WEAPONS.rope_spear, r.g)), at(middle(r.to)), 0.05);
     for (const e of this.effects) {
       e.age += dt;
       if (e.age >= e.life) e.mesh.removeFromParent(); else e.change(e.mesh, e.age / e.life);
