@@ -83,7 +83,7 @@ const RULES = {
   start: { seed: digits, players: list(pid, MOST) },
   ready: { race },
   go: { race },
-  at: { s: int(0, 1e9), p: vec(), v: vec(500), f: num(), a: text(), h: num(0, 1), o: int(0, 31), i: v => v === null ? null : text()(v) },
+  at: { s: int(0, 1e9), p: vec(), v: vec(500), f: num(), a: text(), h: num(0, 1), o: int(0, 127), i: v => v === null ? null : text()(v) },
   hit: { to: pid, k: vec(200), d: num(0, 200), s: num(0, 10), m: num(0, 30) },
   pull: { to: pid, v: vec(200) },
   place: { to: pid, p: vec(), v: vec(200) },

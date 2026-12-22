@@ -213,6 +213,7 @@ const M = {
   hangHeight: 1.3, autoClimb: f(0.15), climbTime: f(0.45), climbForward: 0.6, regrab: f(0.4),
   wallRunTime: f(1.8), noSteer: f(0.35), wallCoyote: f(0.15), reelTime: f(REEL.time),
 };
+export const STUN = M.stun; // what a knockback stuns for when nothing else says
 
 export class Motor {
   constructor(s) { this.stats = s; this.speedFactor = this.gravityFactor = this.traction = 1; this.reset(); }

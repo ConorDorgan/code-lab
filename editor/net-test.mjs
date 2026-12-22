@@ -41,7 +41,8 @@ assert.equal(valid({ t: 'at', ...AT, v: [501, 0, 0] }), null, 'velocity is limit
 assert.ok(valid({ t: 'at', ...AT, v: [500, -500, 0] }));
 assert.equal(valid({ t: 'at', ...AT, a: 'x'.repeat(41) }), null);
 assert.equal(valid({ t: 'at', ...AT, h: 1.5 }), null);
-assert.equal(valid({ t: 'at', ...AT, o: 32 }), null);
+assert.equal(valid({ t: 'at', ...AT, o: 128 }), null);
+assert.ok(valid({ t: 'at', ...AT, o: 127 }));
 assert.equal(valid({ t: 'at', ...AT, s: 1.5 }), null);
 assert.equal(valid({ t: 'at', ...AT, i: undefined }), null);
 assert.equal(valid({ t: 'at', ...AT, extra: 'x' }).extra, undefined);
