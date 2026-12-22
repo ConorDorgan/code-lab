@@ -18,7 +18,7 @@ PALETTE = {
     "Stone": "E8C48A", "StoneDark": "C79A5E", "Metal": "C9D2DC", "MetalDark": "6E7B8B",
     "Yellow": "FFC93C", "Red": "F0483E", "Blue": "3FA7F5", "Purple": "9B5DE5", "Pink": "FF7BAC",
     "Orange": "FF8A3D", "Dark": "33363F", "Wood": "C98B55", "Leaf": "4FB06A", "LeafLight": "79CF7F",
-    "Ice": "A8E8FF", "Rock": "9AA5B1",
+    "Ice": "A8E8FF", "Rock": "9AA5B1", "Coat": "B5713C", "CoatDark": "7A4726",
 }
 
 

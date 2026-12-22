@@ -532,9 +532,9 @@ ANIMATIONS = {"BowShoot": (bow_shoot, 15), "Dive": (dive, 8), "BellySlide": (bel
 LOOPS = ("Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang", "WallRunLeft", "WallRunRight")
 
 
-def build_animations(rig):
+def build_animations(rig, clips=ANIMATIONS):
     rig.animation_data_create()
-    for name, (fn, frames) in ANIMATIONS.items():
+    for name, (fn, frames) in clips.items():
         action = bpy.data.actions.new(name)
         action.use_fake_user = True
         rig.animation_data.action = action
@@ -561,16 +561,17 @@ def attach(mesh, rig):
     mesh.modifiers.new("Rig", "ARMATURE").object = rig
 
 
-def check_animations(rig):
+def check_animations(rig, clips=ANIMATIONS, loops=LOOPS, folder="check", **view):
     """Render four frames of every animation for a visual check."""
+    view = {"target": (0, 0, .85), "distance": 5.2, "size": (320, 320), "yaw": -55, "pitch": 8, "samples": 12, **view}
     only = sys.argv[sys.argv.index("--check") + 1:]
-    for name, (_, frames) in ANIMATIONS.items():
+    for name, (_, frames) in clips.items():
         if only and name not in only:
             continue
         rig.animation_data.action = bpy.data.actions[name]
         for i in range(4):
-            bpy.context.scene.frame_set(round(frames * (i / 4 if name in LOOPS else i / 3)))
-            render(f"check/{name}_{i}.png", (0, 0, .85), 5.2, (320, 320), yaw=-55, pitch=8, samples=12)
+            bpy.context.scene.frame_set(round(frames * (i / 4 if name in loops else i / 3)))
+            render(f"{folder}/{name}_{i}.png", **view)
 
 
 def line_up_hair():

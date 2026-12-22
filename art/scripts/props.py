@@ -491,12 +491,38 @@ def cloud():
                 "cloud")
 
 
+def kennel():
+    """Doorway towards -Y, big enough for the dog."""
+    def arch_shape(w, h):
+        r = w / 2
+        return [(-r, 0)] + [(-math.cos(a) * r, h - r + math.sin(a) * r) for a in (math.radians(i * 15) for i in range(13))] + [(r, 0)]
+
+    parts = [box("Base", (0, 0, .07), (1.62, 1.92, .14), "MetalDark", .05), box("Walls", (0, 0, .55), (1.36, 1.66, .90), "Red", .06)]
+    gable = [(-.67, 0), (.67, 0), (0, .60)]
+    parts.append(extrude("Gable", gable, 1.62, "Red", (0, 0, .94), bevel=.03))
+    for i in range(1, 4):   # planks
+        for s in (1, -1):
+            parts.append(box("Plank", (s * .682, 0, .14 + i * .20), (.03, 1.60, .025), "Trim", .008, 2))
+    slope = math.degrees(math.atan2(.60, .67))
+    for s in (1, -1):
+        parts.append(box("Roof", (s * .44, 0, 1.225), (1.14, 1.98, .11), "Blue", .045, 3, rot=(0, s * slope, 0)))
+    parts.append(tube("Ridge", capsule_rings((0, -1.0, 1.60), (0, 1.0, 1.60), .075, .075, 1, 3), "Yellow", 12))
+    parts += [extrude("Frame", arch_shape(.98, 1.02), .10, "Trim", (0, -.83, .13), bevel=.03),
+              extrude("Door", arch_shape(.80, .92), .10, "Eye", (0, -.85, .135), bevel=.01)]
+    # A bone over the door.
+    parts.append(tube("Bone", capsule_rings((-.13, -.86, 1.29), (.13, -.86, 1.29), .035, .035, 1, 2), "White", 10))
+    for x in (-.15, .15):
+        for z in (-.035, .035):
+            parts.append(ball("Knuckle", (x, -.86, 1.29 + z), (.05, .045, .05), "White", 10, 7))
+    return join(parts, "kennel")
+
+
 GROUPS = {
     "hazards": [hammer, hammer_frame, fan_body, fan_blades],
     "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
-    "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud],
+    "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel],
     "platforms": [lambda s=s, make=make: make(*s) for kind, make in
                   (("grass", grass_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
                   for s in platform_sizes()[kind]],
@@ -531,18 +557,21 @@ def previews(group):
         lineup([lambda: grass_platform(16, 10), lambda: crumbling_platform(6, 6), lambda: sliding_platform(8, 8), lambda: wall(16, 1, 7)], 2.0,
                "platforms.png", target=(0, 0, -1.5), distance=88, size=(1400, 700), yaw=-20, pitch=24)
     elif group == "scenery":
-        lineup([tree, pine, rocks, cloud], .6, "scenery.png", target=(0, 0, 1.4), distance=22, size=(1400, 600), yaw=-12, pitch=8)
+        lineup([tree, pine, rocks, kennel, cloud], .6, "scenery.png", target=(0, 0, 1.4), distance=26, size=(1400, 600), yaw=-12, pitch=8)
 
 
 if __name__ == "__main__":
-    # Pass group names to build only those, e.g. `python props.py items hats`.
-    for group in sys.argv[1:] or GROUPS:
-        if group == "platforms":  # sizes no map uses any more
+    # Pass group names to build only those, e.g. `python props.py items hats`, and `only=kennel,rocks` for single models.
+    only = [n for a in sys.argv[1:] if a.startswith("only=") for n in a[5:].split(",")]
+    for group in [a for a in sys.argv[1:] if not a.startswith("only=")] or GROUPS:
+        if group == "platforms" and not only:  # sizes no map uses any more
             for old in os.listdir(os.path.join(MODELS, group)):
                 os.remove(os.path.join(MODELS, group, old))
         for make in GROUPS[group]:
             reset()
             obj = make()
+            if only and obj.name not in only:
+                continue
             export([obj], f"{group}/{obj.name}.fbx")
             print(f"{group}/{obj.name}: {triangles(obj)} triangles")
         previews(group)
