@@ -19,7 +19,7 @@ PALETTE = {
     "Yellow": "FFC93C", "Red": "F0483E", "Blue": "3FA7F5", "Purple": "9B5DE5", "Pink": "FF7BAC",
     "Orange": "FF8A3D", "Dark": "33363F", "Wood": "C98B55", "Leaf": "4FB06A", "LeafLight": "79CF7F",
     "Ice": "A8E8FF", "Rock": "9AA5B1", "Coat": "B5713C", "CoatDark": "7A4726",
-    "Bubble": "8FD8FF", "Smoke": "D9DEE6",
+    "Bubble": "8FD8FF", "Smoke": "D9DEE6", "Storm": "59607A", "StormDark": "3D425A", "Lightning": "FFE66B", "Ember": "FF6A2B",
 }
 
 
@@ -43,6 +43,9 @@ def material(name):
         shader.inputs["Alpha"].default_value = .22
         shader.inputs["Roughness"].default_value = .1
         mat.surface_render_method = "BLENDED"
+    if name in ("Lightning", "Ember"):   # glows
+        shader.inputs["Emission Color"].default_value = (*rgb, 1)
+        shader.inputs["Emission Strength"].default_value = .8
     mat.diffuse_color = (*rgb, 1)
     return mat
 

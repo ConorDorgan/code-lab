@@ -15,7 +15,7 @@ MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
 
 def platform_sizes():
     """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 24 x 12."""
-    sizes = {"grass": {(24, 12)}, "crumbling": set(), "sliding": set(), "wall": set()}
+    sizes = {"grass": {(24, 12)}, "dogs": set(), "crumbling": set(), "sliding": set(), "wall": set()}
     for line in open(MAPS):
         w = line.split()
         if w and w[0] == "piece":
@@ -65,6 +65,36 @@ def grass_platform(w, l):
         parts.append(ball("Patch", (rnd.uniform(-1, 1) * (w / 2 - r - .2), rnd.uniform(-1, 1) * (l / 2 - r - .2), -.002),
                           (r, r * .8, .012), "GrassDark", 14, 6))
     return join(parts, f"grass_{w}x{l}")
+
+
+def dogs_platform(w, l):
+    """Grass worn down to the dirt by a pack of dogs, with paw prints."""
+    rnd = random.Random(w * 100 + l + 7)
+    parts = [grass_platform(w, l)]
+    grow = max(1, math.sqrt(w * l / 150))
+    spots = []
+    for _ in range(400):   # spread the patches out
+        r = rnd.uniform(.85, 1.35) * grow
+        if len(spots) == max(3, min(12, round(w * l / 45))):
+            break
+        x, y = (rnd.uniform(-1, 1) * (side / 2 - r * 1.5 - .3) for side in (w, l))
+        if min(w, l) / 2 > r * 1.5 + .3 and all(math.hypot(x - a, y - b) > (r + c) * 1.25 for a, b, c in spots):
+            spots.append((x, y, r))
+    for x, y, r in spots:
+        for i in range(4):   # overlapping blobs make a ragged edge
+            a, k = rnd.uniform(0, 2 * math.pi), rnd.uniform(.55, .85)
+            parts.append(ball("Bare", (x + math.cos(a) * r * .5, y + math.sin(a) * r * .5, 0), (r * k, r * k * rnd.uniform(.65, .95), .016 + i * .001),
+                              "Dirt", 16, 4, (0, 0, rnd.uniform(0, 180))))
+        turn = rnd.uniform(0, 2 * math.pi)
+        for i in range(3):   # a few prints crossing it
+            f, s = (i - 1) * .50 * r, (.16 if i % 2 else -.16) * r
+            d, n = Vector((math.cos(turn), math.sin(turn), 0)), Vector((-math.sin(turn), math.cos(turn), 0))
+            c = Vector((x, y, .016)) + d * f + n * s
+            size = .19 * math.sqrt(grow)
+            parts.append(ball("Pad", c, (size, size * .85, .008), "DirtDark", 10, 4, (0, 0, math.degrees(turn))))
+            for t in (-1, 0, 1):
+                parts.append(ball("Toe", c + d * size * (1.55 - .28 * abs(t)) + n * t * size * .75, (size * .40, size * .32, .008), "DirtDark", 7, 4))
+    return join(parts, f"dogs_{w}x{l}")
 
 
 def crumbling_platform(w, l):
@@ -168,6 +198,61 @@ def fan_blades():
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
         parts.append(ball("Blade", (c * .50, 0, -s * .50), (.42, .035, .20), "Trim", 18, 10, (18 * c, a, 0)))
     return join(parts, "fan_blades")
+
+
+def storm_cloud():
+    """About 10 m wide with a furious face towards -Y. The origin is its middle, 2.4 m above the flat underside."""
+    parts = []
+    for x, y, z, r in [(0, 0, 0, 2.5), (2.5, .2, -.35, 1.9), (-2.6, 0, -.4, 2.0), (1.2, .1, 1.25, 1.75), (-1.2, .2, 1.05, 1.7), (4.2, .1, -.95, 1.2), (-4.3, .1, -1.0, 1.2)]:
+        parts.append(ball("Puff", (x, y, z), (r, r * .8, r * .85), "Storm", 24, 14))
+    for x, y, r in [(0, .1, 1.9), (1.9, .2, 1.5), (-1.9, .1, 1.6), (3.5, .1, 1.05), (-3.6, .1, 1.05)]:
+        parts.append(ball("Belly", (x, y, -1.35), (r * 1.12, r * 1.0, r * .66), "StormDark", 20, 10))
+    for o in parts:
+        for v in o.data.vertices:
+            v.co.z = max(v.co.z, -2.4 + .02 * (v.co.z + 2.4))
+    for s in (1, -1):
+        parts += [ball("Eye", (s * .82, -1.86, .22), (.50, .26, .58), "Lightning", 20, 12, (0, 0, s * 14)),
+                  ball("Pupil", (s * .66, -2.10, .12), (.19, .10, .25), "Eye", 14, 8, (0, 0, s * 12)),
+                  tube("Brow", [((s * .16, -2.13, .52), .13, .17), ((s * .80, -2.12, .80), .17, .23), ((s * 1.52, -1.78, 1.12), .09, .12)], "Eye", 12)]
+    parts.append(tube("Mouth", [((x, -2.02 + abs(x) * .10, z), .07, .10) for x, z in ((-.62, -.98), (-.32, -.72), (0, -.64), (.32, -.72), (.62, -.98))], "Eye", 10))
+    return join(parts, "storm_cloud")
+
+
+def lightning_bolt():
+    """12 m tall. The origin is the tip, so put it where the bolt strikes. Stretch it upwards to reach the cloud."""
+    right = [(0, 0), (.95, 3.55), (.18, 3.40), (1.05, 6.75), (.15, 6.60), (.95, 9.65), (.25, 9.55), (.75, 12)]
+    left = [(-.10, 12), (-.55, 8.75), (.10, 8.85), (-.70, 5.75), (.02, 5.88), (-.62, 2.62), (.12, 2.75)]
+    parts = [extrude("Bolt", [(x, z) for x, z in right + left], .55, "Lightning", bevel=.09)]
+    core = [(x * .55 + .02, z) for x, z in right[1:]] + [(x * .55 + .02, z) for x, z in left]
+    parts.append(extrude("Core", [(x, .55 + z * .945) for x, z in core], .66, "White", bevel=.05))
+    return join(parts, "lightning_bolt")
+
+
+def meteor():
+    """The rock is 1.1 m across and centred on the origin, with flames trailing upwards. Only the flames use Orange and Yellow, so they can be hidden."""
+    rnd = random.Random(11)
+    rock = ball("Rock", (0, 0, 0), (1, 1, 1), "StormDark", 12, 8)
+    craters = [Vector(c).normalized() for c in ((-.4, -1, .1), (.7, -.7, -.35), (.2, .9, -.2), (-.9, .3, -.3), (.2, -.6, -.9))]
+    for v in rock.data.vertices:
+        n = v.co.normalized()
+        dent = sum(max(0, 1 - (n - c).length / .42) for c in craters)
+        v.co = n * .55 * (rnd.uniform(.95, 1.05) - .22 * dent)
+    for p in rock.data.polygons:
+        p.use_smooth = False
+    parts = [rock]
+    for c in craters:
+        q = c.to_track_quat("Z", "Y").to_euler("XYZ")
+        glow = ball("Glow", (0, 0, 0), (.15, .15, .05), "Ember", 12, 6)
+        glow.data.transform(Matrix.Translation(c * .455) @ q.to_matrix().to_4x4())
+        parts.append(glow)
+    flames = [(0, 0, 1.95, .36, "Orange")]   # one tall flame with shorter ones licking round it
+    for i in range(6):
+        a = math.radians(i * 60 + 10)
+        flames.append((math.sin(a) * .36, -math.cos(a) * .36, .95 + .28 * (i % 3), .21, "Yellow" if i % 2 else "Orange"))
+    for x, y, h, r, mat in flames:
+        parts.append(tube("Flame", [((x * (1 + t * .35) + .06 * math.sin(t * 6 + x * 9), y * (1 + t * .35), .05 + h * t), r * k, r * k)
+                                    for t, k in ((0, .70), (.12, 1), (.35, .86), (.6, .52), (.82, .24), (1, .02))], mat, 12))
+    return join(parts, "meteor")
 
 
 # ---------- Pick-ups, roughly 0.8 m so they read at a distance ----------
@@ -646,13 +731,13 @@ def kennel():
 
 
 GROUPS = {
-    "hazards": [hammer, hammer_frame, fan_body, fan_blades],
+    "hazards": [hammer, hammer_frame, fan_body, fan_blades, storm_cloud, lightning_bolt, meteor],
     "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb, balloons, air_horn],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
     "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel],
     "platforms": [lambda s=s, make=make: make(*s) for kind, make in
-                  (("grass", grass_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
+                  (("grass", grass_platform), ("dogs", dogs_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
                   for s in platform_sizes()[kind]],
 }
 
@@ -684,9 +769,10 @@ def previews(group):
         lineup(GROUPS["face"], .3, "face.png", target=(0, 0, .28), distance=6, size=(1200, 400), yaw=-14, pitch=6, lens=80)
     elif group == "hazards":
         lineup([hammer_frame, fan_body, fan_blades, flag], .8, "hazards.png", target=(0, 0, 2.1), distance=26, size=(1400, 700), yaw=-18, pitch=10)
+        lineup([storm_cloud, lightning_bolt, meteor], 1.5, "storm.png", target=(0, 0, 4), distance=50, size=(1200, 800), yaw=-18, pitch=4)
     elif group == "platforms":
-        lineup([lambda: grass_platform(16, 10), lambda: crumbling_platform(6, 6), lambda: sliding_platform(8, 8), lambda: wall(16, 1, 7)], 2.0,
-               "platforms.png", target=(0, 0, -1.5), distance=88, size=(1400, 700), yaw=-20, pitch=24)
+        lineup([lambda: grass_platform(16, 10), lambda: dogs_platform(16, 10), lambda: crumbling_platform(6, 6), lambda: sliding_platform(8, 8), lambda: wall(16, 1, 7)], 2.0,
+               "platforms.png", target=(0, 0, -1.5), distance=112, size=(1400, 700), yaw=-20, pitch=24)
     elif group == "scenery":
         lineup([tree, pine, rocks, kennel, cloud], .6, "scenery.png", target=(0, 0, 1.4), distance=26, size=(1400, 600), yaw=-12, pitch=8)
 
