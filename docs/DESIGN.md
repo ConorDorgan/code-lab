@@ -7,6 +7,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 - **Race:** everyone runs a parkour course at once. First to the finish wins the race.
 - **Upgrades:** after each race every player is offered 3 random upgrades and keeps 1. The further back you finished, the better your odds of a rare one.
 - **Match:** six races, courses harder and events busier each time, final worth double, then a podium. The upgrade choice picks for you after 20 seconds. In the playtest a match runs against up to 7 computer rivals.
+- **Computer rivals:** easy, normal or hard, up to 7 (5 by default in a race). They use the same movement, health, pick-ups and weapons as players, and skill changes their reactions, aim and how often they misjudge a jump. One that gets nowhere for 60 seconds moves to the next checkpoint. Their route finding is only in the browser so far and still has to be moved to C# for Unity.
 - **Moves:** everyone can run, jump, shove, dive, grab ledges and run along walls. The dive gains distance but ends in a belly slide you can't steer, and diving repeatedly is slower than running. Ledge grabs rescue near misses, and a shove knocks you off.
 - **Wall running:** jump at an orange wall while moving along it. You rise a little, then sink, for up to 1.8 seconds and about 16 metres. Jumping pushes you off, so you can swap between facing walls. You can't use a wall facing the same way twice without landing.
 - **Interference:** everyone has a short-range shove on a cooldown. Single-use pick-ups on the course add bigger sabotage.
