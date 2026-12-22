@@ -1,8 +1,9 @@
 // Run with: node editor/test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { aimBow, arrowHits, BOW, check, GLIDE, Health, isIsland, Motor, parse, REEL, SPRING, stats, write } from './rules.js';
+import { check, GLIDE, Health, isIsland, Motor, parse, REEL, SPRING, stats, write } from './rules.js';
 import { findHook, HOOK, launch, LAUNCH, Match, RARITIES, statsFrom, upgrade, UPGRADES, useIsFree } from './rules-match.js';
+import * as W from './rules-weapons.js';
 import { DogPack } from './rules-dogs.js';
 import { Effects, freezeTarget, inEarshot, lift, PICKUP, PICKUPS, punch, rollItem, slip, smokeHides, swapTarget, trips, weightFor } from './rules-pickups.js';
 import { Rng } from './rules-rng.js';
@@ -111,6 +112,9 @@ for (const [name, value] of Object.entries({ FallSpeed: GLIDE.fall, Brake: GLIDE
   Range: HOOK.range, MinRange: HOOK.minRange, MaxRise: HOOK.maxRise, MaxDrop: HOOK.maxDrop, Cooldown: HOOK.cooldown, Short: HOOK.short, Above: HOOK.above })) assert.equal(value, abilityNumber(name), name);
 const thrown = launch({ x: 0, y: 0, z: 0 }, [{ x: 3, y: 0, z: 0, open: true }, { x: 0, y: 0, z: 2, open: true, stats: { shoveResist: 0.3 } }, { x: 5, y: 0, z: 0, open: true }, { x: 1, y: 0, z: 0, open: false }]);
 assert.deepEqual(thrown.map(t => +t.knockback.y.toFixed(3)), [11, 7.7]);
+const strong = { x: 0, y: 0, z: 0, stats: statsFrom(['gym_membership', 'long_arms', 'shockwave'].map(upgrade)) }, shoved = W.shove(strong, { x: 0, z: 1 }, [{ x: 0, y: 0, z: -2.7 }, { x: 0, y: 0, z: 1, stats: statsFrom([upgrade('heavy_boots')]) }, { x: 0, y: 0, z: 2.9 }], 0);
+assert.deepEqual(shoved.map(h => +h.knockback.z.toFixed(3)), [-13.2, 9.24]);
+assert.equal(W.shove({ x: 0, y: 0, z: 0 }, { x: 0, z: 1 }, [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 2.5 }], 0).length, 0);
 const tough = new Health(statsFrom(['second_breakfast', 'second_breakfast', 'stiff_upper_lip'].map(upgrade)));
 tough.hurt(120);
 assert.ok(Math.abs(tough.speedFactor - 0.86) < 1e-9 && tough.current === 30 && tough.max === 150);
@@ -120,8 +124,40 @@ for (let i = 0; i < 360; i++) healing.tick(1 / 60);
 assert.ok(Math.abs(healing.current - 40) < 0.5);
 const coin = new Rng(3), lucky = statsFrom([upgrade('lucky_clover')]);
 assert.ok(Math.abs(Array.from({ length: 1000 }, () => useIsFree(coin, lucky)).filter(Boolean).length - 330) < 50 && !useIsFree(coin, stats()));
+// Weapons match the C# ones: their numbers, where shots go and what they hit, and a whole rope pull.
+const near = (a, b, why, by = 0.02) => assert.ok(Math.abs(a - b) <= by, `${why}: ${a}, expected ${b}`);
+const points = (w, i) => ({ x: +w[i], y: +w[i + 1], z: +w[i + 2] });
+const closeTo = (p, w, i, why) => { const q = points(w, i); for (const k of 'xyz') near(p[k], q[k], `${why} ${k}`); };
+const thrower = { x: 0, y: 0, z: 0 }, dragged = { x: -6, y: 3, z: 24 }, spear = new W.RopeSpear(thrower, dragged), clear = () => true;
+let listed = 0, tick = 0;
+read('weapons-recording.txt').trim().split('\n').forEach((line, i) => {
+  const w = line.split(' '), why = `weapons-recording.txt line ${i + 1}`;
+  if (w[0] === 'weapon') {
+    listed++;
+    const fields = Object.fromEntries(w.slice(1).map(f => f.split('=')));
+    for (const [k, v] of Object.entries(fields)) assert.equal(String(W.WEAPONS[fields.id]?.[k]), v, `${fields.id} ${k}`);
+  } else if (w[0] === 'shot') {
+    const rolls = [+w[9], +w[10]], target = points(w, 2);
+    const s = W.fire({ x: 0, y: 0, z: 0 }, W.WEAPONS[w[1]], points(w, 5), w[8] === '1', [target], () => rolls.shift(), 0);
+    closeTo(s.v, w, 11, why);
+    let hit = null;
+    for (let t = 0; !hit && t <= W.flight(s.w); t += 1 / 60) if (W.touched(s, s.w.speed ? W.shotAt(s, t) : s.from, W.shotAt(s, t + 1 / 60), [target], t + 1 / 60)) hit = W.hitBy(s.w, target, s.v, t);
+    assert.equal(!hit, w[14] === 'miss', why);
+    if (hit) { assert.equal(hit.damage, +w[14]); closeTo(hit.knockback, w, 15, why); }
+  } else {
+    thrower.x += 0.06; thrower.z += 0.08;
+    spear.step(1 / 60, tick++ / 60, { x: 0.6, z: 0.8 }, clear);
+    if (spear.pull) for (const k of 'xyz') dragged[k] += spear.pull[k] / 60;
+    closeTo(dragged, w, 4, why);
+    closeTo(spear.at, w, 7, why);
+    assert.equal(spear.state, w[10], why);
+  }
+});
+assert.equal(listed, Object.keys(W.WEAPONS).length);
+assert.ok(spear.over);
+
 // So do the storm and the random events.
-const events = new RaceEvents(2024, 5), storm = new Storm([0, 40, 90, 130, 200]), near = (a, b, why) => assert.ok(Math.abs(a - b) < 0.002, `${why} is ${a}, expected ${b}`);
+const events = new RaceEvents(2024, 5), storm = new Storm([0, 40, 90, 130, 200]);
 const ground = [['solid', 0, 0, 0, 40, 30], ['crumbling', 4, 2, 30, 8, 8], ['solid', -6, 5, 0, 10, 12], ['solid', 0, -3, 60, 30, 34], ['wall', 0, 9, 20, 1, 20]].map(([kind, x, y, z, w, l]) => ({ kind, x, y, z, w, l }));
 let struck = 0;
 read('events-recording.txt').trim().split('\n').forEach((line, i) => {
@@ -129,29 +165,36 @@ read('events-recording.txt').trim().split('\n').forEach((line, i) => {
   const list = text => text === '-' ? [] : text.split(',').map(t => t.split(':'));
   const tick = events.tick(1 / 60, [who('a', 0), who('b', 3), { ...who('c', 6), bystander: i > 5000 }], ground);
   assert.equal(events.current || '-', w[9], at);
-  [events.gravityFactor, events.traction, events.windPush(false, false)].forEach((v, k) => near(v, w[10].split(':')[k], at));
-  if (w[11] !== '-') [storm.front(i / 60), storm.damageRate(+w[2], i / 60), storm.respawnAt(40, i / 60)].forEach((v, k) => near(v, w[11].split(':')[k], `${at}: storm`));
+  [events.gravityFactor, events.traction, events.windPush(false, false)].forEach((v, k) => near(v, w[10].split(':')[k], at, 0.002));
+  if (w[11] !== '-') [storm.front(i / 60), storm.damageRate(+w[2], i / 60), storm.respawnAt(40, i / 60)].forEach((v, k) => near(v, w[11].split(':')[k], `${at}: storm`, 0.002));
   const marks = list(w[12]), hits = list(w[13]);
   assert.deepEqual([tick.marked.length, tick.hits.length], [marks.length, hits.length], at);
-  tick.marked.forEach((m, k) => [m.x, m.y, m.z, m.radius].forEach((v, n) => near(v, marks[k][n], `${at}: circle`)));
-  tick.hits.forEach((h, k) => { assert.equal(h.id, hits[k][0], at); [h.damage, h.knockback.x, h.knockback.z].forEach((v, n) => near(v, hits[k][n + 1], `${at}: hit`)); });
+  tick.marked.forEach((m, k) => [m.x, m.y, m.z, m.radius].forEach((v, n) => near(v, marks[k][n], `${at}: circle`, 0.002)));
+  tick.hits.forEach((h, k) => { assert.equal(h.id, hits[k][0], at); [h.damage, h.knockback.x, h.knockback.z].forEach((v, n) => near(v, hits[k][n + 1], `${at}: hit`, 0.002)); });
   struck += tick.hits.length;
 });
 assert.ok(struck > 10, 'the recording has hits in it');
 
 // A slightly wide shot at a far-off runner still hits, and one well to the side doesn't.
 const shoot = target => {
-  const from = { x: 0, y: BOW.shootHeight, z: 0 }, v = aimBow(from, { x: 0, y: target.y * 0.8, z: target.z }, [target]);
-  const at = t => ({ x: v.x * t, y: from.y + v.y * t - BOW.gravity * t * t / 2, z: v.z * t });
-  for (let i = 0; i < BOW.flightTime * 60; i++) if (arrowHits(at(i / 60), at((i + 1) / 60), target)) return true;
+  const bow = W.WEAPONS.bow, from = { x: 0, y: bow.shootHeight, z: 0 }, s = W.fire({ x: 0, y: 0, z: 0 }, bow, { x: 0, y: from.y + target.y * 0.8, z: target.z }, false, [target], null, 0);
+  for (let i = 0; i < W.flight(bow) * 60; i++) if (W.touched(s, W.shotAt(s, i / 60), W.shotAt(s, (i + 1) / 60), [target], 0)) return true;
   return false;
 };
 assert.ok(shoot({ x: 2, y: 3, z: 40 }) && shoot({ x: -1, y: -6, z: 30 }));
 assert.ok(!shoot({ x: 8, y: 0, z: 20 }) && !shoot({ x: 0, y: 0, z: 90 }));
 
+// Shoves reach in front but not behind, and not twice in a row.
+{
+  const front = { x: 0.5, y: 0, z: 1 }, behind = { x: 0, y: 0, z: -1 }, far = { x: 0, y: 0, z: 5 }, all = [front, behind, far], self = { x: 0, y: 0, z: 0 };
+  assert.deepEqual(W.shove(self, { x: 0, z: 1 }, all, 10).map(h => h.target), [front]);
+  assert.equal(W.shove(self, { x: 0, z: 1 }, all, 11).length, 0);
+  assert.equal(W.cover({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 20 }, { x: -3, y: -5, z: 5 }, { x: 3, y: 3, z: 6 }), 0.25);
+}
 // Pick-ups have the same names, words, weights and numbers as the C# ones, and boxes roll the same things.
 const items = Object.fromEntries([...read('../core/Runtime/Items.cs').matchAll(/new ItemDef\("(\w+)", "(.+?)", "(.+?)", ([\d.]+), ([\d.]+)\)/g)].map(([, id, name, about, a, b]) => [id, { name, about, weight: [+a, +b] }]));
 for (const id in PICKUPS) assert.deepEqual(PICKUPS[id], items[id], id);
+for (const { id, name, about, weight } of Object.values(W.WEAPONS)) assert.deepEqual({ name, about, weight }, items[id], id);
 const cs = read('../core/Runtime/Pickups.cs'), number = name => +cs.match(new RegExp(`const \\w+ ${name} = ([\\d.]+)f?;`))[1];
 const { banana, freeze, swap, boost, fist, shield, smoke, float, horn } = PICKUP;
 for (const [name, value] of Object.entries({
@@ -212,4 +255,4 @@ for (const map of maps) assert.ok(check(map).ok, `${map.id} can't be finished`);
 const exit = (x, y, z) => ({ id: 't', name: 't', difficulty: 1, pieces: [], decor: [], exit: { x, y, z } });
 for (const [e, ok] of [[[0, 0, 5], 1], [[0, 0, 5.5], 0], [[0, 1.5, 1], 1], [[0, 1.6, 1], 0], [[30, 0, 1], 0]]) assert.equal(check(exit(...e)).ok, !!ok, String(e));
 assert.throws(() => parse('section a 1 A\npiece solid 0 0'), /Line 2/);
-console.log(`OK: movement matches the game, ${maps.length} maps finishable, ${cases.length} random maps agree, ${Object.keys(PICKUPS).length} pick-ups match, 12 whole matches and ${UPGRADES.length} upgrades agree`);
+console.log(`OK: movement and ${listed} weapons match the game, ${maps.length} maps finishable, ${cases.length} random maps agree, ${Object.keys(PICKUPS).length} pick-ups match, 12 whole matches and ${UPGRADES.length} upgrades agree`);

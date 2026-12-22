@@ -1,5 +1,5 @@
 // What pick-ups do: a copy of Pickups.cs. A runner is anything with x, y, z, `open` (can be hit now), `grounded` and `effects`.
-import { BOW } from './rules.js';
+import { HEIGHT, WEAPONS } from './rules-weapons.js';
 
 export const PICKUP = {
   banana: { radius: 0.75, ownerDelay: 1.5, time: 60, behind: 1.2, speed: 0.35, lift: 4, stun: 1.1, damage: 5 },
@@ -33,7 +33,7 @@ export class Effects {
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 const minus = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
-const middle = r => ({ x: r.x, y: r.y + BOW.height / 2, z: r.z });
+const middle = r => ({ x: r.x, y: r.y + HEIGHT / 2, z: r.z });
 const flat = (x, z, fallback) => { const l = Math.hypot(x, z); return l < 1e-3 ? fallback : { x: x / l, z: z / l }; };
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -51,13 +51,13 @@ export function smokeHides(cloud, a, b) {
 
 /** The runner nearest the middle of the view, or null. direction has length 1. */
 export function freezeTarget(user, direction, others, canSee) {
-  const from = { x: user.x, y: user.y + BOW.shootHeight, z: user.z };
+  const from = { x: user.x, y: user.y + WEAPONS.bow.shootHeight, z: user.z };
   let best = null, closest = Math.cos(PICKUP.freeze.degrees * Math.PI / 180);
   for (const o of others) {
     const to = minus(middle(o), from), distance = Math.sqrt(dot(to, to)), along = dot(to, direction);
     if (!o.open || distance > PICKUP.freeze.range || distance < 0.01) continue;
     let closeness = along / distance;
-    if (closeness > 0 && Math.sqrt(Math.max(0, distance ** 2 - along ** 2)) < BOW.hitRadius) closeness = Math.max(closeness, closest);
+    if (closeness > 0 && Math.sqrt(Math.max(0, distance ** 2 - along ** 2)) < WEAPONS.bow.hitRadius) closeness = Math.max(closeness, closest);
     if (closeness < closest || !canSee(from, middle(o))) continue;
     closest = closeness;
     best = o;

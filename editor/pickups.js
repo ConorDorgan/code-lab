@@ -2,6 +2,7 @@
 // PickupEffects.use(id, user, direction) works for any runner, so opponents can use them too (see opponents.js).
 import { bottomOf } from './rules.js';
 import { freezeTarget, IMMUNE, inEarshot, PICKUP, punch, slip, smokeHides, swapTarget, trips } from './rules-pickups.js';
+import { muzzle, size, sub, unit, WEAPONS } from './rules-weapons.js';
 import { at, hasModel, model, THREE } from './view.js';
 
 const TICK = 1 / 60, STILL = { x: 0, y: 0, z: 0 }, FORWARD = { x: 0, z: 1 };
@@ -52,7 +53,11 @@ export class Pickup {
     play.group.add(this.mesh);
   }
 
-  use() { return this.play.pickups.use(this.id, this.play.me, aim(this.play.look)); }
+  /** Towards whatever is under the crosshair. */
+  use() {
+    const { play } = this, { me } = play;
+    return play.pickups.use(this.id, me, unit(sub(play.aim.point(), muzzle(WEAPONS.bow, me))));
+  }
 
   draw(dt, holding) {
     this.mesh.visible = holding;
@@ -60,12 +65,6 @@ export class Pickup {
     this.play.group.worldToLocal(this.hand.getWorldPosition(this.mesh.position));
     this.mesh.rotation.y = this.play.runner.rotation.y;
   }
-}
-
-/** Where the camera is looking. The usual camera angle is level, as with the bow. */
-function aim({ yaw, pitch }) {
-  const up = 0.35 - pitch;
-  return { x: Math.sin(yaw) * Math.cos(up), y: Math.sin(up), z: Math.cos(yaw) * Math.cos(up) };
 }
 
 // ---------- What they do ----------

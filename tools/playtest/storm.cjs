@@ -9,14 +9,15 @@ const fails = [], ok = (what, good, detail = '') => { console.log(good ? 'ok  ' 
   const on = () => p.evaluate(() => editor.play.weather.on);
   await p.click('#play');
   ok('off when running one section', !await on());
-  await p.click('#stop');
+  // Pressed from code, since the mouse is captured while playing.
+  await p.$eval('#stop', b => b.click());
   await p.click('#race');
   ok('on in a random race', await on());
-  await p.click('#stop');
+  await p.$eval('#stop', b => b.click());
   await p.selectOption('#storms', 'never');
   await p.click('#race');
   ok('can be turned off', !await on());
-  await p.click('#stop');
+  await p.$eval('#stop', b => b.click());
   await p.screenshot({ path: OUT + 'storm-panel.png' });
   await p.selectOption('#storms', 'races');
 

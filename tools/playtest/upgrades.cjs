@@ -41,7 +41,7 @@ const OUT = (process.env.OUT || require('os').tmpdir()) + '/';
     };
     tries.racing_shoes = tries.quick_feet;
     // Shoving needs two people.
-    if (make().shove) {
+    if (make().shots) {
       const shoved = (x, z) => g => { const o = near(g, x, g.pos.z + z), at = { x: o.x, z: o.z }; g.look.yaw = 0; g.press('shove'); let far = 0; ticks(g, 40, () => { far = Math.max(far, Math.hypot(o.x - at.x, o.z - at.z)); }); return far; };
       Object.assign(tries, { gym_membership: shoved(0, 1.2), long_arms: shoved(0, 2.5), shockwave: shoved(0, -1.2),
         itchy_palms: g => { g.press('shove'); g.tick(); return g.shoveBack; },

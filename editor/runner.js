@@ -19,6 +19,7 @@ export class Runner {
     this.pocket = []; // more of them, with Big Pockets
     this.hook = null; // where the grappling hook is pulling to: { platform, x, y, z, was }
     this.hookBack = 0; // seconds until it can be fired again
+    this.shoveBack = 0; // and until they can shove
     this.penalty = 0; // seconds added to their time
   }
 
@@ -33,11 +34,28 @@ export class Runner {
   get grounded() { return !!this.standing; }
   get open() { return !this.done && !this.falling && !this.effects.immune; }
 
-  hit(knockback, damage, stun) {
+  /** Out of the race for the moment, not just safe from hits. */
+  get gone() { return !!this.done || !!this.falling; }
+
+  /** A knockback of 0 only hurts. `immune` is how long they're safe afterwards. */
+  hit(knockback, damage, stun, immune = IMMUNE.hit) {
     if (!this.open) return;
-    this.hurt(damage, knockback, stun);
+    this.hurt(damage, knockback && (knockback.x || knockback.y || knockback.z) ? knockback : null, stun);
     this.hitAt = this.world.time;
-    this.effects.immune = IMMUNE.hit;
+    this.effects.immune = immune;
+  }
+
+  /** Called every tick while a rope drags them. */
+  pull(v) { this.motor.knockback(v); this.held = null; }
+
+  get canShove() { return !this.shoveBack && !this.gone && this.motor.state === 'Normal' && this.motor.stun <= 0; }
+
+  /** Pushes whoever is close in the direction { x, z }. */
+  shove(way) {
+    if (!this.canShove) return;
+    this.shoveBack = this.stats.shoveCooldown;
+    this.motor.facing = { ...way };
+    this.world.shots.shove(this, way);
   }
 
   drop() { if (this.item) this.loseItem(); }
@@ -145,6 +163,7 @@ export class Runner {
   move() {
     const { motor, pos } = this;
     this.hookBack = Math.max(0, this.hookBack - TICK);
+    this.shoveBack = Math.max(0, this.shoveBack - TICK);
     if (this.falling) {
       this.falling -= TICK;
       if (this.falling <= 0) {
@@ -156,7 +175,7 @@ export class Runner {
       return;
     }
     this.health.tick(TICK);
-    motor.speedFactor = this.health.speedFactor * this.effects.speedFactor;
+    motor.speedFactor = this.health.speedFactor * this.effects.speedFactor * (this.aim?.speed ?? 1);
     if (this.effects.frozen) {
       pos.x += (this.standing || this.held)?.dx || 0;
       if (this.standing?.gone) this.standing = null;
@@ -165,7 +184,8 @@ export class Runner {
     }
     if (this.effects.floating) motor.v.y = lift(motor.v.y, TICK);
 
-    const { mx, mz, jump, dive, held, hook } = this.controls();
+    const { mx, mz, jump, dive, held, hook, shove } = this.controls();
+    if (shove) this.shove(shove);
     if (hook) this.throwHook(hook);
     const carrier = this.standing || this.held;
     if (carrier) { pos.x += carrier.dx; if (carrier.gone) this.standing = null; }
@@ -295,6 +315,7 @@ export class Runner {
     if (motor.state === 'Climbing') return 'LedgeClimb';
     if (motor.state === 'WallRunning') return motor.wall.x * motor.facing.z - motor.wall.z * motor.facing.x > 0 ? 'WallRunLeft' : 'WallRunRight';
     if (motor.stun > 0) return 'Stumble';
+    if (this.shoveBack > this.stats.shoveCooldown - 0.35) return 'Shove';
     if (!this.standing) return motor.v.y > 0 ? 'Jump' : 'Fall';
     return speed > 0.5 ? 'Run' : 'Idle';
   }

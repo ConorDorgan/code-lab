@@ -2,6 +2,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BASE, check, checkpointAt, CHECKPOINT, DECOR, hammerScale, hammerSwing, KINDS, LATE_GAME, parse, slideOffset, write } from './rules.js';
 import { animateHazard, ARCH_SCALE, at, createStage, decor, fromThree, loadModels, model, platform, THREE } from './view.js';
 import { Play } from './play.js';
+import { AimHud } from './aim-hud.js';
+import { Mouse } from './mouse.js';
 import { dogNote, IdleDogs } from './dogs.js';
 import { MatchGame, nth } from './match.js';
 import { RIVALS } from './race.js';
@@ -492,7 +494,7 @@ function startPlay(list, race = racing, options = {}) {
   world.visible = overlay.visible = orbit.enabled = false;
   document.body.classList.add('playing');
   $('finish').hidden = true;
-  $('item').hidden = $('aim').hidden = $('note').hidden = true;
+  $('item').hidden = $('note').hidden = true;
   $('hint').hidden = game?.match.race > 1;
   $('ability').hidden = true;
   $('place').hidden = $('count').hidden = true;
@@ -500,8 +502,8 @@ function startPlay(list, race = racing, options = {}) {
   play = new Play(stage, list, options.stats || ($('stats').value === 'late' ? LATE_GAME : BASE), {
     sound,
     item: (item, uses, pocket = []) => {
-      $('item').hidden = $('aim').hidden = !uses;
-      if (uses) $('item').textContent = `${item.left?.(uses) || item.name}. Left click to use.${pocket.length ? ` Q: ${pocket.join(', ')}` : ''}`;
+      $('item').hidden = !uses;
+      if (uses) $('item').textContent = `${item.left?.(uses) || item.name}. ${item.help || 'Left click to use.'}${pocket.length ? ` Q: ${pocket.join(', ')}` : ''}`;
     },
     note: (title, text = '') => {
       $('note').replaceChildren(make('b', { textContent: title }), text);
@@ -518,6 +520,7 @@ function startPlay(list, race = racing, options = {}) {
       $('health').classList.toggle('low', n <= 35);
       $('health-text').textContent = `Health ${n}`;
     },
+    marker: finished => aimHud.hit(finished),
     hurt: () => flash(calm.matches ? 0.25 : 0.55, 350),
     flash: () => { if (!calm.matches) flash(0.6, 300, { background: '#eef4ff', boxShadow: 'none' }); },
     loop,
@@ -548,7 +551,7 @@ function startPlay(list, race = racing, options = {}) {
     hook: left => {
       $('ability').hidden = left === null;
       const s = left ? `Hook ready in ${Math.ceil(left)}` : 'Press G to throw your hook'; if ($('ability').textContent !== s) $('ability').textContent = s; },
-    finish: options.finish || (t => { $('time').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; }),
+    finish: options.finish || (t => { $('time').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; mouse.release(true); }),
   }, {
     storm: $('storms').value === 'always' || ($('storms').value === 'races' && race), race: $('stats').value === 'late' ? 6 : 1,
     rivals: Number($('rivals').value || (list.length > 1 ? 5 : 3)), skill: $('skill').value, ...options,
@@ -556,6 +559,7 @@ function startPlay(list, race = racing, options = {}) {
   stage.wide(false);
   stage.resize();
   canvas.focus();
+  mouse.capture();
 }
 function endPlay() {
   play?.dispose();
@@ -563,6 +567,7 @@ function endPlay() {
 }
 function stopPlay() {
   if (!play && !game) return;
+  mouse.release();
   endPlay();
   game?.dispose();
   game = null;
@@ -591,21 +596,21 @@ function startMatch(seed = Math.floor(Math.random() * 2 ** 48)) {
   $('stop').textContent = 'Leave match';
   document.body.classList.remove('at-podium');
   game = new MatchGame({ stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; }, quit: stopPlay, again: () => startMatch(),
-    endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => {} }, library, { seed, cast, skill: $('skill').value });
+    endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => mouse.release(true) }, library, { seed, cast, skill: $('skill').value });
 }
 
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyE: 'dive', KeyG: 'hook' };
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyE: 'dive', KeyF: 'shove', KeyG: 'hook' };
 addEventListener('keydown', e => {
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
   if ($('share').open) return;
   if (play) {
-    if (e.code === 'Escape') return stopPlay();
+    if (e.code === 'Escape') return mouse.escape() && !game ? stopPlay() : undefined; // a match is only left with its button
     if (e.code === 'KeyR') return game ? undefined : startPlay(run);
     if (e.code === 'KeyQ') return play.switchItem();
     const k = KEYS[e.code];
-    if (!k || typing) return;
+    if (!k || typing || mouse.paused) return;
     e.preventDefault();
-    if (!e.repeat && ['jump', 'dive', 'hook'].includes(k)) play.press(k);
+    if (!e.repeat && ['jump', 'dive', 'shove', 'hook'].includes(k)) play.press(k);
     play.keys.add(k);
     return;
   }
@@ -628,23 +633,12 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => play?.keys.delete(KEYS[e.code]));
 addEventListener('blur', () => play?.keys.clear());
 
-// Drag to look around while playing, and click to use what you're holding.
-let grip = null;
-canvas.addEventListener('pointerdown', e => {
-  if (!play) return;
-  canvas.focus();
-  grip = { x: e.clientX, y: e.clientY, far: 0 };
-  canvas.setPointerCapture(e.pointerId);
+const aimHud = new AimHud($('stage'));
+const mouse = new Mouse(canvas, () => play, state => {
+  $('grab').hidden = state !== 'free';
+  if (state === 'captured') canvas.focus();
+  if (state === 'drag') toast('Your browser won’t capture the mouse here, so drag to look around.');
 });
-canvas.addEventListener('pointermove', e => {
-  if (!play || !grip) return;
-  grip.far += Math.abs(e.clientX - grip.x) + Math.abs(e.clientY - grip.y);
-  play.look.yaw += (e.clientX - grip.x) * 0.006;
-  play.look.pitch = clamp(play.look.pitch + (e.clientY - grip.y) * 0.005, -0.1, 1.2);
-  Object.assign(grip, { x: e.clientX, y: e.clientY });
-});
-canvas.addEventListener('pointerup', () => { if (play && grip?.far < 5) play.use(); grip = null; });
-canvas.addEventListener('pointercancel', () => { grip = null; });
 
 // ---------- Buttons ----------
 
@@ -658,6 +652,7 @@ $('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 
 $('play').onclick = () => startPlay([map], false);
 $('race').onclick = randomRace;
 $('full-match').onclick = () => startMatch();
+$('grab').onclick = () => mouse.capture();
 $('stop').onclick = stopPlay;
 $('back').onclick = stopPlay;
 $('again').onclick = $('retry').onclick = () => startPlay(run);
@@ -716,8 +711,8 @@ async function start(kept) {
   stage.renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const waiting = game?.frame(dt); // a screen is up
-    if (play) play.frame(waiting ? 0 : dt);
+    const still = mouse.paused || game?.frame(dt); // waiting for a click, or a screen is up
+    if (play) { play.frame(still ? 0 : dt); aimHud.draw(play, stage.camera); }
     else if (!game) {
       time += dt;
       orbit.update();

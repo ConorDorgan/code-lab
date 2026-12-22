@@ -1,8 +1,8 @@
 // The computer rivals in a playtest: who they are, the countdown, everyone's place, and getting anyone who's stuck moving again.
 import { Brain } from './rivals.js';
 import { RivalLook } from './rival-look.js';
-import { BOW } from './rules.js';
 import { RESCUE_AFTER, SKILLS } from './rules-rivals.js';
+import { canLock, WEAPONS } from './rules-weapons.js';
 import { Rng } from './rules-rng.js';
 import { Runner, TICK } from './runner.js';
 
@@ -46,8 +46,16 @@ export class Rival extends Runner {
   controls() {
     if (this.done) return { mx: 0, mz: 0 };
     const { world } = this, go = this.brain.think(this, world.race);
-    if (go.use && this.item && (world.race.weapon(this.item.id) || world.pickups.use(this.item.id, this, go.use.way))) this.spend();
+    if (go.use && this.item && (world.race.weapon(this.item.id) ? this.fire(go.use) : world.pickups.use(this.item.id, this, go.use.way))) this.spend();
     return this.special(go);
+  }
+
+  /** Shoots or throws what's in hand. False if a rope spear can't reach. */
+  fire({ target, point }) {
+    const { world } = this, { shots } = world, { id } = this.item, w = WEAPONS[id];
+    if (w.lockDegrees && !canLock(w, this, target, world.time, shots.clear)) return false;
+    shots.fire(this, id, point, { target });
+    return true;
   }
 
   /** The umbrella and the hook, which are for when there's nothing below. */
@@ -122,7 +130,7 @@ export class Race {
   storm(runner) { return runner.z - this.play.weather.front; }
   sees(a, b) { return this.play.systems.every(s => s.sees?.(a, b) ?? true); }
   /** How a weapon shoots, or null if it isn't one. */
-  weapon(id) { return id === 'bow' ? BOW : null; }
+  weapon(id) { return WEAPONS[id] || null; }
 }
 
 function shuffle(list, rng) {

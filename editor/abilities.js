@@ -72,7 +72,7 @@ export class Abilities {
     const { play, marker } = this, ready = play.motor.has('GrapplingHook') && !play.hookBack && !play.hook && !play.falling && !play.done;
     this.looked -= dt;
     if (!ready) this.spot = null;
-    else if (this.looked <= 0) { this.looked = 0.1; this.spot = findHook(play.pos, play.hookWay(), play.platforms, (a, b) => play.clear(a, b)); }
+    else if (this.looked <= 0) { this.looked = 0.1; this.spot = findHook(play.pos, play.ahead(), play.platforms, (a, b) => play.clear(a, b)); }
     marker.visible = !!this.spot;
     if (!this.spot) return;
     marker.position.copy(at(this.spot, 0.6));
