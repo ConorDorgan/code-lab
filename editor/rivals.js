@@ -178,6 +178,16 @@ export class Brain {
     return { y: p.y, x: spot.x.map(v => v + off), z: spot.z };
   }
 
+  /** Where to head when they're over the next platform already, coming down a hill for example: whatever comes after it. */
+  beyond() {
+    const { me } = this, after = this.route.slice(this.k + 2).find(q => !inside(this.live(q), me)) || this.route[this.k + 2];
+    const p = this.world.platforms[this.route[this.k + 1].piece];
+    if (!after || p.item && !p.itemBack && !me.item) return null; // land on the box first
+    const to = into(this.live(after), me, 0.3);
+    if (after.axis) to[after.axis] = me[after.axis] + this.along(after) * 6;
+    return to;
+  }
+
   /** Where on the next platform to land. */
   landing(next, seconds) {
     const { me } = this, p = this.world.platforms[next.piece], r = this.live(next, seconds), edge = Math.min(1.2, p.w * 0.3, p.l * 0.3);
@@ -214,8 +224,8 @@ export class Brain {
       // Right next to it: walk on, or hop up.
       if (rise > 0.3 && far(me, into(rect(to), me)) < Math.min(1.9, 0.6 + rise) + this.early * 0.5) go.jump = this.slip !== 'late' || this.stall > 0.5;
       // Already over it, on a hill for example: head for whatever comes after.
-      const after = this.route.slice(this.k + 2).find(q => !inside(this.live(q), me)) || this.route[this.k + 2];
-      if (rise <= 0.3 && after && inside(rect(to), me)) { const q = into(this.live(after), me, 0.3), d = far(q, me) || 1; way = { x: (q.x - me.x) / d, z: (q.z - me.z) / d }; }
+      const q = rise <= 0.3 && inside(rect(to), me) && this.beyond();
+      if (q) { const d = far(q, me) || 1; way = { x: (q.x - me.x) / d, z: (q.z - me.z) / d }; }
       else if (l < 0.3) way = { x: 0, z: 0 };
     } else {
       const reach = maxGap({ ...motor.stats, moveSpeed: speed }, rise), open = overNothing(me, goal, here, there);
@@ -233,12 +243,12 @@ export class Brain {
         // The ground's going, or it's been too long: find another way, or just go for it.
         if (p.stood && going(to) || p.stood > 0.3 || this.waited > 2.5) { this.waited = 0; this.fails.set(next.piece, (this.fails.get(next.piece) || 0) + 1); this.on = null; this.route = null; }
       } else this.waited = 0;
-      const leaving = !inside(here, { x: nextStep.x + Math.sign(motor.v.x) * this.early, z: nextStep.z + Math.sign(motor.v.z) * this.early });
+      const fast = Math.hypot(motor.v.x, motor.v.z) || 1, leaving = !inside(here, { x: nextStep.x + motor.v.x / fast * this.early, z: nextStep.z + motor.v.z / fast * this.early });
       const towards = motor.v.x * dx + motor.v.z * dz > 0;
       if (leaving && towards && (ready && jumpable || p.stood > 0.8 && open < reach * 1.1) && this.slip !== 'late') go.jump = true;
       // No time to run to the edge of something that's about to drop.
       if (p.stood > crumbleDelay(p.l) * 0.4 && ready && far(me, into(there, me, 0.3)) < reach * 0.85 && this.slip !== 'late') go.jump = true;
-      if (leaving && !(ready && jumpable) && !go.jump && towards) way = { x: -motor.v.x / speed, z: -motor.v.z / speed };
+      if (leaving && !inside(here, nextStep) && !(ready && jumpable) && !go.jump && towards) way = { x: -motor.v.x / speed, z: -motor.v.z / speed };
     }
     if (p.kind === 'hammer') way = this.hammer(p, way, go) || way;
     this.steer(go, way.x, way.z, most);
@@ -297,7 +307,7 @@ export class Brain {
       go[`m${a}`] = 0.7 * way;
       if ((next[a][way > 0 ? 1 : 0] - me[a]) * way > 0 && me.y > next.y - 9) return;
     }
-    let to = next && !next.axis ? world.platforms[next.piece] : null, time = to ? fallTime(me.y, v.y, to.y, motor.gravityFactor) : 0, goal = to && this.landing(next, time);
+    let to = next && !next.axis ? world.platforms[next.piece] : null, time = to ? fallTime(me.y, v.y, to.y, motor.gravityFactor) : 0, goal = to && (inside(rect(to), me) && !to.gone && this.beyond() || this.landing(next, time));
     const short = (p, spot, t) => far(me, into(spot, me)) - motor.speed * t;
     if (!to || to.gone || !time || short(to, this.live(next, time), time) > 0.5) {
       // Off course: head for whatever can still be reached.
