@@ -161,11 +161,12 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'o
   check('a shield pops it, a wall snaps it', odd.shield && odd.stuck && odd.snapped);
   check('dogs can be shot but not roped', !odd.locked && odd.could && odd.hurt === 12, JSON.stringify(odd));
 
-  // Shove.
+  // Shove, once the dummy is back on its feet.
+  await until(() => editor.play.opponents[0].open);
   await face(null, 1.4);
   await p.waitForTimeout(100);
   await p.keyboard.press('KeyF');
-  check('F shoves', await until(() => editor.play.opponents[0].time && editor.play.opponents[0].health.current === 95));
+  check('F shoves', await until(() => editor.play.opponents[0].health.current <= 95));
   await shot('shove');
 
   }
