@@ -26,7 +26,7 @@ const MAP = 'section kennels 3 Kennels\npiece solid 0 0 18 36 30\npiece dogs 0 0
 
   await p.click('#play');
   await p.evaluate(async () => {
-    const { DogPack, Rng } = await import(new URL('./rules-dogs.js', location.href));
+    const { DogPack } = await import(new URL('./rules-dogs.js', location.href)), { Rng } = await import(new URL('./rules-rng.js', location.href));
     editor.stage.renderer.setAnimationLoop(null);
     const g = editor.play, dogs = g.systems.find(s => s.packs), yard = dogs.packs[0], island = g.platforms[1], sounds = {};
     g.hooks.sound = n => { sounds[n] = (sounds[n] || 0) + 1; };
@@ -45,7 +45,7 @@ const MAP = 'section kennels 3 Kennels\npiece solid 0 0 18 36 30\npiece dogs 0 0
       g.keys.clear();
     };
     window.sprint = (kind, seed) => {
-      const rng = new Rng(seed * 31 + 7), lane = rng.next() * 20 - 10, front = yard.platform.z - 20, stops = 10 + rng.next() * 20;
+      const rng = new Rng(seed * 31 + 7), lane = rng.nextDouble() * 20 - 10, front = yard.platform.z - 20, stops = 10 + rng.nextDouble() * 20;
       enter(lane, seed);
       if (kind === 'arrives hurt') g.health.hurt(50);
       let taken = 0, ticks = 0, stopped = 0, hopped = 0;

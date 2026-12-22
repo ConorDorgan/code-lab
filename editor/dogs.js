@@ -1,5 +1,6 @@
 // The dog packs: ticks each platform's dogs, lets them bite, and draws them.
-import { dogCount, DogPack, DOGS, Rng } from './rules-dogs.js';
+import { dogCount, DogPack, DOGS } from './rules-dogs.js';
+import { Rng } from './rules-rng.js';
 import { at, dogModel, THREE } from './view.js';
 
 const TICK = 1 / 60;

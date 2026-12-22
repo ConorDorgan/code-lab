@@ -7,19 +7,6 @@ export const DOGS = {
   biteReach: 0.7, biteHeight: 1, biteGap: 0.55, scareTime: 3, spacing: 1, edge: 0.6, keepSpeed: 0.5, push: 2.5,
 };
 
-/** SplitMix64, as in Rng.cs. */
-export class Rng {
-  constructor(seed) { this.state = BigInt.asUintN(64, BigInt(seed)); }
-  next() {
-    const mul = (a, b) => BigInt.asUintN(64, a * b);
-    this.state = BigInt.asUintN(64, this.state + 0x9E3779B97F4A7C15n);
-    let z = this.state;
-    z = mul(z ^ (z >> 30n), 0xBF58476D1CE4E5B9n);
-    z = mul(z ^ (z >> 27n), 0x94D049BB133111EBn);
-    return Number((z ^ (z >> 31n)) >> 11n) / 2 ** 53;
-  }
-}
-
 export const dogCount = (w, l) => Math.min(DOGS.max, Math.max(DOGS.min, Math.floor(w * l / DOGS.areaPerDog + 0.5)));
 
 export class DogPack {
@@ -32,10 +19,10 @@ export class DogPack {
     const w = Math.max(0, p.w - 2 * DOGS.edge), l = Math.max(0, p.l - 2 * DOGS.edge);
     for (let i = 0; i < count; i++) {
       const row = Math.floor(i / columns), inRow = Math.min(columns, count - row * columns);
-      const x = p.x - w / 2 + (i % columns + 0.2 + rng.next() * 0.6) * w / inRow;
-      const z = p.z - l / 2 + (row + 0.2 + rng.next() * 0.6) * l / rows;
-      const speed = DOGS.runSpeed * (0.94 + rng.next() * 0.12), reaction = 0.15 + rng.next() * 0.35;
-      this.dogs.push({ state: 'Idle', x, y: p.y, z, home: { x, z }, vx: 0, vz: 0, fx: 0, fz: rng.next() < 0.5 ? -1 : 1, timer: 0, speed, reaction, fear: { x: 0, z: 0 }, bitten: false });
+      const x = p.x - w / 2 + (i % columns + 0.2 + rng.nextDouble() * 0.6) * w / inRow;
+      const z = p.z - l / 2 + (row + 0.2 + rng.nextDouble() * 0.6) * l / rows;
+      const speed = DOGS.runSpeed * (0.94 + rng.nextDouble() * 0.12), reaction = 0.15 + rng.nextDouble() * 0.35;
+      this.dogs.push({ state: 'Idle', x, y: p.y, z, home: { x, z }, vx: 0, vz: 0, fx: 0, fz: rng.nextDouble() < 0.5 ? -1 : 1, timer: 0, speed, reaction, fear: { x: 0, z: 0 }, bitten: false });
     }
   }
 

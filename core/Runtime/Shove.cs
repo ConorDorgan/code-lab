@@ -13,12 +13,15 @@ namespace FootRace.Core
         public CharacterStats Stats;
         public double ReadyAt;
         public double ImmuneUntil;
+        public bool Grounded = true;
+        public RunnerEffects Effects = new RunnerEffects();
     }
 
     public struct ShoveHit
     {
         public string TargetId;
         public Vector3 Knockback;
+        public float? Stun;     // seconds without steering, or null for the usual
     }
 
     /// <summary>Decides who a shove hits. Run this on the host only.</summary>
