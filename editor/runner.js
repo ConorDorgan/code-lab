@@ -4,6 +4,7 @@
 import { bottomOf, fanScale, HAZARD, Health, hammerScale, hammerSwing, isIsland, LEDGE, Motor, runAxis, WALL } from './rules.js';
 import { ITEMS } from './items.js';
 import { Effects, IMMUNE, lift, rollItem } from './rules-pickups.js';
+import { findHook, HOOK, launch, useIsFree } from './rules-match.js';
 
 export const TICK = 1 / 60;
 const RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
@@ -12,10 +13,12 @@ export class Runner {
   /** `world` has platforms, time, rng and racers (everyone in the race). */
   constructor(stats) {
     this.motor = new Motor(stats);
-    this.health = new Health();
+    this.health = new Health(stats);
     this.effects = new Effects();
     this.item = null; // { id, uses }
     this.pocket = []; // more of them, with Big Pockets
+    this.hook = null; // where the grappling hook is pulling to: { platform, x, y, z, was }
+    this.hookBack = 0; // seconds until it can be fired again
   }
 
   // ---------- As pick-ups, weapons, dogs and rivals see them ----------
@@ -25,6 +28,7 @@ export class Runner {
   get z() { return this.pos.z; }
   get v() { return this.motor.v; }
   get facing() { return this.motor.facing; }
+  get stats() { return this.motor.stats; }
   get grounded() { return !!this.standing; }
   get open() { return !this.done && !this.falling && !this.effects.immune; }
 
@@ -67,7 +71,38 @@ export class Runner {
   /** Used up or dropped, so the next one comes out of the pocket. */
   loseItem() { this.item = this.pocket.shift() || null; this.showItem?.(); }
 
+  /** One use of what's in hand, unless a Lucky Clover makes it free. */
+  spend() {
+    if (useIsFree(this.world.rng, this.stats)) { this.lucky?.(); this.showItem?.(); }
+    else if (--this.item.uses) this.showItem?.();
+    else this.loseItem();
+  }
+
+  // ---------- The grappling hook ----------
+
+  /** Fires it the way { x, z } points. Returns false if there's nothing to hook. */
+  throwHook(way) {
+    const { motor, pos } = this, { platforms } = this.world;
+    if (!motor.has('GrapplingHook') || this.hookBack || this.hook || motor.stun > 0 || this.done) return false;
+    const found = findHook(pos, way, platforms, (a, b) => this.world.clear(a, b));
+    if (!found) return false;
+    const platform = platforms[found.index];
+    this.hook = { ...found, platform, was: platform.x };
+    this.hookBack = HOOK.cooldown;
+    this.standing = this.held = null;
+    motor.startReel();
+    this.sound('rope_pull');
+    return true;
+  }
+
+  /** Where it's hooked now, since platforms can slide. */
+  hookSpot() { const { x, y, z, platform, was } = this.hook; return { x: x + platform.x - was, y, z }; }
+
   // ---------- Health and checkpoints ----------
+
+  /** Seconds from falling to being back. The playtest is quicker than the game's 2.5, except in a match. */
+  get downTime() { return this.stats.respawnTime * (this.world.realRespawn ? 1 : 0.32); }
+
 
   /** Takes health, and pushes the runner if there's a knockback. No health left means back to the checkpoint. */
   hurt(amount, knockback, stun) {
@@ -75,7 +110,7 @@ export class Runner {
     if (knockback) { this.motor.knockback(knockback, stun); this.standing = this.held = null; }
     if (amount) this.hurting?.(amount);
     if (!this.health.hurt(amount)) return;
-    this.falling = 0.8;
+    this.falling = this.downTime;
     this.sound('fall');
   }
 
@@ -95,12 +130,14 @@ export class Runner {
     this.health.reset();
     this.effects.reset();
     this.effects.immune = IMMUNE.respawn;
+    this.hook = null;
   }
 
   // ---------- Moving ----------
 
   move() {
     const { motor, pos } = this;
+    this.hookBack = Math.max(0, this.hookBack - TICK);
     if (this.falling) {
       this.falling -= TICK;
       if (this.falling <= 0) { this.respawn(this.checkpoint); this.sound('respawn'); }
@@ -116,14 +153,18 @@ export class Runner {
     }
     if (this.effects.floating) motor.v.y = lift(motor.v.y, TICK);
 
-    const { mx, mz, jump, dive, held } = this.controls();
+    const { mx, mz, jump, dive, held, hook } = this.controls();
+    if (hook) this.throwHook(hook);
     const carrier = this.standing || this.held;
     if (carrier) { pos.x += carrier.dx; if (carrier.gone) this.standing = null; }
     const grounded = !!this.standing, before = motor.state, wasFalling = motor.v.y;
     const ledge = grounded ? null : this.findLedge(mx, mz);
-    const d = motor.step({ mx, mz, jump, dive, held, grounded, ledge, wall: grounded ? null : this.findWall() }, TICK);
+    const spot = this.hook && this.hookSpot(), pull = spot && { x: spot.x - pos.x, y: spot.y - pos.y, z: spot.z - pos.z };
+    const d = motor.step({ mx, mz, jump, dive, held, grounded, ledge, wall: grounded ? null : this.findWall(), hook: pull }, TICK);
     this.pressed = {};
     if (motor.jumped) { this.sound('jump'); motor.jumped = false; }
+    if (motor.state !== 'Grappling') this.hook = null;
+    if (motor.bounced) this.bounce();
     if (motor.state !== before) {
       if (motor.state === 'Hanging') { this.held = ledge.platform; this.standing = null; this.sound('ledge_grab'); }
       if (motor.state === 'WallRunning') this.sound('land');
@@ -135,7 +176,15 @@ export class Runner {
     if (motor.state === 'Hanging' || motor.state === 'Climbing') { pos.x += d.x; pos.y += d.y; pos.z += d.z; this.standing = null; }
     else { this.collide(d); if (!grounded && this.standing && wasFalling < -4 && motor.state === 'Normal') this.sound('land'); }
     this.hazards();
-    if (pos.y < this.floor() && !this.falling) { this.falling = 0.8; this.sound('fall'); }
+    if (pos.y < this.floor() && !this.falling) { this.falling = this.downTime; this.sound('fall'); }
+  }
+
+  /** Trampoline Butt: throws whoever is close by. */
+  bounce() {
+    this.motor.bounced = false;
+    this.sound('balloon_up');
+    this.world.abilities?.bounced(this);
+    for (const { target, knockback } of launch(this, [...this.world.racers, ...this.world.everyone].filter((r, i, all) => r !== this && all.indexOf(r) === i))) target.hit(knockback, 0);
   }
 
   over(p, grow = 0) { return Math.abs(this.pos.x - p.x) <= p.w / 2 + grow && Math.abs(this.pos.z - p.z) <= p.l / 2 + grow; }

@@ -122,7 +122,7 @@ export class Dogs {
         if (!bite.id.motor) { bite.id.hit(bite.knockback, bite.damage); continue; }
         bite.id.sound('dog_bite');
         bite.id.sound('hurt');
-        bite.id.hurt(bite.damage, bite.knockback);
+        bite.id.hurt(bite.damage * bite.id.stats.biteDamage, bite.knockback);
       }
       if (this.quiet || !pack.dogs.some((d, i) => calm[i] && d.state === 'Bark' && Math.hypot(d.x - play.pos.x, d.z - play.pos.z) < 40)) continue;
       play.hooks.sound('dog_bark');

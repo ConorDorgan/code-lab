@@ -1,0 +1,56 @@
+/* The match: what's shown over a race, and the screens between races. */
+#match{display:none}
+.playing #match{display:block;position:absolute;inset:0;pointer-events:none;z-index:2}
+#match.open{pointer-events:auto;background:#0b1e3099;display:grid!important;place-items:center;padding:16px;overflow:auto}
+#match.open:has(.podium){background:none;padding:0}
+#match h2,#match h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;margin:0}
+
+.race-no{position:absolute;left:12px;top:108px;background:var(--panel);border-radius:12px;padding:6px 13px}.race-no b{font:600 17px/1.3 Fredoka,sans-serif}
+.ends{position:absolute;left:50%;top:84px;translate:-50%;background:var(--panel);border-radius:16px;padding:6px 18px;display:flex;align-items:baseline;gap:10px}
+.ends b{font:600 30px/1.1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:right}.ends.soon{background:#b3261e;color:#fff}
+.told{position:absolute;left:50%;top:24%;translate:-50%;text-align:center;color:#fff;font:600 24px/1.2 Fredoka,sans-serif;-webkit-text-stroke:6px #14304a;paint-order:stroke fill;width:max-content;max-width:90%}
+.told strong{display:block;font-size:56px;font-weight:600;-webkit-text-stroke-width:10px}
+
+.card-box{background:var(--panel);border-radius:24px;padding:26px 30px;width:min(860px,100%);display:grid;gap:16px;box-shadow:0 18px 60px #0b1e3066}
+.card-box h2{font-size:36px;line-height:1.1}.kicker{font-weight:700}.aside{font-size:16px}
+.row.end{justify-content:flex-end;align-items:center}.big{min-height:54px;padding:0 28px;font-size:20px;border-radius:16px}.leave{border-color:transparent}
+
+.table{display:grid;gap:4px}
+.line{display:grid;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:14px;grid-template-columns:28px minmax(0,1fr) 54px 64px;font-size:18px;font-variant-numeric:tabular-nums}
+.race .line{grid-template-columns:28px 52px minmax(0,1fr) 200px 70px 64px}
+.line:not(.head){background:var(--tint)}.line.head{min-height:24px;font-size:14px;color:var(--soft)}
+.line.you{background:#ffc93c;color:#3b2a00;font-weight:700}
+.rank,.total{font:600 22px/1 Fredoka,sans-serif}.total,.gain,.line.head span:nth-last-child(-n+2){text-align:right}
+.who{display:flex;align-items:center;gap:10px}.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who i{flex:none;width:18px;height:18px;border-radius:6px;background:var(--shirt);border:2px solid #14304a}
+.did b{display:inline-block;width:44px;font-family:Fredoka,sans-serif;font-weight:600}
+.move{font-weight:700;font-size:16px;color:var(--soft)}.move.up{color:var(--ok)}.move.down{color:var(--bad)}.you .move{color:inherit}
+.gain{font-weight:700}
+
+.draft{width:min(980px,100%)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.time{display:grid;justify-items:end;gap:6px;width:180px;flex:none}.time b{font:600 34px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.bar{width:100%;height:10px;border-radius:5px;background:var(--tint);overflow:hidden}.bar i{display:block;height:100%;background:#ffc93c;transform-origin:left}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{--rare:#6e7b8b;position:relative;display:grid;grid-template-rows:auto auto minmax(2.6em,1fr) 1.4em auto;justify-items:center;gap:6px;padding:18px 16px 0;border:4px solid var(--rare);border-radius:22px;text-align:center;overflow:hidden;transition:translate .15s}
+.card.r1{--rare:#2f7d3a}.card.r2{--rare:#1f6fc4}.card.r3{--rare:#8a3fd1}
+.card:hover:not(:disabled),.card:focus-visible{translate:0 -4px;background:var(--tint)}
+.card img{width:min(150px,17vh);aspect-ratio:1}.card strong{font-size:23px;line-height:1.15}
+.card .about{font:500 17px/1.3 Nunito,sans-serif}.card .have{font:700 15px/1.4 Nunito,sans-serif;color:var(--soft)}
+.card kbd{position:absolute;left:12px;top:12px;min-width:34px;height:34px;display:grid;place-content:center;border-radius:10px;background:var(--tint);border:1px solid var(--line);font:600 19px/1 Fredoka,sans-serif}
+.rarity{align-self:end;justify-self:stretch;margin:0 -16px;padding:8px;background:var(--rare);color:#fff;font-size:17px;display:flex;gap:9px;justify-content:center;align-items:center}
+.pips{display:flex;gap:5px}.pips i{width:10px;height:10px;rotate:45deg;border:2px solid #fff}.pips i.on{background:#fff}
+.card:disabled{opacity:1}.card.not{opacity:.35}.card.picked{outline:5px solid #ffc93c;outline-offset:3px}
+.below,.mine,.theirs{display:grid;gap:10px}.below{gap:16px}.mine h3,.theirs h3{font-size:18px}
+.owned{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.owned li{display:flex;align-items:center;gap:7px;background:var(--tint);border-radius:12px;padding:3px 12px 3px 5px;font-size:16px;line-height:1.2}.owned img{width:34px;height:34px}
+
+.podium{position:absolute;inset:0;display:grid;justify-items:end;align-items:center;padding:24px}
+.podium .card-box{width:min(470px,44%);position:relative;padding:22px 24px;gap:14px;max-height:100%;overflow:auto}.podium h2{font-size:30px}.podium .line{min-height:40px}
+.names{position:absolute;inset:0;pointer-events:none}
+.names div{position:absolute;left:0;top:0;display:grid;justify-items:center;color:#14304a;font:600 19px/1.15 Fredoka,sans-serif;text-align:center;background:#ffffffe6;border-radius:14px;padding:4px 14px 6px}.names b{font-size:26px}.names small{font:700 14px Nunito,sans-serif}
+.playing.at-podium :is(#hud,#item,#health,#hint,#note,#ability){display:none!important}
+.in-match #finish,.in-match #retry{display:none!important}
+
+#ability{display:none}.playing #ability:not([hidden]){display:block;position:absolute;left:12px;top:150px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700}
+@media(max-height:760px){.card-box{padding:18px 22px;gap:10px}.line{min-height:38px}.card-box h2{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}

@@ -5,13 +5,14 @@ import { ITEMS } from './items.js';
 import { Dummy } from './opponents.js';
 import { Dogs } from './dogs.js';
 import { PickupEffects } from './pickups.js';
+import { Abilities } from './abilities.js';
 import { Rng } from './rules-rng.js';
 import { Runner, TICK } from './runner.js';
 
 // Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
 // tick() (60 times a second), draw(dt) and dispose(). Built after the course and the opponents.
 // `targets` lists anything in it that weapons can hit.
-const SYSTEMS = [Dogs, PickupEffects];
+const SYSTEMS = [Dogs, PickupEffects, Abilities];
 
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
 
@@ -40,6 +41,7 @@ export class Play extends Runner {
     this.respawn(this.platforms[0]);
     this.animate('Idle');
     this.systems = SYSTEMS.map(S => new S(this));
+    this.abilities = this.systems.find(s => s instanceof Abilities);
   }
 
   build(maps) {
@@ -85,8 +87,13 @@ export class Play extends Runner {
     const { motor, item } = this;
     if (!item || this.done || this.falling || !['Normal', 'WallRunning'].includes(motor.state) || motor.stun > 0 || this.effects.frozen) return;
     if (!this.gear[item.id].use()) return;
-    if (--item.uses) this.showItem(); else this.loseItem();
+    this.spend();
   }
+
+  /** Neither a platform nor smoke between two points. */
+  clear(a, b) { return this.pickups.clear(a, b); }
+  hookWay() { return { x: Math.sin(this.look.yaw), z: Math.cos(this.look.yaw) }; }
+  lucky() { this.hooks.note('Lucky!', 'Your clover made that one free.'); }
 
   dispose() {
     this.systems.forEach(s => s.dispose?.());
@@ -119,7 +126,7 @@ export class Play extends Runner {
     const len = Math.max(1, Math.hypot(sx, sy)), c = Math.cos(this.look.yaw), s = Math.sin(this.look.yaw);
     const mx = done ? 0 : (sx * c + sy * s) / len, mz = done ? 0 : (sy * c - sx * s) / len;
     if (mx || mz) this.started = true;
-    return { mx, mz, jump: !!pressed.jump && !done, dive: !!pressed.dive && !done, held: k.has('jump') };
+    return { mx, mz, jump: !!pressed.jump && !done, dive: !!pressed.dive && !done, held: k.has('jump'), hook: pressed.hook && !done ? this.hookWay() : null };
   }
 
   sound(name) { this.hooks.sound(name); }
@@ -162,6 +169,7 @@ export class Play extends Runner {
   pickAnimation() {
     const { motor } = this, speed = Math.hypot(motor.v.x, motor.v.z);
     if (this.done && this.standing) return 'Victory';
+    if (motor.state === 'Grappling') return 'Fall';
     if (motor.state === 'Diving') return 'Dive';
     if (motor.state === 'Sliding') return 'BellySlide';
     if (motor.state === 'Hanging') return 'LedgeHang';
@@ -198,6 +206,7 @@ export class Play extends Runner {
     this.arch.visible = Math.abs(stage.camera.position.z - this.arch.position.z) > 10; // don't block the view at the start
     stage.light(this.focus);
     this.hooks.clock(this.clock);
-    this.hooks.health(this.health.current);
+    this.hooks.health(this.health.current, this.health.max);
+    this.hooks.hook?.(this.motor.has('GrapplingHook') ? this.hookBack : null);
   }
 }

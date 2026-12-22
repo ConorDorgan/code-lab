@@ -160,7 +160,7 @@ export class PickupEffects {
 
   first_aid_kit(user) {
     const { health } = user;
-    if (!health || health.gone || health.current >= 100) return this.tell(user, 'You’re not hurt', 'Keep the kit until you are.');
+    if (!health || health.gone || health.current >= health.max) return this.tell(user, 'You’re not hurt', 'Keep the kit until you are.');
     health.heal(PICKUP.heal);
     this.puff(user, '#6be27a');
     this.sound('heal', user);
