@@ -18,7 +18,9 @@ PALETTE = {
     "Stone": "E8C48A", "StoneDark": "C79A5E", "Metal": "C9D2DC", "MetalDark": "6E7B8B",
     "Yellow": "FFC93C", "Red": "F0483E", "Blue": "3FA7F5", "Purple": "9B5DE5", "Pink": "FF7BAC",
     "Orange": "FF8A3D", "Dark": "33363F", "Wood": "C98B55", "Leaf": "4FB06A", "LeafLight": "79CF7F",
-    "Ice": "A8E8FF", "Rock": "9AA5B1",
+    "Ice": "A8E8FF", "Rock": "9AA5B1", "Coat": "B5713C", "CoatDark": "7A4726",
+    "Bubble": "8FD8FF", "Smoke": "D9DEE6", "Storm": "59607A", "StormDark": "3D425A", "Lightning": "FFE66B", "LightningCore": "FFFFFF",
+    "Ember": "FF6A2B", "Flame": "FF8A3D", "FlameLight": "FFC93C",
 }
 
 
@@ -38,6 +40,13 @@ def material(name):
     shader = mat.node_tree.nodes["Principled BSDF"]
     shader.inputs["Base Color"].default_value = (*rgb, 1)
     shader.inputs["Roughness"].default_value = 0.35 if name in ("Metal", "MetalDark", "Eye", "Ice") else 0.7
+    if name == "Bubble":   # see-through
+        shader.inputs["Alpha"].default_value = .22
+        shader.inputs["Roughness"].default_value = .1
+        mat.surface_render_method = "BLENDED"
+    if name in ("Lightning", "LightningCore", "Ember", "Flame", "FlameLight"):   # glows
+        shader.inputs["Emission Color"].default_value = (*rgb, 1)
+        shader.inputs["Emission Strength"].default_value = .6
     mat.diffuse_color = (*rgb, 1)
     return mat
 

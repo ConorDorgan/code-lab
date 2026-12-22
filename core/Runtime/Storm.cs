@@ -40,7 +40,10 @@ namespace FootRace.Core
         /// <summary>How far along the course it has got.</summary>
         public double Front(double time) => Math.Min(_stop, _start + Speed * Math.Max(0, time - StartDelay));
 
-        /// <summary>Health lost a second at this point on the course. Nothing in front of the storm.</summary>
+        /// <summary>
+        /// Health lost a second at this point on the course. Nothing in front of the storm. This isn't a hit, so don't
+        /// call RunnerEffects.TakeHit: a shield neither stops it nor pops.
+        /// </summary>
         public double DamageRate(double z, double time)
         {
             double depth = Front(time) - z;

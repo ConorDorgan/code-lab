@@ -24,6 +24,7 @@ namespace FootRace.Core
         internal double X, Y, Z;
     }
 
+    /// <summary>Call RunnerEffects.TakeHit first: a shield bubble stops lightning too.</summary>
     public struct EventHit
     {
         public string RunnerId;
@@ -111,9 +112,6 @@ namespace FootRace.Core
         /// <summary>Which way a gust blows: 1 is +X.</summary>
         public int WindDirection { get; private set; }
         public IReadOnlyList<Mark> Marks => _marks;
-
-        /// <summary>The one place to block a hit. Return true if this runner's shield takes it.</summary>
-        public Func<string, bool> Shielded { get; set; } = _ => false;
 
         /// <summary>race counts from 1. With scheduled off, only Trigger starts anything.</summary>
         public RaceEvents(ulong seed, int race, bool scheduled = true)
@@ -271,7 +269,6 @@ namespace FootRace.Core
             bool lightning = m.Kind == EventKind.Lightning;
             // Jumping doesn't save you from lightning.
             if (distance > m.Radius || t.Age < Grace || t.Y < m.Y - 1.5 || (!lightning && (t.Safe > 0 || t.Y > m.Y + MeteorHeight))) return;
-            if (Shielded(t.Id)) return;
             t.Safe = MeteorSafe;
             double push = lightning || distance < 1e-6 ? 0 : MeteorPush / distance;
             tick.Hits.Add(new EventHit

@@ -358,11 +358,11 @@ namespace FootRace.Core
             _stateTime = 0;
         }
 
-        public void Knockback(Vector3 velocity)
+        public void Knockback(Vector3 velocity, float stun = KnockbackStun)
         {
             if (State != RunnerState.Normal) LetGo();
             Velocity = velocity;
-            _stun = KnockbackStun;
+            _stun = stun;
             _wallCoyote = _noSteer = 0;
             _coyote = 0;
             _buffer = 0;

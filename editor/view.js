@@ -19,23 +19,27 @@ const paint = name => materials[name] ||= new THREE.MeshStandardMaterial({ color
 
 // ---------- Models ----------
 
-const OPTIONAL = ['dog']; // the game has a stand-in for these
 const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'bow', 'arrow', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks',
   'cloud', 'start_arch', 'finish_arch', 'runner'];
+// The game still works without these.
+const OPTIONAL = ['dog', 'kennel', 'banana', 'freeze_ray', 'swapper', 'energy_drink', 'giant_fist', 'first_aid_kit', 'shield_bubble', 'smoke_bomb', 'balloons',
+  'air_horn', 'pistol', 'sniper', 'rope_spear', 'storm_cloud', 'lightning_bolt', 'meteor'];
 const models = {};
 
 export async function loadModels(progress) {
   const loader = new GLTFLoader();
   let done = 0;
-  await Promise.all([...NAMES, ...OPTIONAL].map(async name => {
-    const gltf = await loader.loadAsync(`models/${name}.glb`).catch(e => { if (!OPTIONAL.includes(name)) throw e; });
-    if (!gltf) return;
+  const all = [...NAMES, ...OPTIONAL];
+  await Promise.all(all.map(async name => {
+    const gltf = await loader.loadAsync(`models/${name}.glb`).catch(e => { if (NAMES.includes(name)) throw e; });
+    if (!gltf) return progress(++done / all.length);
     gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     models[name] = gltf;
-    progress(Math.min(1, ++done / NAMES.length));
+    progress(++done / all.length);
   }));
 }
 export const model = name => models[name].scene.clone();
+export const hasModel = name => !!models[name];
 /** Null if there's no model yet. */
 export const dogModel = () => models.dog ? { scene: cloneSkinned(models.dog.scene), animations: models.dog.animations } : null;
 export const runnerModel = () => ({ scene: cloneSkinned(models.runner.scene), animations: models.runner.animations });

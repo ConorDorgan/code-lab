@@ -63,13 +63,13 @@ export const checkpointAt = e => ({ kind: 'solid', x: e.x, y: e.y, z: e.z + CHEC
 
 export const GRAVITY = 25;
 export function stats(o = {}) {
-  const s = { moveSpeed: 8, jumpHeight: 1.8, airAcceleration: 25, airJumps: 0, ...o };
+  const s = { moveSpeed: 8, jumpHeight: 1.8, airAcceleration: 25, airJumps: 0, itemSlots: 1, ...o };
   s.jumpVelocity = Math.sqrt(2 * GRAVITY * s.jumpHeight);
   return s;
 }
 export const BASE = stats();
-// Two Quick Feet, a Racing Shoes, two Spring Socks and a Double Jump.
-export const LATE_GAME = stats({ moveSpeed: 8 * 1.24, jumpHeight: 1.8 * 1.2, airJumps: 1 });
+// Two Quick Feet, a Racing Shoes, two Spring Socks, a Double Jump and Big Pockets.
+export const LATE_GAME = stats({ moveSpeed: 8 * 1.24, jumpHeight: 1.8 * 1.2, airJumps: 1, itemSlots: 2 });
 
 export function maxGap(s, rise) {
   const inside = s.jumpVelocity ** 2 - 2 * GRAVITY * rise;
@@ -410,10 +410,10 @@ export class Motor {
 
   letGo() { this.regrab = M.regrab; this.enter('Normal'); }
 
-  knockback(v) {
+  knockback(v, stun = M.stun) {
     if (this.state !== 'Normal') this.letGo();
     this.v = { ...v };
-    this.stun = M.stun;
+    this.stun = f(stun);
     this.wallCoyote = this.noSteer = 0;
     this.coyote = this.buffer = 0;
     this.canCut = false;

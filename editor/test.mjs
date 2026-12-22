@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { aimBow, arrowHits, BOW, check, isIsland, Motor, parse, stats, write } from './rules.js';
-import { DogPack, Rng } from './rules-dogs.js';
+import { DogPack } from './rules-dogs.js';
+import { Effects, freezeTarget, inEarshot, lift, PICKUP, PICKUPS, punch, rollItem, slip, smokeHides, swapTarget, trips, weightFor } from './rules-pickups.js';
+import { Rng } from './rules-rng.js';
 import { RaceEvents, Storm } from './rules-storm.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -74,6 +76,43 @@ const shoot = target => {
 assert.ok(shoot({ x: 2, y: 3, z: 40 }) && shoot({ x: -1, y: -6, z: 30 }));
 assert.ok(!shoot({ x: 8, y: 0, z: 20 }) && !shoot({ x: 0, y: 0, z: 90 }));
 
+// Pick-ups have the same names, words, weights and numbers as the C# ones, and boxes roll the same things.
+const items = Object.fromEntries([...read('../core/Runtime/Items.cs').matchAll(/new ItemDef\("(\w+)", "(.+?)", "(.+?)", ([\d.]+), ([\d.]+)\)/g)].map(([, id, name, about, a, b]) => [id, { name, about, weight: [+a, +b] }]));
+for (const id in PICKUPS) assert.deepEqual(PICKUPS[id], items[id], id);
+const cs = read('../core/Runtime/Pickups.cs'), number = name => +cs.match(new RegExp(`const \\w+ ${name} = ([\\d.]+)f?;`))[1];
+const { banana, freeze, swap, boost, fist, shield, smoke, float, horn } = PICKUP;
+for (const [name, value] of Object.entries({
+  BananaRadius: banana.radius, BananaOwnerDelay: banana.ownerDelay, BananaTime: banana.time, BananaBehind: banana.behind, SlipSpeed: banana.speed, SlipLift: banana.lift, SlipStun: banana.stun, SlipDamage: banana.damage,
+  FreezeTime: freeze.time, FreezeRange: freeze.range, FreezeDegrees: freeze.degrees, SwapRange: swap.range, BoostTime: boost.time, BoostSpeed: boost.speed,
+  FistForce: fist.force, FistRange: fist.range, FistHalfAngle: fist.halfAngle, FistHeight: fist.height, FistForwards: fist.forwards, FistStun: fist.stun, FistDamage: fist.damage, HealAmount: PICKUP.heal,
+  ShieldTime: shield.time, ShieldCover: shield.cover, SmokeTime: smoke.time, SmokeRadius: smoke.radius, SmokeHeight: smoke.height,
+  FloatTime: float.time, FloatRise: float.rise, FloatAcceleration: float.acceleration, HornRange: horn.range, HornHeight: horn.height, HornLift: horn.lift, HornStun: horn.stun,
+})) assert.equal(value, number(name), name);
+const rng = new Rng(42);
+assert.equal([1, 2, 3, 4, 5, 6, 7, 8].map(place => rollItem(rng, place, 8, 50, PICKUPS)).join(' '), read('../tests/PickupsTests.cs').match(/Assert.Equal\("([a-z_ ]+)", string.Join/)[1]);
+assert.equal(weightFor('new', undefined, 3, 8, 100), 10);
+
+const someone = (x, y, z, more) => ({ x, y, z, open: true, grounded: true, effects: new Effects(), ...more });
+const me = someone(0, 0, 0), ahead = { x: 0, y: 0, z: 1 }, see = () => true;
+const peel = { x: 0, y: 0, z: 0, owner: me, time: 10 };
+assert.ok(trips(peel, someone(0.5, 0, 0), 10) && !trips(peel, me, 11) && trips(peel, me, 11.6) && !trips(peel, someone(0, 0, 0, { open: false }), 12) && !trips(peel, someone(1, 0, 0), 12));
+assert.equal(slip({ x: 0, y: 0, z: 8 }).z, 2.8);
+const centre = someone(0.2, 0, 30), close = someone(1.5, 0, 20);
+assert.equal(freezeTarget(me, ahead, [close, centre], see), centre);
+assert.ok(freezeTarget(me, ahead, [someone(0.4, 0, 1.5)], see) && !freezeTarget(me, ahead, [someone(0, 0, 36), someone(5, 0, 20), someone(0, 0, -3)], see) && !freezeTarget(me, ahead, [centre], () => false));
+assert.equal(swapTarget(me, [centre, close, someone(0, 0, -5)]), close);
+assert.ok(!swapTarget(someone(0, 3, 0, { grounded: false }), [close]) && !swapTarget(centre, [close]) && !swapTarget(me, [someone(0, 0, 151)]));
+assert.equal(punch(me, ahead, [someone(0, 0, 4), someone(0, 0, -1), someone(0, 0, 5)]).length, 1);
+assert.equal(inEarshot(me, [someone(0, 0, 11), someone(0, 2, -8), someone(13, 0, 0)]).length, 2);
+const cloud = { x: 0, y: 0, z: 10 }, eye = { x: 0, y: 1, z: -10 };
+assert.ok(smokeHides(cloud, eye, { x: 0, y: 1, z: 30 }) && !smokeHides(cloud, eye, { x: 0, y: 1, z: 0 }) && !smokeHides(cloud, eye, { x: 20, y: 1, z: 10 }));
+assert.ok(lift(-20, 1 / 60) === -19 && lift(3.9, 1 / 60) === 4 && lift(7, 1 / 60) === 7);
+const bubble = new Effects();
+bubble.shielded = shield.time;
+assert.ok(!bubble.takeHit() && !bubble.takeHit());
+bubble.tick(shield.cover + 0.1);
+assert.ok(bubble.takeHit());
+
 // Maps survive a round trip and can all be finished.
 const maps = parse(read('../core/Runtime/Resources/sections.txt'));
 assert.deepEqual(parse(maps.map(write).join('\n\n')), maps);
@@ -83,4 +122,4 @@ for (const map of maps) assert.ok(check(map).ok, `${map.id} can't be finished`);
 const exit = (x, y, z) => ({ id: 't', name: 't', difficulty: 1, pieces: [], decor: [], exit: { x, y, z } });
 for (const [e, ok] of [[[0, 0, 5], 1], [[0, 0, 5.5], 0], [[0, 1.5, 1], 1], [[0, 1.6, 1], 0], [[30, 0, 1], 0]]) assert.equal(check(exit(...e)).ok, !!ok, String(e));
 assert.throws(() => parse('section a 1 A\npiece solid 0 0'), /Line 2/);
-console.log(`OK: movement matches the game, ${maps.length} maps finishable, ${cases.length} random maps agree`);
+console.log(`OK: movement matches the game, ${maps.length} maps finishable, ${cases.length} random maps agree, ${Object.keys(PICKUPS).length} pick-ups match`);

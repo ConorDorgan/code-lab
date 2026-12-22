@@ -41,7 +41,7 @@ export class Bow {
     this.reload = BOW.cooldown;
     const up = 0.3 - look.pitch + 0.05; // the usual camera angle shoots level
     const from = { x: pos.x, y: pos.y + BOW.shootHeight, z: pos.z };
-    const v = aimBow(from, { x: Math.sin(look.yaw) * Math.cos(up), y: Math.sin(up), z: Math.cos(look.yaw) * Math.cos(up) }, play.targets.filter(o => o.open));
+    const v = aimBow(from, { x: Math.sin(look.yaw) * Math.cos(up), y: Math.sin(up), z: Math.cos(look.yaw) * Math.cos(up) }, play.targets(from));
     const mesh = model('arrow');
     play.group.add(mesh);
     this.arrows.push({ from, v, t: 0, at: from, mesh });
@@ -60,7 +60,7 @@ export class Bow {
       const { from, v, t } = a, next = { x: from.x + v.x * t, y: from.y + v.y * t - BOW.gravity * t * t / 2, z: from.z + v.z * t };
       a.mesh.position.copy(at(next));
       a.mesh.lookAt(at({ x: next.x + v.x, y: next.y + v.y - BOW.gravity * t, z: next.z + v.z }).applyMatrix4(play.group.matrixWorld));
-      const target = play.targets.find(o => o.open && arrowHits(a.at, next, o));
+      const target = play.everyone.find(o => o.open && arrowHits(a.at, next, o));
       a.at = next;
       if (target) { target.hit(push(v), BOW.damage); a.over = true; play.hooks.sound('arrow_hit'); continue; }
       const p = play.platforms.find(p => !p.gone && next.y < p.y && next.y > bottomOf(p) && Math.abs(next.x - p.x) < p.w / 2 && Math.abs(next.z - p.z) < p.l / 2);

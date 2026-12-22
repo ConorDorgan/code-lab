@@ -464,6 +464,7 @@ function sound(name) {
   a.volume = 0.5;
   a.play().catch(() => {});
 }
+let noteTimer;
 let run = null; // the maps being played, for Retry
 function startPlay(list) {
   run = list;
@@ -471,13 +472,19 @@ function startPlay(list) {
   world.visible = overlay.visible = orbit.enabled = false;
   document.body.classList.add('playing');
   $('finish').hidden = true;
-  $('item').hidden = $('aim').hidden = true;
+  $('item').hidden = $('aim').hidden = $('note').hidden = true;
   $('hint').hidden = false;
   play = new Play(stage, list, $('stats').value === 'late' ? LATE_GAME : BASE, {
     sound,
-    item: (item, uses) => {
+    item: (item, uses, pocket = []) => {
       $('item').hidden = $('aim').hidden = !uses;
-      $('item').textContent = `${item.left?.(uses) || item.name}. Left click to use.`;
+      if (uses) $('item').textContent = `${item.left?.(uses) || item.name}. Left click to use.${pocket.length ? ` Q: ${pocket.join(', ')}` : ''}`;
+    },
+    note: (title, text = '') => {
+      $('note').replaceChildren(make('b', { textContent: title }), text);
+      $('note').hidden = false;
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => { $('note').hidden = true; }, 3500);
     },
     health: h => {
       const n = Math.ceil(h);
@@ -522,6 +529,7 @@ addEventListener('keydown', e => {
   if (play) {
     if (e.code === 'Escape') return stopPlay();
     if (e.code === 'KeyR') return startPlay(run);
+    if (e.code === 'KeyQ') return play.switchItem();
     const k = KEYS[e.code];
     if (!k || typing) return;
     e.preventDefault();

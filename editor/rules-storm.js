@@ -1,7 +1,7 @@
 // A copy of core/Runtime/Storm.cs and Events.cs. Both sides only use + - * / and square roots on doubles,
 // so they match exactly. test.mjs checks them against events-recording.txt.
 import { HEALTH } from './rules.js';
-import { Rng } from './rules-dogs.js';
+import { Rng } from './rules-rng.js';
 
 export const STORM = { startDelay: 14, startBehind: 50, speed: 5.8, headStart: 32, edgeDamage: 8, deepDamage: 1.5, mostDamage: 40 };
 
@@ -42,8 +42,7 @@ const E = EVENTS;
 export class RaceEvents {
   constructor(seed, race, scheduled = true) {
     Object.assign(this, { rng: new Rng(seed), race: Math.max(1, race), scheduled, bag: [], tracks: [], marks: [], current: null, time: 0, warning: 0, duration: 0, shot: 0, shots: 0, wind: 1 });
-    this.rest = E.firstRest * (0.7 + 0.6 * this.rng.next());
-    this.shielded = () => false; // the one place to block a hit: return true if this runner's shield takes it
+    this.rest = E.firstRest * (0.7 + 0.6 * this.rng.nextDouble());
   }
 
   biting(kind) { return this.current === kind && this.time >= this.warning; }
@@ -52,10 +51,10 @@ export class RaceEvents {
   windPush(grounded, holdingOn) { return holdingOn || !this.biting('Gust') ? 0 : this.wind * (grounded ? E.gustGround : E.gustAir); }
 
   trigger(kind) {
-    this.aim = new Rng(Math.floor(this.rng.next() * 2 ** 53));
-    this.rest = Math.max(3, E.rest - E.restPerRace * (this.race - 1)) * (0.7 + 0.6 * this.rng.next());
+    this.aim = new Rng(Math.floor(this.rng.nextDouble() * 2 ** 53));
+    this.rest = Math.max(3, E.rest - E.restPerRace * (this.race - 1)) * (0.7 + 0.6 * this.rng.nextDouble());
     Object.assign(this, { current: kind, time: 0, shot: 0, shots: 0 });
-    this.wind = this.aim.next() < 0.5 ? -1 : 1;
+    this.wind = this.aim.nextDouble() < 0.5 ? -1 : 1;
     const volley = (shots, gap, warning) => Object.assign(this, { shots, gap, warning, duration: (shots - 1) * gap + warning + 0.5 });
     const lasting = (warning, time) => Object.assign(this, { warning, duration: warning + time });
     if (kind === 'Lightning') volley(1 + Math.floor(this.race / 3), E.lightningGap, E.lightningWarning);
@@ -67,7 +66,7 @@ export class RaceEvents {
 
   next() {
     if (!this.bag.length) this.bag.push(...BAG);
-    return this.bag.splice(Math.floor(this.rng.next() * this.bag.length), 1)[0];
+    return this.bag.splice(this.rng.nextInt(this.bag.length), 1)[0];
   }
 
   /** runners: [{ id, x, y, z, bystander }], where id can be anything. ground: platforms. Returns { marked, landed, hits: [{ id, kind, damage, knockback }] }. */
@@ -100,8 +99,8 @@ export class RaceEvents {
 
   aimAt(t, ground, tick) {
     const lightning = this.current === 'Lightning', spread = lightning || this.shot % 3 === 0 ? 1 : E.meteorSpread;
-    const x = t.x + t.vx * this.warning + (this.aim.next() * 2 - 1) * spread;
-    const z = t.z + t.vz * this.warning + (this.aim.next() * 2 - 1) * spread;
+    const x = t.x + t.vx * this.warning + (this.aim.nextDouble() * 2 - 1) * spread;
+    const z = t.z + t.vz * this.warning + (this.aim.nextDouble() * 2 - 1) * spread;
     let best = E.reach * E.reach, found = null;
     for (const p of ground) {
       if (p.kind === 'wall') continue;
@@ -135,7 +134,6 @@ export class RaceEvents {
     const x = t.x - m.x, z = t.z - m.z, distance = Math.sqrt(x * x + z * z), lightning = m.kind === 'Lightning';
     // Jumping doesn't save you from lightning.
     if (distance > m.radius || t.age < E.grace || t.y < m.y - 1.5 || (!lightning && (t.safe > 0 || t.y > m.y + E.meteorHeight))) return;
-    if (this.shielded(t.id)) return;
     t.safe = E.meteorSafe;
     const push = lightning || distance < 1e-6 ? 0 : E.meteorPush / distance;
     tick.hits.push({ id: t.id, kind: m.kind, damage: lightning ? HEALTH.max : E.meteorDamage, knockback: { x: x * push, y: E.meteorLift, z: z * push } });
