@@ -7,6 +7,7 @@ import { Shots } from './weapons.js';
 import { Dummy } from './opponents.js';
 import { Race } from './race.js';
 import { Dogs } from './dogs.js';
+import { Goblins } from './goblin.js';
 import { PickupEffects } from './pickups.js';
 import { Abilities } from './abilities.js';
 import { Weather } from './storm.js';
@@ -16,13 +17,13 @@ import { Runner, TICK } from './runner.js';
 // Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
 // tick() (60 times a second), draw(dt), camera(dt, camera), respawnAt(checkpoint) and dispose(). Built after the course and the opponents.
 // `targets` lists anything in it that weapons can hit.
-const SYSTEMS = [Dogs, PickupEffects, Abilities, Shots, Weather];
+const SYSTEMS = [Dogs, PickupEffects, Abilities, Shots, Weather, Goblins];
 
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
 
 /** The course, and the player running it. */
 export class Play extends Runner {
-  /** options: { storm, seed, race }, for storm.js, and { rivals, skill, realRespawn }. rivals is how many, or a list of
+  /** options: { storm, seed, race }, for storm.js and goblin.js, { goblins: false } to do without him, and { rivals, skill, realRespawn }. rivals is how many, or a list of
    * { name, shirt, hair, stats }. Without any there are dummies to shoot at instead, and no countdown. */
   constructor(stage, maps, stats, hooks, options = {}) {
     super(stats);

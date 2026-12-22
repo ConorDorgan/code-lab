@@ -6,6 +6,7 @@ import bpy
 from kit import MODELS, ROOT, reset, triangles
 from runner import ANIMATIONS, HAIR
 import dog
+import goblin
 
 WEB = os.path.join(ROOT, "..", "editor", "models")
 TIPS = {"arrow": 0, "pistol": -.335, "sniper": -.87, "rope_spear": -.86, "air_horn": -.285}   # how far forward each one points
@@ -47,6 +48,12 @@ for file in ("characters/dog.fbx", "dog.glb"):
     assert "Coat" in [m.name.split(".")[0] for m in mesh.data.materials], f"{file}: no Coat material"
     check_clips(dog.ANIMATIONS, file)
     check_weights(mesh, file)
+for file in ("characters/goblin.fbx", "goblin.glb"):
+    mesh = load(file)
+    x, y, z = bounds(mesh)
+    assert .58 < z[1] < .70 and abs(z[0]) < .02 and y[0] < -.20 and y[1] < .18, f"{file}: size {x} {y} {z}"
+    check_clips(goblin.ANIMATIONS, file)
+    check_weights(mesh, file)
 load("runner.glb")
 check_clips(ANIMATIONS, "runner.glb")
 
@@ -59,7 +66,7 @@ names = {a.name.split("|")[-1] if "|" in a.name else a.name for a in bpy.data.ac
 found = {n for n in ANIMATIONS if any(n in a.name.split("|") for a in bpy.data.actions)}
 assert found == set(ANIMATIONS), f"animations {names}"
 check_weights(mesh, "runner.fbx")
-count, web = 2, set(f[:-4] for f in os.listdir(WEB)) - {"runner", "dog"}
+count, web = 3, set(f[:-4] for f in os.listdir(WEB)) - {"runner", "dog", "goblin"}
 for folder in sorted(os.listdir(MODELS)):
     for file in sorted(os.listdir(os.path.join(MODELS, folder))):
         if folder == "characters":

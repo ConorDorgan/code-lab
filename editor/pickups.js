@@ -147,7 +147,7 @@ export class PickupEffects {
     // Turn to where you're looking first.
     const l = Math.hypot(direction.x, direction.z) || 1, facing = { x: direction.x / l, z: direction.z / l };
     if (user.motor) user.motor.facing = facing;
-    const hits = punch(user, facing, others), fist = look('giant_fist'), from = at(user, 0.7), way = at({ ...facing, y: 0 });
+    const hits = punch(user, facing, [...others, ...this.play.systems.flatMap(s => s.targets || [])]), fist = look('giant_fist'), from = at(user, 0.7), way = at({ ...facing, y: 0 });
     if (!hits.length) return this.tell(user, 'Nobody in reach', 'Get within 4.5 metres.');
     fist.rotation.y = Math.atan2(way.x, way.z);
     this.show(fist, 0.4, (m, t) => {

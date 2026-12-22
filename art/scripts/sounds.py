@@ -76,6 +76,20 @@ def voice(f0, f1, sec, formants, rough=0.0):
     return s / np.abs(s).max()
 
 
+def cackle(notes, gap):
+    """Hee-hee-hee. notes are pitches, and no two are quite alike."""
+    out = np.zeros(int(RATE * (gap * len(notes) + .22)))
+    at = 0.0
+    for f in notes:
+        f, sec = f * rng.uniform(.96, 1.05), gap * rng.uniform(.62, .80)
+        breath = env(band(.05, 1500, 5000), .01, 4) * .25
+        ha = env(voice(f * 1.12, f * .82, sec, ((780, 260, 1), (1750, 420, .8), (2900, 500, .35)), .10), .012, 2.2)
+        s, i = mix(breath, after(.018, ha)) * rng.uniform(.75, 1), int(RATE * at)
+        out[i:i + len(s)] += s
+        at += gap * rng.uniform(.92, 1.08)
+    return out[:int(RATE * (at + .08))]
+
+
 def after(delay, sig):
     return np.concatenate([np.zeros(int(RATE * delay)), sig])
 
@@ -154,6 +168,13 @@ SOUNDS = {
     "balloon_up": lambda: mix(swell(sweep(330, 1250, .50, "triangle") * (1 + .35 * np.sin(2 * np.pi * 31 * t(.50))), .5) * .7, swell(band(.50, 900, 4000), .6) * .45),
     "balloon_pop": lambda: chirps((0, .09, .17), lambda i: mix(env(noise(.10, 6500), .0005, 10), env(sweep(700 + 130 * i, 180, .08), .0005, 7) * .7)),
     "air_horn": lambda: np.tanh(1.6 * mix(*(env(voice(f, f * .985, .80, ((900, 500, 1), (2000, 700, .8))), .012, .5) for f in (415, 523, 622)))),
+    "goblin_appear": lambda: mix(env(sweep(260, 900, .16, "triangle", .6), .004, 3) * .7, after(.12, cackle([620, 740, 880], .13))),
+    "goblin_trip": lambda: mix(env(sweep(900, 260, .24, "triangle", .7), .003, 3), after(.17, env(mix(noise(.18, 700), sweep(170, 60, .18)), .002, 6)), after(.10, cackle([700], .16)) * .5),
+    "goblin_laugh": lambda: cackle([560, 600, 640, 690, 640, 600, 760, 720, 680, 640, 600, 560, 820, 700, 600], .150),
+    "goblin_laugh_2": lambda: cackle([480, 720, 700, 660, 480, 760, 730, 690, 500, 800, 860, 900, 700, 560], .165),
+    "goblin_laugh_3": lambda: cackle([900, 860, 820, 780, 740, 700, 660, 620, 580, 540, 640, 760, 900, 640, 520, 440], .140),
+    "goblin_angry": lambda: chirps((0, .20, .38), lambda i: env(voice(300 - 25 * i, 210 - 20 * i, .16, ((520, 200, 1), (1300, 300, .6)), .5), .008, 3)),
+    "goblin_squeal": lambda: env(voice(820, 1500, .42, ((1300, 500, 1), (2600, 700, .7)), .05) * (1 + .3 * np.sin(2 * np.pi * 24 * t(.42))), .01, 1.8),
 }
 
 if __name__ == "__main__":

@@ -13,14 +13,14 @@ const [skill = 'normal', part = 0, parts = 1, races = 2, only = ''] = process.ar
     await p.click('#open-share');
     await p.fill('#text', 'section kennels 3 Kennels\npiece solid 0 0 18 36 30\npiece dogs 0 0 56 30 40\nexit 0 0 79');
     await p.click('#import');
+    await p.click('.map >> text="Kennels"');
   }
   const whole = only.startsWith('races');
   const names = whole ? [only] : (await p.locator('.map span').allTextContents()).filter((n, i) => only ? n === only : i % parts == part);
   const all = {};
   let bad = 0;
   for (const n of names) {
-    if (!whole) await p.click(`.map >> text="${n}"`);
-    const r = await p.evaluate(race, { races: +races, limit: whole ? 420 : 240, whole, late: only.endsWith('late'), skill, part: +part });
+    const r = await p.evaluate(race, { races: +races, limit: whole ? 420 : 240, name: n, whole, late: only.endsWith('late'), skill, part: +part });
     const s = r.times.sort((x, y) => x - y);
     if (r.finished < r.ran * 0.9) bad++;
     console.log(`${n.padEnd(16)} ${skill.padEnd(6)} finish ${r.finished}/${r.ran}  time ${[0, 0.5, 1].map(k => s.length ? s[Math.round(k * (s.length - 1))].toFixed(0) : '-').join('/')} s  each: falls ${(r.falls / r.ran).toFixed(1)} deaths ${(r.deaths / r.ran).toFixed(1)}  rescues ${r.rescues}  blown ahead ${r.blown}  shoves ${r.shoves} shots ${r.shots} pick-ups ${r.used}/${r.got}  ${r.ms.toFixed(2)} ms/tick`);
@@ -33,22 +33,22 @@ const [skill = 'normal', part = 0, parts = 1, races = 2, only = ''] = process.ar
 })().catch(e => { console.error(e); process.exit(1); });
 
 /** Runs in the page. */
-async function race({ races, limit, whole, late, skill, part }) {
+async function race({ races, limit, name, whole, late, skill, part }) {
   const out = { ran: 0, finished: 0, times: [], falls: 0, deaths: 0, rescues: 0, blown: 0, shoves: 0, shots: 0, used: 0, why: {}, hurts: {}, got: 0, ms: 0 };
   const names = { 30: 'hammer', 12: 'dog or pistol', 20: 'fist', 10: 'bow', 5: 'shove or banana', 60: 'sniper', 8: 'rope', 100: 'lightning', 25: 'meteor' };
-  let ticks = 0, maps;
-  if (whole) {
-    maps = (await import(new URL('./rules.js', location.href))).parse(await (await fetch('sections.txt')).text());
-    window.Rng = (await import(new URL('./rules-rng.js', location.href))).Rng;
-  }
+  const { Rng } = await import(new URL('./rules-rng.js', location.href));
+  const maps = (await import(new URL('./rules.js', location.href))).parse(await (await fetch('sections.txt')).text());
+  let ticks = 0;
   const began = performance.now(), count = (o, k) => { o[k] = (o[k] || 0) + 1; };
   for (let n = 0; n < races; n++) {
     if (whole) {
       const seed = part * 100 + n + 1, rng = new Rng(seed), pool = [...maps], pick = [];
       while (pick.length < 4) pick.push(...pool.splice(rng.nextInt(pool.length), 1));
       editor.run(pick.sort((a, b) => a.difficulty - b.difficulty).map(m => m.id), { storm: true, seed, race: late ? 6 : 1, rivals: 7, skill });
-    } else document.getElementById('play').click();
+    } else if (name === 'Kennels') document.getElementById('play').click();
+    else editor.run([maps.find(m => m.name === name).id], { storm: false, rivals: 7, skill }); // not by clicking, since a run captures the mouse
     const g = editor.play, go = 3;
+    if (!whole && g.maps[0].name !== name) throw new Error(`Running ${g.maps[0].name}, not ${name}`);
     g.done = true; // the player sits this one out
     for (const r of g.race.rivals) {
       const hurt = r.hurt.bind(r), sound = r.sound.bind(r), use = r.loseItem.bind(r);

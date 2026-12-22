@@ -8,6 +8,7 @@ import props
 from kit import ROOT, reset
 from runner import build, build_animations
 import dog
+import goblin
 
 OUT = os.path.join(ROOT, "..", "editor", "models")
 MODELS = [props.hammer, props.hammer_frame, props.fan_body, props.fan_blades, props.storm_cloud, props.lightning_bolt, props.meteor, props.item_box, props.bow, props.arrow, props.pistol, props.sniper, props.rope_spear, props.banana, props.freeze_ray, props.swapper, props.energy_drink, props.giant_fist,
@@ -31,10 +32,11 @@ if __name__ == "__main__":
         name = make().name
         if not wanted or name in wanted:
             save(name)
-    if not wanted or "dog" in wanted:
-        reset()
-        dog.build()
-        save("dog", animated=True)
+    for name, creature in (("dog", dog), ("goblin", goblin)):
+        if not wanted or name in wanted:
+            reset()
+            creature.build()
+            save(name, animated=True)
     if not wanted or "runner" in wanted:
         reset()
         _, rig = build("Spiky")

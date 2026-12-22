@@ -25,7 +25,7 @@ const fails = [], ok = (what, good, detail = '') => { console.log(good ? 'ok  ' 
     window.T = {
       // Puts the runner on a checkpoint, running, with nothing going on yet.
       set(n = 3, options = {}) {
-        editor.run(ids, { storm: false, seed: 5, race: 1, ...options });
+        editor.run(ids, { storm: false, seed: 5, race: 1, goblins: false, ...options });
         editor.stage.renderer.setAnimationLoop(null);
         const g = editor.play;
         T.g = g;

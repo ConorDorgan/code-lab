@@ -23,7 +23,7 @@ const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', '
   'cloud', 'start_arch', 'finish_arch', 'runner'];
 // The game still works without these.
 const OPTIONAL = ['dog', 'kennel', 'banana', 'freeze_ray', 'swapper', 'energy_drink', 'giant_fist', 'first_aid_kit', 'shield_bubble', 'smoke_bomb', 'balloons',
-  'air_horn', 'pistol', 'sniper', 'rope_spear', 'storm_cloud', 'lightning_bolt', 'meteor'];
+  'air_horn', 'pistol', 'sniper', 'rope_spear', 'storm_cloud', 'lightning_bolt', 'meteor', 'goblin'];
 const models = {};
 
 export async function loadModels(progress) {
@@ -41,8 +41,10 @@ export async function loadModels(progress) {
 export const hasModel = name => !!models[name];
 export const model = name => models[name].scene.clone();
 /** Null if there's no model yet. */
-export const dogModel = () => models.dog ? { scene: cloneSkinned(models.dog.scene), animations: models.dog.animations } : null;
-export const runnerModel = () => ({ scene: cloneSkinned(models.runner.scene), animations: models.runner.animations });
+const animated = name => models[name] ? { scene: cloneSkinned(models[name].scene), animations: models[name].animations } : null;
+export const dogModel = () => animated('dog');
+export const goblinModel = () => animated('goblin');
+export const runnerModel = () => animated('runner');
 
 // ---------- Platforms ----------
 
