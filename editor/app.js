@@ -2,6 +2,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BASE, check, checkpointAt, CHECKPOINT, DECOR, hammerScale, hammerSwing, KINDS, LATE_GAME, parse, slideOffset, write } from './rules.js';
 import { animateHazard, ARCH_SCALE, at, createStage, decor, fromThree, loadModels, model, platform, THREE } from './view.js';
 import { Play } from './play.js';
+import { AimHud } from './aim-hud.js';
+import { Mouse } from './mouse.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -466,13 +468,13 @@ function startPlay(list) {
   world.visible = overlay.visible = orbit.enabled = false;
   document.body.classList.add('playing');
   $('finish').hidden = true;
-  $('item').hidden = $('aim').hidden = true;
+  $('item').hidden = true;
   $('hint').hidden = false;
   play = new Play(stage, list, $('stats').value === 'late' ? LATE_GAME : BASE, {
     sound,
     item: (item, uses) => {
-      $('item').hidden = $('aim').hidden = !uses;
-      $('item').textContent = `${item.left?.(uses) || item.name}. Left click to use.`;
+      $('item').hidden = !uses;
+      $('item').textContent = `${item.left?.(uses) || item.name}. ${item.help || 'Left click to use.'}`;
     },
     health: h => {
       const n = Math.ceil(h);
@@ -482,18 +484,21 @@ function startPlay(list) {
       $('health').classList.toggle('low', n <= 35);
       $('health-text').textContent = `Health ${n}`;
     },
+    marker: finished => aimHud.hit(finished),
     hurt: () => { $('flash').getAnimations().forEach(a => a.cancel()); $('flash').animate([{ opacity: 0.55 }, { opacity: 0 }], 350); },
     clock: t => {
       if (t > 12) $('hint').hidden = true;
       const s = t.toFixed(1); if ($('clock').textContent !== s) $('clock').textContent = s; },
-    finish: t => { $('result').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; },
+    finish: t => { $('result').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; mouse.release(true); },
   });
   stage.wide(false);
   stage.resize();
   canvas.focus();
+  mouse.capture();
 }
 function stopPlay() {
   if (!play) return;
+  mouse.release();
   play.dispose();
   play = null;
   world.visible = overlay.visible = orbit.enabled = true;
@@ -510,17 +515,17 @@ function randomRace() {
   startPlay(pick.sort((a, b) => a.difficulty - b.difficulty));
 }
 
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyE: 'dive' };
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyE: 'dive', KeyF: 'shove' };
 addEventListener('keydown', e => {
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
   if ($('share').open) return;
   if (play) {
-    if (e.code === 'Escape') return stopPlay();
+    if (e.code === 'Escape') return mouse.escape() ? stopPlay() : undefined;
     if (e.code === 'KeyR') return startPlay(run);
     const k = KEYS[e.code];
-    if (!k || typing) return;
+    if (!k || typing || mouse.paused) return;
     e.preventDefault();
-    if (!e.repeat && (k === 'jump' || k === 'dive')) play.press(k);
+    if (!e.repeat && ['jump', 'dive', 'shove'].includes(k)) play.press(k);
     play.keys.add(k);
     return;
   }
@@ -543,23 +548,12 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => play?.keys.delete(KEYS[e.code]));
 addEventListener('blur', () => play?.keys.clear());
 
-// Drag to look around while playing, and click to use what you're holding.
-let grip = null;
-canvas.addEventListener('pointerdown', e => {
-  if (!play) return;
-  canvas.focus();
-  grip = { x: e.clientX, y: e.clientY, far: 0 };
-  canvas.setPointerCapture(e.pointerId);
+const aimHud = new AimHud($('stage'));
+const mouse = new Mouse(canvas, () => play, state => {
+  $('grab').hidden = state !== 'free';
+  if (state === 'captured') canvas.focus();
+  if (state === 'drag') toast('Your browser won’t capture the mouse here, so drag to look around.');
 });
-canvas.addEventListener('pointermove', e => {
-  if (!play || !grip) return;
-  grip.far += Math.abs(e.clientX - grip.x) + Math.abs(e.clientY - grip.y);
-  play.look.yaw += (e.clientX - grip.x) * 0.006;
-  play.look.pitch = clamp(play.look.pitch + (e.clientY - grip.y) * 0.005, -0.1, 1.2);
-  Object.assign(grip, { x: e.clientX, y: e.clientY });
-});
-canvas.addEventListener('pointerup', () => { if (play && grip?.far < 5) play.use(); grip = null; });
-canvas.addEventListener('pointercancel', () => { grip = null; });
 
 // ---------- Buttons ----------
 
@@ -572,6 +566,7 @@ $('fit').onclick = frameMap;
 $('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 1, decor: [], exit: { x: 0, y: 0, z: 37 }, pieces: [{ kind: 'solid', x: 0, y: 0, z: 18, w: 36, l: 30, item: false }] });
 $('play').onclick = () => startPlay([map]);
 $('race').onclick = randomRace;
+$('grab').onclick = () => mouse.capture();
 $('stop').onclick = stopPlay;
 $('back').onclick = stopPlay;
 $('again').onclick = $('retry').onclick = () => startPlay(run);
@@ -630,7 +625,7 @@ async function start(kept) {
   stage.renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (play) play.frame(dt);
+    if (play) { play.frame(mouse.paused ? 0 : dt); aimHud.draw(play, stage.camera); }
     else {
       time += dt;
       orbit.update();

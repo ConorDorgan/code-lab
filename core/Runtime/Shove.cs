@@ -13,12 +13,14 @@ namespace FootRace.Core
         public CharacterStats Stats;
         public double ReadyAt;
         public double ImmuneUntil;
+        public double SteadyUntil; // quick weapons hurt but don't push until then
     }
 
     public struct ShoveHit
     {
         public string TargetId;
         public Vector3 Knockback;
+        public float Damage;
     }
 
     /// <summary>Decides who a shove hits. Run this on the host only.</summary>
@@ -57,7 +59,8 @@ namespace FootRace.Core
                 hits.Add(new ShoveHit
                 {
                     TargetId = target.PlayerId,
-                    Knockback = direction * force + Vector3.UnitY * (force * UpwardShare)
+                    Knockback = direction * force + Vector3.UnitY * (force * UpwardShare),
+                    Damage = Damage
                 });
                 target.ImmuneUntil = now + ImmunityAfterHit;
             }

@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHECKPOINT, fanScale, HAZARD, hammerScale, isIsland } from './rules.js';
+import { WEAPONS } from './rules-weapons.js';
 
 export { THREE };
 export const ARCH_SCALE = CHECKPOINT.w / 10; // the arch model is made for a 10 m platform
@@ -21,18 +22,22 @@ const paint = name => materials[name] ||= new THREE.MeshStandardMaterial({ color
 
 const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'bow', 'arrow', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks',
   'cloud', 'start_arch', 'finish_arch', 'runner'];
+// Weapons without a model yet are drawn as boxes.
+const OPTIONAL = Object.values(WEAPONS).map(w => w.model).filter(n => !NAMES.includes(n));
 const models = {};
 
 export async function loadModels(progress) {
   const loader = new GLTFLoader();
   let done = 0;
-  await Promise.all(NAMES.map(async name => {
-    const gltf = await loader.loadAsync(`models/${name}.glb`);
+  await Promise.all([...NAMES, ...OPTIONAL].map(async name => {
+    const gltf = await loader.loadAsync(`models/${name}.glb`).catch(e => { if (NAMES.includes(name)) throw e; });
+    if (!gltf) return;
     gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     models[name] = gltf;
-    progress(++done / NAMES.length);
+    progress(Math.min(1, ++done / NAMES.length));
   }));
 }
+export const hasModel = name => !!models[name];
 export const model = name => models[name].scene.clone();
 export const runnerModel = () => ({ scene: cloneSkinned(models.runner.scene), animations: models.runner.animations });
 
