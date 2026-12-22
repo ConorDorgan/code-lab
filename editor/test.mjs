@@ -1,7 +1,8 @@
 // Run with: node editor/test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { aimBow, arrowHits, BOW, check, Motor, parse, stats, write } from './rules.js';
+import { aimBow, arrowHits, BOW, check, isIsland, Motor, parse, stats, write } from './rules.js';
+import { DogPack, Rng } from './rules-dogs.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -21,6 +22,27 @@ read('motor-recording.txt').trim().split('\n').forEach((line, i) => {
 // The finish check matches the C# one on random maps.
 const cases = read('reach-recording.txt').trim().split(/\n(?=section)/);
 for (const text of cases) assert.equal([...check(parse(text)[0]).reached].sort((a, b) => a - b).join(' '), text.split('# reach ')[1].trim(), text);
+
+// The dogs do exactly what they do in C#.
+const pack = new DogPack({ x: 3, y: 2, z: 20, w: 30, l: 40 }, new Rng(2024));
+let bitten = 0;
+read('dogs-recording.txt').trim().split('\n').forEach((line, i) => {
+  const w = line.split(' '), a = { id: 'a', x: +w[0], y: +w[1], z: +w[2] }, b = { id: 'b', x: +w[3], y: +w[4], z: +w[5] };
+  if (w[6] === 'bang') pack.scareNear(a, 9);
+  const bites = pack.tick(1 / 60, [a, b]), want = w[7] === '-' ? [] : w[7].split(',').map(t => t.split(':'));
+  assert.deepEqual(bites.map(t => [t.id, pack.dogs.indexOf(t.dog)]), want.map(t => [t[0], +t[1]]), `dogs tick ${i}: bites`);
+  bites.forEach((t, k) => assert.ok(Math.abs(t.knockback.x - want[k][2]) < 0.002 && Math.abs(t.knockback.z - want[k][3]) < 0.002, `dogs tick ${i}: knockback`));
+  bitten += bites.length;
+  w.slice(8).forEach((text, k) => {
+    const [state, ...at] = text.split(':'), d = pack.dogs[k];
+    assert.equal(d.state, state, `dogs tick ${i}: dog ${k}`);
+    ['x', 'y', 'z'].forEach((axis, n) => assert.ok(Math.abs(d[axis] - at[n]) < 0.002, `dogs tick ${i}: dog ${k} ${axis} is ${d[axis]}, expected ${at[n]}`));
+  });
+});
+assert.ok(bitten > 10, 'the recording has bites in it');
+const kennels = parse('section kennels 3 Kennels\npiece dogs 0 0 23 30 40\nexit 0 0 46')[0];
+assert.ok(check(kennels).ok && !isIsland(kennels.pieces[0]));
+assert.deepEqual(parse(write(kennels))[0], kennels);
 
 // A slightly wide shot at a far-off runner still hits, and one well to the side doesn't.
 const shoot = target => {

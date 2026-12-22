@@ -2,12 +2,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BASE, check, checkpointAt, CHECKPOINT, DECOR, hammerScale, hammerSwing, KINDS, LATE_GAME, parse, slideOffset, write } from './rules.js';
 import { animateHazard, ARCH_SCALE, at, createStage, decor, fromThree, loadModels, model, platform, THREE } from './view.js';
 import { Play } from './play.js';
+import { dogNote, IdleDogs } from './dogs.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const KIND_NAMES = { solid: 'Grass', crumbling: 'Crumbling', sliding: 'Sliding', hammer: 'Hammer', fan: 'Fan', wall: 'Wall run' };
+const KIND_NAMES = { solid: 'Grass', crumbling: 'Crumbling', sliding: 'Sliding', hammer: 'Hammer', fan: 'Fan', wall: 'Wall run', dogs: 'Dogs' };
 const DECOR_NAMES = { tree_round: 'Round tree', tree_pine: 'Pine tree', rocks: 'Rocks', cloud: 'Cloud', checkpoint_flag: 'Flag' };
-const SIZES = { solid: [36, 30], crumbling: [8, 8], sliding: [12, 10], hammer: [20, 24], fan: [18, 34], wall: [1, 16] };
+const SIZES = { solid: [36, 30], crumbling: [8, 8], sliding: [12, 10], hammer: [20, 24], fan: [18, 34], wall: [1, 16], dogs: [30, 40] };
 const WALL_HEIGHT = 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const snap = v => Math.round(v * 2) / 2;
@@ -161,7 +162,10 @@ function rebuild() {
   const first = add(model('start_arch'));
   first.position.copy(at(start));
   first.scale.setScalar(ARCH_SCALE);
-  map.pieces.forEach((p, i) => add(platform(p), 'piece', i));
+  map.pieces.forEach((p, i) => {
+    const object = add(platform(p), 'piece', i);
+    if (p.kind === 'dogs') object.add((object.userData.dogs = new IdleDogs(p, i + 1)).group);
+  });
   map.decor.forEach((d, i) => add(decor(d), 'decor', i));
   const end = platform(checkpointAt(map.exit)), arch = model('finish_arch');
   arch.scale.setScalar(ARCH_SCALE);
@@ -424,6 +428,7 @@ function inspector() {
       if (t.kind === 'wall') parts.push(numberField('h', 'Tall', 'h', 3, 30, 1, t), make('button', { type: 'button', id: 'turn-wall', textContent: 'Turn sideways', onclick: () => { [t.w, t.l] = [t.l, t.w]; changed(); } }),
         make('p', { textContent: 'Jump at a long side while running along it. A run covers about 14 m. Jump to push off to another wall facing it.' }));
       else parts.push(make('label', { className: 'check' }, item, 'Has a pick-up box'));
+      if (t.kind === 'dogs') parts.push(make('p', { textContent: dogNote(t) }));
     } else if (selected.type === 'decor') {
       const which = make('select', { id: 'decor-model', onchange: e => { t.model = e.target.value; changed(); } },
         ...DECOR.map(k => make('option', { value: k, textContent: DECOR_NAMES[k], selected: t.model === k })));
@@ -640,6 +645,7 @@ async function start(kept) {
         const p = map.pieces[h.i];
         if (!p) continue;
         animateHazard(h.object, p.kind === 'hammer' ? hammerSwing(time, h.i + 1, p.w) : 0, dt);
+        h.object.userData.dogs?.draw(dt);
         if (p.kind === 'sliding') h.object.position.x = -(p.x + (selected?.type === 'piece' && selected.i === h.i ? 0 : slideOffset(time, h.i + 1, p.w)));
       }
     }

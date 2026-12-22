@@ -13,12 +13,13 @@ export const at = (p, up = 0) => new THREE.Vector3(-p.x, p.y + up, p.z);
 export const fromThree = v => ({ x: -v.x, y: v.y, z: v.z });
 
 const COLORS = { grass: '#7ccb4b', grassDark: '#5dae3c', dirt: '#b9794a', dirtDark: '#96603b', stone: '#e8c48a', stoneDark: '#c79a5e',
-  blue: '#3fa7f5', metal: '#c9d2dc', metalDark: '#6e7b8b', yellow: '#ffc93c', ice: '#a8e8ff', track: '#ff8a3d', trim: '#fff4e0' };
+  blue: '#3fa7f5', metal: '#c9d2dc', metalDark: '#6e7b8b', yellow: '#ffc93c', ice: '#a8e8ff', track: '#ff8a3d', trim: '#fff4e0', kennel: '#e2574c', wood: '#d9a066', dark: '#4a3527' };
 const materials = {};
 const paint = name => materials[name] ||= new THREE.MeshStandardMaterial({ color: COLORS[name], roughness: 0.75 });
 
 // ---------- Models ----------
 
+const OPTIONAL = ['dog']; // the game has a stand-in for these
 const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'bow', 'arrow', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks',
   'cloud', 'start_arch', 'finish_arch', 'runner'];
 const models = {};
@@ -26,14 +27,17 @@ const models = {};
 export async function loadModels(progress) {
   const loader = new GLTFLoader();
   let done = 0;
-  await Promise.all(NAMES.map(async name => {
-    const gltf = await loader.loadAsync(`models/${name}.glb`);
+  await Promise.all([...NAMES, ...OPTIONAL].map(async name => {
+    const gltf = await loader.loadAsync(`models/${name}.glb`).catch(e => { if (!OPTIONAL.includes(name)) throw e; });
+    if (!gltf) return;
     gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     models[name] = gltf;
-    progress(++done / NAMES.length);
+    progress(Math.min(1, ++done / NAMES.length));
   }));
 }
 export const model = name => models[name].scene.clone();
+/** Null if there's no model yet. */
+export const dogModel = () => models.dog ? { scene: cloneSkinned(models.dog.scene), animations: models.dog.animations } : null;
 export const runnerModel = () => ({ scene: cloneSkinned(models.runner.scene), animations: models.runner.animations });
 
 // ---------- Platforms ----------
@@ -60,7 +64,7 @@ function platformParts(kind, w, l, h) {
     return g;
   };
   const ball = (rx, ry, rz) => new THREE.SphereGeometry(1, 12, 8).scale(rx, ry, rz);
-  if (kind === 'grass') {
+  if (kind === 'grass' || kind === 'dogs') {
     add('grass', box(w, 0.32, l, 0.13), 0, -0.16, 0);
     add('dirt', box(w - 0.3, 0.95, l - 0.3, 0.14, 0.86), 0, -0.7, 0);
     add('dirtDark', box(w * 0.72, 0.5, l * 0.78, 0.14, 0.72), 0, -1.25, 0);
@@ -76,7 +80,8 @@ function platformParts(kind, w, l, h) {
       }
     }
     const grow = Math.max(1, Math.sqrt(w * l / 60));
-    for (let i = 0; i < Math.min(24, Math.round(w * l / 5)); i++) {
+    if (kind === 'dogs') dogYard(add, box, ball, rnd, w, l);
+    else for (let i = 0; i < Math.min(24, Math.round(w * l / 5)); i++) {
       const r = (0.16 + rnd() * 0.18) * grow;
       add('grassDark', ball(r, 0.012, r * 0.8), (rnd() - 0.5) * (w - 2 * r - 0.4), -0.002, (rnd() - 0.5) * (l - 2 * r - 0.4));
     }
@@ -121,10 +126,40 @@ function platformParts(kind, w, l, h) {
   return parts;
 }
 
+/** Trampled dirt, bones, kennels and a low fence down the long sides. None of it blocks runners. */
+function dogYard(add, box, ball, rnd, w, l) {
+  for (let i = 0; i < Math.min(60, Math.round(w * l / 14)); i++) {
+    const r = Math.min(w / 5, 0.8 + rnd() * 1.8), x = (rnd() + rnd() - 1) * (w / 2 - r - 0.3), z = (rnd() - 0.5) * (l - 2 * r - 0.6);
+    add(i % 4 ? 'dirt' : 'dirtDark', ball(r, 0.012 + i * 0.0004, r * 0.75), x, -0.002, z);
+  }
+  for (let i = 0; i < Math.min(8, w * l / 120); i++) {
+    const x = (rnd() - 0.5) * (w - 3), z = (rnd() - 0.5) * (l - 3);
+    add('trim', box(0.09, 0.07, 0.4, 0.03), x, 0.05, z);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) add('trim', ball(0.065, 0.05, 0.065), x + a * 0.05, 0.05, z + b * 0.2);
+  }
+  // The fence stops short of both ends, so it never looks like it's in the way there.
+  const long = l - 6, posts = Math.round(long / 2.5);
+  for (const s of [1, -1]) {
+    if (long < 4) break;
+    const x = s * (w / 2 - 0.2);
+    for (const y of [0.3, 0.55]) add('wood', box(0.07, 0.12, long, 0.03), x, y, 0);
+    for (let i = 0; i <= posts; i++) add('wood', box(0.16, 0.75, 0.16, 0.04), x, 0.37, (i / posts - 0.5) * long);
+    if (w < 12) continue;
+    const kennels = Math.max(1, Math.floor(l / 12));
+    for (let i = 0; i < kennels; i++) {
+      const z = ((i + 0.5) / kennels - 0.5) * (l - 6) + s, kx = x - s * 1.3;
+      add('wood', box(1.5, 0.95, 1.4, 0.05), kx, 0.47, z);
+      add('dark', box(0.1, 0.65, 0.6, 0.04), kx - s * 0.73, 0.36, z);
+      for (const side of [1, -1]) add('kennel', box(1.8, 0.12, 1.05, 0.04).rotateX(side * 0.62), kx, 1.2, z + side * 0.4);
+      for (const end of [1, -1]) add('wood', new THREE.CylinderGeometry(0.66, 0.66, 0.12, 3).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.62, 1), kx + end * 0.66, 1.08, z);
+    }
+  }
+}
+
 /** A platform with its hazard and pick-up. userData holds the moving parts. */
 export function platform(p) {
   const group = new THREE.Group();
-  const look = ['crumbling', 'sliding', 'wall'].includes(p.kind) ? p.kind : 'grass';
+  const look = ['crumbling', 'sliding', 'wall', 'dogs'].includes(p.kind) ? p.kind : 'grass';
   for (const [color, geo] of platformParts(look, p.w, p.l, p.h)) {
     const mesh = new THREE.Mesh(geo, paint(color));
     mesh.castShadow = mesh.receiveShadow = true;

@@ -3,10 +3,12 @@ import { bottomOf, checkpointAt, CHECKPOINT, crumbleDelay, fanScale, HAZARD, Hea
 import { animateHazard, ARCH_SCALE, at, decor, model, platform, runnerModel, THREE } from './view.js';
 import { ITEMS } from './items.js';
 import { Dummy } from './opponents.js';
+import { Dogs } from './dogs.js';
 
 // Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
 // tick() (60 times a second), draw(dt) and dispose(). Built after the course and the opponents.
-const SYSTEMS = [];
+// `targets` lists anything in it that weapons can hit.
+const SYSTEMS = [Dogs];
 
 const TICK = 1 / 60, RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
@@ -60,6 +62,9 @@ export class Play {
       if (extra === 'start_arch') this.arch = m;
     }
   }
+
+  /** Everything weapons can aim at and hit: { x, y, z, open, hit(knockback, damage) }. Only opponents are racers. */
+  get targets() { return [...this.opponents, ...this.systems.flatMap(s => s.targets || [])]; }
 
   give(id) {
     this.item = { id, uses: ITEMS[id].uses };

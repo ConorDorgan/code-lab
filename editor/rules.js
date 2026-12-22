@@ -5,7 +5,7 @@ const f = Math.fround; // timers use 32-bit floats, as in C#, so both flip on th
 
 // ---------- Maps ----------
 
-export const KINDS = ['solid', 'crumbling', 'sliding', 'hammer', 'fan', 'wall'];
+export const KINDS = ['solid', 'crumbling', 'sliding', 'hammer', 'fan', 'wall', 'dogs'];
 export const DECOR = ['tree_round', 'tree_pine', 'rocks', 'cloud', 'checkpoint_flag'];
 export const CHECKPOINT = { w: 24, l: 12 };
 
@@ -54,7 +54,7 @@ export function write(map) {
 export const isIsland = p => p.kind === 'solid' && p.w * p.l >= 140;
 
 /** Height of a platform's underside. */
-const THICK = { solid: 1.4, hammer: 1.4, fan: 1.4, crumbling: 0.6, sliding: 0.5 };
+const THICK = { solid: 1.4, hammer: 1.4, fan: 1.4, dogs: 1.4, crumbling: 0.6, sliding: 0.5 };
 export const bottomOf = p => p.y - (p.kind === 'wall' ? p.h : THICK[p.kind]);
 
 export const checkpointAt = e => ({ kind: 'solid', x: e.x, y: e.y, z: e.z + CHECKPOINT.l / 2, w: CHECKPOINT.w, l: CHECKPOINT.l, checkpoint: true });
