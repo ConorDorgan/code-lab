@@ -16,6 +16,7 @@ THIGH = Vector((0.115, 0, 0.50))
 KNEE = Vector((0.125, -0.005, 0.30))
 ANKLE = Vector((0.13, 0.01, 0.10))
 HEAD = Vector((0, -0.01, 1.255))
+GRIP = 0.09   # from the wrist to the middle of whatever the hand is holding
 
 
 def flip(v):
@@ -371,6 +372,42 @@ class Pose:
         self.turn(f"Hand.{side}", R(math.radians(hand), 3, axis))
 
 
+    def moved(self, bone):
+        """Where a bone's pose takes the character space around it."""
+        b, p = self.rig.data.bones[bone], self.rig.pose.bones[bone]
+        rest = b.matrix_local
+        own = rest @ Matrix.LocRotScale(p.location, p.rotation_quaternion, None) @ rest.inverted()
+        return self.moved(b.parent.name) @ own if b.parent else own
+
+    def reach(self, side, target, elbow, hold=None):
+        """Put what the hand is gripping at `target`, with the elbow bent towards `elbow`. Pose the body first.
+        hold = (where the fingers point, where the thumb points) keeps the hand level however the arm bends."""
+        m = (lambda v: v) if side == "L" else flip
+        sh, el, wr = m(SHOULDER), m(ELBOW), m(WRIST)
+        rest_d = (el - sh).normalized()
+        rest_n = rest_d.cross(Vector((0, -1, 0)))
+
+        def frame(d, n):
+            return Matrix((d, n, d.cross(n))).transposed()
+
+        t = self.moved(f"Shoulder.{side}").inverted() @ Vector(target)
+        bend = self.moved(f"Shoulder.{side}").to_3x3().inverted() @ Vector(elbow)
+        a, b = (el - sh).length, (wr - el).length + GRIP
+        far = (t - sh).normalized()
+        c = min((t - sh).length, (a + b) * .999)
+        along = (a * a - b * b + c * c) / (2 * c)
+        up = (bend - far * bend.dot(far)).normalized()
+        elbow_at = sh + far * along + up * math.sqrt(max(0, a * a - along * along))
+        d1, d2 = (elbow_at - sh).normalized(), (sh + far * c - elbow_at).normalized()
+        n = d1.cross(d2).normalized()
+        self.turn(f"UpperArm.{side}", frame(d1, n) @ frame(rest_d, rest_n).transposed())
+        self.turn(f"LowerArm.{side}", Matrix.Rotation(d1.angle(d2), 3, rest_n))
+        if hold:
+            fingers, thumb = (Vector(v).normalized() for v in hold)
+            want = frame(fingers, fingers.cross(thumb).normalized()) @ frame(rest_d, rest_n).transposed()
+            self.turn(f"Hand.{side}", self.moved(f"LowerArm.{side}").to_3x3().inverted() @ want)
+
+
 def wave(t, offset=0.0):
     return math.sin(2 * math.pi * (t + offset))
 
@@ -504,6 +541,78 @@ def bow_shoot(p, t):
     p.arm("R", 6 + 80 * up, 17 + 50 * up * draw, 28 + 100 * draw * up, 0)
 
 
+def pitch_up(deg):
+    """How a hand holding a gun points when the barrel is tipped up."""
+    a = math.radians(deg)
+    return (0, -math.cos(a), math.sin(a)), (0, math.sin(a), math.cos(a))
+
+
+def pistol(p, breath=0.0, kick=0.0):
+    """One arm out straight, the other tucked in. Only the upper body matters in all of these."""
+    p.move(z=-.012)
+    p.body("Spine", 5 - 6 * kick, 12); p.body("Chest", 3 - 6 * kick, 18); p.body("Head", -5 + 4 * kick, -27)
+    for s in "LR":
+        p.leg(s, 7, 13, -6, 3)
+    p.arm("L", -14 - 10 * kick, 34 + 14 * kick, 74, 8)
+    p.reach("R", (-.150, -.50 + .06 * kick, 1.010 + .006 * breath + .11 * kick), (-.5, .2, -1), pitch_up(34 * kick))
+
+
+def pistol_aim(p, t):
+    pistol(p, wave(t))
+
+
+def kick_curve(t, peak):
+    return smooth(t / peak) * (1 - smooth((t - peak) / (1 - peak)))
+
+
+def pistol_shoot(p, t):
+    pistol(p, 0, kick_curve(t, .16))
+
+
+def rifle(p, breath=0.0, kick=0.0):
+    """Side on, stock in the shoulder, cheek towards the scope."""
+    p.move(z=-.012)
+    p.body("Spine", 5 - 12 * kick, -14); p.body("Chest", 3 - 14 * kick, -24); p.body("Head", -1 + 16 * kick, 34, -9)
+    for s in "LR":
+        p.leg(s, 7, 13, -6, 3)
+    y, z = .10 * kick, .005 * breath + .06 * kick
+    a = math.radians(18 * kick)
+    p.reach("R", (-.215, -.235 + y, .895 + z), (-1, .1, -.45), pitch_up(18 * kick))
+    p.reach("L", (-.160, -.235 + y - .27 * math.cos(a), .885 + z + .27 * math.sin(a)), (.5, 0, -1))
+
+
+def rifle_aim(p, t):
+    rifle(p, wave(t))
+
+
+def rifle_shoot(p, t):
+    rifle(p, 0, kick_curve(t, .14))
+
+
+def spear(p, breath=0.0, back=0.0, throw=0.0, follow=0.0):
+    """Spear held level over the shoulder. back winds up, throw brings it past the ear, follow drops the empty hand. All 0 to 1."""
+    p.move(z=-.012)
+    p.body("Spine", 2 - 8 * back + 14 * throw, -8 - 10 * back + 20 * throw)
+    p.body("Chest", -2 - 8 * back + 14 * throw, -10 - 14 * back + 32 * throw)
+    p.body("Head", 8 * back - 20 * throw, 16 + 22 * back - 46 * throw)
+    for s in "LR":
+        p.leg(s, 7, 13, -6, 3)
+    p.arm("L", 30 + 52 * back - 60 * throw, 30 + 12 * back, 44 - 30 * back + 30 * throw)
+    y, z = .08 + .17 * back - .50 * throw, 1.18 + .006 * breath - .02 * back - .06 * throw - .22 * follow
+    p.reach("R", (-.43 + .05 * throw + .14 * follow, y, z), (-.9, .5, -.6), ((0, .15 - 1.6 * follow, 1), (1, 0, 0)))
+
+
+def spear_aim(p, t):
+    spear(p, wave(t))
+
+
+def spear_throw(p, t):
+    """The spear leaves the hand at t = 0.45."""
+    throw = smooth((t - .28) / .20) * (1 - smooth((t - .62) / .38))
+    follow = smooth((t - .46) / .14) * (1 - smooth((t - .66) / .34))
+    spear(p, 0, smooth(t / .26) * (1 - smooth((t - .28) / .16)), throw, follow)
+
+
 def wall_run(p, t, side):
     """side is where the wall is: 1 for the runner's left, -1 for the right. Feet reach the wall, body leans away from it."""
     run(p, t)
@@ -526,15 +635,18 @@ def wall_run_right(p, t):
 ANIMATIONS = {"BowShoot": (bow_shoot, 15), "Dive": (dive, 8), "BellySlide": (belly_slide, 12), "GetUp": (get_up, 10),
               "LedgeHang": (ledge_hang, 45), "LedgeClimb": (ledge_climb, 14),
               "Idle": (idle, 60), "Run": (run, 14), "WallRunLeft": (wall_run_left, 13), "WallRunRight": (wall_run_right, 13), "Jump": (jump, 12), "Fall": (fall, 20),
-              "Shove": (shove, 16), "Stumble": (stumble, 24), "Victory": (victory, 28)}
+              "Shove": (shove, 16), "Stumble": (stumble, 24), "Victory": (victory, 28),
+              "PistolAim": (pistol_aim, 45), "PistolShoot": (pistol_shoot, 10), "RifleAim": (rifle_aim, 45), "RifleShoot": (rifle_shoot, 18),
+              "SpearAim": (spear_aim, 45), "SpearThrow": (spear_throw, 22)}
 
 
-LOOPS = ("Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang", "WallRunLeft", "WallRunRight")
+LOOPS = ("Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang", "WallRunLeft", "WallRunRight",
+         "PistolAim", "RifleAim", "SpearAim")
 
 
-def build_animations(rig):
+def build_animations(rig, clips=ANIMATIONS):
     rig.animation_data_create()
-    for name, (fn, frames) in ANIMATIONS.items():
+    for name, (fn, frames) in clips.items():
         action = bpy.data.actions.new(name)
         action.use_fake_user = True
         rig.animation_data.action = action
@@ -561,16 +673,17 @@ def attach(mesh, rig):
     mesh.modifiers.new("Rig", "ARMATURE").object = rig
 
 
-def check_animations(rig):
+def check_animations(rig, clips=ANIMATIONS, loops=LOOPS, folder="check", **view):
     """Render four frames of every animation for a visual check."""
+    view = {"target": (0, 0, .85), "distance": 5.2, "size": (320, 320), "yaw": -55, "pitch": 8, "samples": 12, **view}
     only = sys.argv[sys.argv.index("--check") + 1:]
-    for name, (_, frames) in ANIMATIONS.items():
+    for name, (_, frames) in clips.items():
         if only and name not in only:
             continue
         rig.animation_data.action = bpy.data.actions[name]
         for i in range(4):
-            bpy.context.scene.frame_set(round(frames * (i / 4 if name in LOOPS else i / 3)))
-            render(f"check/{name}_{i}.png", (0, 0, .85), 5.2, (320, 320), yaw=-55, pitch=8, samples=12)
+            bpy.context.scene.frame_set(round(frames * (i / 4 if name in loops else i / 3)))
+            render(f"{folder}/{name}_{i}.png", **view)
 
 
 def line_up_hair():

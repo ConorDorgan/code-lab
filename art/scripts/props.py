@@ -15,7 +15,7 @@ MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
 
 def platform_sizes():
     """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 24 x 12."""
-    sizes = {"grass": {(24, 12)}, "crumbling": set(), "sliding": set(), "wall": set()}
+    sizes = {"grass": {(24, 12)}, "dogs": set(), "crumbling": set(), "sliding": set(), "wall": set()}
     for line in open(MAPS):
         w = line.split()
         if w and w[0] == "piece":
@@ -65,6 +65,36 @@ def grass_platform(w, l):
         parts.append(ball("Patch", (rnd.uniform(-1, 1) * (w / 2 - r - .2), rnd.uniform(-1, 1) * (l / 2 - r - .2), -.002),
                           (r, r * .8, .012), "GrassDark", 14, 6))
     return join(parts, f"grass_{w}x{l}")
+
+
+def dogs_platform(w, l):
+    """Grass worn down to the dirt by a pack of dogs, with paw prints."""
+    rnd = random.Random(w * 100 + l + 7)
+    parts = [grass_platform(w, l)]
+    grow = max(1, math.sqrt(w * l / 150))
+    spots = []
+    for _ in range(400):   # spread the patches out
+        r = rnd.uniform(.85, 1.35) * grow
+        if len(spots) == max(3, min(12, round(w * l / 45))):
+            break
+        x, y = (rnd.uniform(-1, 1) * (side / 2 - r * 1.5 - .3) for side in (w, l))
+        if min(w, l) / 2 > r * 1.5 + .3 and all(math.hypot(x - a, y - b) > (r + c) * 1.25 for a, b, c in spots):
+            spots.append((x, y, r))
+    for x, y, r in spots:
+        for i in range(4):   # overlapping blobs make a ragged edge
+            a, k = rnd.uniform(0, 2 * math.pi), rnd.uniform(.55, .85)
+            parts.append(ball("Bare", (x + math.cos(a) * r * .5, y + math.sin(a) * r * .5, 0), (r * k, r * k * rnd.uniform(.65, .95), .016 + i * .001),
+                              "Dirt", 16, 4, (0, 0, rnd.uniform(0, 180))))
+        turn = rnd.uniform(0, 2 * math.pi)
+        for i in range(3):   # a few prints crossing it
+            f, s = (i - 1) * .50 * r, (.16 if i % 2 else -.16) * r
+            d, n = Vector((math.cos(turn), math.sin(turn), 0)), Vector((-math.sin(turn), math.cos(turn), 0))
+            c = Vector((x, y, .016)) + d * f + n * s
+            size = .19 * math.sqrt(grow)
+            parts.append(ball("Pad", c, (size, size * .85, .008), "DirtDark", 10, 4, (0, 0, math.degrees(turn))))
+            for t in (-1, 0, 1):
+                parts.append(ball("Toe", c + d * size * (1.55 - .28 * abs(t)) + n * t * size * .75, (size * .40, size * .32, .008), "DirtDark", 7, 4))
+    return join(parts, f"dogs_{w}x{l}")
 
 
 def crumbling_platform(w, l):
@@ -170,6 +200,62 @@ def fan_blades():
     return join(parts, "fan_blades")
 
 
+def storm_cloud():
+    """About 10 m wide with a furious face towards -Y. The origin is its middle, 2.4 m above the flat underside."""
+    parts = []
+    for x, y, z, r in [(0, 0, 0, 2.5), (2.5, .2, -.35, 1.9), (-2.6, 0, -.4, 2.0), (1.2, .1, 1.25, 1.75), (-1.2, .2, 1.05, 1.7), (4.2, .1, -.95, 1.2), (-4.3, .1, -1.0, 1.2)]:
+        parts.append(ball("Puff", (x, y, z), (r, r * .8, r * .85), "Storm", 24, 14))
+    for x, y, r in [(0, .1, 1.9), (1.9, .2, 1.5), (-1.9, .1, 1.6), (3.5, .1, 1.05), (-3.6, .1, 1.05)]:
+        parts.append(ball("Belly", (x, y, -1.35), (r * 1.12, r * 1.0, r * .66), "StormDark", 20, 10))
+    for o in parts:
+        for v in o.data.vertices:
+            v.co.z = max(v.co.z, -2.4 + .02 * (v.co.z + 2.4))
+    for s in (1, -1):
+        parts += [ball("Eye", (s * .82, -1.86, .22), (.50, .26, .58), "Lightning", 20, 12, (0, 0, s * 14)),
+                  ball("Pupil", (s * .66, -2.10, .12), (.19, .10, .25), "Eye", 14, 8, (0, 0, s * 12)),
+                  tube("Brow", [((s * .16, -2.13, .52), .13, .17), ((s * .80, -2.12, .80), .17, .23), ((s * 1.52, -1.78, 1.12), .09, .12)], "Eye", 12)]
+    parts.append(tube("Mouth", [((x, -2.02 + abs(x) * .10, z), .07, .10) for x, z in ((-.62, -.98), (-.32, -.72), (0, -.64), (.32, -.72), (.62, -.98))], "Eye", 10))
+    return join(parts, "storm_cloud")
+
+
+def lightning_bolt():
+    """12 m tall. The origin is the tip, so put it where the bolt strikes. Stretch it upwards to reach the cloud."""
+    right = [(0, 0), (.95, 3.55), (.18, 3.40), (1.05, 6.75), (.15, 6.60), (.95, 9.65), (.25, 9.55), (.75, 12)]
+    left = [(-.10, 12), (-.55, 8.75), (.10, 8.85), (-.70, 5.75), (.02, 5.88), (-.62, 2.62), (.12, 2.75)]
+    parts = [extrude("Bolt", [(x, z) for x, z in right + left], .55, "Lightning", bevel=.09)]
+    core = [(x * .55 + .02, z) for x, z in right[1:]] + [(x * .55 + .02, z) for x, z in left]
+    parts.append(extrude("Core", [(x, .55 + z * .945) for x, z in core], .66, "LightningCore", bevel=.05))
+    return join(parts, "lightning_bolt")
+
+
+def meteor():
+    """The rock is 1.1 m across and centred on the origin, with flames trailing upwards. Only the flames use the Flame and FlameLight
+    materials, so they can be hidden once it lands."""
+    rnd = random.Random(11)
+    rock = ball("Rock", (0, 0, 0), (1, 1, 1), "StormDark", 12, 8)
+    craters = [Vector(c).normalized() for c in ((-.4, -1, .1), (.7, -.7, -.35), (.2, .9, -.2), (-.9, .3, -.3), (.2, -.6, -.9))]
+    for v in rock.data.vertices:
+        n = v.co.normalized()
+        dent = sum(max(0, 1 - (n - c).length / .42) for c in craters)
+        v.co = n * .55 * (rnd.uniform(.95, 1.05) - .22 * dent)
+    for p in rock.data.polygons:
+        p.use_smooth = False
+    parts = [rock]
+    for c in craters:
+        q = c.to_track_quat("Z", "Y").to_euler("XYZ")
+        glow = ball("Glow", (0, 0, 0), (.15, .15, .05), "Ember", 12, 6)
+        glow.data.transform(Matrix.Translation(c * .455) @ q.to_matrix().to_4x4())
+        parts.append(glow)
+    flames = [(0, 0, 1.95, .36, "Flame")]   # one tall flame with shorter ones licking round it
+    for i in range(6):
+        a = math.radians(i * 60 + 10)
+        flames.append((math.sin(a) * .36, -math.cos(a) * .36, .95 + .28 * (i % 3), .21, "FlameLight" if i % 2 else "Flame"))
+    for x, y, h, r, mat in flames:
+        parts.append(tube("Flame", [((x * (1 + t * .35) + .06 * math.sin(t * 6 + x * 9), y * (1 + t * .35), .05 + h * t), r * k, r * k)
+                                    for t, k in ((0, .70), (.12, 1), (.35, .86), (.6, .52), (.82, .24), (1, .02))], mat, 12))
+    return join(parts, "meteor")
+
+
 # ---------- Pick-ups, roughly 0.8 m so they read at a distance ----------
 
 def item_box():
@@ -229,6 +315,61 @@ def arrow():
     return join(parts, "arrow")
 
 
+def pistol():
+    """A toy dart pistol. The grip is the origin and the barrel points towards -Y."""
+    parts = [box("Grip", (0, .02, -.035), (.075, .095, .20), "Dark", .032, 3, rot=(-10, 0, 0)),
+             box("Butt", (0, .040, -.135), (.092, .118, .045), "Yellow", .02, 3, rot=(-10, 0, 0)),
+             box("Body", (0, -.045, .118), (.105, .300, .115), "Red", .042, 4),
+             tube("Barrel", [((0, y, .128), r, r) for y, r in ((-.17, .046), (-.27, .044), (-.275, .058), (-.33, .060), (-.335, .050))], "Yellow", 20),
+             cylinder("Bore", (0, -.334, .128), .036, .036, .012, "Dark", 18, .002, (90, 0, 0)),
+             box("Sight", (0, -.150, .184), (.022, .045, .032), "Yellow", .009, 2),
+             ball("Hammer", (0, .110, .158), (.024, .036, .036), "Dark", 12, 8),
+             tube("Trigger", [((0, -.052, .062), .012, .014), ((0, -.070, .035), .012, .014), ((0, -.068, .008), .009, .010)], "Yellow", 10)]
+    for s in (1, -1):
+        parts.append(cylinder("Badge", (s * .052, .035, .120), .033, .033, .016, "Trim", 18, .006, (0, 90, 0)))
+        for y in (-.055, -.085, -.115):
+            parts.append(box("Vent", (s * .052, y, .122), (.012, .013, .058), "Trim", .005, 2))
+    return join(parts, "pistol")
+
+
+def sniper():
+    """A toy rifle with a silly big scope. The grip is the origin and the barrel points towards -Y."""
+    parts = [box("Grip", (0, .02, -.03), (.070, .090, .19), "Dark", .030, 3, rot=(-14, 0, 0)),
+             box("Body", (0, -.085, .100), (.095, .360, .105), "Purple", .038, 4),
+             box("Stock", (0, .165, .085), (.066, .190, .075), "Purple", .030, 3, rot=(-6, 0, 0)),
+             box("Shoulder", (0, .262, .072), (.086, .060, .165), "Yellow", .026, 3),
+             box("Rest", (0, -.330, .078), (.086, .220, .068), "Yellow", .030, 3),
+             tube("Barrel", [((0, y, .108), r, r) for y, r in ((-.25, .034), (-.76, .030), (-.765, .056), (-.86, .058), (-.868, .046))], "MetalDark", 18),
+             ring("Band", (0, -.60, .108), .032, .016, "Yellow", (90, 0, 0), 20, 8),
+             ring("Muzzle", (0, -.80, .108), .056, .014, "Red", (90, 0, 0), 20, 8),
+             cylinder("Bore", (0, -.866, .108), .032, .032, .012, "Dark", 18, .002, (90, 0, 0)),
+             tube("Scope", [((0, y, .235), r, r) for y, r in ((.045, .050), (.040, .062), (-.02, .062), (-.04, .042), (-.18, .042), (-.22, .072), (-.30, .076), (-.305, .062))],
+                  "Dark", 22),
+             ball("Lens", (0, -.300, .235), (.064, .020, .064), "Ice", 18, 8), ball("EyeLens", (0, .040, .235), (.050, .014, .050), "Ice", 16, 8),
+             cylinder("Dial", (0, -.11, .285), .026, .026, .04, "Yellow", 14, .008),
+             tube("Bolt", capsule_rings((-.03, .045, .118), (-.105, .055, .095), .013, .013, 1, 2), "Metal", 10), ball("Knob", (-.112, .056, .093), (.024, .024, .024), "Red", 12, 8)]
+    for y in (-.055, -.165):
+        parts.append(box("Mount", (0, y, .172), (.034, .030, .070), "Yellow", .010, 2))
+    return join(parts, "sniper")
+
+
+def rope_spear():
+    """The grip is the origin and the tip points towards -Y. The rope runs from the ring at the back, 0.55 m behind the grip."""
+    parts = [tube("Shaft", capsule_rings((0, .50, 0), (0, -.60, 0), .033, .033, 2), "Wood", 12),
+             tube("Tip", [((0, y, 0), a, b) for y, a, b in ((-.585, .045, .040), (-.60, .100, .050), (-.64, .108, .054), (-.75, .066, .038), (-.86, .010, .010))], "Metal", 14),
+             tube("Socket", [((0, y, 0), r, r) for y, r in ((-.49, .042), (-.50, .054), (-.585, .058), (-.595, .046))], "Red", 16),
+             tube("Wrap", [((0, y, 0), r, r) for y, r in ((.085, .036), (.08, .044), (-.08, .044), (-.085, .036))], "Red", 16),
+             ring("Eye", (0, .56, 0), .055, .018, "MetalDark", (0, 90, 0), 18, 8)]
+    for s in (1, -1):   # barbs, so it looks like it hooks on
+        parts.append(tube("Barb", [((s * .080, -.635, 0), .028, .026), ((s * .135, -.580, 0), .023, .021), ((s * .165, -.520, 0), .005, .005)], "Metal", 8))
+    # Rope wound round the shaft, with the end tied to the ring.
+    n = 5 * 9
+    coil = [((math.cos(i / 9 * 2 * math.pi) * .058, .20 + .20 * i / n, math.sin(i / 9 * 2 * math.pi) * .058), .025, .025) for i in range(n + 1)]
+    parts.append(tube("Coil", coil, "Trim", 7))
+    parts.append(tube("Tie", [((.058, .40, 0), .025, .025), ((.070, .44, -.05), .025, .025), ((.03, .52, -.07), .025, .025), ((0, .56, -.05), .022, .022)], "Trim", 8))
+    return join(parts, "rope_spear")
+
+
 def freeze_ray():
     parts = [tube("Body", [((0, y, .48), r, r) for y, r in
                            [(.34, .06), (.33, .13), (.24, .18), (.05, .19), (-.10, .16), (-.18, .10), (-.36, .085), (-.37, .05)]], "Trim", 24),
@@ -265,6 +406,79 @@ def energy_drink():
         a = math.radians(turn)
         parts.append(extrude("Bolt", bolt, .05, "Yellow", (math.sin(a) * .20, -math.cos(a) * .20, .41), (0, 0, turn), .012))
     return join(parts, "energy_drink")
+
+
+def first_aid_kit():
+    """Green plus, because the red cross is a protected sign."""
+    k = .20
+    plus = [(-.065, k), (.065, k), (.065, .065), (k, .065), (k, -.065), (.065, -.065), (.065, -k), (-.065, -k), (-.065, -.065), (-k, -.065), (-k, .065), (-.065, .065)]
+    parts = [box("Case", (0, 0, .32), (.80, .36, .60), "White", .11, 4),
+             extrude("Seam", [(sx * .30 + math.cos(a) * .11, sy * .08 + math.sin(a) * .11) for sx, sy, q in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270))
+                              for a in (math.radians(q + i * 18) for i in range(6))], .035, "Leaf", (0, 0, .47), (90, 0, 0), .008),
+             tube("Handle", [((math.cos(a) * .15, 0, .60 + math.sin(a) * .13), .032, .032) for a in (math.radians(i * 20) for i in range(10))], "Leaf", 12)]
+    for s in (1, -1):
+        parts += [extrude("Plus", plus, .06, "Leaf", (0, s * .175, .30), bevel=.018), box("Latch", (s * .27, -.185, .47), (.09, .05, .11), "Yellow", .018, 3)]
+        for x in (-.355, .355):
+            parts.append(ball("Bumper", (x, s * .135, .08), (.075, .075, .075), "Yellow", 14, 8))
+    return join(parts, "first_aid_kit")
+
+
+def shield_bubble():
+    """A shield floating in a see-through bubble. The bubble is its own material, so the game can hide the rest or the bubble."""
+    def shape(k):
+        side = [(0, .27), (.10, .235), (.21, .225), (.215, .05), (.17, -.10), (.09, -.21), (0, -.28)]
+        return [(x * k, z * k) for x, z in side + [(-x, z) for x, z in side[-2:0:-1]]]
+    star = [((.105 if i % 2 == 0 else .050) * math.sin(math.radians(i * 36)), (.105 if i % 2 == 0 else .050) * math.cos(math.radians(i * 36))) for i in range(10)]
+    parts = [extrude("Rim", shape(1), .09, "Trim", (0, 0, .43), bevel=.03), extrude("Face", shape(.80), .13, "Blue", (0, 0, .43), bevel=.03)]
+    for turn in (0, 180):
+        parts.append(extrude("Star", star, .03, "Yellow", (0, -.066 if turn == 0 else .066, .45), (0, 0, turn), .008))
+    parts += [ball("Bubble", (0, 0, .43), (.42, .42, .42), "Bubble", 32, 20), ball("Glint", (-.17, -.265, .64), (.075, .02, .040), "White", 14, 8, (28, 38, -33)),
+              ball("Glint", (-.255, -.265, .545), (.022, .012, .022), "White", 10, 6)]
+    return join(parts, "shield_bubble")
+
+
+def smoke_bomb():
+    parts = [ball("Bomb", (0, 0, .30), (.30, .30, .30), "Dark", 28, 18), cylinder("Cap", (0, 0, .605), .115, .105, .10, "Yellow", 24, .025),
+             tube("Fuse", [((x, 0, z), .024, .024) for x, z in ((0, .63), (.01, .72), (.06, .79), (.13, .81), (.18, .77))], "Wood", 10),
+             ball("Glow", (.195, 0, .755), (.042, .042, .042), "Orange", 12, 8), ball("Glint", (-.13, -.215, .45), (.055, .018, .035), "White", 14, 8, (32, 30, -30))]
+    # A puff of smoke on the front and back.
+    for s in (1, -1):
+        for x, z, r in ((0, .30, .095), (.10, .275, .070), (-.10, .275, .070), (.045, .36, .062), (-.05, .35, .056)):
+            y = math.sqrt(.30 ** 2 - x ** 2 - (z - .30) ** 2)
+            parts.append(ball("Puff", (x, s * (y - .005), z), (r, .028, r), "Smoke", 16, 8, (0, 0, s * math.degrees(math.asin(x / .3)))))
+    return join(parts, "smoke_bomb")
+
+
+def balloons():
+    """Three on strings. The origin is the knot, where the hand goes."""
+    parts = [ball("Knot", (0, 0, 0), (.026, .026, .026), "Trim", 10, 6)]
+    for x, y, z, r, mat in ((-.175, .02, .70, .155, "Red"), (.170, .05, .74, .155, "Blue"), (.01, -.11, .84, .165, "Yellow")):
+        skin = ball("Balloon", (0, 0, 0), (r, r, r * 1.15), mat, 20, 14)
+        for v in skin.data.vertices:   # narrower towards the neck
+            k = 1 - .28 * max(0, -v.co.z / (r * 1.15)) ** 2
+            v.co = Vector((x + v.co.x * k, y + v.co.y * k, z + v.co.z))
+        neck = z - r * 1.15
+        parts += [skin, tube("Neck", [((x, y, neck + .012), .014, .014), ((x, y, neck - .022), .028, .028)], mat, 10),
+                  ball("Glint", (x - r * .42, y - r * .74, z + r * .52), (.030, .014, .045), "White", 10, 6, (24, 24, -30)),
+                  tube("String", [((x * k, y * k, (neck - .02) * h), .006, .006) for k, h in ((0, 0), (.45, .3), (.85, .7), (1, 1))], "Trim", 6)]
+    return join(parts, "balloons")
+
+
+def air_horn():
+    """The can is the grip, so the origin is its middle. The trumpet points towards -Y."""
+    parts = [cylinder("Can", (0, 0, -.02), .052, .052, .20, "Red", 22, .016), cylinder("Label", (0, 0, -.025), .0545, .0545, .075, "Trim", 22, .004),
+             cylinder("Neck", (0, 0, .095), .040, .026, .04, "Metal", 18, .008), ball("Button", (0, .035, .165), (.032, .032, .022), "Red", 14, 8),
+             box("Valve", (0, .005, .130), (.062, .105, .050), "Dark", .018, 3)]
+    outside = ((-.03, .026), (-.10, .030), (-.17, .044), (-.23, .075), (-.265, .118), (-.274, .124))
+    inside = ((-.274, .120), (-.262, .108), (-.23, .066), (-.17, .034), (-.12, .020))
+    bell = tube("Inside", [((0, y, .135), r, r) for y, r in inside], "Orange", 26, cap=False)
+    side = bell.data.polygons[0]
+    if side.normal.dot(side.center - Vector((0, side.center.y, .135))) > 0:   # seen from the inside
+        bell.data.flip_normals()
+    parts += [tube("Trumpet", [((0, y, .135), r, r) for y, r in outside], "Yellow", 26, cap=False), bell,
+              ball("Throat", (0, -.12, .135), (.024, .012, .024), "Dark", 12, 6)]
+    parts.append(ring("Rim", (0, -.273, .135), .122, .012, "Yellow", (90, 0, 0), 26, 8))
+    return join(parts, "air_horn")
 
 
 def giant_fist():
@@ -491,24 +705,51 @@ def cloud():
                 "cloud")
 
 
+def kennel():
+    """Doorway towards -Y, big enough for the dog."""
+    def arch_shape(w, h):
+        r = w / 2
+        return [(-r, 0)] + [(-math.cos(a) * r, h - r + math.sin(a) * r) for a in (math.radians(i * 15) for i in range(13))] + [(r, 0)]
+
+    parts = [box("Base", (0, 0, .07), (1.62, 1.92, .14), "MetalDark", .05), box("Walls", (0, 0, .55), (1.36, 1.66, .90), "Red", .06)]
+    gable = [(-.67, 0), (.67, 0), (0, .60)]
+    parts.append(extrude("Gable", gable, 1.62, "Red", (0, 0, .94), bevel=.03))
+    for i in range(1, 4):   # planks
+        for s in (1, -1):
+            parts.append(box("Plank", (s * .682, 0, .14 + i * .20), (.03, 1.60, .025), "Trim", .008, 2))
+    slope = math.degrees(math.atan2(.60, .67))
+    for s in (1, -1):
+        parts.append(box("Roof", (s * .44, 0, 1.225), (1.14, 1.98, .11), "Blue", .045, 3, rot=(0, s * slope, 0)))
+    parts.append(tube("Ridge", capsule_rings((0, -1.0, 1.60), (0, 1.0, 1.60), .075, .075, 1, 3), "Yellow", 12))
+    parts += [extrude("Frame", arch_shape(.98, 1.02), .10, "Trim", (0, -.83, .13), bevel=.03),
+              extrude("Door", arch_shape(.80, .92), .10, "Eye", (0, -.85, .135), bevel=.01)]
+    # A bone over the door.
+    parts.append(tube("Bone", capsule_rings((-.13, -.86, 1.29), (.13, -.86, 1.29), .035, .035, 1, 2), "White", 10))
+    for x in (-.15, .15):
+        for z in (-.035, .035):
+            parts.append(ball("Knuckle", (x, -.86, 1.29 + z), (.05, .045, .05), "White", 10, 7))
+    return join(parts, "kennel")
+
+
 GROUPS = {
-    "hazards": [hammer, hammer_frame, fan_body, fan_blades],
-    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow],
+    "hazards": [hammer, hammer_frame, fan_body, fan_blades, storm_cloud, lightning_bolt, meteor],
+    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb, balloons, air_horn],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
-    "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud],
+    "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel],
     "platforms": [lambda s=s, make=make: make(*s) for kind, make in
-                  (("grass", grass_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
+                  (("grass", grass_platform), ("dogs", dogs_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
                   for s in platform_sizes()[kind]],
 }
 
 
-def lineup(makers, gap, path, **view):
-    """Render models side by side."""
+def lineup(makers, gap, path, turn=0, **view):
+    """Render models side by side, each turned by `turn` degrees."""
     reset()
     x, objs = 0, []
     for make in makers:
         o = make()
+        o.data.transform(Matrix.Rotation(math.radians(turn), 4, "Z"))
         lo, hi = (min(v.co.x for v in o.data.vertices), max(v.co.x for v in o.data.vertices))
         o.location.x = x - lo
         x += hi - lo + gap
@@ -520,29 +761,35 @@ def lineup(makers, gap, path, **view):
 
 def previews(group):
     if group == "items":
-        lineup(GROUPS["items"], .35, "items.png", target=(0, 0, .42), distance=19, size=(1600, 500), yaw=-14, pitch=12, lens=70)
+        lineup([item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, first_aid_kit, shield_bubble, smoke_bomb, balloons], .35, "items.png",
+               target=(0, 0, .42), distance=23, size=(1800, 460), yaw=-14, pitch=12, lens=70)
+        lineup([bow, arrow, pistol, sniper, rope_spear, air_horn], .2, "weapons.png", turn=55, target=(0, 0, 0), distance=16, size=(1800, 520), yaw=-8, pitch=12, lens=70)
     elif group == "hats":
         lineup(GROUPS["hats"], .3, "hats.png", target=(0, 0, .78), distance=20, size=(1800, 460), yaw=-10, pitch=10, lens=80)
     elif group == "face":
         lineup(GROUPS["face"], .3, "face.png", target=(0, 0, .28), distance=6, size=(1200, 400), yaw=-14, pitch=6, lens=80)
     elif group == "hazards":
         lineup([hammer_frame, fan_body, fan_blades, flag], .8, "hazards.png", target=(0, 0, 2.1), distance=26, size=(1400, 700), yaw=-18, pitch=10)
+        lineup([storm_cloud, lightning_bolt, meteor], 1.5, "storm.png", target=(0, 0, 4), distance=50, size=(1200, 800), yaw=-18, pitch=4)
     elif group == "platforms":
-        lineup([lambda: grass_platform(16, 10), lambda: crumbling_platform(6, 6), lambda: sliding_platform(8, 8), lambda: wall(16, 1, 7)], 2.0,
-               "platforms.png", target=(0, 0, -1.5), distance=88, size=(1400, 700), yaw=-20, pitch=24)
+        lineup([lambda: grass_platform(16, 10), lambda: dogs_platform(16, 10), lambda: crumbling_platform(6, 6), lambda: sliding_platform(8, 8), lambda: wall(16, 1, 7)], 2.0,
+               "platforms.png", target=(0, 0, -1.5), distance=112, size=(1400, 700), yaw=-20, pitch=24)
     elif group == "scenery":
-        lineup([tree, pine, rocks, cloud], .6, "scenery.png", target=(0, 0, 1.4), distance=22, size=(1400, 600), yaw=-12, pitch=8)
+        lineup([tree, pine, rocks, kennel, cloud], .6, "scenery.png", target=(0, 0, 1.4), distance=26, size=(1400, 600), yaw=-12, pitch=8)
 
 
 if __name__ == "__main__":
-    # Pass group names to build only those, e.g. `python props.py items hats`.
-    for group in sys.argv[1:] or GROUPS:
-        if group == "platforms":  # sizes no map uses any more
+    # Pass group names to build only those, e.g. `python props.py items hats`, and `only=kennel,rocks` for single models.
+    only = [n for a in sys.argv[1:] if a.startswith("only=") for n in a[5:].split(",")]
+    for group in [a for a in sys.argv[1:] if not a.startswith("only=")] or GROUPS:
+        if group == "platforms" and not only:  # sizes no map uses any more
             for old in os.listdir(os.path.join(MODELS, group)):
                 os.remove(os.path.join(MODELS, group, old))
         for make in GROUPS[group]:
             reset()
             obj = make()
+            if only and obj.name not in only:
+                continue
             export([obj], f"{group}/{obj.name}.fbx")
             print(f"{group}/{obj.name}: {triangles(obj)} triangles")
         previews(group)
