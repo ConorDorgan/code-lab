@@ -466,6 +466,8 @@ function sound(name) {
 }
 let noteTimer;
 let run = null; // the maps being played, for Retry
+const nth = n => n + (['th', 'st', 'nd', 'rd'][n % 10 > 3 || Math.floor(n % 100 / 10) === 1 ? 0 : n % 10]);
+let countTimer;
 function startPlay(list) {
   run = list;
   play?.dispose();
@@ -474,6 +476,7 @@ function startPlay(list) {
   $('finish').hidden = true;
   $('item').hidden = $('aim').hidden = $('note').hidden = true;
   $('hint').hidden = false;
+  $('place').hidden = $('count').hidden = true;
   play = new Play(stage, list, $('stats').value === 'late' ? LATE_GAME : BASE, {
     sound,
     item: (item, uses, pocket = []) => {
@@ -498,8 +501,15 @@ function startPlay(list) {
     clock: t => {
       if (t > 12) $('hint').hidden = true;
       const s = t.toFixed(1); if ($('clock').textContent !== s) $('clock').textContent = s; },
-    finish: t => { $('result').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; },
-  });
+    count: n => {
+      $('count').textContent = n || 'Go!';
+      $('count').hidden = false;
+      clearTimeout(countTimer);
+      if (!n) countTimer = setTimeout(() => { $('count').hidden = true; }, 700);
+    },
+    place: (n, of) => { const s = `${nth(n)} of ${of}`; if ($('place').textContent !== s) $('place').textContent = s; $('place').hidden = false; },
+    finish: (t, place) => { $('result').textContent = `${place ? `You came ${nth(place)}. ` : ''}Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; },
+  }, { rivals: Number($('rivals').value || (list.length > 1 ? 5 : 3)), skill: $('skill').value });
   stage.wide(false);
   stage.resize();
   canvas.focus();
@@ -589,7 +599,7 @@ $('stop').onclick = stopPlay;
 $('back').onclick = stopPlay;
 $('again').onclick = $('retry').onclick = () => startPlay(run);
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sound off' : 'Sound on'; };
-$('stats').onchange = () => { if (play) startPlay(run); };
+for (const id of ['stats', 'rivals', 'skill']) $(id).onchange = () => { if (play) startPlay(run); };
 $('open-share').onclick = () => { $('text').value = maps.map(write).join('\n\n') + '\n'; $('share-note').textContent = ''; $('share').showModal(); };
 $('close-share').onclick = () => $('share').close();
 $('copy').onclick = async () => {

@@ -54,6 +54,8 @@ input::-webkit-inner-spin-button{appearance:none}
 .playing #hud{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}.playing #hud>*{pointer-events:auto}
 #clock{font:600 30px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto;font-variant-numeric:tabular-nums}
 .playing #aim{display:block;position:absolute;left:50%;top:38%;width:26px;height:26px;translate:-50% -50%;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #14304a,inset 0 0 0 2px #14304a;pointer-events:none}
+.playing #place{font:600 24px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto}.playing #place:not([hidden])+#clock{margin-left:12px}
+.playing #count:not([hidden]){position:absolute;inset:0 0 25%;display:grid;place-content:center;pointer-events:none;color:#fff;font:600 min(32vh,260px)/1 Fredoka,sans-serif;-webkit-text-stroke:14px #14304a;paint-order:stroke fill}#count{display:none}
 .playing #item{display:block;position:absolute;right:12px;top:58px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700}
 .playing #note{display:grid;position:absolute;left:50%;top:16px;translate:-50%;background:var(--panel);border-radius:14px;padding:8px 18px 10px;width:max-content;max-width:min(440px,calc(100% - 32px));text-align:center;pointer-events:none}.playing #note b{font:600 21px/1.3 Fredoka,sans-serif}
 .playing #health{display:grid;align-items:center;position:absolute;left:12px;top:66px;width:210px;height:30px;border-radius:12px;overflow:hidden;color:#fff;font:600 15px/1 Fredoka,sans-serif;background:linear-gradient(90deg,#1f7a2e var(--left,100%),#14304a 0);padding:0 12px;border:2px solid #fff}
@@ -86,11 +88,12 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
   <canvas id="view" tabindex="0" aria-label="3D view of the course"></canvas>
   <button id="fit" type="button">Show all</button>
   <div id="status" role="status"></div><div id="bonus"></div>
-  <div id="hud"><button id="stop" type="button">Back to editing</button><button id="retry" type="button">Restart</button><button id="mute" type="button">Sound on</button><div id="clock">0.0</div></div>
+  <div id="hud"><button id="stop" type="button">Back to editing</button><button id="retry" type="button">Restart</button><button id="mute" type="button">Sound on</button><div id="place" hidden></div><div id="clock">0.0</div></div>
   <div id="hint">WASD or arrows to run, Space to jump, E to dive. Drag to look around. Run along an orange wall and jump at it to wall run, then jump again to push off. Purple boxes hold pick-ups. Left click uses one.</div>
   <div id="aim" hidden></div><div id="item" role="status" hidden></div>
   <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-text">Health 100</span></div><div id="flash"></div><div id="note" role="status" hidden></div>
   <div id="finish" hidden><strong id="result"></strong><div class="row"><button id="again" type="button" class="go">Run it again</button><button id="back" type="button">Back to editing</button></div></div>
+  <div id="count" role="status" hidden></div>
   <div id="loading">Loading the course<progress id="bar" max="1" value="0"></progress></div>
 </main>
 <aside id="side">
@@ -100,6 +103,9 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
     <button id="play" type="button" class="go">Run this section</button>
     <button id="race" type="button">Run a random race</button>
     <label class="field"><span>Runner</span><select id="stats"><option value="base">No upgrades</option><option value="late">Late-match upgrades</option></select></label>
+    <label class="field"><span>Rivals</span><select id="rivals"><option value="">Usual number</option><option value="0">None, just dummies</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+    <label class="field"><span>Rival skill</span><select id="skill"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+    <p>Usually 3 rivals in one section and 5 in a race.</p>
     <p>Drag things to move them, and the yellow arrow to change height. Drag the sky to turn the view.</p>
   </div>
 </aside>
