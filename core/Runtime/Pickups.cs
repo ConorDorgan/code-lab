@@ -191,7 +191,7 @@ namespace FootRace.Core
                 float force = FistForce * (1 - target.Stats.ShoveResist);
                 var push = direction * force + Vector3.UnitY * (force * ShoveRules.UpwardShare);
                 push.Z = Math.Min(push.Z, FistForwards);
-                hits.Add(new ShoveHit { TargetId = target.PlayerId, Knockback = push, Stun = FistStun });
+                hits.Add(new ShoveHit { TargetId = target.PlayerId, Knockback = push, Damage = FistDamage, Stun = FistStun });
             }
             return hits;
         }

@@ -13,6 +13,7 @@ namespace FootRace.Core
         public CharacterStats Stats;
         public double ReadyAt;
         public double ImmuneUntil;
+        public double SteadyUntil; // quick weapons hurt but don't push until then
         public bool Grounded = true;
         public RunnerEffects Effects = new RunnerEffects();
     }
@@ -21,6 +22,8 @@ namespace FootRace.Core
     {
         public string TargetId;
         public Vector3 Knockback;
+        public float Damage;
+        public bool Blocked;    // their shield took it, so nothing happens to them
         public float? Stun;     // seconds without steering, or null for the usual
     }
 
@@ -34,7 +37,7 @@ namespace FootRace.Core
         public const float MaxHeightDifference = 1.5f;
         public const float UpwardShare = 0.45f;
 
-        /// <summary>Returns null if the shove is still recharging, otherwise the list of hits (may be empty).</summary>
+        /// <summary>Returns null if the shove is still recharging, otherwise the list of hits (may be empty). Shields are popped, not listed.</summary>
         public static List<ShoveHit> TryShove(ShoveBody attacker, IEnumerable<ShoveBody> others, double now)
         {
             if (now < attacker.ReadyAt) return null;
@@ -56,11 +59,14 @@ namespace FootRace.Core
                 var direction = Flat(offset, facing);
                 if (!fullCircle && Vector3.Dot(direction, facing) < minDot) continue;
 
+                if (!target.Effects.TakeHit()) continue;
+
                 float force = attacker.Stats.ShoveForce * (1 - target.Stats.ShoveResist);
                 hits.Add(new ShoveHit
                 {
                     TargetId = target.PlayerId,
-                    Knockback = direction * force + Vector3.UnitY * (force * UpwardShare)
+                    Knockback = direction * force + Vector3.UnitY * (force * UpwardShare),
+                    Damage = Damage
                 });
                 target.ImmuneUntil = now + ImmunityAfterHit;
             }

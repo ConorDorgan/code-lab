@@ -100,6 +100,8 @@ namespace FootRace.Core
         public const double PopUpSide = 2;           // and how far from his spot he pops up, so the runner isn't hiding him
         public const double FromStart = 20, FromFinish = 25;
         public const double Apart = 6;               // between two goblins
+        public const double MarkRoom = 2;            // clear of circles that something is about to land in, by this much
+        public const double StormRoom = 6;           // never this close to the storm
 
         public const double LaughTime = 3, RunToLaugh = 0.55;
         public const double SulkTime = 1.4, HurtTime = 2, SquealTime = 0.47, VanishTime = 0.47;
@@ -121,6 +123,8 @@ namespace FootRace.Core
         private readonly List<Goblin> _goblins = new List<Goblin>();
         private readonly List<GoblinDrop> _drops = new List<GoblinDrop>();
         private double _time, _wait, _patience;
+        private IReadOnlyList<Mark> _marks;
+        private double _storm;
         private string _prey;
         private int _next;
 
@@ -139,9 +143,14 @@ namespace FootRace.Core
 
         public GoblinRules(ulong seed, int race, Course course) : this(seed, race, course.Start.Z, course.Finish.Z) { }
 
-        /// <summary>Moves everything on by dt seconds. ground is every platform that's there right now, where it is right now.</summary>
-        public List<GoblinEvent> Tick(double dt, IEnumerable<GoblinRunner> runners, IReadOnlyList<PlacedPlatform> ground)
+        /// <summary>
+        /// Moves everything on by dt seconds. ground is every platform that's there right now, where it is right now.
+        /// marks are RaceEvents.Marks, and storm is Storm.Front.
+        /// </summary>
+        public List<GoblinEvent> Tick(double dt, IEnumerable<GoblinRunner> runners, IReadOnlyList<PlacedPlatform> ground, IReadOnlyList<Mark> marks = null, double storm = double.NegativeInfinity)
         {
+            _marks = marks ?? Array.Empty<Mark>();
+            _storm = storm;
             var events = new List<GoblinEvent>();
             _time += dt;
             Watch(dt, runners);
@@ -220,7 +229,8 @@ namespace FootRace.Core
             if (!t.Open || !t.Grounded || t.Age < Grace || t.Visited > 0 || speed < SlowEnough || speed > TopSpeed) return false;
             double wx = t.VX / speed, wz = t.VZ / speed, lead = speed * (Warning + Early) + Reach;
             double x = t.X + wx * lead, z = t.Z + wz * lead, y = t.Y;
-            if (z < _start + FromStart || z > _finish - FromFinish) return false;
+            if (z < _start + FromStart || z > _finish - FromFinish || t.Z < _storm + StormRoom) return false;
+            if (Marked(x, z) || Marked(x + wx * Runout, z + wz * Runout)) return false;
             if (_goblins.Any(g => Square(g.X - x) + Square(g.Z - z) < Apart * Apart)) return false;
             if (!Clear(ground, y, t.X, t.Z, x + wx * Runout, z + wz * Runout)) return false;
             if (!Clear(ground, y, x - wz * SideRoom, z + wx * SideRoom, x + wz * SideRoom, z - wx * SideRoom)) return false;
@@ -261,6 +271,10 @@ namespace FootRace.Core
         }
 
         // ---------- Where he can stand ----------
+
+        /// <summary>Is something about to land there?</summary>
+        private bool Marked(double x, double z) =>
+            _marks.Any(m => Square(m.Position.X - x) + Square(m.Position.Z - z) < Square(m.Radius + MarkRoom));
 
         /// <summary>Is there solid ground at this height all the way along the line, and nothing else in the way?</summary>
         private static bool Clear(IReadOnlyList<PlacedPlatform> ground, double y, double ax, double az, double bx, double bz)

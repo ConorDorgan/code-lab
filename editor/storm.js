@@ -260,7 +260,7 @@ export class Weather {
   /** After the camera has been placed. Only tilts it, so aiming and following aren't thrown off. */
   camera(dt, camera) {
     this.shake = Math.max(0, this.shake - dt * 2.2);
-    const amount = calm.matches ? 0 : this.shake ** 2 * 0.03 + this.deep * 0.003;
+    const amount = calm.matches ? 0 : (this.shake ** 2 * 0.03 + this.deep * 0.003) / this.play.aim.zoom; // no wilder through a scope
     camera.rotateZ(Math.sin(this.time * 47) * amount);
     camera.rotateX(Math.sin(this.time * 39 + 1) * amount * 0.6);
   }

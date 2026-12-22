@@ -111,6 +111,10 @@ const fails = [], ok = (what, good, detail = '') => { console.log(good ? 'ok  ' 
   ok('and he goes without tripping anyone', r[1] === 0 && r[2] === 0, r.join(' '));
   r = await act(() => { T.meet(2, false); T.go(0.6); T.g.give('giant_fist'); T.g.look.yaw = 0; T.g.use(); return T.goblin.state; });
   ok('the giant fist gets him too', r === 'Squeal', r);
+  r = await act(() => { T.meet(2, false); T.until(() => Math.hypot(T.goblin.x - T.g.pos.x, T.goblin.z - T.g.pos.z) < 1.7); T.g.shots.shove(T.g.me, { x: 0, z: 1 }); return [T.goblin.state, T.sounds.shove_hit]; });
+  ok('so does a shove', r[0] === 'Squeal', r.join(' '));
+  r = await act(() => { T.meet(2, false); const { g } = T, [target] = g.goblins.targets; g.shots.fire(g.me, 'rope_spear', null, { target }); T.go(0.6); return [T.sounds.goblin_squeal, g.shots.ropes.length, g.goblins.shown.size]; });
+  ok('a rope spear pricks him and lets go', r[0] === 1 && r[1] === 0, r.join(' '));
   r = await act(() => {
     let n = 0;
     for (let seed = 1; seed < 40; seed++) {

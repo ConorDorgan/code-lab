@@ -2,6 +2,7 @@
 // PickupEffects.use(id, user, direction) works for any runner, so opponents can use them too (see opponents.js).
 import { bottomOf, isIsland } from './rules.js';
 import { freezeTarget, IMMUNE, inEarshot, PICKUP, punch, slip, smokeHides, swapTarget, trips } from './rules-pickups.js';
+import { muzzle, size, sub, unit, WEAPONS } from './rules-weapons.js';
 import { at, hasModel, model, THREE } from './view.js';
 
 const TICK = 1 / 60, STILL = { x: 0, y: 0, z: 0 }, FORWARD = { x: 0, z: 1 };
@@ -52,7 +53,11 @@ export class Pickup {
     play.group.add(this.mesh);
   }
 
-  use() { return this.play.pickups.use(this.id, this.play.me, aim(this.play.look)); }
+  /** Towards whatever is under the crosshair. */
+  use() {
+    const { play } = this, { me } = play;
+    return play.pickups.use(this.id, me, unit(sub(play.aim.point(), muzzle(WEAPONS.bow, me))));
+  }
 
   draw(dt, holding) {
     this.mesh.visible = holding;
@@ -60,12 +65,6 @@ export class Pickup {
     this.play.group.worldToLocal(this.hand.getWorldPosition(this.mesh.position));
     this.mesh.rotation.y = this.play.runner.rotation.y;
   }
-}
-
-/** Where the camera is looking. The usual camera angle is level, as with the bow. */
-function aim({ yaw, pitch }) {
-  const up = 0.35 - pitch;
-  return { x: Math.sin(yaw) * Math.cos(up), y: Math.sin(up), z: Math.cos(yaw) * Math.cos(up) };
 }
 
 /** The player's own runner, looking like everyone else on the course. */
@@ -81,11 +80,17 @@ export class Me {
   get health() { return this.play.health; }
   get open() { return !this.play.done && !this.play.falling && !this.effects.immune; }
 
-  hit(knockback, damage, stun) {
+  /** Out of the race for the moment, not just safe from hits. */
+  get gone() { return !!this.play.done || !!this.play.falling; }
+
+  hit(knockback, damage, stun, immune = IMMUNE.hit) {
     if (!this.open) return;
-    this.play.hurt(damage, knockback, stun);
-    this.effects.immune = IMMUNE.hit;
+    this.play.hurt(damage, knockback && size(knockback) ? knockback : null, stun);
+    this.effects.immune = immune;
   }
+
+  /** Called every tick while a rope drags them. */
+  pull(v) { this.play.motor.knockback(v); this.play.held = null; }
 
   drop() { if (this.play.item) this.play.loseItem(); }
 
@@ -93,7 +98,6 @@ export class Me {
     const { play } = this, { facing } = this, islands = play.platforms.filter(p => isIsland(p) || p.checkpoint);
     play.pos = { x, y, z };
     play.standing = play.held = play.focus = null;
-    play.eased = false;
     play.motor.reset();
     Object.assign(play.motor, { v: { ...v }, facing });
     play.checkpoint = islands.filter(p => !p.finish && p.z - p.l / 2 <= z).reduce((a, b) => b.z > a.z ? b : a, play.platforms[0]);

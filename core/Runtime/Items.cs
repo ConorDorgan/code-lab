@@ -18,7 +18,7 @@ namespace FootRace.Core
         }
     }
 
-    /// <summary>Single-use pick-ups found on the course. PickupRules and BowRules hold the effects, and ItemBox decides who gets what.</summary>
+    /// <summary>Single-use pick-ups found on the course. PickupRules and WeaponRules hold the effects, and ItemBox decides who gets what.</summary>
     public static class ItemCatalog
     {
         public static readonly IReadOnlyList<ItemDef> All = new[]
@@ -28,6 +28,9 @@ namespace FootRace.Core
             new ItemDef("swap", "Swapper", "Trade places with the runner ahead of you.", 0, 12),
             new ItemDef("energy_drink", "Energy Drink", "Run much faster for 3 seconds.", 8, 16),
             new ItemDef("bow", "Bow and Arrow", "Three sucker arrows. Each one knocks a runner back.", 12, 12),
+            new ItemDef("pistol", "Pistol", "Eight quick shots. They sting, and slow a runner down.", 10, 14),
+            new ItemDef("sniper", "Sniper Rifle", "Two huge shots from any distance. Aim first, or you’ll miss.", 4, 10),
+            new ItemDef("rope_spear", "Rope Spear", "Lock on to a runner, then reel them in to just in front of you.", 3, 16),
             new ItemDef("giant_fist", "Giant Fist", "Your next shove is enormous.", 6, 12),
             new ItemDef("first_aid_kit", "First Aid Kit", "Gives back 60 health.", 14, 12),
             new ItemDef("shield_bubble", "Shield Bubble", "Blocks the next hit. Lasts 8 seconds.", 14, 10),

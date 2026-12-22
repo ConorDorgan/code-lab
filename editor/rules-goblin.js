@@ -4,7 +4,7 @@ import { Rng } from './rules-rng.js';
 export const GOBLIN = {
   quiet: 8, visits: 50, visitsPerRace: 4, fewestVisits: 30, leaderShare: 3, patience: 6, eagerness: 1.2, rest: 10, grace: 3, most: 3,
   warning: 0.7, popUpTime: 0.35, strike: 0.7, early: 0.12, reach: 1, jumpOver: 0.5, damage: 5, slowEnough: 4, topSpeed: 13,
-  runout: 4, sideRoom: 1.2, sideRun: 4.5, popUpSide: 2, fromStart: 20, fromFinish: 25, apart: 6,
+  runout: 4, sideRoom: 1.2, sideRun: 4.5, popUpSide: 2, fromStart: 20, fromFinish: 25, apart: 6, markRoom: 2, stormRoom: 6,
   laughTime: 3, runToLaugh: 0.55, sulkTime: 1.4, hurtTime: 2, squealTime: 0.47, vanishTime: 0.47, laughSide: 1.5, laughAhead: [5.2, 4.2, 3.2],
   dropChance: 0.35, dropTime: 15, dropReach: 1.2,
 };
@@ -56,8 +56,10 @@ export class GoblinRules {
     this.wait = this.rng.nextDouble();
   }
 
-  /** runners: [{ id, x, y, z, grounded, open, shielded, bystander }]. Returns [{ kind, goblin, id }], with the kinds in GoblinEventKind. */
-  tick(dt, runners, ground) {
+  /** runners: [{ id, x, y, z, grounded, open, shielded, bystander }]. Returns [{ kind, goblin, id }], with the kinds in GoblinEventKind.
+   * marks are RaceEvents.marks, and storm is how far along the storm is. */
+  tick(dt, runners, ground, marks = [], storm = -Infinity) {
+    Object.assign(this, { marks, storm });
     const events = [];
     this.time += dt;
     this.watch(dt, runners);
@@ -120,7 +122,9 @@ export class GoblinRules {
     const speed = Math.sqrt(t.vx * t.vx + t.vz * t.vz), { y } = t;
     if (!t.open || !t.grounded || t.age < G.grace || t.visited > 0 || speed < G.slowEnough || speed > G.topSpeed) return false;
     const wx = t.vx / speed, wz = t.vz / speed, lead = speed * (G.warning + G.early) + G.reach, x = t.x + wx * lead, z = t.z + wz * lead;
-    if (z < this.start + G.fromStart || z > this.finish - G.fromFinish) return false;
+    if (z < this.start + G.fromStart || z > this.finish - G.fromFinish || t.z < this.storm + G.stormRoom) return false;
+    const marked = (x, z) => this.marks.some(m => square(m.x - x) + square(m.z - z) < square(m.radius + G.markRoom));
+    if (marked(x, z) || marked(x + wx * G.runout, z + wz * G.runout)) return false;
     if (this.goblins.some(g => square(g.x - x) + square(g.z - z) < G.apart * G.apart)) return false;
     if (!clear(ground, y, t.x, t.z, x + wx * G.runout, z + wz * G.runout)) return false;
     if (!clear(ground, y, x - wz * G.sideRoom, z + wx * G.sideRoom, x + wz * G.sideRoom, z - wx * G.sideRoom)) return false;

@@ -2,6 +2,9 @@
 import { bottomOf, checkpointAt, CHECKPOINT, crumbleDelay, fanScale, HAZARD, Health, hammerScale, hammerSwing, isIsland, LEDGE, Motor, runAxis, slideOffset, WALL } from './rules.js';
 import { animateHazard, ARCH_SCALE, at, decor, model, platform, runnerModel, THREE } from './view.js';
 import { ITEMS } from './items.js';
+import { Aim } from './aim.js';
+import { Shots } from './weapons.js';
+import { SHOVE } from './rules-weapons.js';
 import { Dummy } from './opponents.js';
 import { Dogs } from './dogs.js';
 import { Goblins } from './goblin.js';
@@ -13,7 +16,7 @@ import { Rng } from './rules-rng.js';
 // Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
 // tick() (60 times a second), draw(dt), camera(dt, camera), respawnAt(checkpoint) and dispose(). Built after the course and the opponents.
 // `targets` lists anything in it that weapons can hit.
-const SYSTEMS = [Dogs, PickupEffects, Weather, Goblins];
+const SYSTEMS = [Dogs, PickupEffects, Shots, Weather, Goblins];
 
 const TICK = 1 / 60, RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
@@ -41,6 +44,8 @@ export class Play {
     this.me = new Me(this); // the runner, as pick-ups and opponents see them
     this.rng = new Rng(Date.now());
     this.item = null; // { id, uses }
+    this.aim = new Aim(this);
+    this.shoveBack = 0;
     this.pocket = []; // more of them, with Big Pockets
     this.gear = Object.fromEntries(Object.entries(ITEMS).map(([id, item]) => [id, item.make(this)]));
     this.opponents = this.platforms.filter(p => p.checkpoint && p !== this.platforms[0]).map(p => new Dummy(p, this.group));
@@ -79,6 +84,7 @@ export class Play {
   give(id) {
     const got = { id, uses: ITEMS[id].uses }, room = this.item && this.pocket.length + 1 < this.motor.stats.itemSlots;
     if (room) this.pocket.push(got); else this.item = got;
+    this.spent = false;
     this.showItem();
     this.hooks.note(ITEMS[id].name, ITEMS[id].about + (room ? ' Press Q to switch to it.' : ''));
   }
@@ -105,9 +111,19 @@ export class Play {
   /** Left click. */
   use() {
     const { motor, item } = this;
+    if (!item && this.spent) this.hooks.sound('empty_click');
     if (!item || this.done || this.falling || !['Normal', 'WallRunning'].includes(motor.state) || motor.stun > 0 || this.effects.frozen) return;
     if (!this.gear[item.id].use()) return;
-    if (--item.uses) this.showItem(); else this.loseItem();
+    if (--item.uses) this.showItem(); else { this.loseItem(); this.spent = !this.item; }
+  }
+
+  /** F. */
+  shove() {
+    const { motor, look } = this;
+    if (this.shoveBack || this.done || motor.state !== 'Normal' || motor.stun > 0) return;
+    this.shoveBack = SHOVE.cooldown;
+    motor.facing = { x: Math.sin(look.yaw), z: Math.cos(look.yaw) };
+    this.shots.shove(this.me, motor.facing);
   }
 
   /** Takes health, and pushes the runner if there's a knockback. No health left means back to the checkpoint. */
@@ -166,6 +182,7 @@ export class Play {
     this.time += TICK;
     if (!this.done && this.started) this.clock += TICK;
     this.movePlatforms();
+    this.aim.tick();
     Object.values(this.gear).forEach(g => g.tick?.());
     this.opponents.forEach(o => o.tick());
     this.systems.forEach(s => s.tick?.());
@@ -183,7 +200,7 @@ export class Play {
       return;
     }
     this.health.tick(TICK);
-    motor.speedFactor = this.health.speedFactor * this.effects.speedFactor;
+    motor.speedFactor = this.health.speedFactor * this.effects.speedFactor * this.aim.speed;
     if (this.effects.frozen) {
       pos.x += (this.standing || this.held)?.dx || 0;
       if (this.standing?.gone) this.standing = null;
@@ -191,6 +208,8 @@ export class Play {
       return this.hazards();
     }
     if (this.effects.floating) motor.v.y = lift(motor.v.y, TICK);
+    this.shoveBack = Math.max(0, this.shoveBack - TICK);
+    if (this.pressed.shove) this.shove();
 
     // Directions are relative to the camera.
     const k = this.keys, sx = (k.has('right') - k.has('left')) + this.stick.x, sy = (k.has('up') - k.has('down')) + this.stick.y;
@@ -204,6 +223,7 @@ export class Play {
     const ledge = grounded ? null : this.findLedge(mx, mz);
     const d = motor.step({ mx, mz, jump: !!this.pressed.jump && !this.done, dive: !!this.pressed.dive && !this.done, held: k.has('jump'), grounded, ledge, wall: grounded ? null : this.findWall() }, TICK);
     this.pressed = {};
+    if (this.aim.active && motor.state === 'Normal') motor.facing = { x: Math.sin(this.look.yaw), z: Math.cos(this.look.yaw) };
     if (motor.jumped) { this.hooks.sound('jump'); motor.jumped = false; }
     if (motor.state !== before) {
       if (motor.state === 'Hanging') { this.held = ledge.platform; this.standing = null; this.hooks.sound('ledge_grab'); }
@@ -345,12 +365,13 @@ export class Play {
     if (motor.state === 'Climbing') return 'LedgeClimb';
     if (motor.state === 'WallRunning') return motor.wall.x * motor.facing.z - motor.wall.z * motor.facing.x > 0 ? 'WallRunLeft' : 'WallRunRight';
     if (motor.stun > 0) return 'Stumble';
+    if (this.shoveBack > SHOVE.cooldown - 0.35) return 'Shove';
     if (!this.standing) return motor.v.y > 0 ? 'Jump' : 'Fall';
     return speed > 0.5 ? 'Run' : 'Idle';
   }
 
   draw(dt) {
-    const { pos, motor, look, stage } = this;
+    const { pos, motor, stage } = this;
     // Don't draw what the fog hides.
     for (const p of this.platforms) p.mesh.visible = Math.abs(p.z - pos.z) < 390 && p.gone < 1.2;
     for (const m of this.scenery) m.visible = Math.abs(m.position.z - pos.z) < 390;
@@ -360,21 +381,15 @@ export class Play {
     const want = Math.atan2(-motor.facing.x, motor.facing.z), turn = want - this.runner.rotation.y;
     this.runner.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 16);
     this.animate(this.pickAnimation());
-    this.clips.Run.timeScale = Math.max(0.5, Math.hypot(motor.v.x, motor.v.z) / 8);
+    this.clips.Run.timeScale = Math.max(0.5, Math.hypot(motor.v.x, motor.v.z) / 8) * (motor.v.x * motor.facing.x + motor.v.z * motor.facing.z < -0.5 ? -1 : 1); // backwards when backing away
     for (const [id, g] of Object.entries(this.gear)) g.draw?.(dt, this.item?.id === id);
     this.mixer.update(this.effects.frozen ? 0 : dt);
     for (const o of this.opponents) o.draw(dt, Math.abs(o.z - pos.z) < 110);
     this.systems.forEach(s => s.draw?.(dt));
-    const focus = at(pos, 1.2), away = 10, flat = Math.cos(look.pitch) * away;
-    const eye = focus.clone().add(new THREE.Vector3(Math.sin(look.yaw) * flat, Math.sin(look.pitch) * away, -Math.cos(look.yaw) * flat));
-    const ease = this.eased ? 1 - Math.exp(-dt * 12) : 1;
-    this.eased = true;
-    stage.camera.position.lerp(eye, ease);
-    (this.focus ||= focus.clone()).lerp(focus, ease);
-    stage.camera.lookAt(this.focus);
+    this.aim.draw(dt, stage.camera);
     this.systems.forEach(s => s.camera?.(dt, stage.camera));
     this.arch.visible = Math.abs(stage.camera.position.z - this.arch.position.z) > 10; // don't block the view at the start
-    stage.light(this.focus);
+    stage.light(at(this.focus, 1.2));
     this.hooks.clock(this.clock + this.penalty);
     this.hooks.health(this.health.current);
   }

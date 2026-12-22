@@ -89,7 +89,7 @@ export class Goblins {
     play.goblins = this;
   }
 
-  /** What weapons see. */
+  /** What weapons see. There's no pull(), so a rope spear only pricks him. */
   get targets() { return [...this.shown.values()].map(s => s.target); }
 
   tick() {
@@ -97,7 +97,7 @@ export class Goblins {
     if (!this.on || !play.started) return;
     const runners = play.pickups.everyone().filter(r => r !== play.me || (!play.falling && !play.done))
       .map(r => ({ id: r, x: r.x, y: r.y, z: r.z, grounded: r.grounded !== false, open: r.open !== false, shielded: r.effects.shielded > 0 || r.effects.covered > 0, bystander: r.bystander }));
-    for (const e of rules.tick(TICK, runners, play.platforms.filter(p => !p.gone))) this[e.kind](e.goblin, e.id);
+    for (const e of rules.tick(TICK, runners, play.platforms.filter(p => !p.gone), play.weather.events.marks, play.weather.front)) this[e.kind](e.goblin, e.id);
     for (const g of rules.goblins) {
       const s = this.shown.get(g);
       if (g.state === 'Laugh' && !isMoving(g) && !s.laughed) { s.laughed = true; play.pickups.sound(['goblin_laugh', 'goblin_laugh_2', 'goblin_laugh_3'][g.mood % 3], g); }
@@ -116,7 +116,7 @@ export class Goblins {
     this.shown.set(g, { mesh, target: {
       goblin: g,
       get x() { return g.x; }, get y() { return g.y; }, get z() { return g.z; },
-      get open() { return isOpen(g); },
+      get open() { return isOpen(g); }, get gone() { return !isOpen(g); },
       hit: () => { if (rules.hit(g)) { play.pickups.sound('goblin_squeal', g); this.showDrops(); } },
     } });
     play.pickups.sound('goblin_appear', g);

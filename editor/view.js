@@ -38,8 +38,8 @@ export async function loadModels(progress) {
     progress(++done / all.length);
   }));
 }
-export const model = name => models[name].scene.clone();
 export const hasModel = name => !!models[name];
+export const model = name => models[name].scene.clone();
 /** Null if there's no model yet. */
 const animated = name => models[name] ? { scene: cloneSkinned(models[name].scene), animations: models[name].animations } : null;
 export const dogModel = () => animated('dog');

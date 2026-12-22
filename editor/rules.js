@@ -176,33 +176,6 @@ export const fanScale = length => Math.min(3, Math.max(1, length / 9));
 export const hammerScale = width => Math.max(1, width / 5.5);
 export const hammerSwing = (time, phase, width) => HAZARD.hammerAngle * Math.PI / 180 * wave(time, 2.6 * Math.sqrt(hammerScale(width)), phase);
 
-// ---------- The bow: a copy of BowRules ----------
-
-export const BOW = { arrows: 3, cooldown: 0.6, damage: 10, speed: 38, gravity: 9, flightTime: 2, shootHeight: 0.95, force: 11, upward: 0.45, hitRadius: 0.55, height: 1.5, assist: 8, range: 45 };
-const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
-const unit = v => { const l = Math.sqrt(dot(v, v)); return { x: v.x / l, y: v.y / l, z: v.z / l }; };
-
-/** Looks along direction, bending towards the runner nearest the middle of the view. Returns the arrow's velocity. */
-export function aimBow(origin, direction, targets) {
-  direction = unit(direction);
-  let best = Math.cos(BOW.assist * Math.PI / 180), aim = direction;
-  for (const t of targets) {
-    const to = { x: t.x - origin.x, y: t.y + BOW.height / 2 - origin.y, z: t.z - origin.z }, distance = Math.sqrt(dot(to, to));
-    if (distance > BOW.range || distance < 0.5 || dot(to, direction) / distance < best) continue;
-    best = dot(to, direction) / distance;
-    aim = unit({ ...to, y: to.y + BOW.gravity * (distance / BOW.speed) ** 2 / 2 }); // allow for the drop
-  }
-  return { x: aim.x * BOW.speed, y: aim.y * BOW.speed, z: aim.z * BOW.speed };
-}
-
-/** Does an arrow moving from a to b this tick touch a runner standing at r? */
-export function arrowHits(a, b, r) {
-  const step = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, mid = { x: r.x, y: r.y + BOW.height / 2, z: r.z };
-  const t = Math.min(1, Math.max(0, dot({ x: mid.x - a.x, y: mid.y - a.y, z: mid.z - a.z }, step) / dot(step, step)));
-  const miss = { x: a.x + step.x * t - mid.x, y: a.y + step.y * t - mid.y, z: a.z + step.z * t - mid.z };
-  return Math.abs(miss.y) <= BOW.height / 2 + 0.15 && Math.hypot(miss.x, miss.z) <= BOW.hitRadius;
-}
-
 // ---------- Health: a copy of Health ----------
 
 export const HEALTH = { max: 100, slowest: 0.65, regenDelay: 6, regenRate: 5 };

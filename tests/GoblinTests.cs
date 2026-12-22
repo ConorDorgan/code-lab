@@ -225,6 +225,32 @@ public class GoblinTests
     }
 
     [Fact]
+    public void KeepsOutOfTheStormAndOfTheWayOfLightning()
+    {
+        int marks = 0, visits = 0;
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            var events = new RaceEvents(seed, 6);
+            var rules = new GoblinRules(seed, 6, 0, 1000);
+            var caught = new GoblinRules(seed, 6, 0, 1000);
+            var r = new Runner();
+            for (int i = 0; i < 60 * 110; i++)
+            {
+                r.Pos += r.Velocity * (float)Dt;
+                events.Tick(Dt, new[] { new EventRunner { Id = "a", Position = r.Pos } }, Field);
+                marks += events.Marks.Count;
+                foreach (var e in rules.Tick(Dt, new[] { r.Now }, Field, events.Marks, r.Pos.Z - 20).Where(e => e.Kind == GoblinEventKind.Appeared))
+                {
+                    visits++;
+                    foreach (var m in events.Marks) Assert.True((m.Position - rules.Goblins.Last().Position).Length() > m.Radius);
+                }
+                Assert.Empty(caught.Tick(Dt, new[] { r.Now }, Field, null, r.Pos.Z + 1));
+            }
+        }
+        Assert.True(marks > 0 && visits > 10, $"{marks} {visits}");
+    }
+
+    [Fact]
     public void SameSeedSameGoblin()
     {
         Goblin a = Meet(new Runner(), 7).goblin, b = Meet(new Runner(), 7).goblin;
