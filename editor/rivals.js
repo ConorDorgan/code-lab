@@ -181,7 +181,8 @@ export class Brain {
   /** Where to head when they're over the next platform already, coming down a hill for example: whatever comes after it. */
   beyond() {
     const { me } = this, after = this.route.slice(this.k + 2).find(q => !inside(this.live(q), me)) || this.route[this.k + 2];
-    if (!after) return null;
+    const p = this.world.platforms[this.route[this.k + 1].piece];
+    if (!after || p.item && !p.itemBack && !me.item) return null; // land on the box first
     const to = into(this.live(after), me, 0.3);
     if (after.axis) to[after.axis] = me[after.axis] + this.along(after) * 6;
     return to;
