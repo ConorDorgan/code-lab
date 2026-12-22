@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foot race map editor</title>
+<meta name="claude:search" content="A 3D map editor for a parkour foot race game. Place floating platforms, walls to run along, hammers, fans and scenery, see whether the course can be finished, then run it yourself with jumps, wall runs, dives, ledge grabs and a bow. Bright toy-like sky and grass look. Also called a level editor or course builder.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap">
+<link rel="stylesheet" href="match.css?v=9364a568f3d9">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:light dark;--panel:light-dark(#fff,#17324d);--ink:light-dark(#14304a,#eef7ff);--soft:light-dark(#55708a,#a9c4dc);--line:light-dark(#d3e4f1,#2c4d6e);--tint:light-dark(#e6f4ff,#214465);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#2b7a1f,#a3e07a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:500 16px/1.45 Nunito,system-ui,sans-serif;display:grid;grid-template:"list head side" auto "list stage side" minmax(0,1fr) / 216px minmax(0,1fr) 296px}
+h1,h2,button{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600}
+h1{font-size:22px;line-height:1.1;margin:0}h2{font-size:19px;margin:0}p{margin:0;color:var(--soft);font-size:15px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input:not([type=checkbox]){min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 13px}
+button{font-family:Fredoka,Nunito,system-ui,sans-serif;cursor:pointer}button:hover:not(:disabled){background:var(--tint)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #3fa7f5;outline-offset:2px}
+.go{background:#ffc93c;border-color:#ffc93c;color:#3b2a00}.go:hover:not(:disabled){background:#ffd767}
+.danger{color:var(--bad)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#list{grid-area:list;border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:12px;min-height:0}
+#list h1{padding:0 4px}
+#maps{overflow-y:auto;display:flex;flex-direction:column;gap:4px;flex:1;margin:0 -4px;padding:4px}
+.map{text-align:left;border-color:transparent;padding:8px 12px;display:grid;line-height:1.25;flex:none}.map small{font:500 14px Nunito,sans-serif;color:var(--soft)}.map small.bad{color:var(--bad)}
+.map span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map[aria-current]{background:var(--tint);border-color:#3fa7f5}
+#head{grid-area:head;padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid var(--line)}
+#add{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#head button,#head select{padding:0 8px}#head b{font-family:Fredoka,sans-serif;font-weight:600}
+#head .end{margin-left:auto;display:flex;gap:6px}
+#stage{grid-area:stage;position:relative;overflow:hidden;background:#9fd8ff}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
+#status,#bonus{position:absolute;left:12px;max-width:calc(100% - 24px);background:var(--panel);border-radius:12px;padding:7px 13px;font-weight:700;font-size:15px}
+#status{top:12px}#fit{position:absolute;right:12px;bottom:12px}#bonus{top:56px;font-weight:500}#bonus:empty{display:none}
+#side{grid-area:side;border-left:1px solid var(--line);padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+#inspector{display:grid;gap:11px}
+.field{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px}.field input,.field select{width:100%;padding:0 8px}
+.stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}.stepper button{padding:0}.stepper input{text-align:center;padding:0;appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+.check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:#3fa7f5}
+#test{display:grid;gap:9px;border-top:1px solid var(--line);padding-top:16px}
+#saved{font-size:14px;color:var(--soft);padding:0 4px}
+#hud,#hint,#finish,#grab,#item,#note,.cross,.scope,.lock,.mark,#health,#flash,#storm,#event{display:none}
+#loading{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;color:#14304a;font:600 19px Fredoka,sans-serif;background:#9fd8ff;padding:20px;z-index:3}
+#bar{width:220px;accent-color:#ffc93c}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50%;background:#14304a;color:#fff;border-radius:14px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;min-height:52px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+#toast button{background:#ffc93c;border:0;color:#3b2a00}
+.playing{grid-template:"stage" minmax(0,1fr) / minmax(0,1fr)}
+.playing #list,.playing #head,.playing #side,.playing #status,.playing #bonus,.playing #fit{display:none}.playing #view{outline:0}
+.playing #hud{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}.playing #hud>*{pointer-events:auto}
+#clock{font:600 30px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}
+.playing #place{font:600 24px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}.playing #place:not([hidden])+#clock{margin-left:12px}
+.playing #count:not([hidden]){position:absolute;left:0;right:0;top:11%;text-align:center;pointer-events:none;color:#fff;font:600 min(20vh,170px)/1 Fredoka,sans-serif;-webkit-text-stroke:12px #14304a;paint-order:stroke fill}#count{display:none}
+.playing #grab{display:block;position:absolute;left:50%;top:40%;translate:-50% -50%;min-height:64px;padding:0 34px;border-radius:20px;font-size:26px}
+.playing .cross{display:block;position:absolute;left:50%;top:50%;pointer-events:none;--gap:0px}
+.cross i{position:absolute;width:3px;height:11px;margin:-5.5px -1.5px;background:#fff;border-radius:2px;box-shadow:0 0 0 1.5px #14304a}
+.cross i:nth-child(1){translate:0 calc(-6px - var(--gap))}.cross i:nth-child(2){translate:0 calc(6px + var(--gap))}
+.cross i:nth-child(3){rotate:90deg;translate:calc(-6px - var(--gap)) 0}.cross i:nth-child(4){rotate:90deg;translate:calc(6px + var(--gap)) 0}
+.cross i:nth-child(5){width:4px;height:4px;margin:-2px;border-radius:50%}.cross.dot i:nth-child(-n+4){display:none}
+.playing .scope{display:block;position:absolute;inset:0;pointer-events:none;background:linear-gradient(#14304a,#14304a) 50% 50%/2px 84vmin no-repeat,linear-gradient(#14304a,#14304a) 50% 50%/84vmin 2px no-repeat,radial-gradient(circle,#0000 41.5vmin,#14304a 42vmin,#14304a 44vmin,#0b1e30 44.5vmin)}
+.playing .lock{display:block;position:absolute;translate:-50% -50%;pointer-events:none;animation:lock .5s infinite alternate}
+.lock i{position:absolute;width:32%;height:32%;border:solid #ff5a36;border-width:5px 0 0 5px;border-radius:7px 0 0 0;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #14304a)}
+.lock i:nth-child(1){left:0;top:0}.lock i:nth-child(2){right:0;top:0;rotate:90deg}.lock i:nth-child(3){right:0;bottom:0;rotate:180deg}.lock i:nth-child(4){left:0;bottom:0;rotate:270deg}
+@keyframes lock{to{scale:.86}}
+.playing .mark{display:block;position:absolute;left:50%;top:50%;opacity:0;pointer-events:none;color:#fff}.playing .mark.big{color:#ffc93c}
+.mark i{position:absolute;width:34px;height:4px;margin:-2px -17px;rotate:45deg;box-shadow:0 0 0 1.5px #14304a;background:linear-gradient(90deg,currentColor 32%,#14304a 0 68%,currentColor 0);clip-path:polygon(0 0,32% 0,32% 100%,68% 100%,68% 0,100% 0,100% 100%,0 100%)}.mark i:last-child{rotate:-45deg}.mark.big i{width:46px;margin:-2px -23px}
+.playing #item{display:block;position:absolute;right:12px;top:58px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700;max-width:calc(50% - 236px);text-align:right}
+.scoped #hint,.scoped #note{display:none!important}.playing #hud,.playing #health,.playing #item,.playing #storm,.playing #event{z-index:1}
+.playing #note{display:grid;position:absolute;left:50%;top:16px;translate:-50%;background:var(--panel);border-radius:14px;padding:8px 18px 10px;width:max-content;max-width:min(440px,calc(100% - 32px));text-align:center;pointer-events:none}.playing #note b{font:600 21px/1.3 Fredoka,sans-serif}
+.playing #health{display:grid;align-items:center;position:absolute;left:12px;top:66px;width:210px;height:30px;border-radius:12px;overflow:hidden;color:#fff;font:600 15px/1 Fredoka,sans-serif;background:linear-gradient(90deg,#1f7a2e var(--left,100%),#14304a 0);padding:0 12px;border:2px solid #fff}
+.playing #health.low{background:linear-gradient(90deg,#b3261e var(--left,100%),#14304a 0)}
+.playing #storm{display:block;position:absolute;left:12px;top:104px;background:#2e3350;color:#fff;border:2px solid #fff;border-radius:12px;padding:3px 12px;font:600 15px/1.4 Fredoka,sans-serif;font-variant-numeric:tabular-nums}.playing #storm.close{background:#b3261e}
+.playing #event{display:grid;position:absolute;left:50%;top:116px;translate:-50%;background:#2e3350;color:#fff;border:2px solid #fff;border-radius:14px;padding:5px 20px 8px;width:max-content;max-width:calc(100% - 32px);text-align:center;pointer-events:none}.playing #event b{font:600 24px/1.3 Fredoka,sans-serif}
+.playing #flash{display:block;position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 140px 30px #d3221a}
+.playing #hint{display:block;position:absolute;left:50%;bottom:16px;translate:-50%;background:var(--panel);border-radius:14px;padding:9px 16px;width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:15px}
+.playing #finish{position:absolute;left:50%;top:22%;translate:-50%;display:grid;gap:14px;justify-items:center;background:var(--panel);border-radius:20px;padding:22px 28px;width:max-content;max-width:calc(100% - 32px)}
+#finish strong{font:600 26px/1.15 Fredoka,sans-serif;text-align:center}
+dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(680px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:#0b1e30a0}
+dialog form{display:grid;gap:12px}textarea{width:100%;height:46vh;border:1px solid var(--line);border-radius:12px;background:var(--tint);padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace;resize:vertical}
+@media(max-width:980px){
+body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 56vh "side" auto / minmax(0,1fr)}
+#list{border:0;border-bottom:1px solid var(--line);gap:8px;padding:12px}#maps{flex-direction:row;overflow-x:auto;margin:0 -12px;padding:4px 12px}.map{max-width:190px}#side{border:0}
+.playing{height:100%}}
+</style>
+</head>
+<body>
+<section id="list" aria-label="Sections">
+  <h1>Foot race map editor</h1>
+  <div id="maps"></div>
+  <div class="row"><button id="new" type="button">New section</button><button id="open-share" type="button">Copy or load</button></div>
+  <div id="saved" role="status">Loading…</div>
+</section>
+<div id="head">
+  <b>Add</b><div id="add"></div>
+  <select id="add-decor" aria-label="Add scenery"><option value="">Scenery…</option></select>
+  <div class="end"><button id="undo" type="button">Undo</button><button id="redo" type="button">Redo</button></div>
+</div>
+<main id="stage">
+  <canvas id="view" tabindex="0" aria-label="3D view of the course"></canvas>
+  <button id="fit" type="button">Show all</button>
+  <div id="status" role="status"></div><div id="bonus"></div>
+  <div id="hud"><button id="stop" type="button">Back to editing</button><button id="retry" type="button">Restart</button><button id="mute" type="button">Sound on</button><div id="place" hidden></div><div id="clock">0.0</div></div>
+  <div id="hint">Mouse to look, WASD to run, Space to jump, E to dive, F to shove, Q to swap items. Purple boxes hold weapons and tricks: left click uses one, hold right click to aim. Run along an orange wall and jump at it to wall run, then jump again to push off. Esc frees the mouse.</div>
+  <button id="grab" type="button" class="go" hidden>Click to play</button><div id="item" role="status" hidden></div>
+  <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-text">Health 100</span></div><div id="flash"></div><div id="note" role="status" hidden></div>
+  <div id="ability" role="status" hidden></div>
+  <div id="match"></div>
+  <div id="storm" hidden></div><div id="event" role="status" hidden></div>
+  <div id="finish" hidden><strong id="result"><span id="came"></span><span id="time"></span></strong><div class="row"><button id="again" type="button" class="go">Run it again</button><button id="back" type="button">Back to editing</button></div></div>
+  <div id="count" role="status" hidden></div>
+  <div id="loading">Loading the course<progress id="bar" max="1" value="0"></progress></div>
+</main>
+<aside id="side">
+  <div id="inspector"></div>
+  <div id="test">
+    <h2>Playtest</h2>
+    <button id="play" type="button" class="go">Run this section</button>
+    <button id="race" type="button">Run a random race</button>
+    <button id="full-match" type="button">Play a full match</button>
+    <label class="field"><span>Runner</span><select id="stats"><option value="base">No upgrades</option><option value="late">Late-match upgrades</option></select></label>
+    <label class="field"><span>Rivals</span><select id="rivals"><option value="">Usual number</option><option value="0">None, just dummies</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+    <label class="field"><span>Rival skill</span><select id="skill"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+    <p>Usually 3 rivals in one section and 5 in a race.</p>
+    <label class="field" style="grid-template-columns:1fr;gap:3px"><span>Storm and events</span><select id="storms"><option value="races">In random races</option><option value="always">Always</option><option value="never">Off</option></select></label>
+    <p>Drag things to move them, and the yellow arrow to change height. Drag the sky to turn the view.</p>
+  </div>
+</aside>
+<section id="front" class="screen" aria-labelledby="front-title" hidden>
+  <div class="card-box front">
+    <h1 id="front-title">Foot race</h1>
+    <p>Race your friends through six parkour races, and pick an upgrade after each of the first five.</p>
+    <label class="field name-field"><span>Your name</span><input id="name" maxlength="16" autocomplete="nickname"></label>
+    <div class="front-buttons">
+      <button id="host-go" type="button" class="go big">Host a match</button>
+      <button id="join-open" type="button" class="big">Join with a code</button>
+      <button id="cpu-go" type="button" class="big">Play against the computer</button>
+      <button id="editor-go" type="button" class="big">Map editor</button>
+    </div>
+    <form id="join-form" class="join-form" hidden>
+      <label class="field"><span>Room code</span><input id="code" maxlength="5" autocomplete="off" spellcheck="false"></label>
+      <div class="row end"><button id="join-go" type="submit" class="go big">Join</button></div>
+    </form>
+    <p id="front-note" class="error" role="status"></p>
+  </div>
+</section>
+<section id="lobby" class="screen" aria-labelledby="lobby-title" hidden>
+  <div class="card-box lobby">
+    <p class="kicker">Room code</p>
+    <h2 id="lobby-title" class="code" tabindex="-1"><span id="room-code"></span></h2>
+    <div class="row"><button id="copy-link" type="button">Copy link</button></div>
+    <input id="link-field" class="link-field" readonly hidden aria-label="Link to this room">
+    <h3>Players</h3>
+    <ul id="players" class="players"></ul>
+    <p id="lobby-note" class="aside" role="status"></p>
+    <p id="lobby-error" class="error" role="alert"></p>
+    <div class="row end"><button id="leave-room" type="button" class="leave">Leave</button><button id="start-match" type="button" class="go big">Start</button></div>
+  </div>
+</section>
+<div id="toast" role="status" hidden></div>
+<dialog id="share"><form method="dialog">
+  <h2>Copy or load sections</h2>
+  <p>This text holds every section. Copy it as a backup, or paste some here and load it.</p>
+  <textarea id="text" spellcheck="false" aria-label="Section text"></textarea>
+  <div class="row"><button id="copy" type="button" class="go">Copy</button><button id="import" type="button">Load this text</button><button id="close-share" type="button">Close</button></div>
+  <p id="share-note" role="status"></p>
+</form></dialog>
+<script type="module" src="app.js?v=9364a568f3d9"></script>
+</body>
+</html>
