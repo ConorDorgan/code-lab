@@ -92,7 +92,7 @@ offer a moon_boots quick_feet heavy_boots
 offer b double_jump quick_feet lucky_clover
 owned a:fast_healer,grappling_hook,double_jump,long_arms,moon_boots b:shockwave,quick_recovery,gym_membership,iron_pants,lucky_clover
 race s6 s3 s5 s2
-scores a:1:20:56:0:3 b:2:0:36:0:2
+scores a:1:20:56:0:3 b:2:16:52:0:2
 table ab
 match 2 abc
 race s3 s0 s6 s4
@@ -103,39 +103,39 @@ offer b double_jump shockwave heavy_boots
 offer c iron_pants spring_socks air_legs
 owned a:second_breakfast b:double_jump c:iron_pants
 race s6 s1 s4 s7
-scores a:3:0:10:-1:1 b:1:10:10:2:1 c:2:0:8:-1:0
-table bac
+scores a:3:0:10:-2:1 b:1:10:10:1:1 c:2:8:16:1:0
+table cba
 offer a itchy_palms trampoline_butt big_pockets
 offer b air_legs big_pockets gym_membership
 offer c double_jump quick_feet lucky_clover
 owned a:second_breakfast,big_pockets b:double_jump,air_legs c:iron_pants,double_jump
 race s3 s0 s7 s1
-scores a:1:10:20:1:2 b:2:8:18:-1:1 c:3:6:14:0:0
-table abc
+scores a:1:10:20:1:2 b:2:8:18:-1:1 c:3:6:22:0:0
+table cab
 offer a heavy_boots moon_boots gym_membership
 offer b fast_healer quick_recovery long_arms
 offer c double_jump long_arms rocket_legs
 owned a:second_breakfast,big_pockets,gym_membership b:double_jump,air_legs,fast_healer c:iron_pants,double_jump,rocket_legs
 race s4 s1 s2 s5
-scores a:2:8:28:0:2 b:3:0:18:-1:1 c:1:10:24:1:1
-table acb
+scores a:2:8:28:0:2 b:3:0:18:0:1 c:1:10:32:0:1
+table cab
 offer a big_pockets quick_recovery double_jump
 offer b gym_membership trampoline_butt itchy_palms
 offer c gym_membership fast_healer quick_feet
 owned a:second_breakfast,big_pockets,gym_membership,quick_recovery b:double_jump,air_legs,fast_healer,itchy_palms c:iron_pants,double_jump,rocket_legs,gym_membership
 race s4 s2 s8 s5
-scores a:2:8:36:0:2 b:1:10:28:1:2 c:3:0:24:-1:1
-table abc
+scores a:2:8:36:1:2 b:1:10:28:0:2 c:3:0:32:-1:1
+table acb
 offer a gym_membership trampoline_butt moon_boots
 offer b iron_pants spring_socks air_legs
 offer c moon_boots gym_membership umbrella
 owned a:second_breakfast,big_pockets,gym_membership,quick_recovery,trampoline_butt b:double_jump,air_legs,fast_healer,itchy_palms,air_legs c:iron_pants,double_jump,rocket_legs,gym_membership,moon_boots
 race s1 s5 s8 s2
-scores a:2:16:52:0:2 b:1:20:48:0:3 c:3:12:36:0:1
+scores a:2:16:52:0:2 b:1:20:48:1:3 c:3:12:44:-1:1
 table abc
 match 3 abcd
 race s6 s3 s1 s4
-scores a:3:6:6:0:0 b:2:8:8:0:0 c:4:0:0:0:0 d:1:10:10:0:1
+scores a:3:6:6:0:0 b:2:8:8:0:0 c:4:5:5:0:0 d:1:10:10:0:1
 table dbac
 offer a umbrella spring_socks racing_shoes
 offer b shockwave umbrella heavy_boots
@@ -143,7 +143,7 @@ offer c fast_healer double_jump spring_socks
 offer d second_breakfast big_pockets gym_membership
 owned a:umbrella b:umbrella c:spring_socks d:second_breakfast
 race s3 s0 s4 s7
-scores a:1:10:16:2:1 b:3:6:14:-1:0 c:2:8:8:0:0 d:4:5:15:-1:1
+scores a:1:10:16:2:1 b:3:6:14:-1:0 c:2:8:13:0:0 d:4:5:15:-1:1
 table adbc
 offer a second_breakfast iron_pants spring_socks
 offer b big_pockets itchy_palms gym_membership
@@ -151,15 +151,15 @@ offer c fast_healer quick_recovery lucky_clover
 offer d long_arms umbrella big_pockets
 owned a:umbrella,iron_pants b:umbrella,itchy_palms c:spring_socks,quick_recovery d:second_breakfast,big_pockets
 race s4 s1 s7 s5
-scores a:2:8:24:0:1 b:3:6:20:1:0 c:1:10:18:1:1 d:4:0:15:-2:1
-table abcd
+scores a:2:8:24:0:1 b:3:6:20:0:0 c:1:10:23:2:1 d:4:0:15:-2:1
+table acbd
 offer a big_pockets air_legs second_breakfast
 offer b heavy_boots big_pockets shockwave
 offer c air_legs quick_recovery spring_socks
 offer d gym_membership itchy_palms moon_boots
 owned a:umbrella,iron_pants,air_legs b:umbrella,itchy_palms,shockwave c:spring_socks,quick_recovery,air_legs d:second_breakfast,big_pockets,gym_membership
 race s4 s7 s1 s5
-scores a:4:0:24:-1:1 b:3:0:20:-1:0 c:1:10:28:2:2 d:2:0:15:0:1
+scores a:4:0:24:-1:1 b:3:0:20:0:0 c:1:10:33:1:2 d:2:0:15:0:1
 table cabd
 offer a fast_healer grappling_hook rocket_legs
 offer b iron_pants rocket_legs lucky_clover
@@ -167,16 +167,16 @@ offer c stiff_upper_lip iron_pants gym_membership
 offer d second_breakfast gym_membership spring_socks
 owned a:umbrella,iron_pants,air_legs,rocket_legs b:umbrella,itchy_palms,shockwave,rocket_legs c:spring_socks,quick_recovery,air_legs,gym_membership d:second_breakfast,big_pockets,gym_membership,spring_socks
 race s7 s4 s8 s5
-scores a:4:0:24:-1:1 b:3:0:20:-1:0 c:2:0:28:0:2 d:1:10:25:2:2
-table cdab
+scores a:4:0:24:-2:1 b:3:6:26:1:0 c:2:8:41:0:2 d:1:10:25:1:2
+table cbda
 offer a heavy_boots lucky_clover itchy_palms
 offer b spring_socks iron_pants quick_feet
 offer c stiff_upper_lip grappling_hook air_legs
 offer d quick_recovery iron_pants second_breakfast
 owned a:umbrella,iron_pants,air_legs,rocket_legs,itchy_palms b:umbrella,itchy_palms,shockwave,rocket_legs,iron_pants c:spring_socks,quick_recovery,air_legs,gym_membership,grappling_hook d:second_breakfast,big_pockets,gym_membership,spring_socks,quick_recovery
 race s4 s8 s5 s2
-scores a:3:0:24:-1:1 b:1:20:40:2:1 c:4:0:28:-2:2 d:2:16:41:1:2
-table dbca
+scores a:3:12:36:0:1 b:1:20:46:1:1 c:4:0:41:-2:2 d:2:16:41:1:2
+table bdca
 match 4 abcde
 race s3 s6 s4 s1
 scores a:4:5:5:0:0 b:3:6:6:0:0 c:5:4:4:0:0 d:1:10:10:0:1 e:2:8:8:0:0
@@ -215,7 +215,7 @@ offer d big_pockets lucky_clover quick_feet
 offer e racing_shoes itchy_palms air_legs
 owned a:itchy_palms,trampoline_butt,spring_socks,quick_feet b:spring_socks,grappling_hook,fast_healer,air_legs c:moon_boots,air_legs,lucky_clover,quick_recovery d:air_legs,second_breakfast,gym_membership,lucky_clover e:shockwave,spring_socks,iron_pants,air_legs
 race s3 s7 s1 s5
-scores a:2:8:33:1:1 b:1:10:37:0:2 c:4:5:31:-1:1 d:3:6:40:0:1 e:5:0:12:0:0
+scores a:2:8:33:1:1 b:1:10:37:0:2 c:4:5:31:-1:1 d:3:6:40:0:1 e:5:4:16:0:0
 table dbace
 offer a moon_boots big_pockets quick_feet
 offer b spring_socks air_legs quick_feet
@@ -224,7 +224,7 @@ offer d umbrella itchy_palms lucky_clover
 offer e quick_recovery grappling_hook stiff_upper_lip
 owned a:itchy_palms,trampoline_butt,spring_socks,quick_feet,quick_feet b:spring_socks,grappling_hook,fast_healer,air_legs,spring_socks c:moon_boots,air_legs,lucky_clover,quick_recovery,air_legs d:air_legs,second_breakfast,gym_membership,lucky_clover,itchy_palms e:shockwave,spring_socks,iron_pants,air_legs,stiff_upper_lip
 race s3 s2 s5 s8
-scores a:4:0:33:-1:1 b:3:12:49:0:2 c:2:16:47:1:1 d:1:20:60:0:2 e:5:0:12:0:0
+scores a:4:0:33:-1:1 b:3:12:49:0:2 c:2:16:47:1:1 d:1:20:60:0:2 e:5:0:16:0:0
 table dbcae
 match 5 abcdef
 race s0 s6 s3 s7
@@ -248,7 +248,7 @@ offer e gym_membership rocket_legs shockwave
 offer f gym_membership quick_feet quick_recovery
 owned a:long_arms,double_jump b:heavy_boots,stiff_upper_lip c:trampoline_butt,itchy_palms d:grappling_hook,air_legs e:stiff_upper_lip,gym_membership f:second_breakfast,gym_membership
 race s0 s4 s1 s7
-scores a:6:0:11:-2:0 b:3:6:16:0:0 c:5:0:0:0:0 d:4:5:18:0:0 e:2:8:16:2:0 f:1:10:30:0:3
+scores a:6:0:11:-2:0 b:3:6:16:0:0 c:5:4:4:0:0 d:4:5:18:0:0 e:2:8:16:2:0 f:1:10:30:0:3
 table fdebac
 offer a gym_membership rocket_legs trampoline_butt
 offer b second_breakfast iron_pants spring_socks
@@ -258,7 +258,7 @@ offer e quick_recovery lucky_clover second_breakfast
 offer f iron_pants shockwave air_legs
 owned a:long_arms,double_jump,trampoline_butt b:heavy_boots,stiff_upper_lip,iron_pants c:trampoline_butt,itchy_palms,iron_pants d:grappling_hook,air_legs,quick_feet e:stiff_upper_lip,gym_membership,lucky_clover f:second_breakfast,gym_membership,iron_pants
 race s0 s4 s7 s8
-scores a:2:8:19:2:0 b:5:0:16:0:0 c:3:6:6:0:0 d:4:5:23:0:0 e:6:0:16:-2:0 f:1:10:40:0:4
+scores a:2:8:19:2:0 b:5:0:16:0:0 c:3:6:10:0:0 d:4:5:23:0:0 e:6:0:16:-2:0 f:1:10:40:0:4
 table fdabec
 offer a quick_recovery iron_pants gym_membership
 offer b double_jump second_breakfast grappling_hook
@@ -268,7 +268,7 @@ offer e gym_membership long_arms second_breakfast
 offer f racing_shoes air_legs gym_membership
 owned a:long_arms,double_jump,trampoline_butt,iron_pants b:heavy_boots,stiff_upper_lip,iron_pants,double_jump c:trampoline_butt,itchy_palms,iron_pants,umbrella d:grappling_hook,air_legs,quick_feet,heavy_boots e:stiff_upper_lip,gym_membership,lucky_clover,second_breakfast f:second_breakfast,gym_membership,iron_pants,gym_membership
 race s7 s2 s8 s5
-scores a:4:5:24:-1:0 b:1:10:26:2:1 c:2:8:14:0:0 d:6:3:26:-1:0 e:3:6:22:0:0 f:5:4:44:0:4
+scores a:4:5:24:-1:0 b:1:10:26:2:1 c:2:8:18:0:0 d:6:3:26:-1:0 e:3:6:22:0:0 f:5:4:44:0:4
 table fbdaec
 offer a lucky_clover grappling_hook heavy_boots
 offer b quick_recovery big_pockets second_breakfast
@@ -278,8 +278,8 @@ offer e heavy_boots quick_recovery moon_boots
 offer f long_arms itchy_palms moon_boots
 owned a:long_arms,double_jump,trampoline_butt,iron_pants,grappling_hook b:heavy_boots,stiff_upper_lip,iron_pants,double_jump,big_pockets c:trampoline_butt,itchy_palms,iron_pants,umbrella,moon_boots d:grappling_hook,air_legs,quick_feet,heavy_boots,umbrella e:stiff_upper_lip,gym_membership,lucky_clover,second_breakfast,quick_recovery f:second_breakfast,gym_membership,iron_pants,gym_membership,itchy_palms
 race s1 s8 s5 s2
-scores a:3:12:36:1:0 b:5:0:26:-2:1 c:4:10:24:1:0 d:1:20:46:1:1 e:6:0:22:-1:0 f:2:16:60:0:4
-table fdabce
+scores a:3:12:36:1:0 b:5:0:26:-3:1 c:4:10:28:2:0 d:1:20:46:1:1 e:6:0:22:-1:0 f:2:16:60:0:4
+table fdacbe
 match 6 abcdefg
 race s6 s3 s7 s5
 scores a:2:8:8:0:0 b:4:5:5:0:0 c:5:4:4:0:0 d:7:0:0:0:0 e:1:10:10:0:1 f:6:0:0:0:0 g:3:6:6:0:0
@@ -293,55 +293,55 @@ offer f moon_boots rocket_legs quick_feet
 offer g stiff_upper_lip air_legs second_breakfast
 owned a:long_arms b:quick_feet c:shockwave d:umbrella e:stiff_upper_lip f:quick_feet g:air_legs
 race s0 s3 s7 s4
-scores a:3:6:14:1:0 b:5:0:5:-2:0 c:7:0:4:-2:0 d:1:10:10:4:1 e:6:0:10:-3:1 f:2:8:8:1:0 g:4:5:11:1:0
-table agdefbc
+scores a:3:6:14:1:0 b:6:0:5:-3:0 c:5:4:8:-1:0 d:1:10:10:4:1 e:7:0:10:-3:1 f:2:8:8:1:0 g:4:5:11:1:0
+table agdefcb
 offer a air_legs iron_pants quick_recovery
-offer b lucky_clover iron_pants racing_shoes
-offer c long_arms heavy_boots iron_pants
+offer b grappling_hook stiff_upper_lip racing_shoes
+offer c long_arms gym_membership iron_pants
 offer d gym_membership air_legs stiff_upper_lip
 offer e second_breakfast fast_healer umbrella
 offer f quick_feet itchy_palms big_pockets
 offer g second_breakfast umbrella long_arms
-owned a:long_arms,air_legs b:quick_feet,racing_shoes c:shockwave,heavy_boots d:umbrella,air_legs e:stiff_upper_lip,second_breakfast f:quick_feet,itchy_palms g:air_legs,umbrella
+owned a:long_arms,air_legs b:quick_feet,racing_shoes c:shockwave,iron_pants d:umbrella,air_legs e:stiff_upper_lip,second_breakfast f:quick_feet,itchy_palms g:air_legs,umbrella
 race s6 s0 s1 s7
-scores a:7:0:14:-3:0 b:1:10:15:4:1 c:3:6:10:0:0 d:4:5:15:0:1 e:6:3:13:-1:1 f:5:4:12:-1:0 g:2:8:19:1:0
-table gbdaefc
+scores a:7:0:14:-4:0 b:1:10:15:5:1 c:3:6:14:2:0 d:4:5:15:0:1 e:6:3:13:-2:1 f:5:4:12:-2:0 g:2:8:19:1:0
+table gbdcaef
 offer a gym_membership quick_recovery long_arms
 offer b gym_membership spring_socks iron_pants
-offer c gym_membership air_legs second_breakfast
+offer c air_legs spring_socks second_breakfast
 offer d itchy_palms racing_shoes double_jump
 offer e trampoline_butt double_jump rocket_legs
 offer f quick_recovery lucky_clover trampoline_butt
 offer g spring_socks quick_feet iron_pants
-owned a:long_arms,air_legs,gym_membership b:quick_feet,racing_shoes,iron_pants c:shockwave,heavy_boots,second_breakfast d:umbrella,air_legs,double_jump e:stiff_upper_lip,second_breakfast,rocket_legs f:quick_feet,itchy_palms,quick_recovery g:air_legs,umbrella,quick_feet
+owned a:long_arms,air_legs,gym_membership b:quick_feet,racing_shoes,iron_pants c:shockwave,iron_pants,second_breakfast d:umbrella,air_legs,double_jump e:stiff_upper_lip,second_breakfast,rocket_legs f:quick_feet,itchy_palms,quick_recovery g:air_legs,umbrella,quick_feet
 race s0 s1 s7 s2
-scores a:4:5:19:0:0 b:5:0:15:-4:1 c:1:10:20:4:1 d:3:6:21:1:1 e:2:8:21:4:1 f:6:0:12:-1:0 g:7:0:19:-4:0
-table edcagbf
+scores a:4:5:19:0:0 b:6:0:15:-4:1 c:1:10:24:3:1 d:3:6:21:-1:1 e:2:8:21:3:1 f:7:0:12:0:0 g:5:4:23:-1:0
+table cgedabf
 offer a quick_feet big_pockets quick_recovery
 offer b quick_feet quick_recovery spring_socks
 offer c gym_membership spring_socks air_legs
 offer d iron_pants air_legs racing_shoes
 offer e second_breakfast quick_recovery spring_socks
-offer f itchy_palms lucky_clover rocket_legs
+offer f shockwave lucky_clover rocket_legs
 offer g big_pockets shockwave fast_healer
-owned a:long_arms,air_legs,gym_membership,quick_feet b:quick_feet,racing_shoes,iron_pants,spring_socks c:shockwave,heavy_boots,second_breakfast,gym_membership d:umbrella,air_legs,double_jump,air_legs e:stiff_upper_lip,second_breakfast,rocket_legs,second_breakfast f:quick_feet,itchy_palms,quick_recovery,rocket_legs g:air_legs,umbrella,quick_feet,fast_healer
+owned a:long_arms,air_legs,gym_membership,quick_feet b:quick_feet,racing_shoes,iron_pants,spring_socks c:shockwave,iron_pants,second_breakfast,gym_membership d:umbrella,air_legs,double_jump,air_legs e:stiff_upper_lip,second_breakfast,rocket_legs,second_breakfast f:quick_feet,itchy_palms,quick_recovery,lucky_clover g:air_legs,umbrella,quick_feet,fast_healer
 race s4 s7 s1 s5
-scores a:6:0:19:-2:0 b:7:0:15:-1:1 c:1:10:30:2:2 d:3:6:27:0:1 e:5:4:25:-2:1 f:2:8:20:2:0 g:4:5:24:1:0
-table cdegfab
+scores a:7:0:19:-1:0 b:6:3:18:-1:1 c:1:10:34:0:2 d:3:6:27:1:1 e:5:4:25:-1:1 f:2:8:20:2:0 g:4:5:28:0:0
+table cgdefab
 offer a rocket_legs umbrella double_jump
-offer b rocket_legs grappling_hook umbrella
-offer c spring_socks itchy_palms umbrella
+offer b rocket_legs lucky_clover fast_healer
+offer c quick_feet itchy_palms umbrella
 offer d gym_membership lucky_clover quick_recovery
 offer e iron_pants umbrella spring_socks
 offer f long_arms quick_recovery itchy_palms
 offer g iron_pants shockwave gym_membership
-owned a:long_arms,air_legs,gym_membership,quick_feet,umbrella b:quick_feet,racing_shoes,iron_pants,spring_socks,umbrella c:shockwave,heavy_boots,second_breakfast,gym_membership,spring_socks d:umbrella,air_legs,double_jump,air_legs,lucky_clover e:stiff_upper_lip,second_breakfast,rocket_legs,second_breakfast,spring_socks f:quick_feet,itchy_palms,quick_recovery,rocket_legs,long_arms g:air_legs,umbrella,quick_feet,fast_healer,shockwave
+owned a:long_arms,air_legs,gym_membership,quick_feet,umbrella b:quick_feet,racing_shoes,iron_pants,spring_socks,fast_healer c:shockwave,iron_pants,second_breakfast,gym_membership,quick_feet d:umbrella,air_legs,double_jump,air_legs,lucky_clover e:stiff_upper_lip,second_breakfast,rocket_legs,second_breakfast,spring_socks f:quick_feet,itchy_palms,quick_recovery,lucky_clover,long_arms g:air_legs,umbrella,quick_feet,fast_healer,shockwave
 race s7 s2 s5 s8
-scores a:5:8:27:-1:0 b:1:20:35:4:2 c:7:0:30:-3:2 d:6:0:27:-4:1 e:3:12:37:1:1 f:4:10:30:0:0 g:2:16:40:3:0
-table gebcfda
+scores a:5:8:27:-1:0 b:1:20:38:5:2 c:7:0:34:-3:2 d:6:0:27:-3:1 e:3:12:37:1:1 f:4:10:30:0:0 g:2:16:44:1:0
+table gbecfda
 match 7 abcdefgh
 race s6 s3 s0 s5
-scores a:1:10:10:0:1 b:2:8:8:0:0 c:4:5:5:0:0 d:7:0:0:0:0 e:3:6:6:0:0 f:8:0:0:0:0 g:6:3:3:0:0 h:5:4:4:0:0
+scores a:1:10:10:0:1 b:2:8:8:0:0 c:4:5:5:0:0 d:7:2:2:0:0 e:3:6:6:0:0 f:8:0:0:0:0 g:6:3:3:0:0 h:5:4:4:0:0
 table abechgdf
 offer a iron_pants air_legs gym_membership
 offer b quick_feet spring_socks moon_boots
@@ -353,32 +353,32 @@ offer g grappling_hook quick_recovery rocket_legs
 offer h quick_feet quick_recovery moon_boots
 owned a:iron_pants b:moon_boots c:stiff_upper_lip d:air_legs e:grappling_hook f:lucky_clover g:grappling_hook h:quick_recovery
 race s6 s1 s7 s4
-scores a:6:0:10:-4:1 b:2:8:16:1:0 c:3:6:11:1:0 d:7:0:0:-1:0 e:4:5:11:-1:0 f:5:4:4:2:0 g:1:10:13:4:1 h:8:0:4:-2:0
-table bgceafhd
+scores a:7:2:12:-2:1 b:2:8:16:1:0 c:3:6:11:0:0 d:8:0:2:-1:0 e:4:5:11:-2:0 f:5:4:4:1:0 g:1:10:13:4:1 h:6:3:7:-1:0
+table bgacehfd
 offer a long_arms heavy_boots fast_healer
 offer b air_legs itchy_palms gym_membership
 offer c big_pockets trampoline_butt quick_feet
-offer d heavy_boots moon_boots air_legs
+offer d heavy_boots moon_boots itchy_palms
 offer e big_pockets long_arms itchy_palms
 offer f spring_socks itchy_palms double_jump
 offer g lucky_clover iron_pants gym_membership
 offer h iron_pants trampoline_butt lucky_clover
 owned a:iron_pants,fast_healer b:moon_boots,air_legs c:stiff_upper_lip,quick_feet d:air_legs,heavy_boots e:grappling_hook,long_arms f:lucky_clover,double_jump g:grappling_hook,lucky_clover h:quick_recovery,lucky_clover
 race s0 s7 s4 s8
-scores a:6:0:10:-1:1 b:3:6:22:0:0 c:2:8:19:1:0 d:1:10:10:3:1 e:7:0:11:0:0 f:4:5:9:-1:0 g:5:4:17:-1:1 h:8:0:4:-1:0
-table bcgedafh
+scores a:6:3:15:-1:1 b:3:6:22:0:0 c:2:8:19:2:0 d:1:10:12:3:1 e:8:0:11:-1:0 f:4:5:9:0:0 g:5:4:17:-1:1 h:7:2:9:-2:0
+table bcgadefh
 offer a rocket_legs gym_membership stiff_upper_lip
 offer b double_jump rocket_legs gym_membership
 offer c spring_socks heavy_boots iron_pants
 offer d quick_recovery iron_pants long_arms
-offer e umbrella air_legs heavy_boots
+offer e umbrella air_legs double_jump
 offer f iron_pants spring_socks big_pockets
 offer g air_legs stiff_upper_lip lucky_clover
-offer h moon_boots big_pockets lucky_clover
+offer h fast_healer big_pockets double_jump
 owned a:iron_pants,fast_healer,rocket_legs b:moon_boots,air_legs,double_jump c:stiff_upper_lip,quick_feet,iron_pants d:air_legs,heavy_boots,long_arms e:grappling_hook,long_arms,umbrella f:lucky_clover,double_jump,big_pockets g:grappling_hook,lucky_clover,stiff_upper_lip h:quick_recovery,lucky_clover,big_pockets
 race s7 s4 s5 s8
-scores a:4:5:15:1:1 b:3:6:28:0:0 c:5:4:23:-1:0 d:7:0:10:-2:1 e:2:8:19:0:0 f:6:3:12:1:0 g:1:10:27:1:2 h:8:0:4:0:0
-table bgceafdh
+scores a:4:5:20:0:1 b:3:6:28:0:0 c:5:4:23:-1:0 d:7:0:12:-1:1 e:2:8:19:1:0 f:6:3:12:0:0 g:1:10:27:1:2 h:8:0:9:0:0
+table bgcaedfh
 offer a spring_socks air_legs trampoline_butt
 offer b air_legs iron_pants quick_feet
 offer c racing_shoes quick_recovery air_legs
@@ -389,8 +389,8 @@ offer g racing_shoes air_legs gym_membership
 offer h second_breakfast long_arms iron_pants
 owned a:iron_pants,fast_healer,rocket_legs,air_legs b:moon_boots,air_legs,double_jump,air_legs c:stiff_upper_lip,quick_feet,iron_pants,quick_recovery d:air_legs,heavy_boots,long_arms,trampoline_butt e:grappling_hook,long_arms,umbrella,fast_healer f:lucky_clover,double_jump,big_pockets,racing_shoes g:grappling_hook,lucky_clover,stiff_upper_lip,gym_membership h:quick_recovery,lucky_clover,big_pockets,second_breakfast
 race s6 s4 s2 s8
-scores a:2:8:23:0:1 b:6:0:28:0:0 c:5:4:27:0:0 d:1:10:20:1:2 e:4:5:24:0:0 f:3:6:18:-1:0 g:8:0:27:0:2 h:7:0:4:0:0
-table bgceadfh
+scores a:2:8:28:2:1 b:6:3:31:0:0 c:5:4:27:-1:0 d:1:10:22:0:2 e:4:5:24:0:0 f:3:6:18:0:0 g:8:0:27:-1:2 h:7:0:9:0:0
+table bagcedfh
 offer a itchy_palms gym_membership quick_feet
 offer b spring_socks air_legs fast_healer
 offer c umbrella double_jump quick_feet
@@ -401,8 +401,8 @@ offer g air_legs quick_recovery spring_socks
 offer h air_legs fast_healer shockwave
 owned a:iron_pants,fast_healer,rocket_legs,air_legs,quick_feet b:moon_boots,air_legs,double_jump,air_legs,spring_socks c:stiff_upper_lip,quick_feet,iron_pants,quick_recovery,umbrella d:air_legs,heavy_boots,long_arms,trampoline_butt,itchy_palms e:grappling_hook,long_arms,umbrella,fast_healer,quick_feet f:lucky_clover,double_jump,big_pockets,racing_shoes,shockwave g:grappling_hook,lucky_clover,stiff_upper_lip,gym_membership,quick_recovery h:quick_recovery,lucky_clover,big_pockets,second_breakfast,fast_healer
 race s7 s5 s2 s8
-scores a:4:10:33:1:1 b:8:0:28:-4:0 c:6:0:27:-3:0 d:1:20:40:5:3 e:7:0:24:-3:0 f:2:16:34:4:0 g:3:12:39:0:2 h:5:0:4:0:0
-table dgfabceh
+scores a:4:10:38:-1:1 b:8:0:31:-6:0 c:6:6:33:-1:0 d:1:20:42:5:3 e:5:8:32:-1:0 f:2:16:34:3:0 g:3:12:39:1:2 h:7:0:9:0:0
+table dgafcebh
 match 8 a
 race s3 s6 s0 s1
 scores a:1:10:10:0:1
@@ -434,37 +434,37 @@ scores a:1:20:70:0:6
 table a
 match 9 ab
 race s6 s0 s3 s1
-scores a:1:10:10:0:1 b:2:0:0:0:0
+scores a:1:10:10:0:1 b:2:8:8:0:0
 table ab
 offer a long_arms itchy_palms quick_recovery
 offer b grappling_hook shockwave stiff_upper_lip
 owned a:itchy_palms b:grappling_hook
 race s6 s0 s1 s2
-scores a:2:0:10:-1:1 b:1:10:10:1:1
+scores a:2:8:18:-1:1 b:1:10:18:1:1
 table ba
 offer a rocket_legs quick_recovery umbrella
 offer b gym_membership air_legs iron_pants
 owned a:itchy_palms,umbrella b:grappling_hook,gym_membership
 race s3 s7 s4 s8
-scores a:2:0:10:0:1 b:1:10:20:0:2
+scores a:2:0:18:0:1 b:1:10:28:0:2
 table ba
 offer a double_jump quick_feet grappling_hook
 offer b heavy_boots racing_shoes itchy_palms
 owned a:itchy_palms,umbrella,quick_feet b:grappling_hook,gym_membership,racing_shoes
 race s1 s4 s2 s5
-scores a:2:0:10:0:1 b:1:10:30:0:3
+scores a:2:0:18:0:1 b:1:10:38:0:3
 table ba
 offer a moon_boots racing_shoes long_arms
 offer b shockwave itchy_palms fast_healer
 owned a:itchy_palms,umbrella,quick_feet,moon_boots b:grappling_hook,gym_membership,racing_shoes,shockwave
 race s6 s4 s2 s5
-scores a:2:0:10:0:1 b:1:10:40:0:4
+scores a:2:0:18:0:1 b:1:10:48:0:4
 table ba
 offer a long_arms itchy_palms gym_membership
 offer b quick_feet umbrella iron_pants
 owned a:itchy_palms,umbrella,quick_feet,moon_boots,itchy_palms b:grappling_hook,gym_membership,racing_shoes,shockwave,iron_pants
 race s6 s2 s5 s8
-scores a:2:16:26:0:1 b:1:20:60:0:5
+scores a:2:16:34:0:1 b:1:20:68:0:5
 table ba
 match 10 abc
 race s0 s3 s2 s8
@@ -503,7 +503,7 @@ offer b moon_boots air_legs heavy_boots
 offer c big_pockets air_legs stiff_upper_lip
 owned a:lucky_clover,moon_boots,racing_shoes,second_breakfast,heavy_boots b:quick_feet,trampoline_butt,quick_feet,iron_pants,moon_boots c:long_arms,quick_feet,second_breakfast,shockwave,air_legs
 race s4 s7 s8 s2
-scores a:3:0:34:0:1 b:1:20:60:1:1 c:2:16:56:-1:4
+scores a:3:12:46:0:1 b:1:20:60:1:1 c:2:16:56:-1:4
 table bca
 match 11 abcd
 race s3 s0 s6 s4
@@ -515,43 +515,43 @@ offer c trampoline_butt big_pockets rocket_legs
 offer d lucky_clover moon_boots big_pockets
 owned a:spring_socks b:itchy_palms c:rocket_legs d:big_pockets
 race s6 s0 s8 s5
-scores a:4:0:10:-1:1 b:3:0:8:-2:0 c:2:8:8:1:0 d:1:10:16:2:1
+scores a:3:6:16:-1:1 b:4:0:8:-2:0 c:2:8:8:1:0 d:1:10:16:2:1
 table dacb
-offer a rocket_legs heavy_boots shockwave
-offer b grappling_hook gym_membership air_legs
+offer a rocket_legs gym_membership itchy_palms
+offer b grappling_hook heavy_boots gym_membership
 offer c iron_pants big_pockets second_breakfast
 offer d iron_pants quick_recovery gym_membership
-owned a:spring_socks,shockwave b:itchy_palms,gym_membership c:rocket_legs,big_pockets d:big_pockets,iron_pants
+owned a:spring_socks,itchy_palms b:itchy_palms,heavy_boots c:rocket_legs,big_pockets d:big_pockets,iron_pants
 race s0 s3 s7 s4
-scores a:2:8:18:0:1 b:4:0:8:0:0 c:3:6:14:0:0 d:1:10:26:0:2
+scores a:2:8:24:0:1 b:4:5:13:0:0 c:3:6:14:0:0 d:1:10:26:0:2
 table dacb
 offer a lucky_clover second_breakfast rocket_legs
 offer b stiff_upper_lip umbrella itchy_palms
 offer c spring_socks iron_pants trampoline_butt
 offer d long_arms spring_socks heavy_boots
-owned a:spring_socks,shockwave,second_breakfast b:itchy_palms,gym_membership,umbrella c:rocket_legs,big_pockets,iron_pants d:big_pockets,iron_pants,spring_socks
+owned a:spring_socks,itchy_palms,second_breakfast b:itchy_palms,heavy_boots,umbrella c:rocket_legs,big_pockets,iron_pants d:big_pockets,iron_pants,spring_socks
 race s7 s1 s4 s2
-scores a:1:10:28:0:2 b:3:0:8:0:0 c:4:0:14:0:0 d:2:8:34:0:2
-table dacb
+scores a:1:10:34:1:2 b:3:0:13:0:0 c:4:0:14:0:0 d:2:8:34:-1:2
+table adcb
 offer a quick_recovery umbrella moon_boots
 offer b gym_membership spring_socks fast_healer
 offer c stiff_upper_lip spring_socks heavy_boots
 offer d gym_membership air_legs second_breakfast
-owned a:spring_socks,shockwave,second_breakfast,umbrella b:itchy_palms,gym_membership,umbrella,fast_healer c:rocket_legs,big_pockets,iron_pants,spring_socks d:big_pockets,iron_pants,spring_socks,second_breakfast
+owned a:spring_socks,itchy_palms,second_breakfast,umbrella b:itchy_palms,heavy_boots,umbrella,fast_healer c:rocket_legs,big_pockets,iron_pants,spring_socks d:big_pockets,iron_pants,spring_socks,second_breakfast
 race s7 s2 s8 s5
-scores a:2:8:36:0:2 b:1:10:18:1:1 c:4:0:14:-1:0 d:3:6:40:0:2
-table dabc
+scores a:2:8:42:0:2 b:1:10:23:1:1 c:4:0:14:-1:0 d:3:6:40:0:2
+table adbc
 offer a big_pockets heavy_boots air_legs
 offer b quick_recovery heavy_boots second_breakfast
 offer c racing_shoes double_jump lucky_clover
 offer d long_arms umbrella fast_healer
-owned a:spring_socks,shockwave,second_breakfast,umbrella,air_legs b:itchy_palms,gym_membership,umbrella,fast_healer,heavy_boots c:rocket_legs,big_pockets,iron_pants,spring_socks,lucky_clover d:big_pockets,iron_pants,spring_socks,second_breakfast,long_arms
+owned a:spring_socks,itchy_palms,second_breakfast,umbrella,air_legs b:itchy_palms,heavy_boots,umbrella,fast_healer,heavy_boots c:rocket_legs,big_pockets,iron_pants,spring_socks,lucky_clover d:big_pockets,iron_pants,spring_socks,second_breakfast,long_arms
 race s4 s1 s8 s2
-scores a:4:0:36:0:2 b:2:16:34:-1:1 c:1:20:34:1:1 d:3:0:40:0:2
-table dacb
+scores a:3:12:54:0:2 b:2:16:39:0:1 c:1:20:34:0:1 d:4:0:40:0:2
+table adbc
 match 12 abcde
 race s0 s6 s3 s7
-scores a:5:0:0:0:0 b:1:10:10:0:1 c:4:0:0:0:0 d:3:0:0:0:0 e:2:8:8:0:0
+scores a:5:0:0:0:0 b:1:10:10:0:1 c:4:5:5:0:0 d:3:6:6:0:0 e:2:8:8:0:0
 table bedca
 offer a grappling_hook trampoline_butt racing_shoes
 offer b itchy_palms iron_pants gym_membership
@@ -560,8 +560,8 @@ offer d big_pockets grappling_hook fast_healer
 offer e air_legs gym_membership itchy_palms
 owned a:racing_shoes b:itchy_palms c:heavy_boots d:fast_healer e:air_legs
 race s6 s3 s7 s5
-scores a:2:8:8:2:0 b:1:10:20:0:2 c:5:0:0:-1:0 d:3:6:6:-1:0 e:4:5:13:0:0
-table beadc
+scores a:2:8:8:1:0 b:1:10:20:0:2 c:5:0:5:-1:0 d:3:6:12:0:0 e:4:5:13:0:0
+table bedac
 offer a racing_shoes fast_healer air_legs
 offer b racing_shoes spring_socks quick_recovery
 offer c second_breakfast long_arms big_pockets
@@ -569,32 +569,32 @@ offer d quick_recovery racing_shoes moon_boots
 offer e big_pockets air_legs second_breakfast
 owned a:racing_shoes,air_legs b:itchy_palms,racing_shoes c:heavy_boots,long_arms d:fast_healer,moon_boots e:air_legs,big_pockets
 race s7 s1 s2 s8
-scores a:3:0:8:-1:0 b:1:10:30:0:3 c:4:0:0:0:0 d:2:8:14:2:0 e:5:0:13:-1:0
-table bdeac
-offer a itchy_palms air_legs heavy_boots
+scores a:4:0:8:-1:0 b:1:10:30:0:3 c:3:6:11:1:0 d:2:8:20:1:0 e:5:0:13:-1:0
+table bdeca
+offer a itchy_palms heavy_boots long_arms
 offer b spring_socks heavy_boots double_jump
 offer c long_arms quick_recovery shockwave
 offer d spring_socks quick_recovery gym_membership
 offer e trampoline_butt moon_boots stiff_upper_lip
-owned a:racing_shoes,air_legs,heavy_boots b:itchy_palms,racing_shoes,double_jump c:heavy_boots,long_arms,shockwave d:fast_healer,moon_boots,spring_socks e:air_legs,big_pockets,moon_boots
+owned a:racing_shoes,air_legs,long_arms b:itchy_palms,racing_shoes,double_jump c:heavy_boots,long_arms,shockwave d:fast_healer,moon_boots,spring_socks e:air_legs,big_pockets,moon_boots
 race s1 s7 s5 s8
-scores a:5:0:8:0:0 b:2:8:38:0:3 c:4:5:5:0:0 d:1:10:24:0:1 e:3:6:19:0:0
-table bdeac
+scores a:5:0:8:0:0 b:2:8:38:0:3 c:4:5:16:0:0 d:1:10:30:0:1 e:3:6:19:0:0
+table bdeca
 offer a racing_shoes itchy_palms second_breakfast
 offer b quick_recovery double_jump spring_socks
 offer c stiff_upper_lip racing_shoes lucky_clover
 offer d iron_pants spring_socks gym_membership
 offer e stiff_upper_lip heavy_boots air_legs
-owned a:racing_shoes,air_legs,heavy_boots,itchy_palms b:itchy_palms,racing_shoes,double_jump,quick_recovery c:heavy_boots,long_arms,shockwave,racing_shoes d:fast_healer,moon_boots,spring_socks,spring_socks e:air_legs,big_pockets,moon_boots,stiff_upper_lip
+owned a:racing_shoes,air_legs,long_arms,itchy_palms b:itchy_palms,racing_shoes,double_jump,quick_recovery c:heavy_boots,long_arms,shockwave,racing_shoes d:fast_healer,moon_boots,spring_socks,spring_socks e:air_legs,big_pockets,moon_boots,stiff_upper_lip
 race s1 s8 s2 s5
-scores a:3:6:14:-1:0 b:5:0:38:0:3 c:1:10:15:1:1 d:4:5:29:0:1 e:2:8:27:0:0
+scores a:3:6:14:0:0 b:5:0:38:0:3 c:1:10:26:0:1 d:4:5:35:0:1 e:2:8:27:0:0
 table bdeca
 offer a umbrella quick_feet gym_membership
 offer b heavy_boots air_legs spring_socks
 offer c quick_feet second_breakfast quick_recovery
 offer d fast_healer iron_pants itchy_palms
 offer e heavy_boots long_arms second_breakfast
-owned a:racing_shoes,air_legs,heavy_boots,itchy_palms,umbrella b:itchy_palms,racing_shoes,double_jump,quick_recovery,air_legs c:heavy_boots,long_arms,shockwave,racing_shoes,quick_feet d:fast_healer,moon_boots,spring_socks,spring_socks,fast_healer e:air_legs,big_pockets,moon_boots,stiff_upper_lip,heavy_boots
+owned a:racing_shoes,air_legs,long_arms,itchy_palms,umbrella b:itchy_palms,racing_shoes,double_jump,quick_recovery,air_legs c:heavy_boots,long_arms,shockwave,racing_shoes,quick_feet d:fast_healer,moon_boots,spring_socks,spring_socks,fast_healer e:air_legs,big_pockets,moon_boots,stiff_upper_lip,heavy_boots
 race s1 s2 s8 s5
-scores a:2:16:30:2:0 b:1:20:58:0:4 c:3:12:27:0:1 d:4:10:39:0:1 e:5:0:27:-2:0
-table bdace
+scores a:2:16:30:0:0 b:1:20:58:0:4 c:3:12:38:1:1 d:4:10:45:0:1 e:5:8:35:-1:0
+table bdcea

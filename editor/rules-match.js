@@ -100,7 +100,7 @@ export function buildCourse(seed, race, races, library) {
 // ---------- The match ----------
 
 const POINTS = [10, 8, 6, 5, 4, 3, 2, 2];
-export const RACES = 6, OVERTIME = 30, DRAFT_TIME = 20;
+export const RACES = 6, OVERTIME = 45, DRAFT_TIME = 20;
 
 /** race, draft, repeat, then a winner. phase is 'ReadyToRace', 'Racing', 'Drafting' or 'Finished'. */
 export class Match {

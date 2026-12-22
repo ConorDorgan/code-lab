@@ -38,7 +38,7 @@ namespace FootRace.Core
         public const int DefaultRaceCount = 6;
         public const int MaxPlayers = 8;
         /// <summary>Everyone else has this long to finish once the first runner has.</summary>
-        public const double OvertimeSeconds = 30;
+        public const double OvertimeSeconds = 45;
         /// <summary>Time to pick an upgrade. After this, call PickForStragglers.</summary>
         public const double DraftSeconds = 20;
         private static readonly int[] PointsByPlace = { 10, 8, 6, 5, 4, 3, 2, 2 };

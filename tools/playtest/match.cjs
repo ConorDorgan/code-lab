@@ -26,7 +26,7 @@ const check = (ok, what) => { if (!ok) { failed++; console.log('  FAIL', what); 
     check(r.over, 'the race ended');
     check(r.sameStats, 'everyone runs with the stats their upgrades give');
     const firstTime = Math.min(...r.players.map(q => q.time ?? Infinity));
-    check(r.clock <= firstTime + 30.1, 'it ended 30 seconds after the first finisher');
+    check(r.clock <= firstTime + 45.1, 'it ended 45 seconds after the first finisher');
     for (const q of r.players) {
       totals[q.id] = (totals[q.id] || 0) + (q.time === null ? 0 : POINTS[q.lastPlace - 1]) * (race === 6 ? 2 : 1);
       check(totals[q.id] === q.points, `${q.id} has ${q.points} points, expected ${totals[q.id]}`);
