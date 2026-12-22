@@ -19,6 +19,7 @@ PALETTE = {
     "Yellow": "FFC93C", "Red": "F0483E", "Blue": "3FA7F5", "Purple": "9B5DE5", "Pink": "FF7BAC",
     "Orange": "FF8A3D", "Dark": "33363F", "Wood": "C98B55", "Leaf": "4FB06A", "LeafLight": "79CF7F",
     "Ice": "A8E8FF", "Rock": "9AA5B1", "Coat": "B5713C", "CoatDark": "7A4726",
+    "Goblin": "4E9F4A", "GoblinDark": "39783A", "Tunic": "8A4FC7",
     "Bubble": "8FD8FF", "Smoke": "D9DEE6", "Storm": "59607A", "StormDark": "3D425A", "Lightning": "FFE66B", "LightningCore": "FFFFFF",
     "Ember": "FF6A2B", "Flame": "FF8A3D", "FlameLight": "FFC93C",
 }
