@@ -1,6 +1,16 @@
-# Untitled multiplayer game
+# Foot race game (untitled)
 
-A real-time browser game to play online with friends. Currently being designed.
+An online 3D parkour foot race to play with friends. Shove people off ledges, grab pick-ups, and choose
+a new upgrade after every race.
 
-The previous project in this repo (Code Lab, a Python and SQL learning app) is
-preserved on the `archive/code-lab` branch.
+![Mock race](art/previews/race.png)
+
+*A Blender render of the game's models, not gameplay. The Unity project hasn't been started.*
+
+- [Game design](docs/DESIGN.md)
+- [Unity setup](docs/UNITY_SETUP.md)
+- [Art](art/README.md)
+
+Run the rules tests with `dotnet test tests`.
+
+The previous project in this repo (Code Lab, a Python and SQL learning app) is on the `archive/code-lab` branch.

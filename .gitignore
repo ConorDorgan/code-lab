@@ -17,3 +17,7 @@ obj/
 .DS_Store
 *.log
 .claude/
+
+# Blender scratch output
+art/previews/check/
+__pycache__/

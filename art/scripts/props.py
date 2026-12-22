@@ -1,0 +1,409 @@
+"""Everything except the runner: platforms, hazards, pick-ups, hats and scenery."""
+import math
+import random
+import sys
+
+import bpy  # noqa: F401  (must come before bmesh and mathutils)
+import bmesh
+from mathutils import Vector
+
+from kit import (ball, box, capsule_rings, cylinder, export, extrude, finish, join, render, reset, ring, triangles, tube)
+
+# (width, length) of every platform in core/Runtime/Courses.cs. A test checks these files exist.
+GRASS = [(10, 6), (4, 5), (4, 6), (7, 4), (7, 8), (6, 9), (3, 14), (6, 6), (4, 9), (5, 5), (5, 6), (6, 5),
+         (3, 6), (4, 12), (3, 3), (6, 8), (3, 4), (3, 8), (3, 10)]
+CRUMBLING = [(3, 4), (3, 3)]
+SLIDING = [(4, 5), (3, 4), (4, 4)]
+
+
+# ---------- Platforms. The origin is the centre of the walkable top. ----------
+
+def grass_platform(w, l):
+    rnd = random.Random(w * 100 + l)
+    parts = [box("Top", (0, 0, -.16), (w, l, .32), "Grass", .13, 4),
+             box("Dirt", (0, 0, -.70), (w - .30, l - .30, .95), "Dirt", .14, 3, taper=.86),
+             box("DirtBase", (0, 0, -1.25), (w * .72, l * .78, .5), "DirtDark", .14, 3, taper=.72)]
+    # Grass drips over the edge in uneven scallops.
+    for axis, span, edge in ((0, w, l / 2), (1, l, w / 2)):
+        for sign in (1, -1):
+            n = max(2, round(span / .55))
+            for i in range(n):
+                t = (i + .5) / n * (span - .3) - (span - .3) / 2
+                r = span / n * .54
+                drop = rnd.uniform(.18, .27)
+                z = -drop - .02  # stay below the walkable surface
+                pos = (t, sign * (edge - .10), z) if axis == 0 else (sign * (edge - .10), t, z)
+                radii = (r, .085, drop) if axis == 0 else (.085, r, drop)
+                parts.append(ball("Drip", pos, radii, "Grass", 12, 8))
+    # Pebbles set into the dirt, and a few darker patches of grass.
+    for _ in range(round((w + l) * .7)):
+        s = rnd.choice((1, -1))
+        size = rnd.uniform(.07, .14)
+        z = rnd.uniform(-1.0, -.65)
+        inset = 1 - .14 * (-z - .225) / .95  # follow the slope of the dirt
+        if rnd.random() < w / (w + l):
+            pos = (rnd.uniform(-w / 2 + .5, w / 2 - .5), s * (l / 2 - .15) * inset, z)
+        else:
+            pos = (s * (w / 2 - .15) * inset, rnd.uniform(-l / 2 + .5, l / 2 - .5), z)
+        parts.append(ball("Pebble", pos, (size, size, size * .8), "Stone", 10, 7))
+    for _ in range(round(w * l / 5)):
+        r = rnd.uniform(.16, .34)
+        parts.append(ball("Patch", (rnd.uniform(-w / 2 + .5, w / 2 - .5), rnd.uniform(-l / 2 + .5, l / 2 - .5), -.002),
+                          (r, r * .8, .012), "GrassDark", 14, 6))
+    return join(parts, f"grass_{w}x{l}")
+
+
+def crumbling_platform(w, l):
+    rnd = random.Random(w * 10 + l)
+    parts = []
+    # Loose slabs with visible cracks between them.
+    ys = [-l / 2]
+    while ys[-1] < l / 2 - 1.2:
+        ys.append(ys[-1] + rnd.uniform(.75, 1.15))
+    ys.append(l / 2)
+    for y0, y1 in zip(ys, ys[1:]):
+        split = rnd.uniform(-.25, .25) * w
+        for x0, x1 in ((-w / 2, split), (split, w / 2)):
+            deep = rnd.uniform(.38, .62)
+            parts.append(box("Slab", ((x0 + x1) / 2, (y0 + y1) / 2, -deep / 2 - rnd.uniform(0, .02)),
+                             (x1 - x0 - .06, y1 - y0 - .06, deep), rnd.choice(("Stone", "Stone", "StoneDark")), .07, 3, taper=.9))
+    parts.append(box("Core", (0, 0, -.30), (w - .3, l - .3, .3), "DirtDark", .05, 2, taper=.8))
+    for _ in range(5):
+        s = rnd.uniform(.14, .26)
+        parts.append(box("Chunk", (rnd.uniform(-w * .35, w * .35), rnd.uniform(-l * .35, l * .35), -.85 - rnd.uniform(0, .35)),
+                         (s, s, s), "StoneDark", .03, 2, rot=[rnd.uniform(0, 90) for _ in range(3)]))
+    return join(parts, f"crumbling_{w}x{l}")
+
+
+def sliding_platform(w, l):
+    parts = [box("Deck", (0, 0, -.14), (w, l, .28), "Blue", .09, 4),
+             box("Inset", (0, 0, -.045), (w - .5, l - .5, .10), "Metal", .03, 2),
+             box("Under", (0, 0, -.38), (w - .7, l - .7, .30), "MetalDark", .10, 3, taper=.85)]
+    # Arrows showing it moves sideways.
+    for s in (1, -1):
+        arrow = extrude("Arrow", [(0, .34), (.42, 0), (0, -.34), (0, -.14), (-.34, -.14), (-.34, .14), (0, .14)], .03, "Yellow",
+                        (s * w * .22, 0, .004), (90, 0, 0 if s > 0 else 180), .008)
+        parts.append(arrow)
+        parts.append(cylinder("Jet", (s * w * .28, 0, -.60), .20, .30, .24, "Dark", 20))
+        parts.append(cylinder("Glow", (s * w * .28, 0, -.73), .13, .17, .05, "Ice", 18, .01))
+    return join(parts, f"sliding_{w}x{l}")
+
+
+# ---------- Hazards ----------
+
+def hammer():
+    """Hangs from its pivot, which is the origin. Swing it around the travel (Z in Unity) axis."""
+    parts = [tube("Handle", capsule_rings((0, 0, 0), (0, 0, -2.6), .11, .11, 2), "Wood", 16),
+             ball("Hub", (0, 0, 0), (.22, .22, .22), "MetalDark", 20, 12),
+             cylinder("Head", (0, 0, -2.9), .62, .62, 1.35, "Red", 32, .10, (0, 90, 0))]
+    for s in (1, -1):
+        parts.append(cylinder("Cap", (s * .72, 0, -2.9), .68, .68, .22, "Trim", 32, .06, (0, 90, 0)))
+        parts.append(ring("Band", (s * .32, 0, -2.9), .62, .05, "Yellow", (0, 90, 0)))
+    return join(parts, "hammer")
+
+
+def hammer_frame():
+    """Goalpost the hammer hangs from. The pivot sits 4 m above the origin."""
+    parts = [box("Beam", (0, 0, 4), (5.4, .28, .28), "MetalDark", .08)]
+    for s in (1, -1):
+        parts += [box("Post", (s * 2.75, 0, 1.9), (.34, .34, 4.4), "MetalDark", .08),
+                  box("Stripe1", (s * 2.75, 0, 1.0), (.38, .38, .35), "Yellow", .05),
+                  box("Stripe2", (s * 2.75, 0, 1.9), (.38, .38, .35), "Yellow", .05),
+                  box("Stripe3", (s * 2.75, 0, 2.8), (.38, .38, .35), "Yellow", .05),
+                  ball("Knob", (s * 2.75, 0, 4.25), (.24, .24, .24), "Red", 18, 10)]
+    return join(parts, "hammer_frame")
+
+
+def fan_body():
+    parts = [ring("Rim", (0, 0, 1.25), 1.05, .14, "Yellow", (90, 0, 0), 40),
+             box("Base", (0, 0, .10), (1.5, .8, .2), "MetalDark", .08),
+             box("LegL", (.55, 0, .30), (.18, .3, .5), "MetalDark", .05, rot=(0, -20, 0)),
+             box("LegR", (-.55, 0, .30), (.18, .3, .5), "MetalDark", .05, rot=(0, 20, 0)),
+             cylinder("Motor", (0, .30, 1.25), .26, .20, .4, "MetalDark", 24, .05, (90, 0, 0))]
+    for i in range(6):
+        a = math.radians(i * 60 + 30)
+        parts.append(tube("Bar", capsule_rings((math.cos(a) * .2, .20, 1.25 + math.sin(a) * .2),
+                                               (math.cos(a) * 1.05, .04, 1.25 + math.sin(a) * 1.05), .025, .025, 2, 2), "Metal", 8))
+    return join(parts, "fan_body")
+
+
+def fan_blades():
+    """Spins around its origin. Place it 1.25 m above the fan body's origin."""
+    parts = [ball("Hub", (0, 0, 0), (.20, .18, .20), "Red", 20, 12)]
+    for i in range(4):
+        a = i * 90
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        parts.append(ball("Blade", (c * .50, 0, -s * .50), (.42, .035, .20), "Trim", 18, 10, (18 * c, a, 0)))
+    return join(parts, "fan_blades")
+
+
+# ---------- Pick-ups, roughly 0.8 m so they read at a distance ----------
+
+def item_box():
+    parts = [box("Box", (0, 0, .5), (.82, .82, .82), "Purple", .13, 4)]
+    for x in (1, -1):
+        for y in (1, -1):
+            for z in (1, -1):
+                parts.append(box("Corner", (x * .33, y * .33, .5 + z * .33), (.24, .24, .24), "Yellow", .07, 3))
+    for i in range(4):
+        a = math.radians(i * 90)
+        n = Vector((math.sin(a), -math.cos(a), 0))
+        side = Vector((math.cos(a), math.sin(a), 0))
+        q = [(-.13, .13), (-.11, .20), (0, .245), (.11, .20), (.13, .12), (.05, .03), (0, -.02), (0, -.07)]
+        pts = [Vector((0, 0, .5)) + n * .418 + side * x + Vector((0, 0, z)) for x, z in q]
+        parts.append(tube("Mark", [(p, .036, .036) for p in pts], "Trim", 10))
+        parts.append(ball("Dot", Vector((0, 0, .5 - .18)) + n * .418, (.05, .05, .05), "Trim", 12, 8))
+    return join(parts, "item_box")
+
+
+def banana():
+    parts = [ball("Core", (0, 0, .16), (.10, .10, .16), "Trim", 14, 10),
+             tube("Stem", [((0, 0, .28), .085, .085), ((.01, 0, .40), .055, .055), ((.03, 0, .52), .036, .036), ((.05, 0, .60), .044, .044)],
+                  "Yellow", 12),
+             ball("Tip", (.052, 0, .605), (.042, .042, .02), "Hair", 10, 6)]
+    for i in range(4):
+        a = math.radians(i * 90 + 45)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        path = [(0.02, .33, .07), (.12, .31, .10), (.24, .20, .12), (.34, .08, .11), (.45, .035, .075), (.53, .05, .025)]
+        parts.append(tube("Peel", [(d * r + Vector((0, 0, z)), w, .028) for r, z, w in path], "Yellow", 12))
+    return join(parts, "banana")
+
+
+def freeze_ray():
+    parts = [tube("Body", [((0, y, .48), r, r) for y, r in
+                           [(.34, .06), (.33, .13), (.24, .18), (.05, .19), (-.10, .16), (-.18, .10), (-.36, .085), (-.37, .05)]], "Trim", 24),
+             box("Grip", (0, .17, .22), (.12, .17, .36), "Blue", .05, 3, rot=(-14, 0, 0)),
+             ring("Guard", (0, .0, .27), .085, .02, "Blue", (0, 90, 0), 20, 8),
+             ball("Muzzle", (0, -.42, .48), (.12, .10, .12), "Ice", 20, 12),
+             ball("Tank", (0, .10, .70), (.12, .17, .12), "Ice", 20, 12)]
+    for i, y in enumerate((-.21, -.27, -.33)):
+        parts.append(ring("Coil", (0, y, .48), .125 - i * .014, .022, "Blue", (90, 0, 0), 24, 8))
+    for s in (1, -1):
+        parts.append(extrude("Fin", [(0, 0), (.0, .16), (.22, .24), (.16, 0)], .03, "Blue", (s * .16, .16, .46), (0, 0, 90), .01))
+    return join(parts, "freeze_ray")
+
+
+def swapper():
+    parts = [ball("Orb", (0, 0, .45), (.20, .20, .20), "Trim", 24, 14)]
+    for k, mat in ((0, "Pink"), (180, "Blue")):
+        pts = [math.radians(k + 20 + i * 11) for i in range(12)]
+        parts.append(tube("Arc", [((math.cos(a) * .37, 0, .45 + math.sin(a) * .37), .062, .062) for a in pts], mat, 12))
+        a = pts[-1]
+        tip = Vector((math.cos(a) * .37, 0, .45 + math.sin(a) * .37))
+        forward = Vector((-math.sin(a), 0, math.cos(a)))
+        parts.append(tube("Arrow", [(tip - forward * .02, .15, .10), (tip, .155, .105), (tip + forward * .20, .012, .012)], mat, 16))
+    return join(parts, "swapper")
+
+
+def energy_drink():
+    parts = [cylinder("Can", (0, 0, .40), .20, .20, .62, "Blue", 32, .05),
+             cylinder("BottomRim", (0, 0, .08), .165, .185, .06, "Metal", 32, .015),
+             cylinder("TopRim", (0, 0, .72), .185, .165, .06, "Metal", 32, .015),
+             box("Tab", (0, -.03, .765), (.06, .13, .018), "MetalDark", .007, 2)]
+    bolt = [(.03, .20), (-.11, -.02), (-.02, -.02), (-.05, -.20), (.11, .05), (.02, .05), (.07, .20)]
+    for turn in (0, 180):
+        a = math.radians(turn)
+        parts.append(extrude("Bolt", bolt, .05, "Yellow", (math.sin(a) * .20, -math.cos(a) * .20, .41), (0, 0, turn), .012))
+    return join(parts, "energy_drink")
+
+
+def giant_fist():
+    """Boxing glove that punches towards -Y (forwards in Unity)."""
+    parts = [ball("Fist", (0, -.10, .46), (.32, .30, .29), "Red", 28, 16),
+             ball("Knuckles", (0, -.24, .52), (.30, .20, .20), "Red", 24, 14),
+             ball("Thumb", (-.27, -.13, .42), (.10, .20, .12), "Red", 18, 12, (0, 0, -14)),
+             cylinder("Cuff", (0, .24, .44), .22, .245, .26, "Trim", 28, .05, (90, 0, 0)),
+             ring("Lace", (0, .16, .44), .222, .03, "Yellow", (90, 0, 0)),
+             ring("Edge", (0, .36, .44), .215, .035, "Yellow", (90, 0, 0))]
+    return join(parts, "giant_fist")
+
+
+# ---------- Hats. The origin is the runner's neck joint, 0.98 m up. ----------
+TOP = .275  # centre of the head above that joint
+
+
+def crown():
+    n, r0, r1 = 7, .262, .315
+    parts = [ring("Base", (0, 0, TOP + .175), .275, .035, "Yellow")]
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        d = Vector((math.sin(a), -math.cos(a), 0))
+        lo, hi = d * r0 + Vector((0, 0, TOP + .17)), d * r1 + Vector((0, 0, TOP + .44))
+        parts.append(tube("Point", [(lo, .135, .026), (lo.lerp(hi, .35), .115, .026), (lo.lerp(hi, .7), .055, .022), (hi, .015, .015)], "Yellow", 16))
+        parts.append(ball("Ball", hi, (.034, .034, .034), "Yellow", 12, 8))
+        parts.append(ball("Gem", d * (r0 + .035) + Vector((0, 0, TOP + .235)), (.036, .036, .036), ("Red", "Blue", "Purple")[i % 3], 12, 8))
+    return join(parts, "crown")
+
+
+def traffic_cone():
+    z = TOP + .16
+    prof = lambda t: .325 - .27 * t
+    parts = [box("Foot", (0, 0, z), (.86, .86, .07), "Orange", .03, 3)]
+    bands = [(0, .30, "Orange"), (.30, .52, "Trim"), (.52, .72, "Orange"), (.72, .86, "Trim"), (.86, 1, "Orange")]
+    for t0, t1, mat in bands:
+        parts.append(tube("Cone", [((0, 0, z + t * .82), prof(t), prof(t)) for t in (t0, (t0 + t1) / 2, t1)], mat, 32))
+    parts.append(ball("Tip", (0, 0, z + .82), (.055, .055, .03), "Orange", 16, 8))
+    return join(parts, "traffic_cone")
+
+
+def propeller_cap():
+    z = TOP + .14
+    parts = []
+    for i in range(6):
+        # Six coloured wedges make the dome.
+        bm = bmesh.new()
+        rows = []
+        for r in range(9):
+            e = r / 8 * math.pi / 2
+            rows.append([bm.verts.new((math.cos(a) * math.cos(e) * .305, math.sin(a) * math.cos(e) * .285, z + math.sin(e) * .33))
+                         for a in (math.radians(i * 60 + j * 10) for j in range(7))] if r < 8 else [bm.verts.new((0, 0, z + .33))])
+        for a, b in zip(rows, rows[1:]):
+            for j in range(6):
+                bm.faces.new((a[j], a[j + 1], b[j + 1], b[j]) if len(b) > 1 else (a[j], a[j + 1], b[0]))
+        parts.append(finish(bm, "Wedge", ("Red", "Yellow", "Blue")[i % 3]))
+    parts += [tube("Band", [((0, 0, z + h), .31 + o, .29 + o) for h, o in ((-.03, -.01), (-.025, .008), (.02, .008), (.025, -.01))], "Dark", 36),
+              ball("Peak", (0, -.33, z - .005), (.22, .17, .025), "Red", 24, 8, (-8, 0, 0)),
+              tube("Stem", capsule_rings((0, 0, z + .30), (0, 0, z + .42), .022, .022, 1, 2), "Metal", 10),
+              ball("Nub", (0, 0, z + .44), (.035, .035, .03), "Yellow", 12, 8)]
+    for s in (1, -1):
+        parts.append(ball("Blade", (s * .15, 0, z + .43), (.14, .055, .014), "Yellow", 16, 8, (s * 16, 0, 0)))
+    return join(parts, "propeller_cap")
+
+
+def chicken_hat():
+    z = TOP + .12
+    parts = [tube("Body", [((0, 0, z + h), r, r * .95) for h, r in
+                           [(-.02, .29), (.0, .318), (.08, .325), (.18, .30), (.28, .245), (.36, .17), (.41, .08), (.42, .02)]], "White", 32),
+             tube("Beak", [((0, -.27, z + .17), .085, .05), ((0, -.33, z + .165), .07, .042), ((0, -.42, z + .15), .012, .012)], "Orange", 16),
+             ball("Wattle", (0, -.315, z + .07), (.035, .03, .06), "Red", 14, 10)]
+    for y, h, r in ((-.12, .40, .07), (0, .45, .085), (.12, .41, .07)):
+        parts.append(ball("Comb", (0, y, z + h), (.035, r, r), "Red", 16, 10))
+    for s in (1, -1):
+        parts.append(ball("Eye", (s * .125, -.255, z + .23), (.032, .02, .04), "Eye", 14, 8))
+        parts.append(ball("Wing", (s * .315, .04, z + .08), (.04, .13, .09), "Trim", 18, 10, (20, 0, 0)))
+    return join(parts, "chicken_hat")
+
+
+# ---------- Track markers and scenery ----------
+
+def arch(name, accent, chequered):
+    parts = []
+    for s in (1, -1):
+        parts += [cylinder("Foot", (s * 4.4, 0, .15), .50, .42, .3, "Dark", 28, .06),
+                  cylinder("Post", (s * 4.4, 0, 2.2), .22, .22, 4.2, "Trim", 24, .04),
+                  ball("Knob", (s * 4.4, 0, 4.95), (.30, .30, .30), "Yellow", 20, 12)]
+        for z in (.9, 1.9, 2.9):
+            parts.append(cylinder("Band", (s * 4.4, 0, z), .245, .245, .42, accent, 24, .04))
+    if chequered:
+        cols, rows = 18, 3
+        cw = 8.6 / cols
+        parts.append(box("Board", (0, 0, 4.15), (8.9, .22, 1.5), accent, .08))
+        for c in range(cols):
+            for r in range(rows):
+                for s in (1, -1):
+                    parts.append(box("Check", (-4.3 + (c + .5) * cw, s * .115, 4.15 + (r - 1) * .43), (cw, .03, .43),
+                                     "Dark" if (c + r) % 2 else "White", 0))
+    else:
+        parts.append(box("Board", (0, 0, 4.15), (8.9, .26, 1.1), accent, .10))
+        for i in range(-3, 4):
+            for s in (1, -1):
+                parts.append(extrude("Chevron", [(-.28, -.05), (0, .25), (.28, -.05), (.28, -.28), (0, .02), (-.28, -.28)], .05, "Trim",
+                                     (i * 1.15, s * .14, 4.17), bevel=.012))
+    return join(parts, name)
+
+
+def flag():
+    parts = [cylinder("Base", (0, 0, .06), .26, .20, .12, "Dark", 24, .03),
+             tube("Pole", capsule_rings((0, 0, .1), (0, 0, 2.3), .04, .04, 2), "Trim", 12),
+             ball("Top", (0, 0, 2.38), (.09, .09, .09), "Yellow", 16, 10)]
+    rings = []
+    for i in range(12):
+        t = i / 11
+        rings.append(((.04 + t * 1.0, math.sin(t * 5) * .09 * t, 1.98 - t * .05), .02, .30 * (1 - t * .45)))
+    cloth = tube("Cloth", [(c, b, a) for c, a, b in rings], "Blue", 12, power=5)
+    return join(parts + [cloth], "checkpoint_flag")
+
+
+def tree():
+    parts = [tube("Trunk", [((0, 0, 0), .26, .26), ((0, 0, .15), .19, .19), ((.03, 0, .8), .15, .15), ((.0, 0, 1.6), .12, .12)], "Wood", 14)]
+    for x, y, z, r, m in [(0, 0, 2.05, .85, "Leaf"), (.52, .1, 1.75, .55, "Leaf"), (-.50, -.12, 1.80, .58, "Leaf"),
+                          (.12, -.35, 2.35, .55, "LeafLight"), (-.18, .28, 2.55, .52, "LeafLight")]:
+        parts.append(ball("Leaves", (x, y, z), (r, r, r * .88), m, 20, 12))
+    return join(parts, "tree_round")
+
+
+def pine():
+    parts = [cylinder("Trunk", (0, 0, .35), .17, .14, .7, "Wood", 14, .02)]
+    for i, (z, r, h) in enumerate([(.55, .95, 1.0), (1.15, .76, .95), (1.75, .55, .95)]):
+        parts.append(tube("Tier", [((0, 0, z), r * .80, r * .80), ((0, 0, z + .012), r * .96, r * .96), ((0, 0, z + .07), r, r),
+                                   ((0, 0, z + h * .5), r * .55, r * .55), ((0, 0, z + h), .05, .05)], "LeafLight" if i == 2 else "Leaf", 18))
+    return join(parts, "tree_pine")
+
+
+def rocks():
+    rnd = random.Random(4)
+    parts = []
+    for x, y, r in [(0, 0, .55), (.62, .12, .34), (-.48, -.28, .26)]:
+        o = ball("Rock", (0, 0, 0), (1, 1, 1), "Rock", 9, 6)
+        for v in o.data.vertices:
+            v.co = Vector((x, y, r * .55)) + v.co * r * rnd.uniform(.85, 1.12)
+        for p in o.data.polygons:
+            p.use_smooth = False
+        parts.append(o)
+    return join(parts, "rocks")
+
+
+def cloud():
+    return join([ball("Puff", (x, y, z), (r, r * .8, r * .72), "White", 20, 12) for x, y, z, r in
+                 [(0, 0, 0, 1.2), (1.2, .1, -.18, .85), (-1.25, 0, -.2, .9), (.55, -.2, .55, .8), (-.55, .1, .45, .75), (2.0, 0, -.35, .5), (-2.05, 0, -.38, .5)]],
+                "cloud")
+
+
+GROUPS = {
+    "hazards": [hammer, hammer_frame, fan_body, fan_blades],
+    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist],
+    "hats": [crown, traffic_cone, propeller_cap, chicken_hat],
+    "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud],
+    "platforms": [lambda s=s: grass_platform(*s) for s in GRASS] + [lambda s=s: crumbling_platform(*s) for s in CRUMBLING]
+                 + [lambda s=s: sliding_platform(*s) for s in SLIDING],
+}
+
+
+def lineup(makers, gap, path, **view):
+    """Render models side by side."""
+    reset()
+    x, objs = 0, []
+    for make in makers:
+        o = make()
+        lo, hi = (min(v.co.x for v in o.data.vertices), max(v.co.x for v in o.data.vertices))
+        o.location.x = x - lo
+        x += hi - lo + gap
+        objs.append(o)
+    for o in objs:
+        o.location.x -= (x - gap) / 2
+    render(path, **view)
+
+
+def previews(group):
+    if group == "items":
+        lineup(GROUPS["items"], .35, "items.png", target=(0, 0, .42), distance=13, size=(1600, 500), yaw=-14, pitch=12, lens=70)
+    elif group == "hats":
+        lineup(GROUPS["hats"], .3, "hats.png", target=(0, 0, .78), distance=9, size=(1400, 560), yaw=-16, pitch=10, lens=80)
+    elif group == "hazards":
+        lineup([hammer_frame, fan_body, fan_blades, flag], .8, "hazards.png", target=(0, 0, 2.1), distance=26, size=(1400, 700), yaw=-18, pitch=10)
+    elif group == "platforms":
+        lineup([lambda: grass_platform(4, 5), lambda: crumbling_platform(3, 4), lambda: sliding_platform(4, 5)], 1.0,
+               "platforms.png", target=(0, 0, -.5), distance=27, size=(1400, 700), yaw=-20, pitch=24)
+    elif group == "scenery":
+        lineup([tree, pine, rocks, cloud], .6, "scenery.png", target=(0, 0, 1.4), distance=22, size=(1400, 600), yaw=-12, pitch=8)
+
+
+if __name__ == "__main__":
+    # Pass group names to build only those, e.g. `python props.py items hats`.
+    for group in sys.argv[1:] or GROUPS:
+        for make in GROUPS[group]:
+            reset()
+            obj = make()
+            export([obj], f"{group}/{obj.name}.fbx")
+            print(f"{group}/{obj.name}: {triangles(obj)} triangles")
+        previews(group)

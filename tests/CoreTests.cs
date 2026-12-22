@@ -70,6 +70,24 @@ public class CourseTests
     }
 
     [Fact]
+    public void EveryPlatformHasAModel()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(root.FullName, "art", "models"))) root = root.Parent!;
+        var needed = SectionLibrary.All.SelectMany(s => s.Steps)
+            .Select(s => (s.Kind, s.Width, s.Length))
+            .Append((PlatformKind.Solid, CourseBuilder.CheckpointWidth, CourseBuilder.CheckpointLength)).Distinct();
+        var missing = needed.Select(p => (p.Item1 switch
+            {
+                PlatformKind.Crumbling => "crumbling",
+                PlatformKind.Sliding => "sliding",
+                _ => "grass"
+            }) + $"_{p.Item2}x{p.Item3}.fbx")
+            .Where(f => !File.Exists(Path.Combine(root.FullName, "art", "models", "platforms", f)));
+        Assert.Empty(missing);
+    }
+
+    [Fact]
     public void SameSeedGivesSameCourse()
     {
         var a = CourseBuilder.Build(42, 3, 6);

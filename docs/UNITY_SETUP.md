@@ -1,0 +1,36 @@
+# Picking this up in Unity
+
+Nothing in this file has been tried in Unity yet. The C# rules are compiled and tested outside
+Unity, and the models have been re-imported into Blender, but not into the Unity editor.
+
+## First-time setup
+
+1. Clone the repo, and install Unity Hub and a current Unity 6 LTS editor.
+2. In Unity Hub, create a **Universal 3D** project called `unity` inside the repo folder.
+3. Window > Package Manager > + > **Install package from disk**, and choose `core/package.json`.
+4. Copy `art/models` and `art/sounds` into `unity/Assets`.
+5. Connect Claude Code to the editor with a Unity MCP server. One option is the open-source
+   [MCP for Unity](https://github.com/CoplayDev/unity-mcp), which needs Python 3.10+ and `uv`.
+   Add it in Package Manager with this git URL, then follow its setup window:
+   `https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main`
+6. Start Claude Code in the repo folder on that computer. A cloud session can't reach your editor.
+
+## Model notes
+
+- 1 unit is 1 metre. Models should face +Z; check this on the first import.
+- **Runner:** `characters/runner.fbx`. Turn on Loop Time for Idle, Run, Fall and Victory. Animations play
+  in place, so code moves the character. Recolour a player through the `Shirt`, `Skin`, `Hair` and `Shorts` materials.
+- **Hats:** place at the runner's root plus 0.98 m up, then parent to the `Head` bone keeping world position.
+- **Platforms:** named `kind_WIDTHxLENGTH`, with the origin at the centre of the walkable top. This matches
+  `PlacedPlatform.Top`. `Hammer` and `Fan` platforms use the grass model plus the hazard.
+- **Hammer:** origin is the pivot. Hang it 4 m above the frame's origin and swing it from side to side.
+- **Fan:** put `fan_blades` 1.25 m above the `fan_body` origin and spin it around Z.
+
+## Build order
+
+1. One runner on one flat platform: hook `RunnerMotor` to a CharacterController until moving feels great.
+2. Build a course from `CourseBuilder.Build`, with falling, checkpoints and a finish.
+3. Two players online with shoves. Do this early, because networking affects everything after it.
+4. The match loop: scores and the pick-1-of-3 screen, driven by `Match`.
+5. Hazards, pick-ups and special upgrade abilities.
+6. Hats, colours, sound, music and menus.
