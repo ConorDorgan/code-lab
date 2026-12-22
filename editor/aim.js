@@ -5,7 +5,7 @@ import { at, THREE } from './view.js';
 
 const TICK = 1 / 60, FOV = 60, BLEND = 0.16; // seconds to raise or lower the sights
 const LIFT = 0.15;      // the camera looks this far above the runner, so the crosshair clears their head
-const FAR = 250, AWAY = 10, SHOULDER = { away: 2.3, right: 0.55, up: 1.5 };
+const FAR = 250, AWAY = 10, SHOULDER = { away: 2.7, right: 0.85, up: 1.5 };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const mix = (a, b, k) => a + (b - a) * k;
 const smooth = k => k * k * (3 - 2 * k);

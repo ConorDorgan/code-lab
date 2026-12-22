@@ -65,7 +65,7 @@ export class Mouse {
   /** Esc hands the mouse back first. Returns true if it's already free, so Esc should leave the playtest. */
   escape() {
     if (this.captured) { document.exitPointerLock(); return false; }
-    return performance.now() - this.lostAt > 300; // some browsers send the key as well as releasing the mouse
+    return performance.now() - this.lostAt > 200; // some browsers send the key as well as releasing the mouse
   }
 
   letGo() {

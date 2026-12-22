@@ -8,7 +8,7 @@ Run it locally with `node editor/serve.mjs`, then open http://localhost:4321.
 | --- | --- |
 | `rules.js` | Map format, "can it be finished" check, hazards and movement, copied from `core/Runtime` |
 | `view.js` | Draws platforms, props and sky |
-| `play.js` | Playtest: collisions, ledges, wall runs, the bow, hazards, checkpoints, camera |
+| `play.js` | Playtest: collisions, ledges, wall runs, hazards, checkpoints |
 | `app.js` | The editor itself and saving |
 | `test.mjs` | `node editor/test.mjs`: movement and the finish check match the C# recordings, every map can be finished |
 | `models/` | Made by `art/scripts/export_editor.py` |
@@ -27,7 +27,9 @@ Platform collisions in `play.js` are simple boxes. Unity's character controller 
 
 - `play.js`: the runner, the course and the camera. `play.hurt(amount, knockback)` is the only way to take health.
 - `items.js`: every pick-up. One is held at a time in `play.item` and left click calls its `use()`. `play.give(id)` hands one over.
-- `bow.js`: an example of a pick-up with a model in the runner's hand and things in flight.
+- `rules-weapons.js`: every weapon's numbers. To add one, add an entry there, in `Weapons.cs` and in `Items.cs`, plus an icon. `weapons.js` holds, fires and draws them.
+- `play.shots.fire(owner, id, aimAt, { target })` works for anyone, so rivals can shoot too. Only something with `pull()` can be roped.
+- `aim.js`: the camera, aiming down sights and what's under the crosshair. `aim-hud.js` draws the crosshair, scope and markers, and `mouse.js` captures the mouse.
 - `opponents.js`: everyone else on the course. Anything in `play.opponents` can be aimed at and hit.
 - `SYSTEMS` in `play.js`: things that run alongside the race and don't belong to a runner.
 - `rules.js`: copies of the C# rules. Big new ones go in their own `rules-*.js` file.

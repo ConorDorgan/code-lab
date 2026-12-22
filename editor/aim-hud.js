@@ -25,6 +25,7 @@ export class AimHud {
   draw(play, camera) {
     const { aim } = play, w = aim.w || play.gear[play.item?.id]?.w, high = this.parent.clientHeight, wide = this.parent.clientWidth;
     this.scope.hidden = !aim.scoped;
+    this.parent.classList.toggle('scoped', aim.scoped);
     this.cross.hidden = aim.scoped || play.done || !!play.falling;
     // The gap shows how far off a shot can go.
     const spread = w ? w.hipSpread + (w.aimedSpread - w.hipSpread) * aim.blend : 0;

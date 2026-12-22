@@ -15,7 +15,7 @@ export const WEAPON_ITEMS = Object.fromEntries(Object.values(WEAPONS).map(w => [
 
 export class Weapon {
   constructor(play, w) {
-    Object.assign(this, { play, w, reload: 0, lock: null });
+    Object.assign(this, { play, w, reload: 0, lock: null, raised: 0 });
     this.hang(play.animations);
   }
 
@@ -57,14 +57,15 @@ export class Weapon {
     this.reload = w.cooldown;
     play.motor.facing = { x: Math.sin(look.yaw), z: Math.cos(look.yaw) };
     shots.fire(shots.me, w.id, this.lock ? middle(this.lock) : aim.point(), { aimed: aim.steady, target: this.lock, barrel: () => this.barrel() });
-    this.shootClip.reset().play().time = w.shootClip === 'BowShoot' || !play.clips[w.shootClip] ? this.shootClip.getClip().duration * 0.35 : 0;
+    // Skip the wind-up, so the click and the shot happen together.
+    this.shootClip.reset().play().time = this.shootClip.getClip().duration * (w.shootClip === 'BowShoot' || !play.clips[w.shootClip] ? 0.35 : w.shootClip === 'SpearThrow' ? 0.4 : 0);
     return true;
   }
 
   /** Where the end of the barrel is drawn. */
   barrel() {
     this.mesh.updateWorldMatrix(true, false);
-    return this.mesh.localToWorld(new THREE.Vector3(0, 0, this.tip));
+    return this.mesh.localToWorld(new THREE.Vector3(0, this.w.lockDegrees ? 0 : 0.12, this.w.lockDegrees ? 0 : this.tip));
   }
 
   tick() {
@@ -76,8 +77,12 @@ export class Weapon {
   }
 
   draw(dt, holding) {
-    const shooting = this.shootClip.isRunning(), up = holding ? play01(this.play.aim.blend) : 0;
-    this.mesh.visible = holding || shooting;
+    const { w } = this, shooting = this.shootClip.isRunning();
+    // Guns and spears are carried ready. The bow hangs at the runner's side, and everything does while the arms are busy.
+    const { motor, aim } = this.play, ready = holding && this.held === null && ['Normal', 'WallRunning'].includes(motor.state) && motor.stun <= 0;
+    this.raised += ((ready ? 1 : 0) - this.raised) * Math.min(1, dt * 14);
+    const up = holding ? Math.max(aim.blend, this.raised > 0.01 ? this.raised : 0) : 0;
+    this.mesh.visible = w.lockDegrees ? holding && !this.reload && !this.play.shots?.ropes.some(r => r.rope.owner === this.play.me) : holding || shooting; // a thrown spear has left the hand
     if (!up || shooting) this.aimClip.stop();
     else {
       if (!this.aimClip.isRunning() && !this.aimClip.paused) this.aimClip.reset().play();
@@ -86,7 +91,6 @@ export class Weapon {
     }
   }
 }
-const play01 = k => Math.min(1, Math.max(0, k));
 
 // ---------- Everything in the air ----------
 
