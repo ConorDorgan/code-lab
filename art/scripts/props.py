@@ -224,12 +224,13 @@ def lightning_bolt():
     left = [(-.10, 12), (-.55, 8.75), (.10, 8.85), (-.70, 5.75), (.02, 5.88), (-.62, 2.62), (.12, 2.75)]
     parts = [extrude("Bolt", [(x, z) for x, z in right + left], .55, "Lightning", bevel=.09)]
     core = [(x * .55 + .02, z) for x, z in right[1:]] + [(x * .55 + .02, z) for x, z in left]
-    parts.append(extrude("Core", [(x, .55 + z * .945) for x, z in core], .66, "White", bevel=.05))
+    parts.append(extrude("Core", [(x, .55 + z * .945) for x, z in core], .66, "LightningCore", bevel=.05))
     return join(parts, "lightning_bolt")
 
 
 def meteor():
-    """The rock is 1.1 m across and centred on the origin, with flames trailing upwards. Only the flames use Orange and Yellow, so they can be hidden."""
+    """The rock is 1.1 m across and centred on the origin, with flames trailing upwards. Only the flames use the Flame and FlameLight
+    materials, so they can be hidden once it lands."""
     rnd = random.Random(11)
     rock = ball("Rock", (0, 0, 0), (1, 1, 1), "StormDark", 12, 8)
     craters = [Vector(c).normalized() for c in ((-.4, -1, .1), (.7, -.7, -.35), (.2, .9, -.2), (-.9, .3, -.3), (.2, -.6, -.9))]
@@ -245,10 +246,10 @@ def meteor():
         glow = ball("Glow", (0, 0, 0), (.15, .15, .05), "Ember", 12, 6)
         glow.data.transform(Matrix.Translation(c * .455) @ q.to_matrix().to_4x4())
         parts.append(glow)
-    flames = [(0, 0, 1.95, .36, "Orange")]   # one tall flame with shorter ones licking round it
+    flames = [(0, 0, 1.95, .36, "Flame")]   # one tall flame with shorter ones licking round it
     for i in range(6):
         a = math.radians(i * 60 + 10)
-        flames.append((math.sin(a) * .36, -math.cos(a) * .36, .95 + .28 * (i % 3), .21, "Yellow" if i % 2 else "Orange"))
+        flames.append((math.sin(a) * .36, -math.cos(a) * .36, .95 + .28 * (i % 3), .21, "FlameLight" if i % 2 else "Flame"))
     for x, y, h, r, mat in flames:
         parts.append(tube("Flame", [((x * (1 + t * .35) + .06 * math.sin(t * 6 + x * 9), y * (1 + t * .35), .05 + h * t), r * k, r * k)
                                     for t, k in ((0, .70), (.12, 1), (.35, .86), (.6, .52), (.82, .24), (1, .02))], mat, 12))

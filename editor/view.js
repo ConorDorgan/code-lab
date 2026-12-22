@@ -32,6 +32,7 @@ export async function loadModels(progress) {
     models[name] = gltf;
     progress(++done / NAMES.length);
   }));
+  await Promise.all('dog kennel pistol sniper rope_spear banana freeze_ray swapper energy_drink giant_fist first_aid_kit shield_bubble smoke_bomb balloons air_horn storm_cloud lightning_bolt meteor'.split(' ').map(name => loader.loadAsync(`models/${name}.glb`).then(gltf => { gltf.scene.traverse(o => { o.castShadow = o.receiveShadow = !!o.isMesh; }); models[name] = gltf; }).catch(() => {}))); // a missing one is skipped
 }
 export const model = name => models[name].scene.clone();
 export const runnerModel = () => ({ scene: cloneSkinned(models.runner.scene), animations: models.runner.animations });
