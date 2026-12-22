@@ -3,7 +3,7 @@
 import { HEALTH } from './rules.js';
 import { Rng } from './rules-rng.js';
 
-export const STORM = { startDelay: 14, startBehind: 50, speed: 5.8, headStart: 32, edgeDamage: 8, deepDamage: 1.5, mostDamage: 40 };
+export const STORM = { startDelay: 8, startBehind: 35, speed: 6.2, tooClose: 4, headStart: 22, carryPenalty: 5, edgeDamage: 8, deepDamage: 1.5, mostDamage: 40 };
 
 export class Storm {
   /** checkpoints: the middle (z) of each one, the start and the finish included. */
@@ -21,10 +21,10 @@ export class Storm {
     return depth <= 0 ? 0 : Math.min(STORM.mostDamage, STORM.edgeDamage + STORM.deepDamage * depth);
   }
 
-  /** The z of the checkpoint to respawn at: the first with a head start on the storm. */
+  /** The z of the checkpoint to respawn at. Once the storm is on top of it, that's the first with a head start. */
   respawnAt(reached, time) {
-    const safe = this.front(time) + STORM.headStart, usable = this.checkpoints.slice(0, -1);
-    if (reached >= safe) return reached;
+    const front = this.front(time), safe = front + STORM.headStart, usable = this.checkpoints.slice(0, -1);
+    if (reached >= front + STORM.tooClose) return reached;
     return usable.find(z => z >= safe && z >= reached) ?? Math.max(reached, usable[usable.length - 1]);
   }
 }

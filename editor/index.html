@@ -44,7 +44,7 @@ input::-webkit-inner-spin-button{appearance:none}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:#3fa7f5}
 #test{display:grid;gap:9px;border-top:1px solid var(--line);padding-top:16px}
 #saved{font-size:14px;color:var(--soft);padding:0 4px}
-#hud,#hint,#finish,#aim,#item,#note,#health,#flash{display:none}
+#hud,#hint,#finish,#aim,#item,#note,#health,#flash,#storm,#event{display:none}
 #loading{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;color:#14304a;font:600 19px Fredoka,sans-serif;background:#9fd8ff;padding:20px;z-index:3}
 #bar{width:220px;accent-color:#ffc93c}
 #toast{position:fixed;left:50%;bottom:20px;translate:-50%;background:#14304a;color:#fff;border-radius:14px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;min-height:52px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
@@ -58,6 +58,8 @@ input::-webkit-inner-spin-button{appearance:none}
 .playing #note{display:grid;position:absolute;left:50%;top:16px;translate:-50%;background:var(--panel);border-radius:14px;padding:8px 18px 10px;width:max-content;max-width:min(440px,calc(100% - 32px));text-align:center;pointer-events:none}.playing #note b{font:600 21px/1.3 Fredoka,sans-serif}
 .playing #health{display:grid;align-items:center;position:absolute;left:12px;top:66px;width:210px;height:30px;border-radius:12px;overflow:hidden;color:#fff;font:600 15px/1 Fredoka,sans-serif;background:linear-gradient(90deg,#1f7a2e var(--left,100%),#14304a 0);padding:0 12px;border:2px solid #fff}
 .playing #health.low{background:linear-gradient(90deg,#b3261e var(--left,100%),#14304a 0)}
+.playing #storm{display:block;position:absolute;left:12px;top:104px;background:#2e3350;color:#fff;border:2px solid #fff;border-radius:12px;padding:3px 12px;font:600 15px/1.4 Fredoka,sans-serif;font-variant-numeric:tabular-nums}.playing #storm.close{background:#b3261e}
+.playing #event{display:grid;position:absolute;left:50%;top:104px;translate:-50%;background:#2e3350;color:#fff;border:2px solid #fff;border-radius:14px;padding:5px 20px 8px;width:max-content;max-width:calc(100% - 32px);text-align:center;pointer-events:none}.playing #event b{font:600 24px/1.3 Fredoka,sans-serif}
 .playing #flash{display:block;position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 140px 30px #d3221a}
 .playing #hint{display:block;position:absolute;left:50%;bottom:16px;translate:-50%;background:var(--panel);border-radius:14px;padding:9px 16px;width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:15px}
 .playing #finish{position:absolute;left:50%;top:22%;translate:-50%;display:grid;gap:14px;justify-items:center;background:var(--panel);border-radius:20px;padding:22px 28px;width:max-content;max-width:calc(100% - 32px)}
@@ -90,6 +92,7 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
   <div id="hint">WASD or arrows to run, Space to jump, E to dive. Drag to look around. Run along an orange wall and jump at it to wall run, then jump again to push off. Purple boxes hold pick-ups. Left click uses one.</div>
   <div id="aim" hidden></div><div id="item" role="status" hidden></div>
   <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-text">Health 100</span></div><div id="flash"></div><div id="note" role="status" hidden></div>
+  <div id="storm" hidden></div><div id="event" role="status" hidden></div>
   <div id="finish" hidden><strong id="result"></strong><div class="row"><button id="again" type="button" class="go">Run it again</button><button id="back" type="button">Back to editing</button></div></div>
   <div id="loading">Loading the course<progress id="bar" max="1" value="0"></progress></div>
 </main>
@@ -100,6 +103,7 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
     <button id="play" type="button" class="go">Run this section</button>
     <button id="race" type="button">Run a random race</button>
     <label class="field"><span>Runner</span><select id="stats"><option value="base">No upgrades</option><option value="late">Late-match upgrades</option></select></label>
+    <label class="field"><span>Storm and events</span><select id="storms"><option value="races">In random races</option><option value="always">Always</option><option value="never">Off</option></select></label>
     <p>Drag things to move them, and the yellow arrow to change height. Drag the sky to turn the view.</p>
   </div>
 </aside>

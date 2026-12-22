@@ -8,17 +8,20 @@ namespace FootRace.Core
     /// The storm that follows the runners along the course (+Z). Where it is depends only on the race time, so
     /// it never needs sending. Anyone it has passed loses health, more the deeper in they are.
     ///
-    /// Nobody gets stuck in it: a runner who respawns goes to the first checkpoint that's a head start in front of
-    /// it, even if they never reached that one. It also stops short of the last checkpoint before the finish, so
-    /// there's always one to go to. Riding along like that is only as fast as the storm, which is slower than running.
+    /// Nobody gets stuck in it: once it's on top of someone's last checkpoint, they respawn at the first one that's a
+    /// head start in front of it instead, even if they never reached that one. It also stops short of the last checkpoint before the finish, so
+    /// there's always one to go to. Each time adds to their finish time, or standing still and being carried along would
+    /// be nearly as quick as running badly.
     /// editor/rules-storm.js is a copy.
     /// </summary>
     public sealed class Storm
     {
-        public const double StartDelay = 14;     // seconds after the race starts
-        public const double StartBehind = 50;    // metres behind the first platform when it sets off
-        public const double Speed = 5.8;         // a healthy runner does 8, but loses time to jumps and hazards
-        public const double HeadStart = 32;      // metres between it and anyone who respawns
+        public const double StartDelay = 8;      // seconds after the race starts
+        public const double StartBehind = 35;    // metres behind the first platform when it sets off
+        public const double Speed = 6.2;         // a healthy runner does 8, but loses time to jumps and hazards
+        public const double TooClose = 4;        // metres from it to your checkpoint before you're moved on
+        public const double HeadStart = 22;      // metres in front of it that you're moved to
+        public const double CarryPenalty = 5;    // seconds added to your finish time each time you're moved on
         public const double EdgeDamage = 8;      // health a second at the very edge
         public const double DeepDamage = 1.5;    // more for each metre further in
         public const double MostDamage = 40;
@@ -53,8 +56,8 @@ namespace FootRace.Core
         /// <summary>The Z of the checkpoint to respawn at, for someone whose furthest one is at `reached`.</summary>
         public double RespawnAt(double reached, double time)
         {
-            double safe = Front(time) + HeadStart;
-            if (reached >= safe) return reached;
+            double front = Front(time), safe = front + HeadStart;
+            if (reached >= front + TooClose) return reached;
             for (int i = 0; i < _checkpoints.Count - 1; i++)
                 if (_checkpoints[i] >= safe && _checkpoints[i] >= reached) return _checkpoints[i];
             return Math.Max(reached, _checkpoints[_checkpoints.Count - 2]);

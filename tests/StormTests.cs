@@ -71,7 +71,7 @@ public class StormTests
             deaths++;
             health.Reset();
         }
-        Assert.True(shortest > 7, $"only {shortest} s between deaths");
+        Assert.True(shortest > 6, $"only {shortest} s between deaths");
         Assert.InRange(deaths, 2, checkpoints.Count - 2);
         Assert.Equal(0, storm.DamageRate(z, 600)); // the last one is safe for good
     }
@@ -81,7 +81,7 @@ public class StormTests
     {
         var storm = new Storm(new double[] { 0, 100, 200, 300, 400 });
         Assert.Equal(200, storm.RespawnAt(200, 20));
-        double passing = Storm.StartDelay + (Storm.StartBehind + 180) / Storm.Speed;
+        double passing = Storm.StartDelay + (Storm.StartBehind + 198) / Storm.Speed;
         Assert.Equal(300, storm.RespawnAt(200, passing));
         Assert.Equal(300, storm.RespawnAt(0, passing));
         Assert.Equal(300, storm.RespawnAt(300, 9999));
