@@ -41,7 +41,7 @@ export class Bow {
     this.reload = BOW.cooldown;
     const up = 0.3 - look.pitch + 0.05; // the usual camera angle shoots level
     const from = { x: pos.x, y: pos.y + BOW.shootHeight, z: pos.z };
-    const v = aimBow(from, { x: Math.sin(look.yaw) * Math.cos(up), y: Math.sin(up), z: Math.cos(look.yaw) * Math.cos(up) }, play.opponents.filter(o => o.open));
+    const v = aimBow(from, { x: Math.sin(look.yaw) * Math.cos(up), y: Math.sin(up), z: Math.cos(look.yaw) * Math.cos(up) }, play.targets(from));
     const mesh = model('arrow');
     play.group.add(mesh);
     this.arrows.push({ from, v, t: 0, at: from, mesh });

@@ -21,19 +21,24 @@ const paint = name => materials[name] ||= new THREE.MeshStandardMaterial({ color
 
 const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'bow', 'arrow', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks',
   'cloud', 'start_arch', 'finish_arch', 'runner'];
+// Shown as simple shapes until their files exist.
+const OPTIONAL = ['banana', 'freeze_ray', 'swapper', 'energy_drink', 'giant_fist', 'first_aid_kit', 'shield_bubble', 'smoke_bomb', 'balloons', 'air_horn'];
 const models = {};
 
 export async function loadModels(progress) {
   const loader = new GLTFLoader();
   let done = 0;
-  await Promise.all(NAMES.map(async name => {
-    const gltf = await loader.loadAsync(`models/${name}.glb`);
+  const all = [...NAMES, ...OPTIONAL];
+  await Promise.all(all.map(async name => {
+    const gltf = await loader.loadAsync(`models/${name}.glb`).catch(e => { if (NAMES.includes(name)) throw e; });
+    if (!gltf) return progress(++done / all.length);
     gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     models[name] = gltf;
-    progress(++done / NAMES.length);
+    progress(++done / all.length);
   }));
 }
 export const model = name => models[name].scene.clone();
+export const hasModel = name => !!models[name];
 export const runnerModel = () => ({ scene: cloneSkinned(models.runner.scene), animations: models.runner.animations });
 
 // ---------- Platforms ----------
