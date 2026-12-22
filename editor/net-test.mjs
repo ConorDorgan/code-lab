@@ -412,6 +412,56 @@ for (const bad of [{ t: 'constructor' }, { t: '__proto__' }, { t: 'toString' }, 
   assert.equal(a.closed, true);
 }
 
+// The host may pick for a player; a joiner's pick is always its own. next goes to everyone, from the host only.
+{
+  const { host, joiners: [a, b] } = await lobby(2);
+  const ga = listen(a, 'pick', 'next'), gb = listen(b, 'pick', 'next'), h = listen(host, 'pick');
+  host.start(1); await settle();
+  host.send('pick', { id: 'p2', index: 1 }); await settle();
+  assert.equal(ga.pick[0].id, 'p2');
+  assert.equal(gb.pick[0].id, 'p2');
+  assert.equal(ga.pick[0].from, 'p1');
+  host.send('pick', { id: 'p9', index: 0 }); await settle();
+  assert.equal(gb.pick[1].id, 'p1', 'an id that is not a player is the host');
+  host.send('pick', { index: 2 }); await settle();
+  assert.equal(gb.pick[2].id, 'p1');
+  b.send('pick', { index: 0 }); await settle();
+  assert.equal(h.pick.at(-1).id, 'p3');
+  a.link.send({ t: 'pick', id: 'p3', index: 0 }); await settle();
+  assert.equal(h.pick.at(-1).id, 'p2', 'a forged id from a joiner is replaced');
+  host.send('next', { race: 2 }); await settle();
+  assert.equal(ga.next[0].race, 2);
+  assert.equal(gb.next[0].from, 'p1');
+  assert.throws(() => a.send('next', { race: 2 }), /cannot send next/i);
+  const hostNext = listen(host, 'next');
+  a.link.send({ t: 'next', race: 3 }); await settle();
+  assert.equal(hostNext.next.length, 0, 'a joiner cannot load a race');
+  assert.equal(gb.next.length, 1);
+  host.leave();
+}
+
+// reopen: the same group plays again. Players who left are dropped, and joiners see the room start again.
+{
+  const { net, host, joiners: [a, b] } = await lobby(2);
+  host.start(5); await settle();
+  assert.equal(a.started, true);
+  b.leave(); await settle();
+  host.ended = true;
+  host.reopen(); await settle();
+  assert.deepEqual(host.players.map(p => p.id), ['p1', 'p2']);
+  assert.equal(host.started, false);
+  assert.equal(host.ended, false);
+  assert.equal(a.started, false, 'joiners see a room message and are not started');
+  assert.deepEqual(a.players.map(p => p.id), ['p1', 'p2']);
+  const c = await Room.join(net, host.code, { name: 'C' });
+  assert.equal(c.me, 'p4');
+  const seeds = listen(c, 'start');
+  host.start(6); await settle();
+  assert.equal(seeds.start[0].seed, '6', 'a second match starts');
+  assert.throws(() => a.reopen(), /only the host/i);
+  host.leave();
+}
+
 // Through PeerJS's API, with a fake Peer that works in memory. The real broker is not used.
 function fakePeer() {
   const ids = new Map(), made = [];

@@ -83,6 +83,7 @@ const RULES = {
   start: { seed: digits, players: list(pid, MOST) },
   ready: { race },
   go: { race },
+  next: { race },
   at: { s: int(0, 1e9), p: vec(), v: vec(500), f: num(), a: text(), h: num(0, 1), o: int(0, 31), i: v => v === null ? null : text()(v) },
   hit: { to: pid, k: vec(200), d: num(0, 200), s: num(0, 10), m: num(0, 30) },
   pull: { to: pid, v: vec(200) },
@@ -242,10 +243,10 @@ export function loopback({ delay = 0 } = {}) {
   };
 }
 
-const ALL = ['start', 'go', 'finish', 'end', 'pick'];  // host sends to every joiner and to its own listeners
+const ALL = ['start', 'go', 'next', 'finish', 'end', 'pick'];  // host sends to every joiner and to its own listeners
 const NOT_SENDER = ['at', 'show'];  // everyone but the sender
 const TARGETED = ['hit', 'pull', 'place', 'effect'];  // only the player in `to`
-const FROM_HOST = ['room', 'start', 'go', 'finish', 'end', 'left'];  // joiners accept these only from the host
+const FROM_HOST = ['room', 'start', 'go', 'next', 'finish', 'end', 'left'];  // joiners accept these only from the host
 const HOST_SENDS = [...ALL, ...NOT_SENDER, 'ready', 'done', ...TARGETED];
 const PLAYER_SENDS = ['ready', 'done', 'at', 'show', 'pick', ...TARGETED];  // joiners' play; the host takes these only after the start
 const REASONS = { full: 'The room is full.', started: 'The race has already started.', version: 'This page is out of date. Reload it.' };
@@ -284,6 +285,7 @@ export class Room {
     this.me = isHost ? 'p1' : null;
     this.players = [];
     this.started = false;
+    this.ended = false;  // set by the page once the whole match is over
     this.closed = false;
     this.session = session;
     this.link = link;
@@ -395,7 +397,7 @@ export class Room {
   relay(from, m) {
     const t = m.t;
     m.from = from;
-    if (t === 'pick') m.id = from;
+    if (t === 'pick') m.id = from === 'p1' && this.players.some(p => p.id === m.id) ? m.id : from;  // the host may pick for a player
     if (ALL.includes(t)) { this.toJoiners(m); this.emit(t, m); }
     else if (NOT_SENDER.includes(t)) { this.toJoiners(m, from); if (from !== 'p1') this.emit(t, m); }
     else if (t === 'ready' || t === 'done') this.emit(t, m);
@@ -412,6 +414,15 @@ export class Room {
   roomUpdate() {
     for (const [id, link] of this.links) link.send({ t: 'room', from: 'p1', players: this.copyPlayers(), you: id });
     this.emit('room', { t: 'room', from: 'p1', players: this.copyPlayers(), you: 'p1' });
+  }
+
+  /** Host: the same group can play again. Players who have left are dropped, and everyone gets the room again. */
+  reopen() {
+    if (!this.isHost) throw new Error('Only the host can reopen');
+    this.started = false;
+    this.ended = false;
+    this.players = this.players.filter(p => p.id === 'p1' || this.links.has(p.id));
+    this.roomUpdate();
   }
 
   leaving(id) {
@@ -445,6 +456,7 @@ export class Room {
     if (m.t === 'room') {
       this.players = m.players;
       this.me = m.you;
+      this.started = false;
       if (this.joining) { this.joining.ok(); this.joining = null; }
     }
     if (m.t === 'start') this.started = true;

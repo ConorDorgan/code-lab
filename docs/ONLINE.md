@@ -28,6 +28,7 @@ Plain JSON objects with `t` for the type. `from` is a player id, set by the host
 | `start` | host to all | `seed` (a string of digits), `players` (ids in order) |
 | `ready` | each to host | `race`: this player's course is loaded |
 | `go` | host to all | `race`: start the 3-2-1 now |
+| `next` | host to all | `race`: load this race (its course), and wait at the start for `go` |
 | `at` | each to all | 20 times a second: `s` (sequence number), `p` [x,y,z], `v` [x,y,z], `f` (facing, radians), `a` (animation name), `h` (health 0 to 1), `o` (bits: 1 open, 2 gone, 4 grounded, 8 frozen, 16 shielded), `i` (item id or null) |
 | `hit` | attacker to victim | `to`, `k` [x,y,z] knockback, `d` damage, `s` stun, `m` immunity |
 | `pull` | attacker to victim | `to`, `v` [x,y,z], at most 20 a second |
@@ -37,6 +38,6 @@ Plain JSON objects with `t` for the type. `from` is a player id, set by the host
 | `done` | each to host | `race`, `time`, `penalty` |
 | `finish` | host to all | `id`, `time`, `penalty` |
 | `end` | host to all | `race`, `progress: { id: 0 to 1 }` |
-| `pick` | each to host, then host to all | `id`, `index` |
+| `pick` | each to host, then host to all | `id`, `index`. The host may send it for a player: the id is kept if it is a player's, otherwise it is the host's |
 | `left` | host to all | `id` |
 | `ping` | each to each link | nothing. Sent every 2 seconds. A link that hears nothing for 15 seconds counts as closed. Never passed on |
