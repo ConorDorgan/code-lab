@@ -89,6 +89,9 @@ namespace FootRace.Core
         public const float WallCoyoteTime = 0.15f;   // still allowed to wall jump just after running out of wall
 
         public CharacterStats Stats { get; set; }
+        /// <summary>Set from Health.SpeedFactor each tick. Being hurt slows running, diving and wall running.</summary>
+        public float SpeedFactor { get; set; } = 1;
+        private float Speed => Stats.MoveSpeed * SpeedFactor;
         public Vector3 Velocity { get; private set; }
         public bool IsStunned => _stun > 0;
         public RunnerState State { get; private set; }
@@ -157,7 +160,7 @@ namespace FootRace.Core
             {
                 var move = input.Move.LengthSquared() > 1 ? Vector2.Normalize(input.Move) : input.Move;
                 if (move.LengthSquared() > 0.01f && _noSteer <= 0) _facing = Vector2.Normalize(move);
-                var target = move * Stats.MoveSpeed;
+                var target = move * Speed;
                 var flat = new Vector2(v.X, v.Z);
                 float maxChange = _noSteer > 0 ? 0 : (grounded ? GroundAcceleration : Stats.AirAcceleration) * dt;
                 var delta = target - flat;
@@ -192,7 +195,7 @@ namespace FootRace.Core
         private void StartDive(RunnerInput input, ref bool grounded)
         {
             if (input.Move.LengthSquared() > 0.01f) _facing = Vector2.Normalize(input.Move);
-            var flat = _facing * Stats.MoveSpeed * DiveSpeedMultiplier;
+            var flat = _facing * Speed * DiveSpeedMultiplier;
             float lift = grounded ? DiveGroundLift : Math.Max(Velocity.Y, DiveAirLift);
             Velocity = new Vector3(flat.X, lift, flat.Y);
             grounded = false;
@@ -215,7 +218,7 @@ namespace FootRace.Core
                 _lastWall = Vector2.Zero;
                 var flat = new Vector2(v.X, v.Z);
                 float speed = flat.Length();
-                float slower = Math.Max(0, speed - SlideFriction * Stats.MoveSpeed * dt);
+                float slower = Math.Max(0, speed - SlideFriction * Speed * dt);
                 flat = speed > 0 ? flat * (slower / speed) : flat;
                 v = new Vector3(flat.X, 0, flat.Y);
                 if (_stateTime >= SlideTime) Enter(RunnerState.Normal);
@@ -282,7 +285,7 @@ namespace FootRace.Core
             along = new Vector2(-input.WallNormal.Y, input.WallNormal.X);
             float speed = Vector2.Dot(new Vector2(Velocity.X, Velocity.Z), along);
             if (speed < 0) along = -along;
-            return Math.Abs(speed) >= 0.4f * Stats.MoveSpeed
+            return Math.Abs(speed) >= 0.4f * Speed
                 && Vector2.Dot(input.Move, along) > 0.3f && Vector2.Dot(input.Move, input.WallNormal) < 0.3f;
         }
 
@@ -302,7 +305,7 @@ namespace FootRace.Core
 
         private Vector3 AlongWall(float dt)
         {
-            var flat = _wallAlong * Stats.MoveSpeed * WallRunSpeed;
+            var flat = _wallAlong * Speed * WallRunSpeed;
             var start = new Vector3(flat.X, Velocity.Y, flat.Y);
             Velocity = new Vector3(flat.X, Velocity.Y - WallRunGravity * dt, flat.Y);
             return (start + Velocity) * 0.5f * dt;
@@ -329,7 +332,7 @@ namespace FootRace.Core
 
         private Vector3 WallJump(float dt)
         {
-            var flat = _wallAlong * Stats.MoveSpeed * WallRunSpeed + _wallNormal * WallJumpPush;
+            var flat = _wallAlong * Speed * WallRunSpeed + _wallNormal * WallJumpPush;
             var start = new Vector3(flat.X, Stats.JumpVelocity * WallJumpUp, flat.Y);
             Velocity = start - new Vector3(0, CharacterStats.Gravity * dt, 0);
             _buffer = _coyote = _wallCoyote = 0;

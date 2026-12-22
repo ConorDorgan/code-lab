@@ -30,6 +30,7 @@ namespace FootRace.Core
         public const float ArrowGravity = 9f;
         public const float FlightTime = 2f;
         public const float ShootHeight = 0.95f;    // above the feet
+        public const float Damage = 10f;
         public const float Force = 11f;
         public const float UpwardShare = 0.45f;
         public const float HitRadius = 0.55f;      // generous, since everyone is moving

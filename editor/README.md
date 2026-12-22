@@ -22,3 +22,12 @@ not in this repo. To bring them over, press **Copy or load**, copy the text and 
 `sections.txt`, then run `dotnet test tests`. If a new platform size is used, run `props.py platforms` to make its model.
 
 Platform collisions in `play.js` are simple boxes. Unity's character controller will feel slightly different.
+
+## How the playtest is split up
+
+- `play.js`: the runner, the course and the camera. `play.hurt(amount, knockback)` is the only way to take health.
+- `items.js`: every pick-up. One is held at a time in `play.item` and left click calls its `use()`. `play.give(id)` hands one over.
+- `bow.js`: an example of a pick-up with a model in the runner's hand and things in flight.
+- `opponents.js`: everyone else on the course. Anything in `play.opponents` can be aimed at and hit.
+- `SYSTEMS` in `play.js`: things that run alongside the race and don't belong to a runner.
+- `rules.js`: copies of the C# rules. Big new ones go in their own `rules-*.js` file.

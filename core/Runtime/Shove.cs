@@ -26,6 +26,7 @@ namespace FootRace.Core
     {
         public const double ImmunityAfterHit = 1.5;
         public const double ImmunityAfterRespawn = 2.0;
+        public const float Damage = 5f;
         public const float HalfAngleDegrees = 60f;
         public const float MaxHeightDifference = 1.5f;
         public const float UpwardShare = 0.45f;

@@ -1,10 +1,14 @@
 // Runs the course with the game's movement, so jumps can be felt before the Unity version exists.
-import { aimBow, arrowHits, BOW, checkpointAt, CHECKPOINT, crumbleDelay, fanScale, GRAVITY, HAZARD, hammerScale, hammerSwing, isIsland, LEDGE, Motor, runAxis, slideOffset, WALL } from './rules.js';
+import { bottomOf, checkpointAt, CHECKPOINT, crumbleDelay, fanScale, HAZARD, Health, hammerScale, hammerSwing, isIsland, LEDGE, Motor, runAxis, slideOffset, WALL } from './rules.js';
 import { animateHazard, ARCH_SCALE, at, decor, model, platform, runnerModel, THREE } from './view.js';
+import { ITEMS } from './items.js';
+import { Dummy } from './opponents.js';
+
+// Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
+// tick() (60 times a second), draw(dt) and dispose(). Built after the course and the opponents.
+const SYSTEMS = [];
 
 const TICK = 1 / 60, RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
-const THICK = { solid: 1.4, hammer: 1.4, fan: 1.4, crumbling: 0.6, sliding: 0.5 };
-const bottomOf = p => p.y - (p.kind === 'wall' ? p.h : THICK[p.kind]);
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
 
 export class Play {
@@ -23,12 +27,14 @@ export class Play {
       if (!LOOPS.includes(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
       return [c.name, a];
     }));
-    this.arrows = [];
-    this.ammo = this.reload = 0;
-    this.setUpBow(gltf.animations);
-    this.dummies = this.platforms.filter(p => p.checkpoint && p !== this.platforms[0]).map(p => new Dummy(p, this.group));
+    this.animations = gltf.animations;
+    this.health = new Health();
+    this.item = null; // { id, uses }
+    this.gear = Object.fromEntries(Object.entries(ITEMS).map(([id, item]) => [id, item.make(this)]));
+    this.opponents = this.platforms.filter(p => p.checkpoint && p !== this.platforms[0]).map(p => new Dummy(p, this.group));
     this.respawn(this.platforms[0]);
     this.animate('Idle');
+    this.systems = SYSTEMS.map(S => new S(this));
   }
 
   build(maps) {
@@ -55,64 +61,33 @@ export class Play {
     }
   }
 
-  setUpBow(clips) {
-    // Only the upper body shoots, so the legs keep running.
-    const clip = clips.find(c => c.name === 'BowShoot').clone();
-    clip.tracks = clip.tracks.filter(t => /^(Spine|Chest|Head|UpperArm|LowerArm|Hand)/.test(t.name));
-    this.shootClip = this.mixer.clipAction(clip).setLoop(THREE.LoopOnce).setEffectiveWeight(1000);
-    // Pose the aim, then hang the bow on the left hand so it's upright and points forwards in that pose.
-    this.shootClip.play();
-    this.mixer.setTime(clip.duration * 0.4);
-    this.runner.updateMatrixWorld(true);
-    let hand;
-    this.runner.traverse(o => { if (o.isBone && /^HandL$|^Hand\.L$|^Hand_L$/.test(o.name)) hand = o; });
-    this.bow = model('bow');
-    const grip = new THREE.Vector3(0, 0.09, 0).applyMatrix4(hand.matrixWorld);
-    this.bow.position.copy(grip);
-    this.group.add(this.bow);
-    this.bow.updateMatrixWorld(true);
-    hand.attach(this.bow);
-    this.bow.visible = false;
-    this.mixer.stopAllAction();
+  give(id) {
+    this.item = { id, uses: ITEMS[id].uses };
+    this.hooks.item(ITEMS[id], this.item.uses);
   }
 
-  shoot() {
-    const { pos, look, motor } = this;
-    if (!this.ammo || this.reload > 0 || this.done || this.falling || !['Normal', 'WallRunning'].includes(motor.state) || motor.stun > 0) return;
-    this.ammo--;
-    this.reload = BOW.cooldown;
-    const up = 0.3 - look.pitch + 0.05; // the usual camera angle shoots level
-    const from = { x: pos.x, y: pos.y + BOW.shootHeight, z: pos.z };
-    const v = aimBow(from, { x: Math.sin(look.yaw) * Math.cos(up), y: Math.sin(up), z: Math.cos(look.yaw) * Math.cos(up) }, this.dummies.filter(d => !d.time));
-    const mesh = model('arrow');
-    this.group.add(mesh);
-    this.arrows.push({ from, v, t: 0, at: from, mesh });
-    motor.facing = { x: Math.sin(look.yaw), z: Math.cos(look.yaw) };
-    this.shootClip.reset().play().time = this.shootClip.getClip().duration * 0.35;
-    this.hooks.sound('bow_shoot');
-    this.hooks.ammo(this.ammo);
+  /** Left click. */
+  use() {
+    const { motor, item } = this;
+    if (!item || this.done || this.falling || !['Normal', 'WallRunning'].includes(motor.state) || motor.stun > 0) return;
+    if (!this.gear[item.id].use()) return;
+    if (!--item.uses) this.item = null;
+    this.hooks.item(ITEMS[item.id], item.uses);
   }
 
-  moveArrows() {
-    this.reload = Math.max(0, this.reload - TICK);
-    for (const a of this.arrows) {
-      a.t += TICK;
-      if (a.stuck) { if (a.stuck.gone || a.t > 6) a.over = true; else a.mesh.position.x = a.stickX - (a.stuck.x - a.stuck.homeX); continue; }
-      const { from, v, t } = a, next = { x: from.x + v.x * t, y: from.y + v.y * t - BOW.gravity * t * t / 2, z: from.z + v.z * t };
-      a.mesh.position.copy(at(next));
-      a.mesh.lookAt(at({ x: next.x + v.x, y: next.y + v.y - BOW.gravity * t, z: next.z + v.z }).applyMatrix4(this.group.matrixWorld));
-      const dummy = this.dummies.find(d => !d.time && arrowHits(a.at, next, d));
-      a.at = next;
-      if (dummy) { dummy.hit(v); a.over = true; this.hooks.sound('arrow_hit'); continue; }
-      const p = this.platforms.find(p => !p.gone && next.y < p.y && next.y > bottomOf(p) && Math.abs(next.x - p.x) < p.w / 2 && Math.abs(next.z - p.z) < p.l / 2);
-      if (p) { a.stuck = p; a.stickX = a.mesh.position.x + (p.x - p.homeX); a.t = 0; this.hooks.sound('arrow_hit'); }
-      else if (t > BOW.flightTime) a.over = true;
-    }
-    this.arrows = this.arrows.filter(a => { if (a.over) a.mesh.removeFromParent(); return !a.over; });
+  /** Takes health, and pushes the runner if there's a knockback. No health left means back to the checkpoint. */
+  hurt(amount, knockback) {
+    if (this.done || this.falling) return;
+    if (knockback) { this.motor.knockback(knockback); this.standing = this.held = null; }
+    this.hooks.hurt(amount);
+    if (!this.health.hurt(amount)) return;
+    this.falling = 0.8;
+    this.hooks.sound('fall');
   }
 
   dispose() {
-    this.dummies.forEach(d => d.mixer.stopAllAction());
+    this.systems.forEach(s => s.dispose?.());
+    this.opponents.forEach(o => o.dispose());
     this.mixer.stopAllAction();
     this.group.removeFromParent();
   }
@@ -130,6 +105,7 @@ export class Play {
     this.held = null;
     this.falling = 0;
     this.motor.reset();
+    this.health.reset();
   }
 
   press(name) { this.pressed[name] = true; }
@@ -145,13 +121,16 @@ export class Play {
     this.time += TICK;
     if (!this.done && this.started) this.clock += TICK;
     this.movePlatforms();
-    this.moveArrows();
-    this.dummies.forEach(d => d.tick());
+    Object.values(this.gear).forEach(g => g.tick?.());
+    this.opponents.forEach(o => o.tick());
+    this.systems.forEach(s => s.tick?.());
     if (this.falling) {
       this.falling -= TICK;
       if (this.falling <= 0) { this.respawn(this.checkpoint); this.hooks.sound('respawn'); }
       return;
     }
+    this.health.tick(TICK);
+    motor.speedFactor = this.health.speedFactor;
 
     // Directions are relative to the camera.
     const k = this.keys, sx = (k.has('right') - k.has('left')) + this.stick.x, sy = (k.has('up') - k.has('down')) + this.stick.y;
@@ -274,8 +253,7 @@ export class Play {
         const x = p.x + Math.sin(a) * length, y = p.y + HAZARD.hammerPivot * size - Math.cos(a) * length;
         if (Math.hypot(pos.x - x, pos.y + HEIGHT / 2 - y, pos.z - p.z) < HAZARD.hammerRadius * size + RADIUS) {
           const way = hammerSwing(this.time + 0.01, p.phase, p.w) >= a ? 1 : -1;
-          motor.knockback({ x: way * force, y: force / 2, z: 0 });
-          this.standing = this.held = null;
+          this.hurt(HAZARD.hammerDamage, { x: way * force, y: force / 2, z: 0 });
           this.safe = 1;
           this.hooks.sound('shove_hit');
         }
@@ -284,8 +262,8 @@ export class Play {
         p.itemBack = 5;
         p.mesh.userData.item.visible = false;
         this.hooks.sound('pickup');
-        this.ammo = BOW.arrows;
-        this.hooks.ammo(this.ammo);
+        const ids = Object.keys(ITEMS);
+        this.give(ids[Math.floor(Math.random() * ids.length)]);
       }
     }
   }
@@ -323,9 +301,10 @@ export class Play {
     this.runner.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 16);
     this.animate(this.pickAnimation());
     this.clips.Run.timeScale = Math.max(0.5, Math.hypot(motor.v.x, motor.v.z) / 8);
-    this.bow.visible = this.ammo > 0 || this.shootClip.isRunning();
+    for (const [id, g] of Object.entries(this.gear)) g.draw?.(dt, this.item?.id === id);
     this.mixer.update(dt);
-    for (const d of this.dummies) if (d.mesh.visible = Math.abs(d.z - pos.z) < 110) d.mixer.update(dt);
+    for (const o of this.opponents) o.draw(dt, Math.abs(o.z - pos.z) < 110);
+    this.systems.forEach(s => s.draw?.(dt));
     const focus = at(pos, 1.2), away = 10, flat = Math.cos(look.pitch) * away;
     const eye = focus.clone().add(new THREE.Vector3(Math.sin(look.yaw) * flat, Math.sin(look.pitch) * away, -Math.cos(look.yaw) * flat));
     const ease = this.eased ? 1 - Math.exp(-dt * 12) : 1;
@@ -336,46 +315,6 @@ export class Play {
     this.arch.visible = Math.abs(stage.camera.position.z - this.arch.position.z) > 10; // don't block the view at the start
     stage.light(this.focus);
     this.hooks.clock(this.clock);
-  }
-}
-
-/** Someone to shoot at: stands on an island, gets knocked away, then comes back. */
-class Dummy {
-  constructor(p, group) {
-    const { scene, animations } = runnerModel();
-    // In the clear middle of the island (hills are at the sides), facing the runner.
-    this.home = { x: p.x - 3, y: p.y, z: p.z };
-    Object.assign(this, { platform: p, mesh: scene, time: 0 }, this.home);
-    scene.rotation.y = Math.PI;
-    scene.traverse(o => { if (o.isMesh && o.material.name === 'Shirt') { o.material = o.material.clone(); o.material.color.set('#3fa7f5'); } });
-    scene.position.copy(at(this));
-    group.add(scene);
-    this.mixer = new THREE.AnimationMixer(scene);
-    this.clips = Object.fromEntries(['Idle', 'Stumble'].map(n => [n, this.mixer.clipAction(animations.find(c => c.name === n))]));
-    this.clips.Idle.play();
-  }
-
-  hit(v) {
-    const speed = Math.hypot(v.x, v.z) || 1;
-    this.v = { x: v.x / speed * BOW.force, y: BOW.force * BOW.upward, z: v.z / speed * BOW.force };
-    this.time = 3;
-    this.clips.Idle.stop();
-    this.clips.Stumble.reset().play();
-  }
-
-  tick() {
-    if (!this.time) return;
-    this.time = Math.max(0, this.time - TICK);
-    if (!this.time) {
-      Object.assign(this, this.home);
-      this.clips.Stumble.stop();
-      this.clips.Idle.play();
-    } else {
-      const { v, platform: p } = this, over = Math.abs(this.x - p.x) < p.w / 2 && Math.abs(this.z - p.z) < p.l / 2, was = this.y;
-      for (const axis of ['x', 'y', 'z']) this[axis] += v[axis] * TICK;
-      v.y -= GRAVITY * TICK;
-      if (over && was >= p.y && this.y <= p.y) { this.y = p.y; v.y = 0; v.x *= 0.88; v.z *= 0.88; }
-    }
-    this.mesh.position.copy(at(this));
+    this.hooks.health(this.health.current);
   }
 }

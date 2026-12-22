@@ -53,6 +53,10 @@ export function write(map) {
 /** Big grass islands count as checkpoints too. */
 export const isIsland = p => p.kind === 'solid' && p.w * p.l >= 140;
 
+/** Height of a platform's underside. */
+const THICK = { solid: 1.4, hammer: 1.4, fan: 1.4, crumbling: 0.6, sliding: 0.5 };
+export const bottomOf = p => p.y - (p.kind === 'wall' ? p.h : THICK[p.kind]);
+
 export const checkpointAt = e => ({ kind: 'solid', x: e.x, y: e.y, z: e.z + CHECKPOINT.l / 2, w: CHECKPOINT.w, l: CHECKPOINT.l, checkpoint: true });
 
 // ---------- Runner numbers ----------
@@ -164,7 +168,7 @@ export function check(map) {
 
 // ---------- Hazards: a copy of Hazards.cs ----------
 
-export const HAZARD = { hammerAngle: 55, hammerPivot: 4, hammerLength: 2.9, hammerRadius: 1, crumbleReturn: 3, fanSpeed: 3, fanHeight: 2.5 };
+export const HAZARD = { hammerDamage: 30, hammerAngle: 55, hammerPivot: 4, hammerLength: 2.9, hammerRadius: 1, crumbleReturn: 3, fanSpeed: 3, fanHeight: 2.5 };
 const wave = (time, period, phase) => Math.sin(2 * Math.PI * time / period + phase * 1.7);
 export const slideOffset = (time, phase, width) => width / 2 * wave(time, 4 * Math.sqrt(width / 4), phase);
 export const crumbleDelay = length => 0.2 + 0.12 * length;
@@ -174,7 +178,7 @@ export const hammerSwing = (time, phase, width) => HAZARD.hammerAngle * Math.PI 
 
 // ---------- The bow: a copy of BowRules ----------
 
-export const BOW = { arrows: 3, cooldown: 0.6, speed: 38, gravity: 9, flightTime: 2, shootHeight: 0.95, force: 11, upward: 0.45, hitRadius: 0.55, height: 1.5, assist: 8, range: 45 };
+export const BOW = { arrows: 3, cooldown: 0.6, damage: 10, speed: 38, gravity: 9, flightTime: 2, shootHeight: 0.95, force: 11, upward: 0.45, hitRadius: 0.55, height: 1.5, assist: 8, range: 45 };
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 const unit = v => { const l = Math.sqrt(dot(v, v)); return { x: v.x / l, y: v.y / l, z: v.z / l }; };
 
@@ -199,6 +203,26 @@ export function arrowHits(a, b, r) {
   return Math.abs(miss.y) <= BOW.height / 2 + 0.15 && Math.hypot(miss.x, miss.z) <= BOW.hitRadius;
 }
 
+// ---------- Health: a copy of Health ----------
+
+export const HEALTH = { max: 100, slowest: 0.65, regenDelay: 6, regenRate: 5 };
+
+export class Health {
+  constructor() { this.reset(); }
+  reset() { this.current = HEALTH.max; this.sinceHurt = 0; }
+  get gone() { return this.current <= 0; }
+  get speedFactor() { return HEALTH.slowest + (1 - HEALTH.slowest) * this.current / HEALTH.max; }
+  /** Returns true if this used up the last of it. */
+  hurt(amount) {
+    if (this.gone || amount <= 0) return false;
+    this.current = Math.max(0, this.current - amount);
+    this.sinceHurt = 0;
+    return this.gone;
+  }
+  heal(amount) { if (!this.gone) this.current = Math.min(HEALTH.max, this.current + amount); }
+  tick(dt) { this.sinceHurt += dt; if (this.sinceHurt > HEALTH.regenDelay) this.heal(HEALTH.regenRate * dt); }
+}
+
 // ---------- Movement: a copy of RunnerMotor ----------
 
 export const LEDGE = { maxDistance: 0.6, minHeight: 0.5, maxHeight: 1.6 };
@@ -210,7 +234,9 @@ const M = {
 };
 
 export class Motor {
-  constructor(s) { this.stats = s; this.reset(); }
+  constructor(s) { this.stats = s; this.speedFactor = 1; this.reset(); }
+
+  get speed() { return this.stats.moveSpeed * this.speedFactor; }
 
   reset() {
     this.v = { x: 0, y: 0, z: 0 };
@@ -265,7 +291,7 @@ export class Motor {
       const len = Math.hypot(mx, mz);
       if (len > 1) { mx /= len; mz /= len; }
       if (len > 0.1 && this.noSteer <= 0) this.facing = { x: mx / Math.hypot(mx, mz), z: mz / Math.hypot(mx, mz) };
-      const dx = mx * s.moveSpeed - v.x, dz = mz * s.moveSpeed - v.z, d = Math.hypot(dx, dz);
+      const dx = mx * this.speed - v.x, dz = mz * this.speed - v.z, d = Math.hypot(dx, dz);
       const max = (grounded ? M.groundAcceleration : s.airAcceleration) * dt;
       const k = this.noSteer > 0 ? 0 : d <= max ? 1 : max / d;
       v.x += dx * k;
@@ -290,7 +316,7 @@ export class Motor {
   startDive(input, grounded) {
     const len = Math.hypot(input.mx, input.mz);
     if (len > 0.1) this.facing = { x: input.mx / len, z: input.mz / len };
-    const speed = this.stats.moveSpeed * M.diveSpeed;
+    const speed = this.speed * M.diveSpeed;
     this.v = { x: this.facing.x * speed, y: grounded ? M.diveGroundLift : Math.max(this.v.y, M.diveAirLift), z: this.facing.z * speed };
     this.diveUsed = true;
     this.coyote = this.buffer = 0;
@@ -305,7 +331,7 @@ export class Motor {
       if (this.state === 'Diving') this.enter('Sliding');
       start.y = v.y = 0;
       this.lastWall = { x: 0, z: 0 };
-      const speed = Math.hypot(v.x, v.z), k = speed > 0 ? Math.max(0, speed - M.slideFriction * this.stats.moveSpeed * dt) / speed : 1;
+      const speed = Math.hypot(v.x, v.z), k = speed > 0 ? Math.max(0, speed - M.slideFriction * this.speed * dt) / speed : 1;
       v.x *= k;
       v.z *= k;
       if (this.time >= M.slideTime) this.enter('Normal');
@@ -349,7 +375,7 @@ export class Motor {
     let along = { x: -wall.z, z: wall.x };
     const speed = this.v.x * along.x + this.v.z * along.z;
     if (speed < 0) along = { x: -along.x, z: -along.z };
-    return Math.abs(speed) >= 0.4 * this.stats.moveSpeed && mx * along.x + mz * along.z > 0.3 && mx * wall.x + mz * wall.z < 0.3 ? along : null;
+    return Math.abs(speed) >= 0.4 * this.speed && mx * along.x + mz * along.z > 0.3 && mx * wall.x + mz * wall.z < 0.3 ? along : null;
   }
 
   startWallRun(wall, along, dt) {
@@ -364,13 +390,13 @@ export class Motor {
   }
 
   alongWall(dt) {
-    const speed = this.stats.moveSpeed * WALL.runSpeed, start = { x: this.along.x * speed, y: this.v.y, z: this.along.z * speed };
+    const speed = this.speed * WALL.runSpeed, start = { x: this.along.x * speed, y: this.v.y, z: this.along.z * speed };
     this.v = { ...start, y: start.y - WALL.gravity * dt };
     return average(start, this.v, dt);
   }
 
   wallJump(dt) {
-    const speed = this.stats.moveSpeed * WALL.runSpeed, { along, wall } = this;
+    const speed = this.speed * WALL.runSpeed, { along, wall } = this;
     const start = { x: along.x * speed + wall.x * WALL.jumpPush, y: this.stats.jumpVelocity * WALL.jumpUp, z: along.z * speed + wall.z * WALL.jumpPush };
     this.v = { ...start, y: start.y - GRAVITY * dt };
     this.buffer = this.coyote = this.wallCoyote = 0;

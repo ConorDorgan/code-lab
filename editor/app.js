@@ -466,15 +466,23 @@ function startPlay(list) {
   world.visible = overlay.visible = orbit.enabled = false;
   document.body.classList.add('playing');
   $('finish').hidden = true;
-  $('ammo').hidden = $('aim').hidden = $('shoot').hidden = true;
+  $('item').hidden = $('aim').hidden = true;
   $('hint').hidden = false;
-  if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Drag on the left to run and on the right to look around. Jump at an orange wall while moving along it to wall run. Pick up a box for the bow.';
   play = new Play(stage, list, $('stats').value === 'late' ? LATE_GAME : BASE, {
     sound,
-    ammo: n => {
-      $('ammo').hidden = $('aim').hidden = $('shoot').hidden = !n;
-      $('ammo').textContent = `${n} ${n === 1 ? 'arrow' : 'arrows'}. ${matchMedia('(pointer: coarse)').matches ? 'Press Shoot.' : 'F or click to shoot.'}`;
+    item: (item, uses) => {
+      $('item').hidden = $('aim').hidden = !uses;
+      $('item').textContent = `${item.left?.(uses) || item.name}. Left click to use.`;
     },
+    health: h => {
+      const n = Math.ceil(h);
+      if ($('health').getAttribute('aria-valuenow') === String(n)) return;
+      $('health').setAttribute('aria-valuenow', n);
+      $('health').style.setProperty('--left', `${n}%`);
+      $('health').classList.toggle('low', n <= 35);
+      $('health-text').textContent = `Health ${n}`;
+    },
+    hurt: () => { $('flash').getAnimations().forEach(a => a.cancel()); $('flash').animate([{ opacity: 0.55 }, { opacity: 0 }], 350); },
     clock: t => {
       if (t > 12) $('hint').hidden = true;
       const s = t.toFixed(1); if ($('clock').textContent !== s) $('clock').textContent = s; },
@@ -497,7 +505,7 @@ function stopPlay() {
 }
 function randomRace() {
   const pool = maps.filter(m => check(m).ok), pick = [];
-  while (pick.length < 5 && pool.length) pick.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
+  while (pick.length < 4 && pool.length) pick.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
   if (!pick.length) return toast('No section can be finished yet.');
   startPlay(pick.sort((a, b) => a.difficulty - b.difficulty));
 }
@@ -508,7 +516,6 @@ addEventListener('keydown', e => {
   if ($('share').open) return;
   if (play) {
     if (e.code === 'Escape') return stopPlay();
-    if (e.code === 'KeyF' && !typing) return play.shoot();
     if (e.code === 'KeyR') return startPlay(run);
     const k = KEYS[e.code];
     if (!k || typing) return;
@@ -536,34 +543,23 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => play?.keys.delete(KEYS[e.code]));
 addEventListener('blur', () => play?.keys.clear());
 
-// Drag to look around while playing; on touch screens the left half is a stick.
-const fingers = new Map();
+// Drag to look around while playing, and click to use what you're holding.
+let grip = null;
 canvas.addEventListener('pointerdown', e => {
   if (!play) return;
   canvas.focus();
-  const r = canvas.getBoundingClientRect();
-  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse', far: 0, stick: e.pointerType === 'touch' && e.clientX - r.left < r.width / 2 });
+  grip = { x: e.clientX, y: e.clientY, far: 0 };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
-  const p = fingers.get(e.pointerId);
-  if (!play || !p) return;
-  if (p.stick) play.stick = { x: clamp((e.clientX - p.x) / 45, -1, 1), y: clamp((p.y - e.clientY) / 45, -1, 1) };
-  else {
-    p.far += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y);
-    play.look.yaw += (e.clientX - p.x) * 0.006;
-    play.look.pitch = clamp(play.look.pitch + (e.clientY - p.y) * 0.005, -0.1, 1.2);
-    p.x = e.clientX;
-    p.y = e.clientY;
-  }
+  if (!play || !grip) return;
+  grip.far += Math.abs(e.clientX - grip.x) + Math.abs(e.clientY - grip.y);
+  play.look.yaw += (e.clientX - grip.x) * 0.006;
+  play.look.pitch = clamp(play.look.pitch + (e.clientY - grip.y) * 0.005, -0.1, 1.2);
+  Object.assign(grip, { x: e.clientX, y: e.clientY });
 });
-for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { const p = fingers.get(e.pointerId); if (type === 'pointerup' && play && p?.mouse && p.far < 5) play.shoot(); if (fingers.get(e.pointerId)?.stick && play) play.stick = { x: 0, y: 0 }; fingers.delete(e.pointerId); });
-for (const id of ['jump', 'dive']) {
-  $(id).addEventListener('pointerdown', e => { e.preventDefault(); play?.press(id); play?.keys.add(id); });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(type, () => play?.keys.delete(id));
-}
-
-$('shoot').addEventListener('pointerdown', e => { e.preventDefault(); play?.shoot(); });
+canvas.addEventListener('pointerup', () => { if (play && grip?.far < 5) play.use(); grip = null; });
+canvas.addEventListener('pointercancel', () => { grip = null; });
 
 // ---------- Buttons ----------
 

@@ -9,6 +9,9 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 - **Moves:** everyone can run, jump, shove, dive, grab ledges and run along walls. The dive gains distance but ends in a belly slide you can't steer, and diving repeatedly is slower than running. Ledge grabs rescue near misses, and a shove knocks you off.
 - **Wall running:** jump at an orange wall while moving along it. You rise a little, then sink, for up to 1.8 seconds and about 16 metres. Jumping pushes you off, so you can swap between facing walls. You can't use a wall facing the same way twice without landing.
 - **Interference:** everyone has a short-range shove on a cooldown. Single-use pick-ups on the course add bigger sabotage.
+- **Health:** 100 points. Bites, hammers, shots and shoves take it away, and the less you have the slower you run, down to 65%. At zero you respawn at the last checkpoint. Every respawn gives full health, and it slowly comes back after 6 seconds without being hurt.
+- **Difficulty:** hard. Even with nobody near you, a decent player should fall or run out of health three to five times a race.
+- **Controls:** PC only, mouse and keyboard. The mouse always aims, right click aims down sights and left click uses what you're holding.
 - **Bow and arrow:** a pick-up with three sucker arrows. It aims at runners near the middle of your view, and a hit knocks them back about as hard as a shove.
 - **Scale:** big. Grass islands are mostly 25 to 55 metres wide with hills on them, and a four-section race is 950 to 1,500 metres, about two and a half to three and a half minutes for a clean run.
 - **Joining:** one player hosts and shares a join code, through Unity's Relay service. If the host leaves, the match ends.
@@ -30,7 +33,6 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 ## Still open
 
 - When a race ends after the first finisher (suggested: 30 seconds later).
-- Camera, controls and gamepad support.
 - The game's name.
 
 ## Networking plan

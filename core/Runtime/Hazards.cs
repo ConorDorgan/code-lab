@@ -13,6 +13,7 @@ namespace FootRace.Core
         public const float HammerPivotHeight = 4f; // this and the next two are multiplied by HammerScale
         public const float HammerLength = 2.9f;
         public const float HammerRadius = 1f;
+        public const float HammerDamage = 30f;
         public const float CrumbleReturn = 3f;
         public const float FanSpeed = 3f;         // sideways drift in metres per second
         public const float FanHeight = 2.5f;      // multiplied by FanScale
