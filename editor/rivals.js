@@ -216,7 +216,7 @@ export class Brain {
       else if (l < 0.3) way = { x: 0, z: 0 };
     } else {
       const reach = maxGap({ ...motor.stats, moveSpeed: speed }, rise), open = overNothing(me, goal, here, there);
-      const going = q => q.gone || q.stood > crumbleDelay(q.l) - flight - 0.15; // it won't be there in time
+      const going = q => q.gone || q.stood && q.stood > crumbleDelay(q.l) - flight - 0.15; // it won't be there in time
       const ready = !going(to) && open < reach * 0.92;
       const edge = into(here, goal, 0.35), toEdge = far(me, edge);
       const near = toEdge < 3 || !inside({ x: [here.x[0] + 1, here.x[1] - 1], z: [here.z[0] + 1, here.z[1] - 1] }, me);
