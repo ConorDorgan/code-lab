@@ -91,6 +91,9 @@ namespace FootRace.Core
         public CharacterStats Stats { get; set; }
         /// <summary>Set from Health.SpeedFactor each tick. Being hurt slows running, diving and wall running.</summary>
         public float SpeedFactor { get; set; } = 1;
+        /// <summary>Set from RaceEvents each tick. Less gravity means higher, longer jumps. Less traction means a slippery floor.</summary>
+        public float GravityFactor { get; set; } = 1;
+        public float Traction { get; set; } = 1;
         private float Speed => Stats.MoveSpeed * SpeedFactor;
         public Vector3 Velocity { get; private set; }
         public bool IsStunned => _stun > 0;
@@ -162,7 +165,7 @@ namespace FootRace.Core
                 if (move.LengthSquared() > 0.01f && _noSteer <= 0) _facing = Vector2.Normalize(move);
                 var target = move * Speed;
                 var flat = new Vector2(v.X, v.Z);
-                float maxChange = _noSteer > 0 ? 0 : (grounded ? GroundAcceleration : Stats.AirAcceleration) * dt;
+                float maxChange = _noSteer > 0 ? 0 : (grounded ? GroundAcceleration * Traction : Stats.AirAcceleration) * dt;
                 var delta = target - flat;
                 flat = _noSteer > 0 ? flat : delta.Length() <= maxChange ? target : flat + Vector2.Normalize(delta) * maxChange;
                 v.X = flat.X;
@@ -186,7 +189,7 @@ namespace FootRace.Core
                 }
             }
 
-            if (!grounded) v.Y = Math.Max(-MaxFallSpeed, v.Y - CharacterStats.Gravity * dt);
+            if (!grounded) v.Y = Math.Max(-MaxFallSpeed, v.Y - CharacterStats.Gravity * GravityFactor * dt);
 
             Velocity = v;
             return (start + v) * 0.5f * dt;
@@ -227,7 +230,7 @@ namespace FootRace.Core
             {
                 // Sliding off an edge carries on as a dive.
                 if (State == RunnerState.Sliding) Enter(RunnerState.Diving);
-                v.Y = Math.Max(-MaxFallSpeed, v.Y - CharacterStats.Gravity * dt);
+                v.Y = Math.Max(-MaxFallSpeed, v.Y - CharacterStats.Gravity * GravityFactor * dt);
             }
             Velocity = v;
             return (start + v) * 0.5f * dt;
@@ -334,7 +337,7 @@ namespace FootRace.Core
         {
             var flat = _wallAlong * Speed * WallRunSpeed + _wallNormal * WallJumpPush;
             var start = new Vector3(flat.X, Stats.JumpVelocity * WallJumpUp, flat.Y);
-            Velocity = start - new Vector3(0, CharacterStats.Gravity * dt, 0);
+            Velocity = start - new Vector3(0, CharacterStats.Gravity * GravityFactor * dt, 0);
             _buffer = _coyote = _wallCoyote = 0;
             _canCutJump = false;
             _noSteer = WallJumpNoSteer;
