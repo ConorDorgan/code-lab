@@ -6,7 +6,7 @@ export const PICKUP = {
   freeze: { time: 1.5, range: 35, degrees: 8 },
   swap: { range: 150 },
   boost: { time: 3, speed: 1.5 },
-  fist: { force: 26, range: 4.5, halfAngle: 70, height: 2.5, stun: 0.9, damage: 20 },
+  fist: { force: 26, range: 4.5, halfAngle: 70, height: 2.5, forwards: 5, stun: 1.2, damage: 20 },
   heal: 60,
   shield: { time: 8, cover: 1.5 },
   smoke: { time: 6, radius: 5, height: 1.5 },
@@ -73,11 +73,11 @@ export function swapTarget(user, others) {
 
 /** Everyone the giant fist reaches, with their knockback. */
 export function punch(user, facing, others) {
-  const { force, range, halfAngle, height } = PICKUP.fist, least = Math.cos(halfAngle * Math.PI / 180);
+  const { force, range, halfAngle, height, forwards } = PICKUP.fist, least = Math.cos(halfAngle * Math.PI / 180);
   return others.flatMap(o => {
     const d = flat(o.x - user.x, o.z - user.z, facing);
     if (!o.open || Math.abs(o.y - user.y) > height || flatDistance(o, user) > range || d.x * facing.x + d.z * facing.z < least) return [];
-    return [{ target: o, knockback: { x: d.x * force, y: force * UPWARD, z: d.z * force } }];
+    return [{ target: o, knockback: { x: d.x * force, y: force * UPWARD, z: Math.min(d.z * force, forwards) } }];
   });
 }
 

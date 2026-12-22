@@ -104,7 +104,8 @@ namespace FootRace.Core
         public const float FistRange = 4.5f;
         public const float FistHalfAngle = 70f;
         public const float FistHeight = 2.5f;
-        public const float FistStun = 0.9f;
+        public const float FistForwards = 5f;           // at most, so a punch from behind is an uppercut and not a free ride
+        public const float FistStun = 1.2f;
         public const float FistDamage = 20f;
 
         public const float HealAmount = 60f;
@@ -188,7 +189,9 @@ namespace FootRace.Core
                 var direction = Flat(offset, facing);
                 if (Math.Abs(offset.Y) > FistHeight || new Vector2(offset.X, offset.Z).Length() > FistRange || Vector3.Dot(direction, facing) < minDot || !Land(target, now)) continue;
                 float force = FistForce * (1 - target.Stats.ShoveResist);
-                hits.Add(new ShoveHit { TargetId = target.PlayerId, Knockback = direction * force + Vector3.UnitY * (force * ShoveRules.UpwardShare), Stun = FistStun });
+                var push = direction * force + Vector3.UnitY * (force * ShoveRules.UpwardShare);
+                push.Z = Math.Min(push.Z, FistForwards);
+                hits.Add(new ShoveHit { TargetId = target.PlayerId, Knockback = push, Stun = FistStun });
             }
             return hits;
         }

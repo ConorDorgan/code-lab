@@ -42,7 +42,7 @@ const { banana, freeze, swap, boost, fist, shield, smoke, float, horn } = PICKUP
 for (const [name, value] of Object.entries({
   BananaRadius: banana.radius, BananaOwnerDelay: banana.ownerDelay, BananaTime: banana.time, BananaBehind: banana.behind, SlipSpeed: banana.speed, SlipLift: banana.lift, SlipStun: banana.stun, SlipDamage: banana.damage,
   FreezeTime: freeze.time, FreezeRange: freeze.range, FreezeDegrees: freeze.degrees, SwapRange: swap.range, BoostTime: boost.time, BoostSpeed: boost.speed,
-  FistForce: fist.force, FistRange: fist.range, FistHalfAngle: fist.halfAngle, FistHeight: fist.height, FistStun: fist.stun, FistDamage: fist.damage, HealAmount: PICKUP.heal,
+  FistForce: fist.force, FistRange: fist.range, FistHalfAngle: fist.halfAngle, FistHeight: fist.height, FistForwards: fist.forwards, FistStun: fist.stun, FistDamage: fist.damage, HealAmount: PICKUP.heal,
   ShieldTime: shield.time, ShieldCover: shield.cover, SmokeTime: smoke.time, SmokeRadius: smoke.radius, SmokeHeight: smoke.height,
   FloatTime: float.time, FloatRise: float.rise, FloatAcceleration: float.acceleration, HornRange: horn.range, HornHeight: horn.height, HornLift: horn.lift, HornStun: horn.stun,
 })) assert.equal(value, number(name), name);

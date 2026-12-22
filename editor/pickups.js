@@ -20,6 +20,7 @@ const part = (geo, color, x, y, z) => {
 };
 const lying = m => { m.rotation.x = Math.PI / 2; return m; }; // along z, pointing forwards
 const FILES = { swap: 'swapper' };
+const HELD_SIZE = { air_horn: 1, freeze_ray: 0.75, giant_fist: 0.8, balloons: 0.8 }; // the rest are 0.6, as the models are made big
 const STAND_INS = {
   banana: () => [0, 1, 2].map(i => { const m = ball(0.1, '#ffd23c', Math.sin(i * 2.1) * 0.13, 0.05, Math.cos(i * 2.1) * 0.13); m.scale.set(1.5, 0.5, 1.5); return m; }),
   freeze_ray: () => [box(0.08, 0.2, 0.1, '#35506b', 0, -0.08, -0.05), lying(tube(0.07, 0.1, 0.4, '#8fe3ff', 0, 0.06, 0.1)), ball(0.1, '#ffffff', 0, 0.06, 0.32)],
@@ -45,6 +46,7 @@ function look(id) {
 export class Pickup {
   constructor(play, id) {
     Object.assign(this, { play, id, mesh: look(id) });
+    this.mesh.scale.setScalar(HELD_SIZE[id] || 0.6);
     play.runner.traverse(o => { if (o.isBone && /^HandR$|^Hand[._]R$/.test(o.name)) this.hand = o; });
     this.mesh.visible = false;
     play.group.add(this.mesh);
@@ -182,7 +184,7 @@ export class PickupEffects {
     this.show(fist, 0.4, (m, t) => {
       const out = Math.sin(Math.min(1, t * 1.6) * Math.PI / 2);
       m.position.copy(from).addScaledVector(way, out * PICKUP.fist.range * 0.7);
-      m.scale.setScalar(1 + out * 2.5);
+      m.scale.setScalar(1 + out * 1.2);
     });
     this.sound('shove_whoosh', user);
     this.sound('shove_hit', user);
@@ -297,9 +299,9 @@ export class PickupEffects {
   wear(r) {
     if (this.worn.has(r)) return this.worn.get(r);
     const ice = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.75, 1), material('#a8ecff', { transparent: true, opacity: 0.55, roughness: 0.1 }));
-    const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), material('#6fd4ff', { transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false }));
+    const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), material('#6fd4ff', { transparent: true, opacity: 0.4, roughness: 0.05, depthWrite: false, emissive: '#1a7fd0' }));
     const balloons = look('balloons');
-    balloons.scale.setScalar(1.5);
+    balloons.scale.setScalar(1.2);
     for (const m of [ice, bubble, balloons]) this.play.group.add(m);
     const set = { ice, bubble, balloons, was: {} };
     this.worn.set(r, set);
@@ -322,9 +324,9 @@ export class PickupEffects {
       if (was.floating && !floating) { this.sound('balloon_pop', r); this.puff({ ...spot(r), y: r.y + 1.6 }, '#f2483f'); }
       if (boosted && (w.trail = (w.trail || 0) - dt) <= 0) {
         w.trail = 0.05;
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff9a3d', transparent: true }));
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff7a1f', transparent: true }));
         m.position.copy(at(r, 0.3 + (play.time * 7 % 1) * 0.8));
-        this.show(m, 0.45, (_, t) => { m.material.opacity = 0.8 * (1 - t); m.scale.setScalar(1 - t * 0.6); });
+        this.show(m, 0.6, (_, t) => { m.material.opacity = 0.8 * (1 - t); m.scale.setScalar(1 - t * 0.6); });
       }
       Object.assign(was, { shielded, floating });
     }
@@ -332,7 +334,7 @@ export class PickupEffects {
       const age = play.time - c.time, camera = play.stage.camera.position, away = c.mesh.position.distanceTo(camera);
       c.mesh.scale.setScalar(Math.min(1, 0.25 + age * 3));
       // Your own smoke mustn't blind you while the camera follows you out of it.
-      const thin = c.mine && away < 15 ? 0.22 : 0.96;
+      const thin = c.mine && away < 15 ? 0.09 : 0.96;
       c.shown = c.shown === undefined ? thin : c.shown + (thin - c.shown) * Math.min(1, dt * 6);
       c.smoke.opacity = c.shown * Math.min(1, PICKUP.smoke.time - age);
       c.smoke.depthWrite = c.shown > 0.8;

@@ -149,7 +149,11 @@ public class PickupsTests
         var target = At("b", 0, 0, 4);
         var hits = PickupRules.Punch(me, new[] { me, target, At("c", 0, 0, -1), At("d", 0, 0, 5) }, 0);
         Assert.Equal("b", Assert.Single(hits).TargetId);
-        Assert.True(hits[0].Knockback.Z > 2 * me.Stats.ShoveForce);
+        Assert.Equal(PickupRules.FistForwards, hits[0].Knockback.Z); // no help up the course
+        Assert.True(hits[0].Knockback.Y > 2 * me.Stats.ShoveForce * ShoveRules.UpwardShare);
+        var chaser = At("e", 0, 0, -3);
+        me.Facing = -Vector3.UnitZ;
+        Assert.True(PickupRules.Punch(me, new[] { chaser }, 0).Single().Knockback.Z < -2 * me.Stats.ShoveForce);
         Assert.Equal(0, me.ReadyAt); // the ordinary shove is still ready
         Assert.Empty(PickupRules.Punch(me, new[] { target }, 1)); // immune
     }
