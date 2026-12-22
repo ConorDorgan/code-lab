@@ -71,7 +71,7 @@ export class Pickup {
 
 export class PickupEffects {
   constructor(play) {
-    Object.assign(this, { play, bananas: [], clouds: [], passing: [], worn: new Map() });
+    Object.assign(this, { play, bananas: [], clouds: [], passing: [], worn: new Map(), bananaCount: 0, aimed: null });
     play.pickups = this;
   }
 
@@ -95,7 +95,11 @@ export class PickupEffects {
 
   /** Returns true if it was used up. direction is where the user is looking, if they aren't just facing that way. */
   use(id, user, direction = { y: 0, ...(user.facing || FORWARD) }) {
-    return this[id](user, this.everyone().filter(r => r !== user), direction) !== false;
+    this.aimed = null;
+    const used = this[id](user, this.everyone().filter(r => r !== user), direction) !== false;
+    // Friends see it: the same pick-up, from our side. Bananas send their own message.
+    if (used && id !== 'banana' && this.isMe(user) && this.play.net) this.play.net.show('use', { item: id, p: [user.x, user.y, user.z], d: [direction.x || 0, direction.y || 0, direction.z || 0], to: this.aimed?.remote ? this.aimed.id : undefined });
+    return used;
   }
 
   /** Something unpleasant that doesn't knock them about. False if their shield took it. */
@@ -107,28 +111,49 @@ export class PickupEffects {
   }
 
   banana(user) {
-    const f = user.facing || FORWARD, { behind } = PICKUP.banana, mesh = look('banana');
-    this.play.group.add(mesh);
-    this.bananas.push({ x: user.x - f.x * behind, y: user.y + 0.3, z: user.z - f.z * behind, fall: 0, on: null, owner: user, time: this.play.time, mesh });
+    const f = user.facing || FORWARD, { behind } = PICKUP.banana, spot = { x: user.x - f.x * behind, y: user.y + 0.3, z: user.z - f.z * behind };
+    const n = ++this.bananaCount, by = this.isMe(user) && this.play.net ? this.play.net.room.me : user.id;
+    this.dropBanana(spot, user, by, n);
+    if (this.isMe(user) && this.play.net) this.play.net.show('banana', { n, p: [spot.x, spot.y, spot.z] });
     this.sound('shove_whoosh', user);
+  }
+
+  /** A banana on the course. `by` and `n` name it on every computer. */
+  dropBanana(spot, owner, by, n) {
+    const mesh = look('banana');
+    this.play.group.add(mesh);
+    this.bananas.push({ x: spot.x, y: spot.y, z: spot.z, fall: 0, on: null, owner, by, n, time: this.play.time, mesh });
   }
 
   freeze_ray(user, others, direction) {
     const target = freezeTarget(user, direction, others, (a, b) => this.clear(a, b)), from = at(user, 0.95);
     const end = target ? at(target, 0.75) : from.clone().add(at(direction).multiplyScalar(PICKUP.freeze.range));
+    this.beam(from, end);
+    this.sound('freeze', user);
+    this.aimed = target;
+    if (!target) return;
+    if (target.remote) { // their computer applies the freeze, their shield and their immunity
+      target.freeze(PICKUP.freeze.time);
+      if (!target.effects.shielded) this.tell(user, 'Frozen!', 'Your ray got them.');
+      return;
+    }
+    if (!this.touch(target, PICKUP.freeze.time + IMMUNE.hit)) return;
+    target.effects.frozen = PICKUP.freeze.time;
+    this.tell(target, 'Frozen!');
+  }
+
+  /** The freeze ray's beam, which fades. */
+  beam(from, end) {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, from.distanceTo(end), 8), new THREE.MeshBasicMaterial({ color: '#a8f0ff', transparent: true }));
     beam.position.copy(from).lerp(end, 0.5);
     beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.sub(from).normalize());
     this.show(beam, 0.3, (m, t) => { m.material.opacity = 1 - t; });
-    this.sound('freeze', user);
-    if (!target || !this.touch(target, PICKUP.freeze.time + IMMUNE.hit)) return;
-    target.freeze ? target.freeze(PICKUP.freeze.time) : (target.effects.frozen = PICKUP.freeze.time);
-    this.tell(target, 'Frozen!');
   }
 
   swap(user, others) {
     const target = swapTarget(user, others);
     if (!target) return this.tell(user, user.grounded === false ? 'Land first' : 'Nobody to swap with', user.grounded === false ? 'You can’t swap in mid-air.' : 'The next runner ahead has to be within 150 metres.');
+    this.aimed = target;
     this.sound('swap', user);
     if (!this.touch(target)) return this.tell(user, 'Their shield blocked it') || true;
     const spot = r => ({ x: r.x, y: r.y, z: r.z, v: { ...(r.v || STILL) } }), a = spot(user), b = spot(target);
@@ -147,14 +172,9 @@ export class PickupEffects {
     // Turn to where you're looking first.
     const l = Math.hypot(direction.x, direction.z) || 1, facing = { x: direction.x / l, z: direction.z / l };
     if (user.motor) user.motor.facing = facing;
-    const hits = punch(user, facing, [...others, ...this.play.systems.flatMap(s => s.targets || [])]), fist = look('giant_fist'), from = at(user, 0.7), way = at({ ...facing, y: 0 });
+    const hits = punch(user, facing, [...others, ...this.play.systems.flatMap(s => s.targets || [])]);
     if (!hits.length) return this.tell(user, 'Nobody in reach', 'Get within 4.5 metres.');
-    fist.rotation.y = Math.atan2(way.x, way.z);
-    this.show(fist, 0.4, (m, t) => {
-      const out = Math.sin(Math.min(1, t * 1.6) * Math.PI / 2);
-      m.position.copy(from).addScaledVector(way, out * PICKUP.fist.range * 0.7);
-      m.scale.setScalar(1 + out * 1.2);
-    });
+    this.fistLook(user, facing);
     this.sound('shove_whoosh', user);
     this.sound('shove_hit', user);
     for (const { target, knockback } of hits) target.hit(knockback, PICKUP.fist.damage, PICKUP.fist.stun);
@@ -174,6 +194,12 @@ export class PickupEffects {
   }
 
   smoke_bomb(user) {
+    this.cloud(user, this.isMe(user));
+    this.sound('smoke', user);
+  }
+
+  /** A smoke cloud. Nobody can aim through it, wherever it was made. */
+  cloud(where, mine) {
     const group = new THREE.Group(), smoke = material('#e9edf2', { transparent: true });
     for (let i = 0; i < 26; i++) {
       // Spread evenly over a dome.
@@ -182,10 +208,9 @@ export class PickupEffects {
       m.position.set(Math.cos(turn) * out, 0.8 + up * 3, Math.sin(turn) * out);
       group.add(m);
     }
-    group.position.copy(at(user));
+    group.position.copy(at(where));
     this.play.group.add(group);
-    this.clouds.push({ x: user.x, y: user.y, z: user.z, time: this.play.time, mesh: group, smoke, mine: this.isMe(user) });
-    this.sound('smoke', user);
+    this.clouds.push({ x: where.x, y: where.y, z: where.z, time: this.play.time, mesh: group, smoke, mine });
   }
 
   balloons(user) {
@@ -197,15 +222,66 @@ export class PickupEffects {
     const heard = inEarshot(user, others);
     if (!heard.length) return this.tell(user, 'Nobody can hear you', 'Get within 12 metres.');
     this.sound('air_horn', user);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.04, 8, 48), new THREE.MeshBasicMaterial({ color: '#ffc93c', transparent: true }));
-    ring.rotation.x = Math.PI / 2;
-    ring.position.copy(at(user, 0.8));
-    this.show(ring, 0.5, (m, t) => { m.scale.set(1 + t * 11, 1 + t * 11, 1); m.material.opacity = 1 - t; });
+    this.horn(user);
     for (const o of heard) {
       const shielded = o.effects.shielded || o.effects.covered;
       if (o.grounded === false) this.touch(o); else o.hit({ x: 0, y: PICKUP.horn.lift, z: 0 }, 0, PICKUP.horn.stun);
       if (!shielded) { o.drop?.(); this.tell(o, 'Honk!', 'You dropped what you were holding.'); }
     }
+  }
+
+  /** The giant fist swinging out in front of someone. */
+  fistLook(p, facing) {
+    const fist = look('giant_fist'), from = at(p, 0.7), way = at({ ...facing, y: 0 });
+    fist.rotation.y = Math.atan2(way.x, way.z);
+    this.show(fist, 0.4, (m, t) => {
+      const out = Math.sin(Math.min(1, t * 1.6) * Math.PI / 2);
+      m.position.copy(from).addScaledVector(way, out * PICKUP.fist.range * 0.7);
+      m.scale.setScalar(1 + out * 1.2);
+    });
+  }
+
+  /** The ring an air horn sends out. */
+  horn(p) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.04, 8, 48), new THREE.MeshBasicMaterial({ color: '#ffc93c', transparent: true }));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.copy(at(p, 0.8));
+    this.show(ring, 0.5, (m, t) => { m.scale.set(1 + t * 11, 1 + t * 11, 1); m.material.opacity = 1 - t; });
+  }
+
+  // ---------- What friends show us: looks and sounds only, nobody is hit or changed ----------
+
+  /** A friend used a pick-up. `to` is who it was used on, if anyone. */
+  seenUse(g, item, p, d, to) {
+    const aim = d && Math.abs(d.x) + Math.abs(d.z) > 1e-6 ? { x: d.x, y: 0, z: d.z } : null;
+    switch (item) {
+      case 'freeze_ray': {
+        const from = at(p, 0.95), end = to ? at(to, 0.75) : from.clone().add(at(aim || { x: 0, y: 0, z: 1 }).multiplyScalar(PICKUP.freeze.range));
+        this.beam(from, end);
+        this.sound('freeze', g);
+        break;
+      }
+      case 'swap': this.sound('swap', g); this.puff(p, '#b48cff'); if (to) this.puff(to, '#b48cff'); break;
+      case 'giant_fist': this.sound('shove_whoosh', g); this.sound('shove_hit', g); this.fistLook(p, aim || { x: 0, z: 1 }); break;
+      case 'air_horn': this.sound('air_horn', g); this.horn(p); break;
+      case 'first_aid_kit': this.sound('heal', g); this.puff(p, '#6be27a'); break;
+      case 'smoke_bomb': this.cloud(p, false); this.sound('smoke', g); break;
+      case 'energy_drink': this.sound('drink', g); break;
+      case 'shield_bubble': this.sound('shield_up', g); break;
+      case 'balloons': this.sound('balloon_up', g); break;
+    }
+  }
+
+  /** A friend dropped a banana. Each computer trips only its own runner on it. */
+  seenBanana(by, n, p) {
+    if (this.bananas.some(b => b.by === by && b.n === n)) return;
+    this.dropBanana(p, this.play.net.who(by), by, n);
+  }
+
+  /** Someone tripped on a banana, so it's gone everywhere. */
+  seenSlip(by, n) {
+    const b = this.bananas.find(b => b.by === by && b.n === n);
+    if (b) b.slipped = true;
   }
 
   // ---------- Every tick ----------
@@ -228,12 +304,14 @@ export class PickupEffects {
         b.on = play.platforms.find(p => !p.gone && was >= p.y - 0.05 && b.y <= p.y && Math.abs(b.x - p.x) < p.w / 2 && Math.abs(b.z - p.z) < p.l / 2) || null;
         if (b.on) { b.y = b.on.y; b.fall = 0; }
       }
-      const victim = this.everyone().find(r => trips(b, r, play.time));
+      // Online, each computer trips only its own runner, and says so when it does; then the banana goes everywhere.
+      const victim = !b.slipped && (play.net ? [play.me] : this.everyone()).find(r => trips(b, r, play.time));
       if (victim) {
         this.sound('banana_slip', b);
         victim.hit(slip(victim.v || STILL), PICKUP.banana.damage, PICKUP.banana.stun);
+        if (play.net) play.net.show('slip', { owner: b.by, n: b.n });
       }
-      b.over = victim || b.fall > 25 || play.time > b.time + PICKUP.banana.time;
+      b.over = b.slipped || victim || b.fall > 25 || play.time > b.time + PICKUP.banana.time;
       if (b.over) this.remove(b.mesh); else b.mesh.position.copy(at(b));
     }
     this.bananas = this.bananas.filter(b => !b.over);
