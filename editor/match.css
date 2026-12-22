@@ -51,7 +51,7 @@
 .playing.at-podium :is(#hud,#item,#health,#hint,#note,#ability){display:none!important}
 .playing:has(#match.open) :is(#hud,#item,#note,#hint,#count,#health,#ability,#aim){display:none}
 #match section:focus{outline:0}
-.done .card img{width:min(96px,12vh)}.done .card{grid-template-rows:auto auto auto 0 auto}
+.done .card img{width:min(96px,12vh)}.done .have{display:none!important}.done .card{grid-template-rows:auto auto minmax(2.6em,1fr) auto}
 .in-match #finish,.in-match #retry{display:none!important}
 
 #ability{display:none}.playing #ability:not([hidden]){display:block;position:absolute;left:12px;top:150px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700}
