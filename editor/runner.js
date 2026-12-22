@@ -190,6 +190,7 @@ export class Runner {
     if (hook) this.throwHook(hook);
     const carrier = this.standing || this.held;
     if (carrier) { pos.x += carrier.dx; if (carrier.gone) this.standing = null; }
+    if (this.held?.gone) { motor.letGo(); this.held = null; } // it crumbled away
     const grounded = !!this.standing, before = motor.state, wasFalling = motor.v.y;
     const ledge = grounded ? null : this.findLedge(mx, mz);
     const spot = this.hook && this.hookSpot(), pull = spot && { x: spot.x - pos.x, y: spot.y - pos.y, z: spot.z - pos.z };

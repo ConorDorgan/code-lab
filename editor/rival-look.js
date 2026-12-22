@@ -125,7 +125,7 @@ export class RivalLook {
     if (this.tag.visible) {
       const size = 0.5 * Math.sqrt(Math.max(0.3, away / 12)); // stays readable further off
       this.tag.scale.set(size * 4, size, 1);
-      this.tag.position.copy(here).y += (r.health.current < 100 ? 1.95 : 1.75) + size / 2;
+      this.tag.position.copy(here).y += (r.health.current < r.health.max ? 1.95 : 1.75) + size / 2;
     }
     if (!near) {
       const speed = Math.hypot(motor.v.x, motor.v.z);
@@ -135,7 +135,7 @@ export class RivalLook {
     }
     this.scene.position.copy(here);
     this.body.castShadow = away < SHADOWS;
-    this.bar.show(r.health.current);
+    this.bar.show(r.health.current, r.health.max);
     this.hold(dt, r);
     this.animate(r.pickAnimation());
     this.clips.Run.timeScale = Math.max(0.5, Math.hypot(motor.v.x, motor.v.z) / 8) * (motor.v.x * motor.facing.x + motor.v.z * motor.facing.z < -0.5 ? -1 : 1);

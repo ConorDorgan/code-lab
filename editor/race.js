@@ -23,7 +23,7 @@ export class Rival extends Runner {
 
   respawn(p) {
     super.respawn(p);
-    this.pos.x += this.brain.lane * 2; // not all on the same spot
+    this.pos.x += this.brain.lane * Math.min(2, p.w / 3); // not all on the same spot
     this.brain.respawned();
   }
 
@@ -114,7 +114,7 @@ export class Race {
   finished(runner) {
     runner.took = this.play.clock + runner.penalty;
     this.order.push(runner);
-    this.order.sort((a, b) => a.took - b.took);
+    this.order.sort((a, b) => a.took - b.took || this.racers.indexOf(a) - this.racers.indexOf(b)); // a tie goes as in Match
   }
 
   /** 1 for first. */
