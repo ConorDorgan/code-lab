@@ -8,7 +8,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 - **Upgrades:** after each race every player is offered 3 random upgrades and keeps 1. The further back you finished, the better your odds of a rare one.
 - **Interference:** everyone has a short-range shove on a cooldown. Single-use pick-ups on the course add bigger sabotage.
 - **Engine:** Unity, as a download.
-- **Look:** Super Battle Golf is the minimum standard, characters included.
+- **Look:** Super Battle Golf is the minimum standard, characters included. The current character style is approved.
 - **Budget:** free. Models are made with Blender scripts in this repo.
 
 ## Assumed, not yet confirmed

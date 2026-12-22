@@ -218,7 +218,8 @@ def triangles(obj):
     return len(obj.data.loop_triangles)
 
 
-def render(path, target, distance, size=(1000, 750), yaw=-30, pitch=18, lens=55, samples=32, sky="BFE6FF"):
+def render(path, target, distance, size=(1000, 750), yaw=-30, pitch=18, lens=55, samples=32, sky="BFE6FF",
+           transparent=False):
     """Path-traced preview with a sun and soft sky light."""
     scene = bpy.context.scene
     for o in [o for o in scene.objects if o.type in ("CAMERA", "LIGHT")]:
@@ -243,6 +244,7 @@ def render(path, target, distance, size=(1000, 750), yaw=-30, pitch=18, lens=55,
     world.node_tree.nodes["Background"].inputs[0].default_value = (*c, 1)
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.85
     scene.world = world
+    scene.render.film_transparent = transparent
     scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True

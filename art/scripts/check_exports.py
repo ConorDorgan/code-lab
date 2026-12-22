@@ -4,14 +4,14 @@ import os
 import bpy
 
 from kit import MODELS, reset
-from runner import ANIMATIONS
+from runner import ANIMATIONS, HAIR
 
 
 def load(path):
     reset()
     bpy.ops.import_scene.fbx(filepath=os.path.join(MODELS, path))
     bpy.context.view_layer.update()
-    return [o for o in bpy.context.scene.objects if o.type == "MESH"][0]
+    return next(o for o in bpy.context.scene.objects if o.type == "MESH" and not o.name.startswith("Hair_"))
 
 
 def bounds(o):
@@ -21,7 +21,9 @@ def bounds(o):
 
 mesh = load("characters/runner.fbx")
 x, y, z = bounds(mesh)
-assert 1.5 < z[1] - z[0] < 1.9, f"runner height {z}"
+missing = [h for h in HAIR if f"Hair_{h}" not in bpy.data.objects]
+assert not missing, f"missing hair {missing}"
+assert 1.4 < z[1] - z[0] < 1.9, f"runner height {z}"
 names = {a.name.split("|")[-1] if "|" in a.name else a.name for a in bpy.data.actions}
 found = {n for n in ANIMATIONS if any(n in a.name.split("|") for a in bpy.data.actions)}
 assert found == set(ANIMATIONS), f"animations {names}"

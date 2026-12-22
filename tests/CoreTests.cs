@@ -69,11 +69,26 @@ public class CourseTests
         Assert.NotEmpty(SectionValidator.Problems(new SectionDef("side", "", 1, new Step(1, 0, 4, 3, side: 14))));
     }
 
+    static string ArtFolder
+    {
+        get
+        {
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (!Directory.Exists(Path.Combine(root.FullName, "art", "models"))) root = root.Parent!;
+            return Path.Combine(root.FullName, "art");
+        }
+    }
+
+    [Fact]
+    public void EveryUpgradeAndItemHasAnIcon()
+    {
+        var wanted = UpgradeCatalog.All.Select(u => $"upgrades/{u.Id}.png").Concat(ItemCatalog.All.Select(i => $"items/{i.Id}.png"));
+        Assert.Empty(wanted.Where(f => !File.Exists(Path.Combine(ArtFolder, "icons", f))));
+    }
+
     [Fact]
     public void EveryPlatformHasAModel()
     {
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!Directory.Exists(Path.Combine(root.FullName, "art", "models"))) root = root.Parent!;
         var needed = SectionLibrary.All.SelectMany(s => s.Steps)
             .Select(s => (s.Kind, s.Width, s.Length))
             .Append((PlatformKind.Solid, CourseBuilder.CheckpointWidth, CourseBuilder.CheckpointLength)).Distinct();
@@ -83,7 +98,7 @@ public class CourseTests
                 PlatformKind.Sliding => "sliding",
                 _ => "grass"
             }) + $"_{p.Item2}x{p.Item3}.fbx")
-            .Where(f => !File.Exists(Path.Combine(root.FullName, "art", "models", "platforms", f)));
+            .Where(f => !File.Exists(Path.Combine(ArtFolder, "models", "platforms", f)));
         Assert.Empty(missing);
     }
 

@@ -5,7 +5,7 @@ import sys
 import bpy
 from mathutils import Matrix, Vector
 
-from kit import ball, capsule_rings, export, join, render, reset, ring, triangles, tube
+from kit import (PALETTE, ball, box, capsule_rings, export, join, material, render, reset, ring, triangles, tube)
 
 # Joint positions in metres. The runner faces -Y and its left side is +X.
 HIP, WAIST, CHEST, NECK, HEAD_TOP = 0.50, 0.62, 0.82, 0.98, 1.62
@@ -195,26 +195,92 @@ def build_mesh():
     teeth = [on_face(x, z, .009) for x, z in [(.058, -.108), (.050, -.126), (.02, -.131), (-.02, -.131), (-.050, -.126), (-.058, -.108)]]
     add(surface_patch("Teeth", teeth, "White"), H)
 
-    # Hair cap, quiff and sweatband.
-    hair = ball("Hair", (0, 0, 0), (1, 1, 1), "Hair", 36, 24)
+    return join(parts, "Body")
+
+
+def hair_cap(front=.60, back=-.35, size=1.075):
+    """Hair that hugs the skull. front and back set how low the hairline sits (1 = crown, -1 = chin)."""
+    hair = ball("Hair", (0, 0, 0), (1, 1, 1), "Hair", 40, 28)
     for v in hair.data.vertices:
         n = v.co.copy()
         n *= (abs(n.x) ** 2.35 + abs(n.y) ** 2.35 + abs(n.z) ** 2.35) ** (-1 / 2.35)
-        # The hairline sits high at the front and low at the back.
-        line = 0.60 if n.y < 0 else 0.60 - 0.95 * smooth(n.y / 0.75)
-        k = 1.075 if n.z > line else 0.93
+        line = front if n.y < 0 else front + (back - front) * smooth(n.y / 0.75)
+        k = size if n.z > line else 0.93
         v.co = HEAD + Vector((n.x * .275 * k, n.y * .250 * k, n.z * .270 * k))
-    add(hair, H)
+    return hair
+
+
+def sweatband():
+    return tube("Sweatband", [(HEAD + Vector((0, 0, z)), rx, ry) for z, rx, ry in [
+        (.128, .255, .230), (.131, .268, .243), (.150, .272, .247), (.172, .266, .242), (.182, .255, .232), (.184, .235, .212)]],
+        "Shirt", 40, power=2.35)
+
+
+def spiky():
+    parts = [hair_cap(), sweatband()]
     for x, y, z, r, lean in [(.0, -.13, .275, .085, -.10), (.085, -.10, .265, .072, -.06), (-.085, -.10, .265, .072, -.06),
                              (.045, .0, .295, .075, .0), (-.050, .02, .29, .075, .0)]:
         base = HEAD + Vector((x, y, z - .045))
-        add(tube("Tuft", [(base + Vector((x * .25 * t, lean * t * t, .150 * t)), r * (1 - t ** 1.5) + .004, r * (1 - t ** 1.5) + .004)
-                          for t in (0, .15, .3, .45, .6, .75, .88, .97, 1)], "Hair", 14), H)
-    band = tube("Sweatband", [(HEAD + Vector((0, 0, z)), rx, ry) for z, rx, ry in [
-        (.128, .255, .230), (.131, .268, .243), (.150, .272, .247), (.172, .266, .242), (.182, .255, .232), (.184, .235, .212)]],
-        "Shirt", 40, power=2.35)
-    add(band, H)
-    return join(parts, "Runner")
+        parts.append(tube("Tuft", [(base + Vector((x * .25 * t, lean * t * t, .150 * t)), r * (1 - t ** 1.5) + .004, r * (1 - t ** 1.5) + .004)
+                                   for t in (0, .15, .3, .45, .6, .75, .88, .97, 1)], "Hair", 14))
+    return parts
+
+
+def ponytail():
+    tail = [(.13, .22, .045), (.20, .33, .070), (.30, .38, .092), (.39, .33, .098), (.44, .21, .085), (.45, .08, .055), (.44, 0, .012)]
+    return [hair_cap(.62, -.30), ring("Tie", HEAD + Vector((0, .155, .262)), .056, .022, "Shirt", (-32, 0, 0), 20, 10),
+            tube("Tail", [(HEAD + Vector((0, y, z)), w, w * .9) for y, z, w in tail], "Hair", 18),
+            ball("Fringe", HEAD + Vector((.09, -.205, .185)), (.13, .055, .060), "Hair", 20, 10, (0, 18, 10)),
+            ball("Fringe", HEAD + Vector((-.11, -.200, .190)), (.11, .055, .055), "Hair", 20, 10, (0, -20, -12))]
+
+
+def afro():
+    parts = [ball("Puff", HEAD + Vector((0, .09, .19)), (.36, .315, .285), "Hair", 32, 20)]
+    for i in range(22):
+        a, e = i * 2.4, math.asin(.05 + .92 * i / 22)
+        d = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)))
+        parts.append(ball("Curl", HEAD + Vector((d.x * .315, .09 + d.y * .27, .19 + d.z * .235)), (.095, .095, .095), "Hair", 12, 8))
+    return parts
+
+
+def bob():
+    hair = ball("Hair", (0, 0, 0), (1, 1, 1), "Hair", 44, 32)
+    for v in hair.data.vertices:
+        n = v.co.copy()
+        n *= (abs(n.x) ** 2.35 + abs(n.y) ** 2.35 + abs(n.z) ** 2.35) ** (-1 / 2.35)
+        line = .50 if n.y < -.38 else -.72
+        flare = 1 + .10 * smooth((.2 - n.z) / .9)
+        k = 1.17 * flare if n.z > line else 0.92
+        v.co = HEAD + Vector((n.x * .275 * k, n.y * .250 * k, n.z * .270 * min(k, 1.12)))
+    return [hair, box("Clip", HEAD + Vector((.225, -.185, .165)), (.10, .03, .035), "ShoeAccent", .012, 3, (0, 25, 42))]
+
+
+def buns():
+    parts = [hair_cap(.58, -.40)]
+    for s in (1, -1):
+        parts.append(ball("Bun", HEAD + Vector((s * .195, .02, .285)), (.105, .105, .100), "Hair", 20, 14))
+        parts.append(ring("Tie", HEAD + Vector((s * .155, .02, .225)), .066, .020, "Shirt", (0, s * 35, 0), 20, 10))
+    return parts
+
+
+def mohawk():
+    parts = []
+    for i in range(9):
+        e = math.radians(50 + i * 15)
+        d = Vector((0, -math.cos(e), math.sin(e)))
+        base = HEAD + Vector((0, d.y * .225, d.z * .245))
+        h = .19 + .05 * math.sin(i / 8 * math.pi)
+        parts.append(tube("Spike", [(base + d * h * t, .042 * (1 - t ** 2) + .006, .070 * (1 - t ** 2) + .006)
+                                    for t in (0, .2, .4, .6, .8, .95, 1)], "Hair", 14))
+    return parts
+
+
+HAIR = {"Spiky": spiky, "Ponytail": ponytail, "Afro": afro, "Bob": bob, "Buns": buns, "Mohawk": mohawk}
+
+
+def build_hair(style):
+    parts = [weigh(p, rigid("Head")) for p in HAIR[style]()]
+    return join(parts, f"Hair_{style}")
 
 
 def surface_patch(name, points, mat):
@@ -396,12 +462,19 @@ def build_animations(rig):
         action.frame_range  # evaluates the range before export
 
 
-def build():
+def build(hair="Spiky"):
+    """One runner as a single mesh. hair is a key of HAIR, or None for bald."""
     mesh = build_mesh()
+    if hair:
+        mesh = join([mesh, build_hair(hair)], "Runner")
     rig = build_rig()
+    attach(mesh, rig)
+    return mesh, rig
+
+
+def attach(mesh, rig):
     mesh.parent = rig
     mesh.modifiers.new("Rig", "ARMATURE").object = rig
-    return mesh, rig
 
 
 def check_animations(rig):
@@ -413,12 +486,38 @@ def check_animations(rig):
             render(f"check/{name}_{i}.png", (0, 0, .85), 5.2, (320, 320), yaw=-55, pitch=8, samples=12)
 
 
+def line_up_hair():
+    colours = ["5B3A29", "E8B04A", "2B2430", "C8553D", "3FA7F5", "7ED957"]
+    skins = ["F2B48C", "F6C9A6", "8D5A3B", "FAD7BD", "D99A6C", "5E3B28"]
+    for i, style in enumerate(HAIR):
+        mesh, rig = build(style)
+        for slot, colour in (("Hair", colours[i]), ("Skin", skins[i])):
+            PALETTE[slot + style] = colour
+            for j, m in enumerate(mesh.data.materials):
+                if m.name == slot:
+                    mesh.data.materials[j] = material(slot + style)
+        idle(Pose(rig), .2)
+        rig.location.x = (i - 2.5) * 1.0
+        rig.rotation_euler.z = math.radians(-22)
+
+
 if __name__ == "__main__":
+    if "--hair" in sys.argv:
+        reset()
+        line_up_hair()
+        render("hairstyles.png", (0, 0, .85), 11, (1600, 560), yaw=0, pitch=7, lens=65)
+        sys.exit()
     reset()
-    mesh, rig = build()
-    render("runner.png", (0, 0, .78), 4.6, (900, 1000), yaw=-28, pitch=8)
+    build()
+    render("runner.png", (0, 0, .82), 3.9, (900, 1000), yaw=-28, pitch=8)
+    reset()
+    # Export the body and every hairstyle separately so the game can switch between them.
+    rig = build_rig()
+    meshes = [build_mesh()] + [build_hair(style) for style in HAIR]
+    for m in meshes:
+        attach(m, rig)
     build_animations(rig)
     if "--check" in sys.argv:
         check_animations(rig)
-    print("triangles", triangles(mesh), "bones", len(rig.data.bones))
-    export([rig, mesh], "characters/runner.fbx", animated=True)
+    print("triangles", {m.name: triangles(m) for m in meshes})
+    export([rig] + meshes, "characters/runner.fbx", animated=True)

@@ -17,8 +17,8 @@ def put(obj, x, y, z, turn=0, scale=1.0):
     return obj
 
 
-def racer(anim, t, x, y, z, turn, shirt, skin, hat=None):
-    mesh, rig = build()
+def racer(anim, t, x, y, z, turn, shirt, skin, hat=None, hair=None):
+    mesh, rig = build(hair)
     for slot, name, colour in (("Shirt", f"Shirt{shirt}", shirt), ("Skin", f"Skin{skin}", skin)):
         PALETTE[name] = colour
         for i, m in enumerate(mesh.data.materials):
@@ -57,10 +57,10 @@ put(grass_platform(6, 8), -8.4, 4, -.8); put(grass_platform(6, 9), 8.7, 2.5, -1.
 for x, y, z, s in [(-13, 26, 5, 1.7), (12, 30, 7, 2.2), (0, 40, 10, 2.4), (-9, -4, -5, 1.6), (9, -8, -5, 1.8), (18, 16, 1, 1.5), (-20, 14, 0, 1.8)]:
     put(cloud(), x, y, z, 0, s)
 
-racer(run, .28, .3, -10.6, -.27, 4, "FF5A4F", "F2B48C", crown)
+racer(run, .28, .3, -10.6, -.27, 4, "FF5A4F", "F2B48C", crown, "Spiky")
 racer(fall, .2, 1.1, -5.6, .95, -6, "3FA7F5", "8D5A3B", propeller_cap)
 racer(shove, .45, -.75, 2.9, 0, 72, "FFC93C", "D99A6C", chicken_hat)
 racer(stumble, .45, .95, 2.4, .35, 250, "9B5DE5", "F6C9A6", traffic_cone)
-racer(run, .75, -2.4, -4.6, -.18, 5, "4FB06A", "5E3B28")
-racer(run, .30, .8, 9.6, 0, 0, "FF7BAC", "F2B48C")
+racer(run, .75, -2.4, -4.6, -.18, 5, "4FB06A", "5E3B28", hair="Afro")
+racer(run, .30, .8, 9.6, 0, 0, "FF7BAC", "F2B48C", hair="Buns")
 render("race.png", (0, -3.4, .75), 17.5, (1600, 900), yaw=-24, pitch=17, lens=40, samples=48, sky="9FD8FF")

@@ -284,6 +284,78 @@ def chicken_hat():
     return join(parts, "chicken_hat")
 
 
+def wizard_hat():
+    z = TOP + .15
+    parts = [tube("Brim", [((0, 0, z + h), r, r) for h, r in ((-.02, .40), (-.012, .47), (.01, .475), (.03, .40), (.05, .30))], "Purple", 40),
+             tube("Cone", [((0, y, z + h), r, r) for h, r, y in ((.03, .305, 0), (.15, .25, 0), (.32, .175, .01), (.48, .11, .05), (.60, .055, .12), (.66, .012, .18))], "Purple", 28),
+             tube("Band", [((0, 0, z + h), r, r) for h, r in ((.045, .300), (.05, .312), (.11, .288), (.115, .275))], "Yellow", 36)]
+    for a, h, r, size in ((0, .22, .222, .06), (75, .30, .186, .045), (-70, .20, .230, .045), (150, .26, .205, .05), (-140, .33, .175, .045)):
+        d = Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
+        pts = [(math.sin(math.radians(k * 36)) * size * (1 if k % 2 == 0 else .48), math.cos(math.radians(k * 36)) * size * (1 if k % 2 == 0 else .48)) for k in range(10)]
+        parts.append(extrude("Star", pts, .035, "Yellow", d * r + Vector((0, 0, z + h)), (-18, 0, a), .006))
+    return join(parts, "wizard_hat")
+
+
+def viking_helmet():
+    z = TOP + .10
+    parts = [tube("Dome", [((0, 0, z + math.sin(e) * .30), math.cos(e) * .318 + .004, math.cos(e) * .298 + .004)
+                           for e in (math.radians(k * 10) for k in range(9))], "Metal", 36),
+             tube("Rim", [((0, 0, z + h), .325 + o, .305 + o) for h, o in ((-.03, -.01), (-.025, .008), (.045, .008), (.05, -.01))], "Yellow", 36),
+             box("Ridge", (0, 0, z + .17), (.06, .60, .30), "Yellow", .03, 3)]
+    for i in range(10):
+        a = math.radians(i * 36 + 18)
+        parts.append(ball("Rivet", (math.cos(a) * .335, math.sin(a) * .315, z + .01), (.022, .022, .022), "Metal", 10, 6))
+    for s in (1, -1):
+        path = [(.29, .10, .075), (.38, .12, .070), (.47, .17, .060), (.53, .26, .046), (.545, .36, .028), (.53, .44, .006)]
+        parts.append(tube("Horn", [((s * x, 0, z + h), r, r) for x, h, r in path], "Trim", 18))
+        parts.append(ring("HornBase", (s * .325, 0, z + .11), .074, .020, "Yellow", (0, 80, 0), 24, 10))
+    return join(parts, "viking_helmet")
+
+
+def top_hat():
+    z = TOP + .16
+    parts = [tube("Brim", [((0, 0, z + h), r, r) for h, r in ((-.015, .36), (-.01, .415), (.012, .418), (.02, .36), (.022, .27))], "Dark", 40),
+             tube("Crown", [((0, 0, z + h), r, r) for h, r in ((.0, .275), (.10, .268), (.30, .275), (.44, .298), (.455, .285), (.46, .20))], "Dark", 36),
+             tube("Band", [((0, 0, z + h), r, r) for h, r in ((.022, .27), (.026, .286), (.105, .280), (.11, .26))], "Red", 36)]
+    return join(parts, "top_hat")
+
+
+def watermelon_helmet():
+    z = TOP + .10
+    parts = [tube("Rind", [((0, 0, z + math.sin(e) * .33), math.cos(e) * .335 + .003, math.cos(e) * .315 + .003)
+                           for e in (math.radians(k * 9) for k in range(10))], "Leaf", 40),
+             tube("Edge", [((0, 0, z + h), .335 + o, .315 + o) for h, o in ((-.035, -.02), (-.03, .0), (.0, .004), (.005, -.02))], "Trim", 40),
+             tube("Stalk", [((0, 0, z + .31), .03, .03), ((.01, 0, z + .37), .022, .022), ((.05, 0, z + .41), .02, .02)], "Wood", 10)]
+    for i in range(9):
+        a0 = i * 40
+        pts = []
+        for k in range(8):
+            e, a = math.radians(4 + k * 10.5), math.radians(a0 + (5 if k % 2 else -5))
+            pts.append(((math.cos(a) * math.cos(e) * .334, math.sin(a) * math.cos(e) * .314, z + math.sin(e) * .329), .022 * (1 - k / 11), .012))
+        parts.append(tube("Stripe", [(p, w, w) for p, w, _ in pts], "GrassDark", 8))
+    return join(parts, "watermelon_helmet")
+
+
+# ---------- Face accessories. Same origin as hats. ----------
+
+def glasses(name, lens, frame):
+    parts = []
+    for s in (1, -1):
+        parts += [ring("Frame", (s * .108, -.278, TOP + .015), .092, .016, frame, (90, 0, s * 14), 32, 10),
+                  ball("Lens", (s * .108, -.280, TOP + .015), (.088, .010, .088), lens, 24, 10, (0, 0, s * 14)) if lens else None,
+                  tube("Arm", capsule_rings((s * .198, -.250, TOP + .03), (s * .305, .03, TOP + .01), .014, .014, 2, 2), frame, 10)]
+    parts.append(tube("Bridge", capsule_rings((-.024, -.292, TOP + .03), (.024, -.292, TOP + .03), .014, .014, 2, 2), frame, 10))
+    return join([p for p in parts if p], name)
+
+
+def moustache():
+    parts = []
+    for s in (1, -1):
+        path = [(.004, -.275, -.088, .030), (.045, -.280, -.094, .040), (.090, -.268, -.100, .032), (.130, -.250, -.088, .020), (.150, -.240, -.062, .012), (.150, -.236, -.040, .004)]
+        parts.append(tube("Half", [((s * x, y, TOP + z), r, r * .8) for x, y, z, r in path], "Hair", 14))
+    return join(parts, "moustache")
+
+
 # ---------- Track markers and scenery ----------
 
 def arch(name, accent, chequered):
@@ -362,7 +434,8 @@ def cloud():
 GROUPS = {
     "hazards": [hammer, hammer_frame, fan_body, fan_blades],
     "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist],
-    "hats": [crown, traffic_cone, propeller_cap, chicken_hat],
+    "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
+    "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
     "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud],
     "platforms": [lambda s=s: grass_platform(*s) for s in GRASS] + [lambda s=s: crumbling_platform(*s) for s in CRUMBLING]
                  + [lambda s=s: sliding_platform(*s) for s in SLIDING],
@@ -388,7 +461,9 @@ def previews(group):
     if group == "items":
         lineup(GROUPS["items"], .35, "items.png", target=(0, 0, .42), distance=13, size=(1600, 500), yaw=-14, pitch=12, lens=70)
     elif group == "hats":
-        lineup(GROUPS["hats"], .3, "hats.png", target=(0, 0, .78), distance=9, size=(1400, 560), yaw=-16, pitch=10, lens=80)
+        lineup(GROUPS["hats"], .3, "hats.png", target=(0, 0, .78), distance=20, size=(1800, 460), yaw=-10, pitch=10, lens=80)
+    elif group == "face":
+        lineup(GROUPS["face"], .3, "face.png", target=(0, 0, .28), distance=6, size=(1200, 400), yaw=-14, pitch=6, lens=80)
     elif group == "hazards":
         lineup([hammer_frame, fan_body, fan_blades, flag], .8, "hazards.png", target=(0, 0, 2.1), distance=26, size=(1400, 700), yaw=-18, pitch=10)
     elif group == "platforms":

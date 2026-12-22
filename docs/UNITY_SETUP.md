@@ -8,7 +8,7 @@ Unity, and the models have been re-imported into Blender, but not into the Unity
 1. Clone the repo, and install Unity Hub and a current Unity 6 LTS editor.
 2. In Unity Hub, create a **Universal 3D** project called `unity` inside the repo folder.
 3. Window > Package Manager > + > **Install package from disk**, and choose `core/package.json`.
-4. Copy `art/models` and `art/sounds` into `unity/Assets`.
+4. Copy `art/models`, `art/icons` and `art/sounds` into `unity/Assets`.
 5. Connect Claude Code to the editor with a Unity MCP server. One option is the open-source
    [MCP for Unity](https://github.com/CoplayDev/unity-mcp), which needs Python 3.10+ and `uv`.
    Add it in Package Manager with this git URL, then follow its setup window:
@@ -20,7 +20,8 @@ Unity, and the models have been re-imported into Blender, but not into the Unity
 - 1 unit is 1 metre. Models should face +Z; check this on the first import.
 - **Runner:** `characters/runner.fbx`. Turn on Loop Time for Idle, Run, Fall and Victory. Animations play
   in place, so code moves the character. Recolour a player through the `Shirt`, `Skin`, `Hair` and `Shorts` materials.
-- **Hats:** place at the runner's root plus 0.98 m up, then parent to the `Head` bone keeping world position.
+- **Hair:** the runner file holds every `Hair_` mesh. Show one at a time. Hide hair under every hat except the crown.
+- **Hats and face accessories:** place at the runner's root plus 0.98 m up, then parent to the `Head` bone keeping world position.
 - **Platforms:** named `kind_WIDTHxLENGTH`, with the origin at the centre of the walkable top. This matches
   `PlacedPlatform.Top`. `Hammer` and `Fan` platforms use the grass model plus the hazard.
 - **Hammer:** origin is the pivot. Hang it 4 m above the frame's origin and swing it from side to side.
