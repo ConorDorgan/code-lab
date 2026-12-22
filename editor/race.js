@@ -1,9 +1,9 @@
 // The computer rivals in a playtest: who they are, the countdown, everyone's place, and getting anyone who's stuck moving again.
 import { Brain } from './rivals.js';
 import { RivalLook } from './rival-look.js';
-import { BOW } from './rules.js';
 import { RESCUE_AFTER, SKILLS } from './rules-rivals.js';
 import { Rng } from './rules-rng.js';
+import { canLock, middle, muzzle, WEAPONS } from './rules-weapons.js';
 import { Runner, TICK } from './runner.js';
 
 const RIVALS = [['Waffles', '#3fa7f5', '#ffd23c'], ['Noodle', '#6cc644', '#2b2b2b'], ['Big Dave', '#ff8a3d', '#6e7b8b'], ['Pickle', '#b27cff', '#4fbf5a'],
@@ -46,9 +46,24 @@ export class Rival extends Runner {
   controls() {
     if (this.done) return { mx: 0, mz: 0 };
     const { world } = this, go = this.brain.think(this, world.race);
-    if (go.use && this.item && (world.race.weapon(this.item.id) || world.pickups.use(this.item.id, this, go.use.way)) && !--this.item.uses) this.loseItem();
+    if (go.shove) this.shove(go.shove);
+    if (go.use && this.item && this.fire(go.use) && !--this.item.uses) this.loseItem();
     return go;
   }
+
+  /** Returns true if it was used. */
+  fire({ way, target, point }) {
+    const { world, brain, look } = this, { id } = this.item;
+    if (!world.race.weapon(id)) return world.pickups.use(id, this, way);
+    this.motor.facing = flat(way);
+    world.shots.fire(this, id, point, { aimed: true, target, random: () => brain.rng.nextDouble(), barrel: look.kick(id) });
+    return true;
+  }
+
+  /** They slow down to aim, as the player does, and look at what they're aiming at. */
+  get aiming() { const { shot } = this.brain; return shot && shot.id === this.item?.id ? shot : null; }
+  get aimSpeed() { return this.aiming ? WEAPONS[this.aiming.id].aimSpeed : 1; }
+  get sight() { const { aiming } = this; return aiming && flat({ x: aiming.target.x - this.x, z: aiming.target.z - this.z }); }
 
   draw(dt) { this.look.draw(dt, this, this.world.stage.camera); }
   dispose() { this.look.dispose(); }
@@ -112,8 +127,15 @@ export class Race {
   storm(runner) { return runner.z - this.play.weather.front; }
   sees(a, b) { return this.play.systems.every(s => s.sees?.(a, b) ?? true); }
   /** How a weapon shoots, or null if it isn't one. */
-  weapon(id) { return id === 'bow' ? BOW : null; }
+  weapon(id) { return WEAPONS[id] || null; }
+  /** Is there nothing between them, and can this weapon take hold of them? */
+  inSight(w, a, b) {
+    const { clear } = this.play.shots;
+    return this.sees(a, b) && (w.lockDegrees ? !!b.pull && canLock(w, a, b, this.time, clear) : clear(muzzle(w, a), middle(b)));
+  }
 }
+
+const flat = v => { const l = Math.hypot(v.x, v.z); return l > 0.01 ? { x: v.x / l, z: v.z / l } : { x: 0, z: 1 }; };
 
 function shuffle(list, rng) {
   const all = [...list];

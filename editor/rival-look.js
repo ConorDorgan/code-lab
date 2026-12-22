@@ -1,5 +1,8 @@
 // Draws a computer rival: the runner model in their colours, their name, and a plain figure when they're far away.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { HealthBar } from './healthbar.js';
+import { WEAPONS } from './rules-weapons.js';
+import { Weapon } from './weapons.js';
 import { at, runnerModel, THREE } from './view.js';
 
 const NEAR = 45, FAR = 300, NAMED = 45, SHADOWS = 35; // metres from the camera
@@ -72,6 +75,36 @@ export class RivalLook {
       return [c.name, a];
     }));
     this.late = 0;
+    this.bar = new HealthBar(scene);
+    this.arms = {};
+    // For Weapon, which puts things in a runner's hand.
+    Object.assign(this, { group, runner: scene, aim: { blend: 0 } });
+  }
+
+  /** What they're holding, if it's a weapon. */
+  hold(dt, r) {
+    const id = WEAPONS[r.item?.id] ? r.item.id : null;
+    if (id && !this.arms[id]) {
+      // Weapons are fitted to someone standing at the start of the world, facing forwards.
+      const { scene } = this, { position, rotation } = scene.clone(false);
+      Object.assign(this, { me: r, motor: r.motor, shots: r.world.shots });
+      scene.position.set(0, 0, 0);
+      scene.rotation.set(0, 0, 0);
+      this.arms[id] = new Weapon(this, WEAPONS[id]);
+      scene.position.copy(position);
+      scene.rotation.copy(rotation);
+      this.playing = null; // fitting it stops everything
+    }
+    this.aim.blend += ((r.aiming ? 1 : 0) - this.aim.blend) * Math.min(1, dt * 10);
+    for (const [k, w] of Object.entries(this.arms)) w.draw(dt, k === id);
+  }
+
+  /** Plays a shot. Returns where to draw the flash, if they're near enough to see. */
+  kick(id) {
+    const arm = this.near && this.arms[id];
+    if (!arm) return undefined;
+    arm.kick();
+    return () => arm.barrel();
   }
 
   animate(name) {
@@ -92,7 +125,7 @@ export class RivalLook {
     if (this.tag.visible) {
       const size = 0.5 * Math.sqrt(Math.max(0.3, away / 12)); // stays readable further off
       this.tag.scale.set(size * 4, size, 1);
-      this.tag.position.copy(here).y += 1.75 + size / 2;
+      this.tag.position.copy(here).y += (r.health.current < 100 ? 1.95 : 1.75) + size / 2;
     }
     if (!near) {
       const speed = Math.hypot(motor.v.x, motor.v.z);
@@ -102,8 +135,10 @@ export class RivalLook {
     }
     this.scene.position.copy(here);
     this.body.castShadow = away < SHADOWS;
+    this.bar.show(r.health.current);
+    this.hold(dt, r);
     this.animate(r.pickAnimation());
-    this.clips.Run.timeScale = Math.max(0.5, Math.hypot(motor.v.x, motor.v.z) / 8);
+    this.clips.Run.timeScale = Math.max(0.5, Math.hypot(motor.v.x, motor.v.z) / 8) * (motor.v.x * motor.facing.x + motor.v.z * motor.facing.z < -0.5 ? -1 : 1);
     // Further away, move the arms and legs less often.
     this.late += r.effects.frozen ? 0 : dt;
     if (this.late < (away < 20 ? 0 : 1 / 25)) return;
@@ -113,6 +148,7 @@ export class RivalLook {
 
   dispose() {
     this.mixer.stopAllAction();
+    this.bar.dispose();
     this.body.geometry.dispose();
     this.plain.geometry.dispose();
     this.tag.material.map.dispose();

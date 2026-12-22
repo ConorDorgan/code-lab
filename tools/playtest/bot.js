@@ -1,4 +1,4 @@
-window.bot=(limit)=>{const g=editor.play,route=window.ROUTE||editor.result.route;editor.stage.renderer.setAnimationLoop(null);let k=0,falls={},runs=0,ls='',t0=0;
+window.bot=(limit)=>{const g=editor.play,route=window.ROUTE||editor.result.route;editor.stage.renderer.setAnimationLoop(null);g.look.yaw=0;let k=0,falls={},runs=0,ls='',t0=0;
 const cl=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
 for(let i=0;i<60*limit&&!g.done;i++){const m=g.motor,on=m.state==='WallRunning';let here=null;
  if(g.standing){here=g.standing.phase-1;const j=route.findIndex((s,q)=>!s.axis&&s.piece===here);if(j>=0)k=j}

@@ -460,10 +460,10 @@ export class Brain {
     const weapon = world.weapon(me.item.id);
     if (weapon) {
       if (!me.standing || !this.clearRun() || !this.chance(skill.aggression)) return;
-      const i = pickTarget(skill, candidates(seen), Math.min(weapon.range, 70), this.rng);
+      const inSight = others.filter(r => far(r, me) < Math.min(weapon.range, 70) && world.inSight(weapon, me, r)), i = pickTarget(skill, candidates(inSight), Math.min(weapon.range, 70), this.rng);
       if (i < 0) return;
-      this.mark = seen[i];
-      this.shot = { target: seen[i], time: skill.reaction + this.between(0.3, 0.9), id: me.item.id, slow: weapon.slow };
+      this.mark = inSight[i];
+      this.shot = { target: inSight[i], time: skill.reaction + this.between(0.3, 0.9), id: me.item.id };
       return;
     }
     const s = this.situation(others, past, lost);
@@ -493,12 +493,20 @@ export class Brain {
     return !!p && ['solid', 'fan'].includes(p.kind) && inside(rect(p), { x: me.x + f.x * 7, z: me.z + f.z * 7 });
   }
 
+  /** Will they still be on this platform in so many seconds? Not the time to be aiming otherwise. */
+  safeStep(seconds) {
+    const { me } = this, { v } = me.motor;
+    return !me.standing || me.standing.kind !== 'crumbling' && inside(rect(me.standing), { x: me.x + v.x * seconds, z: me.z + v.z * seconds });
+  }
+
   /** Lines up a shot for a moment, then takes it, a bit off. */
   aim(go) {
     const { shot, me, world, skill } = this, { target } = shot;
-    if (me.item?.id !== shot.id || !target.open || !world.sees(me, target) || me.motor.state !== 'Normal' || me.motor.stun > 0) { this.shot = null; return; }
+    if (me.item?.id !== shot.id || !target.open || me.motor.state !== 'Normal' || me.motor.stun > 0 || !this.safeStep(0.5)) { this.shot = null; return; }
     if ((shot.time -= TICK) > 0) return;
-    const w = world.weapon(shot.id), from = { x: me.x, y: me.y + 1, z: me.z }, v = target.v || { x: 0, y: 0, z: 0 };
+    const w = world.weapon(shot.id);
+    if (!world.inSight(w, me, target)) { this.shot = null; return; }
+    const from = { x: me.x, y: me.y + 1, z: me.z }, v = target.v || { x: 0, y: 0, z: 0 };
     const distance = Math.hypot(target.x - from.x, target.y - from.y, target.z - from.z), lead = w.speed ? distance / w.speed * this.between(0.6, 1.1) : 0;
     const to = { x: target.x + v.x * lead - from.x, y: target.y + HEIGHT / 2 - from.y, z: target.z + v.z * lead - from.z };
     const speed = Math.hypot(v.x, v.z), turn = aimError(skill, speed, this.rng) * Math.PI / 180, up = aimError(skill, speed, this.rng) * Math.PI / 360;
