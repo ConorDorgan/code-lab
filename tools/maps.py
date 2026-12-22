@@ -213,7 +213,7 @@ decor rocks -18 1.5 358.5 90 2
 decor tree_pine -18 1.5 354.5 45 2
 decor rocks 18 1.5 357 75 3
 decor tree_pine 18 1.5 345.5 90 2.5
-exit 0 1.5 421.5""")
+exit 0 1.5 423.5""")
 
 p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../core/Runtime/Resources/sections.txt'); s=open(p).read(); head=s[:s.index('\nsection ')]
 open(p,'w').write(head+"\n"+"\n\n".join(OUT)+"\n")
