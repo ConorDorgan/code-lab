@@ -161,6 +161,7 @@ public class CourseTests
                 PlatformKind.Crumbling => "crumbling",
                 PlatformKind.Sliding => "sliding",
                 PlatformKind.Wall => "wall",
+                PlatformKind.Dogs => "dogs",
                 _ => "grass"
             }) + $"_{p.Width}x{p.Length}" + (p.Kind == PlatformKind.Wall ? $"x{p.Height}.fbx" : ".fbx"));
         var decor = Repo.Sections.SelectMany(s => s.Decor).Select(d => $"scenery/{d.Model}.fbx");

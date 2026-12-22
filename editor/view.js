@@ -21,8 +21,9 @@ const paint = name => materials[name] ||= new THREE.MeshStandardMaterial({ color
 
 const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'bow', 'arrow', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks',
   'cloud', 'start_arch', 'finish_arch', 'runner'];
-// Shown as simple shapes until their files exist.
-const OPTIONAL = ['dog', 'banana', 'freeze_ray', 'swapper', 'energy_drink', 'giant_fist', 'first_aid_kit', 'shield_bubble', 'smoke_bomb', 'balloons', 'air_horn'];
+// The game still works without these.
+const OPTIONAL = ['dog', 'kennel', 'banana', 'freeze_ray', 'swapper', 'energy_drink', 'giant_fist', 'first_aid_kit', 'shield_bubble', 'smoke_bomb', 'balloons',
+  'air_horn', 'pistol', 'sniper', 'rope_spear', 'storm_cloud', 'lightning_bolt', 'meteor'];
 const models = {};
 
 export async function loadModels(progress) {
@@ -36,7 +37,6 @@ export async function loadModels(progress) {
     models[name] = gltf;
     progress(++done / all.length);
   }));
-  await Promise.all('dog kennel pistol sniper rope_spear banana freeze_ray swapper energy_drink giant_fist first_aid_kit shield_bubble smoke_bomb balloons air_horn storm_cloud lightning_bolt meteor'.split(' ').map(name => loader.loadAsync(`models/${name}.glb`).then(gltf => { gltf.scene.traverse(o => { o.castShadow = o.receiveShadow = !!o.isMesh; }); models[name] = gltf; }).catch(() => {}))); // a missing one is skipped
 }
 export const model = name => models[name].scene.clone();
 export const hasModel = name => !!models[name];
