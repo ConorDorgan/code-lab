@@ -6,6 +6,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 
 - **Race:** everyone runs a parkour course at once. First to the finish wins the race.
 - **Upgrades:** after each race every player is offered 3 random upgrades and keeps 1. The further back you finished, the better your odds of a rare one.
+- **Match:** six races, courses harder and events busier each time, final worth double, then a podium. The upgrade choice picks for you after 20 seconds. In the playtest a match runs against up to 7 computer rivals.
 - **Moves:** everyone can run, jump, shove, dive, grab ledges and run along walls. The dive gains distance but ends in a belly slide you can't steer, and diving repeatedly is slower than running. Ledge grabs rescue near misses, and a shove knocks you off.
 - **Wall running:** jump at an orange wall while moving along it. You rise a little, then sink, for up to 1.8 seconds and about 16 metres. Jumping pushes you off, so you can swap between facing walls. You can't use a wall facing the same way twice without landing.
 - **Interference:** everyone has a short-range shove on a cooldown. Single-use pick-ups on the course add bigger sabotage.
@@ -15,7 +16,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 - **Random events:** lightning (a marker, then instant death 1.25 seconds later), meteor showers, gusts of wind, moon gravity and butter rain. Everyone sees the same ones, and later races have more. A shield bubble stops lightning and meteors.
 - **Health:** 100 points. Bites, hammers, shots and shoves take it away, and the less you have the slower you run, down to 65%. At zero you respawn at the last checkpoint. Every respawn gives full health, and it slowly comes back after 6 seconds without being hurt.
 - **Difficulty:** hard. Even with nobody near you, a decent player should fall or run out of health three to five times a race.
-- **Controls:** PC only, mouse and keyboard. The mouse always aims, right click aims down sights and left click uses what you're holding. F shoves, E dives and Q switches items.
+- **Controls:** PC only, mouse and keyboard. The mouse always aims, right click aims down sights and left click uses what you're holding. F shoves, E dives, Q switches items and G fires the grappling hook upgrade.
 - **Weapons:** pick-ups like any other. Bow (3 arrows that knock you back), pistol (8 quick, weak shots), sniper (2 shots, 60 damage, a scope and a very slow walk while aiming) and rope spear (2 throws, 30 metres). Shots from the hip are less accurate, and walls and platforms stop them.
 - **Rope spear:** hold right click to lock on to a runner and left click to throw. It sticks and drags them to just in front of you. A shield pops it and a wall snaps the rope.
 - **Scale:** big. Grass islands are mostly 25 to 55 metres wide with hills on them, and a four-section race is 950 to 1,500 metres, about two and a half to three and a half minutes for a clean run.
@@ -26,7 +27,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 
 ## Assumed, not yet confirmed
 
-- A match is 6 races of 1–2 minutes. The last race is worth double.
+- A race ends 30 seconds after the first runner finishes.
 - Upgrades stack during a match and reset for the next one.
 - Courses are 4 handmade sections shuffled together, harder as the match goes on. They're made in the [map editor](../editor/README.md).
 - Every section can be finished with no upgrades.
@@ -37,7 +38,7 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 
 ## Still open
 
-- When a race ends after the first finisher (suggested: 30 seconds later).
+- What unfinished runners score. One point each, whatever their place, lets the leaders run away.
 - The game's name.
 
 ## Networking plan
