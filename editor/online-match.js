@@ -60,6 +60,9 @@ export class MatchSync {
     return true;
   }
 
+  /** Seconds left in this draft, or null when there is no draft. */
+  draftLeft() { return this.draftAt === null ? null : Math.max(0, DRAFT_TIME - (this.now() - this.draftAt)); }
+
   /** Runs the timers. The page calls this every 250 ms unless manual is set. */
   tick() {
     const real = this.now(), m = this.match;
@@ -161,14 +164,14 @@ export class MatchSync {
     m.endRace(id => progress[id] ?? 0);
     if (m.phase === 'Finished') {
       this.room.ended = true;
-      this.fire('over', { ranOut, race, final: true });
+      this.fire('over', { ranOut, race, final: true, progress });
       return;
     }
     this.draftAt = this.now();
     this.sentPick = null;
     this.forcedFor = null;
     this.autoPicks();
-    this.fire('over', { ranOut, race, final: false });
+    this.fire('over', { ranOut, race, final: false, progress });
   }
 
   // ---------- Draft ----------

@@ -52,21 +52,141 @@ class RaceWatch {
 }
 
 export class MatchGame {
-  /** cast: the rivals, [{ name, shirt, hair }]. */
-  constructor(host, library, { seed, cast, skill }) {
+  /** cast: the rivals, [{ name, shirt, hair }]. online: { room, sync } for a match played with other computers, where the
+   *  room's players are the cast and the races come from the sync. */
+  constructor(host, library, { seed, cast, skill, online }) {
     this.host = host;
-    this.cast = Object.fromEntries(cast.map(c => [c.name, c]));
     this.skill = skill;
-    this.match = new Match([YOU, ...cast.map(c => c.name)], seed, library);
+    this.online = online ?? null;
+    if (online) {
+      Object.assign(this, { room: online.room, sync: online.sync, match: online.sync.match, you: online.room.me, picksSeen: [], shownOffer: null, progress: {} });
+      this.cast = Object.fromEntries(online.room.players.filter(p => p.id !== online.room.me).map(p => [p.id, { name: p.name, shirt: p.colour, hair: '#3b2a00' }]));
+    } else {
+      this.you = YOU;
+      this.cast = Object.fromEntries(cast.map(c => [c.name, c]));
+      this.match = new Match([YOU, ...cast.map(c => c.name)], seed, library);
+    }
     this.waits = [];
     this.keys = e => this.key(e);
     addEventListener('keydown', this.keys, true);
-    this.race();
+    if (!online) this.race();
   }
 
   get ready() { return performance.now() >= this.readyAt; }
-  get me() { return this.match.player(YOU); }
-  name(id) { return id === YOU ? 'You' : id; }
+  get me() { return this.match.player(this.you); }
+  name(id) { return id === this.you ? 'You' : this.online ? this.room.players.find(p => p.id === id)?.name ?? id : id; }
+
+  // ---------- Online: the sync decides when things happen, and tells the page ----------
+
+  onSync(event, ...args) {
+    switch (event) {
+      case 'raceStarts': return this.loadRace(args[0]);
+      case 'go': return this.play?.race?.begin?.();
+      case 'finished': return this.finished(...args);
+      case 'left': return this.clockLeft(args[0]);
+      case 'over': return this.raceOver(args[0]);
+      case 'picked': return args[0] === this.you ? this.pickedHere(args[1]) : this.rivalPicked(args[0], args[1]);
+      case 'allPicked': return this.waiting();
+      case 'playerLeft': return this.playerLeft(args[0]);
+      case 'closed': return this.closedScreen();
+    }
+  }
+
+  loadRace(list) {
+    const { match, sync, room } = this;
+    this.podium?.dispose();
+    this.podium = null;
+    this.show(null);
+    this.play = this.host.startPlay(list, { stats: statsFrom(this.me.upgrades), skill: this.skill, seed: Number(match.rng.state % 4294967296n), race: match.race, realRespawn: true,
+      finish: t => sync.finishedHere(t - this.play.penalty, this.play.penalty),
+      online: { room, players: room.players.map(p => ({ id: p.id, name: p.name, colour: p.colour })), stats: Object.fromEntries(match.players.map(p => [p.id, statsFrom(p.upgrades)])) } });
+    this.hud();
+    sync.loaded();
+  }
+
+  /** How far through the course a player is, 0 to 1, for those who haven't finished. */
+  progressOf(id) {
+    const runner = id === this.you ? this.play : this.play?.opponents?.find(g => g.player?.id === id);
+    if (!runner) return 0;
+    if (runner.done) return 1;
+    const start = this.play.platforms[0].z, end = this.play.platforms.find(p => p.finish);
+    return Math.min(0.99, Math.max(0, (Math.max(runner.checkpoint?.z ?? start, runner.z) - start) / (end.z - start)));
+  }
+
+  finished(id, place, penalty) {
+    if (id === this.you) this.banner(penalty ? `You’re ${nth(place)} so far` : `You came ${nth(place)}!`, penalty ? `The storm added ${penalty} seconds` : 'Waiting for the others');
+    else if (place === 1) this.banner(`${this.name(id)} is over the line!`, `Finish in ${OVERTIME} seconds or score nothing`);
+  }
+
+  clockLeft(n) {
+    if (!this.ends) return;
+    this.ends.hidden = n === null;
+    if (n === null) return;
+    this.ends.replaceChildren(make('span', { textContent: 'Race ends in' }), make('b', { textContent: n }));
+    this.ends.classList.toggle('soon', n <= 10);
+    if (n && n <= 5) this.host.sound('countdown');
+  }
+
+  raceOver({ ranOut, progress }) {
+    this.picksSeen = [];
+    this.progress = progress;
+    if (ranOut && !this.play?.done) this.banner('Time’s up!', '');
+    this.after(CHEER, () => this.results());
+  }
+
+  /** Online: the draft pick is sent, and the screen changes when the pick comes back. */
+  pickOnline(index) {
+    if (index === null || !this.me.offer?.[index] || !this.cards) return;
+    this.sync.pickHere(index);
+    this.cards.forEach(c => { c.disabled = true; });
+  }
+
+  pickedHere(upgrade) {
+    const cards = this.cards;
+    this.cards = null;
+    if (!this.shownOffer || !this.pickTitle) return;
+    this.screen?.classList.add('done');
+    this.pickTitle.textContent = `You picked ${upgrade.name}`;
+    this.shownOffer.forEach((u, i) => { const c = cards?.[i]; if (c) { c.disabled = true; c.classList.add(u === upgrade ? 'picked' : 'not'); } });
+    this.timeText.parentElement.hidden = true;
+    this.waiting();
+  }
+
+  rivalItem(id, u) {
+    return make('li', { title: u.about }, icon(u), make('span', {}, make('b', { textContent: this.name(id) }), make('br'), u.name));
+  }
+
+  rivalPicked(id, upgrade) {
+    this.picksSeen.push([id, upgrade]);
+    if (!this.rivalList) return;
+    this.rivalList.append(this.rivalItem(id, upgrade));
+    this.rivalBox.hidden = false;
+  }
+
+  /** Who is still picking, once I have picked. */
+  waiting() {
+    if (!this.waitText) return;
+    const still = this.match.players.filter(p => p.offer && p.id !== this.you).map(p => this.name(p.id));
+    const joined = list => list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
+    this.waitText.hidden = !!this.me.offer;
+    this.waitText.textContent = still.length ? `Waiting for ${joined(still)}` : 'Everyone has picked. The next race starts soon.';
+  }
+
+  playerLeft(id) {
+    if (this.told) this.banner(`${this.name(id)} left`, 'The match goes on without them');
+    this.waiting();
+  }
+
+  closedScreen() {
+    this.show(make('section', { className: 'card-box results' }, make('p', { className: 'kicker', textContent: 'Connection lost' }), this.title('The host has gone, so the match is over'),
+      make('div', { className: 'row end' }, make('button', { type: 'button', className: 'go big', textContent: 'Back to the front page', onclick: () => this.host.quit() }))));
+  }
+
+  onlineAgain() {
+    const isHost = this.room.isHost;
+    this.next = make('button', { type: 'button', className: 'go big', textContent: isHost ? 'Play again' : 'Waiting for the host', disabled: !isHost, onclick: () => { if (isHost && this.ready) this.host.again(); } });
+    return make('div', { className: 'row end' }, make('button', { type: 'button', className: 'leave', textContent: 'Leave match', onclick: () => this.host.quit() }), this.next);
+  }
 
   // ---------- Racing ----------
 
@@ -126,7 +246,8 @@ export class MatchGame {
   /** Called every frame with real seconds. Returns true while the race itself should stand still. */
   frame(dt) {
     for (const w of [...this.waits]) if ((w.left -= dt) <= 0) { this.waits.splice(this.waits.indexOf(w), 1); w.run(); }
-    if (this.timer > 0 && this.me.offer) {
+    if (this.online) this.showDraftTime();
+    else if (this.timer > 0 && this.me.offer) {
       this.timer -= dt;
       const n = Math.max(0, Math.ceil(this.timer));
       if (n !== this.shownTime) { this.shownTime = n; this.timeText.textContent = n; if (n && n <= 5) this.host.sound('countdown'); }
@@ -135,6 +256,14 @@ export class MatchGame {
     }
     this.podium?.draw(dt);
     return !!this.screen;
+  }
+
+  showDraftTime() {
+    const left = this.sync.draftLeft();
+    if (left === null || !this.timeText || !this.me.offer) return;
+    const n = Math.ceil(left);
+    if (n !== this.shownTime) { this.shownTime = n; this.timeText.textContent = n; if (n && n <= 5) this.host.sound('countdown'); }
+    this.timeBar.style.scale = `${Math.max(0, left / DRAFT_TIME)} 1`;
   }
 
   // ---------- Screens ----------
@@ -193,12 +322,12 @@ export class MatchGame {
     const rows = order.map((p, i) => {
       const move = p.lastMove, moved = make('span', { className: `move ${move > 0 ? 'up' : move < 0 ? 'down' : ''}`, textContent: move ? `${move > 0 ? '▲' : '▼'} ${Math.abs(move)}` : '–' });
       moved.setAttribute('aria-label', move ? `${move > 0 ? 'up' : 'down'} ${Math.abs(move)}` : 'no change');
-      const name = make('span', { className: 'who' }, make('i', { css: { '--shirt': p.id === YOU ? '#ff5a4f' : this.cast[p.id].shirt } }), make('span', { textContent: this.name(p.id) }));
+      const name = make('span', { className: 'who' }, make('i', { css: { '--shirt': p.id === this.you ? '#ff5a4f' : this.cast[p.id].shirt } }), make('span', { textContent: this.name(p.id) }));
       const did = make('span', { className: 'did' }, make('b', { textContent: nth(p.lastPlace) }), p.time === null ? `${Math.round((this.progress[p.id] || 0) * 100)}% of the way` : clockText(p.time), p.time !== null && p.penalty ? make('span', { className: 'extra', textContent: `+${p.penalty} s storm` }) : null);
       const cells = race ? [make('span', { className: 'rank', textContent: i + 1 }), moved, name, did, make('span', { className: 'gain', textContent: p.lastPoints ? `+${p.lastPoints}` : '0' }), make('span', { className: 'total', textContent: p.points })]
         : [make('span', { className: 'rank', textContent: i + 1 }), name, make('span', { className: 'gain', textContent: p.wins }), make('span', { className: 'total', textContent: p.points })];
       cells.forEach(c => c.setAttribute('role', 'cell'));
-      const row = make('div', { className: `line${p.id === YOU ? ' you' : ''}` }, ...cells);
+      const row = make('div', { className: `line${p.id === this.you ? ' you' : ''}` }, ...cells);
       row.setAttribute('role', 'row');
       return row;
     });
@@ -217,6 +346,14 @@ export class MatchGame {
 
   results() {
     const { match, me } = this, final = match.phase === 'Finished', text = final ? 'Final race' : `Race ${match.race} of ${match.races}`;
+    if (this.online) {
+      this.show(make('section', { className: 'card-box results' }, make('p', { className: 'kicker', textContent: text }),
+        this.title(me.time === null ? `Time ran out. You came ${nth(me.lastPlace)}` : me.lastPlace === 1 ? 'You won the race!' : `You came ${nth(me.lastPlace)}`),
+        this.table(true), make('p', { className: 'aside', textContent: final ? 'The podium is next.' : 'Upgrades are next.' })));
+      this.slide();
+      this.after(8, () => final ? this.finale() : this.draft());
+      return;
+    }
     const buttons = this.buttons(final ? 'To the podium' : 'Pick an upgrade', () => final ? this.finale() : this.draft());
     this.show(make('section', { className: 'card-box results' }, make('p', { className: 'kicker', textContent: text }),
       this.title(me.time === null ? `Time ran out. You came ${nth(me.lastPlace)}` : me.lastPlace === 1 ? 'You won the race!' : `You came ${nth(me.lastPlace)}`),
@@ -237,12 +374,23 @@ export class MatchGame {
     this.timeText = make('b', { textContent: DRAFT_TIME });
     this.timeBar = make('i');
     this.pickTitle = this.title('Pick an upgrade');
-    this.below = make('div', { className: 'below' }, make('p', { className: 'aside' }, me.lastPlace > 1 && match.players.length > 1 ? `You came ${nth(me.lastPlace)}, so rarer upgrades were more likely. ` : '', 'Press 1, 2 or 3, or click one.'), this.owned(me.upgrades));
+    this.below = make('div', { className: 'below' }, make('p', { className: 'aside' }, me.lastPlace > 1 && match.players.length > 1 ? `You came ${nth(me.lastPlace)}, so rarer upgrades were more likely. ` : '', 'Press 1, 2 or 3, or click one.'), this.online ? this.onlineDraft() : null, this.owned(me.upgrades));
+    this.shownOffer = me.offer;
     this.show(make('section', { className: 'card-box draft' },
       make('div', { className: 'top' }, make('div', {}, make('p', { className: 'kicker', textContent: match.race + 1 === match.races ? 'Before the final' : `Before race ${match.race + 1} of ${match.races}` }), this.pickTitle), make('div', { className: 'time' }, this.timeText, make('div', { className: 'bar' }, this.timeBar))),
       make('div', { className: 'cards' }, ...this.cards), this.below));
-    this.timer = DRAFT_TIME;
+    this.timer = this.online ? 0 : DRAFT_TIME;
     this.shownTime = null;
+  }
+
+  /** Online: the rivals' picks as they come in, and who is still picking. */
+  onlineDraft() {
+    this.rivalList = make('ul', { className: 'owned' }, ...this.picksSeen.map(([id, u]) => this.rivalItem(id, u)));
+    this.rivalBox = make('div', { className: 'theirs', hidden: !this.picksSeen.length }, make('h3', { textContent: 'Your rivals picked' }), this.rivalList);
+    this.waitText = make('p', { className: 'aside', hidden: true });
+    const box = make('div', { className: 'below-online' }, this.rivalBox, this.waitText);
+    this.waiting();
+    return box;
   }
 
   owned(upgrades) {
@@ -252,11 +400,12 @@ export class MatchGame {
 
   /** index is null when time ran out. Rivals pick at the same moment. */
   chosen(index) {
+    if (this.online) return this.pickOnline(index);
     const { match, me, host } = this, before = new Map(match.players.map(p => [p.id, p.upgrades.length]));
     if (!me.offer) return;
     if (index !== null && !me.offer[index]) return;
     const offer = me.offer;
-    if (index !== null) match.pick(YOU, index);
+    if (index !== null) match.pick(this.you, index);
     for (const p of match.players.slice(1)) if (p.offer) match.pickForRival(p.id);
     if (match.phase === 'Drafting') match.pickForStragglers();
     this.timer = 0;
@@ -279,9 +428,9 @@ export class MatchGame {
     const { match, host } = this, order = match.standings(), place = order.indexOf(this.me) + 1;
     host.endPlay();
     this.play = null;
-    this.podium = new Podium(host.stage, order.slice(0, 3).map(p => ({ name: this.name(p.id), points: p.points, ...(p.id === YOU ? {} : this.cast[p.id]) })));
+    this.podium = new Podium(host.stage, order.slice(0, 3).map(p => ({ name: this.name(p.id), points: p.points, ...(p.id === this.you ? {} : this.cast[p.id]) })));
     host.sound('finish');
-    const again = this.buttons('Play again', () => host.again());
+    const again = this.online ? this.onlineAgain() : this.buttons('Play again', () => host.again());
     this.show(make('section', { className: 'podium' }, this.podium.labels, make('div', { className: 'card-box' }, make('p', { className: 'kicker', textContent: 'The match is over' }),
       this.title(place === 1 ? 'You won the match!' : `${this.name(order[0].id)} won. You came ${nth(place)}`), this.table(false), this.owned(this.me.upgrades), again)), this.next);
   }
