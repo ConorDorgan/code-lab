@@ -326,7 +326,9 @@ def first_aid_kit():
     """Green plus, because the red cross is a protected sign."""
     k = .20
     plus = [(-.065, k), (.065, k), (.065, .065), (k, .065), (k, -.065), (.065, -.065), (.065, -k), (-.065, -k), (-.065, -.065), (-k, -.065), (-k, .065), (-.065, .065)]
-    parts = [box("Case", (0, 0, .32), (.80, .36, .60), "White", .11, 4), box("Seam", (0, 0, .47), (.815, .375, .035), "Leaf", .012, 2),
+    parts = [box("Case", (0, 0, .32), (.80, .36, .60), "White", .11, 4),
+             extrude("Seam", [(sx * .30 + math.cos(a) * .11, sy * .08 + math.sin(a) * .11) for sx, sy, q in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270))
+                              for a in (math.radians(q + i * 18) for i in range(6))], .035, "Leaf", (0, 0, .47), (90, 0, 0), .008),
              tube("Handle", [((math.cos(a) * .15, 0, .60 + math.sin(a) * .13), .032, .032) for a in (math.radians(i * 20) for i in range(10))], "Leaf", 12)]
     for s in (1, -1):
         parts += [extrude("Plus", plus, .06, "Leaf", (0, s * .175, .30), bevel=.018), box("Latch", (s * .27, -.185, .47), (.09, .05, .11), "Yellow", .018, 3)]
@@ -359,6 +361,38 @@ def smoke_bomb():
             y = math.sqrt(.30 ** 2 - x ** 2 - (z - .30) ** 2)
             parts.append(ball("Puff", (x, s * (y - .005), z), (r, .028, r), "Smoke", 16, 8, (0, 0, s * math.degrees(math.asin(x / .3)))))
     return join(parts, "smoke_bomb")
+
+
+def balloons():
+    """Three on strings. The origin is the knot, where the hand goes."""
+    parts = [ball("Knot", (0, 0, 0), (.026, .026, .026), "Trim", 10, 6)]
+    for x, y, z, r, mat in ((-.175, .02, .70, .155, "Red"), (.170, .05, .74, .155, "Blue"), (.01, -.11, .84, .165, "Yellow")):
+        skin = ball("Balloon", (0, 0, 0), (r, r, r * 1.15), mat, 20, 14)
+        for v in skin.data.vertices:   # narrower towards the neck
+            k = 1 - .28 * max(0, -v.co.z / (r * 1.15)) ** 2
+            v.co = Vector((x + v.co.x * k, y + v.co.y * k, z + v.co.z))
+        neck = z - r * 1.15
+        parts += [skin, tube("Neck", [((x, y, neck + .012), .014, .014), ((x, y, neck - .022), .028, .028)], mat, 10),
+                  ball("Glint", (x - r * .42, y - r * .74, z + r * .52), (.030, .014, .045), "White", 10, 6, (24, 24, -30)),
+                  tube("String", [((x * k, y * k, (neck - .02) * h), .006, .006) for k, h in ((0, 0), (.45, .3), (.85, .7), (1, 1))], "Trim", 6)]
+    return join(parts, "balloons")
+
+
+def air_horn():
+    """The can is the grip, so the origin is its middle. The trumpet points towards -Y."""
+    parts = [cylinder("Can", (0, 0, -.02), .052, .052, .20, "Red", 22, .016), cylinder("Label", (0, 0, -.025), .0545, .0545, .075, "Trim", 22, .004),
+             cylinder("Neck", (0, 0, .095), .040, .026, .04, "Metal", 18, .008), ball("Button", (0, .035, .165), (.032, .032, .022), "Red", 14, 8),
+             box("Valve", (0, .005, .130), (.062, .105, .050), "Dark", .018, 3)]
+    outside = ((-.03, .026), (-.10, .030), (-.17, .044), (-.23, .075), (-.265, .118), (-.274, .124))
+    inside = ((-.274, .120), (-.262, .108), (-.23, .066), (-.17, .034), (-.12, .020))
+    bell = tube("Inside", [((0, y, .135), r, r) for y, r in inside], "Orange", 26, cap=False)
+    side = bell.data.polygons[0]
+    if side.normal.dot(side.center - Vector((0, side.center.y, .135))) > 0:   # seen from the inside
+        bell.data.flip_normals()
+    parts += [tube("Trumpet", [((0, y, .135), r, r) for y, r in outside], "Yellow", 26, cap=False), bell,
+              ball("Throat", (0, -.12, .135), (.024, .012, .024), "Dark", 12, 6)]
+    parts.append(ring("Rim", (0, -.273, .135), .122, .012, "Yellow", (90, 0, 0), 26, 8))
+    return join(parts, "air_horn")
 
 
 def giant_fist():
@@ -613,7 +647,7 @@ def kennel():
 
 GROUPS = {
     "hazards": [hammer, hammer_frame, fan_body, fan_blades],
-    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb],
+    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb, balloons, air_horn],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
     "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel],
@@ -623,12 +657,13 @@ GROUPS = {
 }
 
 
-def lineup(makers, gap, path, **view):
-    """Render models side by side."""
+def lineup(makers, gap, path, turn=0, **view):
+    """Render models side by side, each turned by `turn` degrees."""
     reset()
     x, objs = 0, []
     for make in makers:
         o = make()
+        o.data.transform(Matrix.Rotation(math.radians(turn), 4, "Z"))
         lo, hi = (min(v.co.x for v in o.data.vertices), max(v.co.x for v in o.data.vertices))
         o.location.x = x - lo
         x += hi - lo + gap
@@ -640,9 +675,9 @@ def lineup(makers, gap, path, **view):
 
 def previews(group):
     if group == "items":
-        lineup([item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, first_aid_kit, shield_bubble, smoke_bomb], .35, "items.png",
-               target=(0, 0, .42), distance=21, size=(1800, 460), yaw=-14, pitch=12, lens=70)
-        lineup([bow, arrow, pistol, sniper, rope_spear], -.1, "weapons.png", target=(0, 0, 0), distance=9, size=(1600, 620), yaw=-48, pitch=12, lens=70)
+        lineup([item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, first_aid_kit, shield_bubble, smoke_bomb, balloons], .35, "items.png",
+               target=(0, 0, .42), distance=23, size=(1800, 460), yaw=-14, pitch=12, lens=70)
+        lineup([bow, arrow, pistol, sniper, rope_spear, air_horn], .2, "weapons.png", turn=55, target=(0, 0, 0), distance=16, size=(1800, 520), yaw=-8, pitch=12, lens=70)
     elif group == "hats":
         lineup(GROUPS["hats"], .3, "hats.png", target=(0, 0, .78), distance=20, size=(1800, 460), yaw=-10, pitch=10, lens=80)
     elif group == "face":

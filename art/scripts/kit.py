@@ -40,7 +40,7 @@ def material(name):
     shader.inputs["Base Color"].default_value = (*rgb, 1)
     shader.inputs["Roughness"].default_value = 0.35 if name in ("Metal", "MetalDark", "Eye", "Ice") else 0.7
     if name == "Bubble":   # see-through
-        shader.inputs["Alpha"].default_value = .32
+        shader.inputs["Alpha"].default_value = .22
         shader.inputs["Roughness"].default_value = .1
         mat.surface_render_method = "BLENDED"
     mat.diffuse_color = (*rgb, 1)

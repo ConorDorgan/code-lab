@@ -11,7 +11,7 @@ import dog
 
 OUT = os.path.join(ROOT, "..", "editor", "models")
 MODELS = [props.hammer, props.hammer_frame, props.fan_body, props.fan_blades, props.item_box, props.bow, props.arrow, props.pistol, props.sniper, props.rope_spear, props.banana, props.freeze_ray, props.swapper, props.energy_drink, props.giant_fist,
-          props.first_aid_kit, props.shield_bubble, props.smoke_bomb,
+          props.first_aid_kit, props.shield_bubble, props.smoke_bomb, props.balloons, props.air_horn,
           props.flag, props.tree, props.pine,
           props.rocks, props.cloud, props.kennel, lambda: props.arch("start_arch", "Blue", False), lambda: props.arch("finish_arch", "Red", True)]
 
