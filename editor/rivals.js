@@ -225,7 +225,8 @@ export class Brain {
       const near = toEdge < 3 || !inside({ x: [here.x[0] + 1, here.x[1] - 1], z: [here.z[0] + 1, here.z[1] - 1] }, me);
       if (near) most = 1;
       // Off the nearest point to it, unless going straight there is short enough.
-      if (!ready) way = toEdge < 0.4 ? { x: 0, z: 0 } : { x: (edge.x - me.x) / Math.max(1, toEdge), z: (edge.z - me.z) / Math.max(1, toEdge) };
+      const cutting = ready && open > gap + 0.8, jumpable = far(me, into(there, me, 0.2)) < reach;
+      if (!ready || cutting) way = toEdge < 0.4 ? cutting ? way : { x: 0, z: 0 } : { x: (edge.x - me.x) / Math.max(cutting ? 0.01 : 1, toEdge), z: (edge.z - me.z) / Math.max(cutting ? 0.01 : 1, toEdge) };
       if (!ready && near) {
         waiting = true;
         this.waited = (this.waited || 0) + TICK;
@@ -234,10 +235,10 @@ export class Brain {
       } else this.waited = 0;
       const leaving = !inside(here, { x: nextStep.x + Math.sign(motor.v.x) * this.early, z: nextStep.z + Math.sign(motor.v.z) * this.early });
       const towards = motor.v.x * dx + motor.v.z * dz > 0;
-      if (leaving && towards && (ready || p.stood > 0.8 && open < reach * 1.1) && this.slip !== 'late') go.jump = true;
+      if (leaving && towards && (ready && jumpable || p.stood > 0.8 && open < reach * 1.1) && this.slip !== 'late') go.jump = true;
       // No time to run to the edge of something that's about to drop.
       if (p.stood > crumbleDelay(p.l) * 0.4 && ready && far(me, into(there, me, 0.3)) < reach * 0.85 && this.slip !== 'late') go.jump = true;
-      if (leaving && !ready && !go.jump && towards) way = { x: -motor.v.x / speed, z: -motor.v.z / speed };
+      if (leaving && !(ready && jumpable) && !go.jump && towards) way = { x: -motor.v.x / speed, z: -motor.v.z / speed };
     }
     if (p.kind === 'hammer') way = this.hammer(p, way, go) || way;
     this.steer(go, way.x, way.z, most);
