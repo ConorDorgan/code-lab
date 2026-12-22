@@ -1,6 +1,6 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BASE, check, checkpointAt, CHECKPOINT, DECOR, hammerScale, hammerSwing, KINDS, LATE_GAME, parse, slideOffset, write } from './rules.js';
-import { animateHazard, ARCH_SCALE, at, createStage, decor, fromThree, loadModels, model, platform, THREE } from './view.js';
+import { animateHazard, ARCH_SCALE, at, createStage, decor, free, fromThree, loadModels, model, platform, THREE } from './view.js';
 import { Play } from './play.js';
 import { AimHud } from './aim-hud.js';
 import { Mouse } from './mouse.js';
@@ -158,6 +158,7 @@ let result = null;
 const target = () => !selected ? null : selected.type === 'exit' ? map.exit : map[selected.type === 'piece' ? 'pieces' : 'decor'][selected.i];
 
 function rebuild() {
+  world.traverse(o => o.skeleton?.dispose()); // the dogs. Everything else is shared
   world.clear();
   handles = [];
   const add = (object, type, i) => { world.add(object); if (type) handles.push({ type, i, object }); return object; };
@@ -223,6 +224,8 @@ const arrow = new THREE.Group();
 }
 
 function drawOverlay() {
+  overlay.remove(arrow);
+  free(overlay);
   overlay.clear();
   result = check(map);
   // White arcs are jumps, yellow lines are wall runs.
@@ -471,7 +474,7 @@ function sound(name) {
 /** A sound that keeps going, such as wind. Volume 0 stops it. */
 function loop(name, volume) {
   const a = sounds[`${name} loop`] ||= Object.assign(new Audio(`sounds/${name}.wav`), { loop: true });
-  a.volume = muted ? 0 : volume;
+  a.volume = muted || mouse.paused || game?.screen ? 0 : volume;
   if (a.volume > 0.01) { if (a.paused) a.play().catch(() => {}); } else if (!a.paused) a.pause();
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -592,6 +595,7 @@ function startMatch(seed = Math.floor(Math.random() * 2 ** 48)) {
   const library = maps.filter(m => check(m).ok), cast = [...RIVALS].sort(() => Math.random() - 0.5).slice(0, Number($('rivals').value || 5));
   if (!library.length) return toast('No section can be finished yet.');
   game?.dispose();
+  game = null;
   document.body.classList.add('in-match');
   $('stop').textContent = 'Leave match';
   document.body.classList.remove('at-podium');

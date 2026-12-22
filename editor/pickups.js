@@ -3,7 +3,7 @@
 import { bottomOf } from './rules.js';
 import { freezeTarget, IMMUNE, inEarshot, PICKUP, punch, slip, smokeHides, swapTarget, trips } from './rules-pickups.js';
 import { muzzle, sub, unit, WEAPONS } from './rules-weapons.js';
-import { at, hasModel, model, THREE } from './view.js';
+import { at, free, hasModel, model, THREE } from './view.js';
 
 const TICK = 1 / 60, STILL = { x: 0, y: 0, z: 0 }, FORWARD = { x: 0, z: 1 };
 
@@ -234,12 +234,12 @@ export class PickupEffects {
         victim.hit(slip(victim.v || STILL), PICKUP.banana.damage, PICKUP.banana.stun);
       }
       b.over = victim || b.fall > 25 || play.time > b.time + PICKUP.banana.time;
-      if (b.over) b.mesh.removeFromParent(); else b.mesh.position.copy(at(b));
+      if (b.over) this.remove(b.mesh); else b.mesh.position.copy(at(b));
     }
     this.bananas = this.bananas.filter(b => !b.over);
     this.clouds = this.clouds.filter(c => {
       const left = c.time + PICKUP.smoke.time > play.time;
-      if (!left) { c.mesh.removeFromParent(); c.smoke.dispose(); }
+      if (!left) { this.remove(c.mesh); c.smoke.dispose(); }
       return left;
     });
   }
@@ -252,6 +252,8 @@ export class PickupEffects {
     update(mesh, 0);
     this.passing.push({ mesh, life, update, t: 0 });
   }
+
+  remove(mesh) { mesh.removeFromParent(); free(mesh); }
 
   puff(where, color, size = 1) {
     const g = new THREE.Group(), m = material(color, { transparent: true });
@@ -310,7 +312,7 @@ export class PickupEffects {
     }
     for (const p of this.passing) {
       p.t += dt / p.life;
-      if (p.t >= 1) p.mesh.removeFromParent(); else p.update(p.mesh, p.t);
+      if (p.t >= 1) this.remove(p.mesh); else p.update(p.mesh, p.t);
     }
     this.passing = this.passing.filter(p => p.t < 1);
   }

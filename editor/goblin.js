@@ -2,7 +2,7 @@
 import { ITEMS } from './items.js';
 import { PICKUP, rollItem, slip } from './rules-pickups.js';
 import { GOBLIN, GoblinRules, isMoving, isOpen } from './rules-goblin.js';
-import { at, goblinModel, model, THREE } from './view.js';
+import { at, free, goblinModel, model, THREE } from './view.js';
 
 const TICK = 1 / 60, STILL = { x: 0, y: 0, z: 0 };
 const CLIPS = { Appear: 'PopUp', Trip: 'Trip', Laugh: 'Laugh', ShakeFist: 'ShakeFist', FallOver: 'FallOver', HurtFoot: 'HurtFoot', Squeal: 'Squeal', Vanish: 'Vanish' };
@@ -73,7 +73,7 @@ class GoblinMesh {
     this.mixer.update(dt);
   }
 
-  dispose() { this.mixer?.stopAllAction(); this.mesh.removeFromParent(); }
+  dispose() { this.mixer?.stopAllAction(); this.mesh.removeFromParent(); free(this.mesh); }
 }
 
 export class Goblins {

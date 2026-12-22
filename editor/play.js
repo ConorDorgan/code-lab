@@ -1,6 +1,6 @@
 // Runs the course with the game's movement, so jumps can be felt before the Unity version exists.
 import { checkpointAt, CHECKPOINT, crumbleDelay, HAZARD, hammerSwing, isIsland, slideOffset } from './rules.js';
-import { animateHazard, ARCH_SCALE, at, decor, model, platform, runnerModel, THREE } from './view.js';
+import { animateHazard, ARCH_SCALE, at, decor, free, model, platform, runnerModel, THREE } from './view.js';
 import { ITEMS } from './items.js';
 import { Aim } from './aim.js';
 import { Shots } from './weapons.js';
@@ -114,6 +114,7 @@ export class Play extends Runner {
     this.opponents.forEach(o => o.dispose());
     this.mixer.stopAllAction();
     this.group.removeFromParent();
+    free(this.group);
   }
 
   press(name) { this.pressed[name] = true; }

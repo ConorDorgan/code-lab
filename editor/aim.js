@@ -26,6 +26,9 @@ export class Aim {
   get zoom() { return this.w ? this.w.zoom ** smooth(this.blend) : 1; }
   get scoped() { return !!this.w?.scope && this.blend > 0.8; }
 
+  /** Puts the sights down at once, for when a screen comes up. */
+  lower() { Object.assign(this, { held: false, wanted: false, blend: 0, linger: 0, w: null }); }
+
   turn(right, down) {
     const { look } = this.play;
     look.yaw += right / this.zoom;
