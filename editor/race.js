@@ -51,12 +51,14 @@ export class Rival extends Runner {
     return this.special(go);
   }
 
-  /** The umbrella and the hook, which are for when there's nothing below. */
+  /** The second jump, the hook and the umbrella, which are for when there's nothing below. */
   special(go) {
-    const { motor, pos, world } = this, falling = !this.standing && motor.state === 'Normal' && motor.v.y < -3;
-    if (!falling || !(motor.has('Glide') || motor.has('GrapplingHook'))) return go;
+    const { motor, pos, world } = this;
+    if (this.standing || motor.state !== 'Normal' || motor.v.y > -1 || !(motor.stats.airJumps || motor.has('Glide') || motor.has('GrapplingHook'))) return go;
     const below = world.platforms.some(p => !p.gone && p.kind !== 'wall' && this.over(p) && p.y <= pos.y + 0.1 && p.y > pos.y - 15);
-    if (below) go.held = false; else if (!this.hookBack) go.hook = this.facing;
+    if (below) go.held = false;
+    else if (this.brain.lost && motor.airJumps > 0) go.jump = true;
+    else if (motor.v.y < -3 && !this.hookBack) go.hook = this.facing;
     return go;
   }
 
