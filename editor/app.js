@@ -6,6 +6,8 @@ import { AimHud } from './aim-hud.js';
 import { Mouse } from './mouse.js';
 import { dogNote, IdleDogs } from './dogs.js';
 import { MatchGame, nth } from './match.js';
+import { createLobby } from './lobby.js';
+import { MatchSync } from './online-match.js';
 import { RIVALS } from './race.js';
 
 const $ = id => document.getElementById(id);
@@ -20,7 +22,7 @@ const snap = v => Math.round(v * 2) / 2;
 // ---------- Maps and saving ----------
 
 let originals = new Map(); // id -> text shipped with the game
-let maps = [], map = null, selected = null; // selected: { type: 'piece' | 'decor' | 'exit', i }
+let maps = [], shipped = [], map = null, selected = null; // shipped: the sections as the game ships them, for online matches // selected: { type: 'piece' | 'decor' | 'exit', i }
 let play = null;
 const history = new Map(); // id -> { undo: [], redo: [], now }
 
@@ -572,6 +574,7 @@ function stopPlay() {
   if (!play && !game) return;
   mouse.release();
   endPlay();
+  game?.sync?.dispose();
   game?.dispose();
   game = null;
   document.body.classList.remove('in-match', 'at-podium');
@@ -590,6 +593,30 @@ function randomRace() {
   startPlay(pick.sort((a, b) => a.difficulty - b.difficulty), true);
 }
 
+/** What MatchGame needs from this page. Online, leaving goes back to the front page and playing again goes to the lobby. */
+function matchHost(online) {
+  return { stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; },
+    endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => mouse.release(true),
+    quit: online ? () => lobby.leave() : stopPlay, again: online ? () => lobby.again() : () => startMatch() };
+}
+
+/** An online match: every computer runs the same one, and the room's messages keep them in step. */
+function startOnline(room, seed) {
+  const library = shipped.filter(m => check(m).ok);
+  if (!library.length) return lobby.leave();
+  game?.sync?.dispose();
+  game?.dispose();
+  game = null;
+  document.body.classList.add('in-match');
+  $('stop').textContent = 'Leave match';
+  document.body.classList.remove('at-podium');
+  const sync = new MatchSync(room, library, { seed, now: () => performance.now() / 1000, fire: (...args) => game?.onSync(...args), progress: id => game?.progressOf(id) ?? 0 });
+  game = new MatchGame(matchHost(true), library, { seed, skill: $('skill').value, online: { room, sync } });
+  sync.begin();
+}
+const lobby = createLobby({ begin: startOnline, end: () => stopPlay(), cpu: () => startMatch() });
+lobby.init();
+
 /** Six races, with upgrades in between. The same seed gives the same courses and the same offers for the same results. */
 function startMatch(seed = Math.floor(Math.random() * 2 ** 48)) {
   const library = maps.filter(m => check(m).ok), cast = [...RIVALS].sort(() => Math.random() - 0.5).slice(0, Number($('rivals').value || 5));
@@ -599,14 +626,13 @@ function startMatch(seed = Math.floor(Math.random() * 2 ** 48)) {
   document.body.classList.add('in-match');
   $('stop').textContent = 'Leave match';
   document.body.classList.remove('at-podium');
-  game = new MatchGame({ stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; }, quit: stopPlay, again: () => startMatch(),
-    endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => mouse.release(true) }, library, { seed, cast, skill: $('skill').value });
+  game = new MatchGame(matchHost(false), library, { seed, cast, skill: $('skill').value });
 }
 
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyE: 'dive', KeyF: 'shove', KeyG: 'hook' };
 addEventListener('keydown', e => {
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
-  if ($('share').open) return;
+  if ($('share').open || !$('front').hidden || !$('lobby').hidden) return;
   if (play) {
     if (e.code === 'Escape') return mouse.escape() && !game ? stopPlay() : undefined; // a match is only left with its button
     if (e.code === 'KeyR') return game ? undefined : startPlay(run);
@@ -657,7 +683,7 @@ $('play').onclick = () => startPlay([map], false);
 $('race').onclick = randomRace;
 $('full-match').onclick = () => startMatch();
 $('grab').onclick = () => mouse.capture();
-$('stop').onclick = stopPlay;
+$('stop').onclick = () => (game?.online ? lobby.leave() : stopPlay());
 $('back').onclick = stopPlay;
 $('again').onclick = $('retry').onclick = () => startPlay(run);
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sound off' : 'Sound on'; };
@@ -693,6 +719,7 @@ async function start(kept) {
     const [text] = await Promise.all([fetch('sections.txt').then(r => { if (!r.ok) throw new Error(`sections.txt: ${r.status}`); return r.text(); }),
       loadModels(p => { $('bar').value = p; })]);
     maps = parse(text);
+    shipped = parse(text);
     originals = new Map(maps.map(m => [m.id, write(m)]));
     let docs = null, online = true;
     try { docs = await store.connect(); } catch (e) { console.error(e); online = false; }

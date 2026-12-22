@@ -58,3 +58,29 @@
 #ability{display:none}.playing #ability:not([hidden]){display:block;position:absolute;left:12px;top:186px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700}
 @media(max-height:760px){.card-box{padding:18px 22px;gap:10px}.line{min-height:38px}.card-box h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
+
+/* The front page and the waiting room cover the editor. */
+.screen{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:20px;background:#9fd8ff;color:#14304a;overflow:auto}
+.screen[hidden]{display:none}
+.screen .card-box{color:var(--ink)}
+.screen .card-box p.kicker{color:var(--soft)}
+.card-box.front,.card-box.lobby{width:min(560px,100%);gap:14px;padding:28px 30px}
+.front h1{font:600 52px/1 Fredoka,Nunito,system-ui,sans-serif;margin:0;color:var(--ink)}
+.front-buttons{display:grid;gap:10px}
+.front-buttons button{min-height:54px;font-size:20px;border-radius:16px}
+#front.joining .front-buttons{display:none}
+.front .name-field{grid-template-columns:minmax(0,1fr)}
+.join-form{display:grid;gap:12px}.join-form .field{grid-template-columns:minmax(0,1fr)}
+.join-form input{text-transform:uppercase;letter-spacing:.12em;font:600 22px Fredoka,sans-serif}
+.lobby .code{font:600 64px/1 Fredoka,Nunito,system-ui,sans-serif;letter-spacing:.14em;text-align:center;margin:4px 0;color:var(--ink)}
+.lobby .row{justify-content:center}.lobby .row.end{justify-content:flex-end}
+.lobby h3{font:600 19px Fredoka,Nunito,system-ui,sans-serif;margin:4px 0 0}
+.players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.players li{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:12px;padding:8px 14px;font-size:18px}
+.players .dot{flex:none;width:18px;height:18px;border-radius:6px;background:var(--shirt);border:2px solid #14304a}
+.link-field{width:100%;font-size:15px}
+.error{color:var(--bad);font-weight:700;min-height:1.4em;margin:0}
+.lobby .aside{min-height:1.4em}
+.below-online{display:grid;gap:10px}
+.below-online .theirs[hidden],.below-online p[hidden]{display:none}
+@media(max-height:760px){.card-box.front,.card-box.lobby{padding:20px 24px;gap:10px}.front h1{font-size:42px}.lobby .code{font-size:48px}}

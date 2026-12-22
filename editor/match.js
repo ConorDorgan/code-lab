@@ -59,7 +59,7 @@ export class MatchGame {
     this.skill = skill;
     this.online = online ?? null;
     if (online) {
-      Object.assign(this, { room: online.room, sync: online.sync, match: online.sync.match, you: online.room.me, picksSeen: [], shownOffer: null, progress: {} });
+      Object.assign(this, { room: online.room, sync: online.sync, match: online.sync.match, you: online.room.me, picksSeen: [], shownOffer: null, progress: {}, timers: new Set() });
       this.cast = Object.fromEntries(online.room.players.filter(p => p.id !== online.room.me).map(p => [p.id, { name: p.name, shirt: p.colour, hair: '#3b2a00' }]));
     } else {
       this.you = YOU;
@@ -127,18 +127,25 @@ export class MatchGame {
     if (n && n <= 5) this.host.sound('countdown');
   }
 
+  /** Online screens change on the clock, not on frames, so they still change when the tab is hidden. */
+  later(seconds, run) {
+    const t = setTimeout(() => { this.timers.delete(t); run(); }, seconds * 1000);
+    this.timers.add(t);
+  }
+
   raceOver({ ranOut, progress }) {
     this.picksSeen = [];
     this.progress = progress;
     if (ranOut && !this.play?.done) this.banner('Time’s up!', '');
-    this.after(CHEER, () => this.results());
+    this.later(CHEER, () => this.results());
   }
 
   /** Online: the draft pick is sent, and the screen changes when the pick comes back. */
   pickOnline(index) {
     if (index === null || !this.me.offer?.[index] || !this.cards) return;
-    this.sync.pickHere(index);
-    this.cards.forEach(c => { c.disabled = true; });
+    const cards = this.cards;
+    this.sync.pickHere(index);  // the host's own pick comes back at once, so cards is taken first
+    cards.forEach(c => { c.disabled = true; });
   }
 
   pickedHere(upgrade) {
@@ -351,7 +358,7 @@ export class MatchGame {
         this.title(me.time === null ? `Time ran out. You came ${nth(me.lastPlace)}` : me.lastPlace === 1 ? 'You won the race!' : `You came ${nth(me.lastPlace)}`),
         this.table(true), make('p', { className: 'aside', textContent: final ? 'The podium is next.' : 'Upgrades are next.' })));
       this.slide();
-      this.after(8, () => final ? this.finale() : this.draft());
+      this.later(8, () => final ? this.finale() : this.draft());
       return;
     }
     const buttons = this.buttons(final ? 'To the podium' : 'Pick an upgrade', () => final ? this.finale() : this.draft());
@@ -437,6 +444,7 @@ export class MatchGame {
 
   dispose() {
     removeEventListener('keydown', this.keys, true);
+    for (const t of this.timers ?? []) clearTimeout(t);
     this.podium?.dispose();
     this.podium = null;
     this.show(null);

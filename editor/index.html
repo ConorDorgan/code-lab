@@ -130,6 +130,37 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
     <p>Drag things to move them, and the yellow arrow to change height. Drag the sky to turn the view.</p>
   </div>
 </aside>
+<section id="front" class="screen" aria-labelledby="front-title" hidden>
+  <div class="card-box front">
+    <h1 id="front-title">Foot race</h1>
+    <p>Race friends through a six-race parkour match. Each race you pick an upgrade.</p>
+    <label class="field name-field"><span>Your name</span><input id="name" maxlength="16" autocomplete="nickname"></label>
+    <div class="front-buttons">
+      <button id="host-go" type="button" class="go big">Host a match</button>
+      <button id="join-open" type="button" class="big">Join with a code</button>
+      <button id="cpu-go" type="button" class="big">Play against the computer</button>
+      <button id="editor-go" type="button" class="big">Map editor</button>
+    </div>
+    <form id="join-form" class="join-form" hidden>
+      <label class="field"><span>Room code</span><input id="code" maxlength="5" autocomplete="off" spellcheck="false"></label>
+      <div class="row end"><button id="join-go" type="submit" class="go big">Join</button></div>
+    </form>
+    <p id="front-note" class="error" role="status"></p>
+  </div>
+</section>
+<section id="lobby" class="screen" aria-labelledby="lobby-title" hidden>
+  <div class="card-box lobby">
+    <p class="kicker">Room code</p>
+    <h2 id="lobby-title" class="code" tabindex="-1"><span id="room-code"></span></h2>
+    <div class="row"><button id="copy-link" type="button">Copy link</button></div>
+    <input id="link-field" class="link-field" readonly hidden aria-label="Link to this room">
+    <h3>Players</h3>
+    <ul id="players" class="players"></ul>
+    <p id="lobby-note" class="aside" role="status"></p>
+    <p id="lobby-error" class="error" role="alert"></p>
+    <div class="row end"><button id="leave-room" type="button" class="leave">Leave</button><button id="start-match" type="button" class="go big">Start</button></div>
+  </div>
+</section>
 <div id="toast" role="status" hidden></div>
 <dialog id="share"><form method="dialog">
   <h2>Copy or load sections</h2>
