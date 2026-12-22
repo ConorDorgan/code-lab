@@ -74,7 +74,7 @@ export class Weather {
   constructor(play) {
     const { storm = false, seed = Math.floor(Math.random() * 2 ** 32), race = 1 } = play.options;
     Object.assign(this, { play, on: storm, seed, race, falling: [], shake: 0, dim: 0, thunder: 6, passed: 0, gust: 0 });
-    this.storm = storm ? new Storm(play.platforms.filter(p => p.checkpoint).map(p => p.z)) : null;
+    this.storm = storm ? new Storm(play.platforms.filter(p => p.checkpoint).map(p => p.z), race) : null;
     this.events = new RaceEvents(seed, race, storm);
     play.weather = this;
     this.clouds = cloudBank();

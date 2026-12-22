@@ -230,12 +230,13 @@ export class Brain {
     } else {
       const reach = maxGap({ ...motor.stats, moveSpeed: speed }, rise), open = overNothing(me, goal, here, there);
       const going = q => q.gone || q.stood && q.stood > crumbleDelay(q.l) - flight - 0.15; // it won't be there in time
-      const ready = !going(to) && open < reach * 0.92;
+      // Hurt runners are slow, so some gaps need a dive at the end. Better that than waiting, above all with dogs about.
+      const dare = p.kind === 'dogs' || me.health.current < me.health.max * 0.75 ? 1.25 : 0.92, ready = !going(to) && open < reach * dare;
       const edge = into(here, goal, 0.35), toEdge = far(me, edge);
       const near = toEdge < 3 || !inside({ x: [here.x[0] + 1, here.x[1] - 1], z: [here.z[0] + 1, here.z[1] - 1] }, me);
       if (near) most = 1;
       // Off the nearest point to it, unless going straight there is short enough.
-      const cutting = ready && open > gap + 0.8, jumpable = far(me, into(there, me, 0.2)) < reach;
+      const cutting = ready && open > gap + 0.8, jumpable = far(me, into(there, me, 0.2)) < reach * Math.max(1, dare);
       if (!ready || cutting) way = toEdge < 0.4 ? cutting ? way : { x: 0, z: 0 } : { x: (edge.x - me.x) / Math.max(cutting ? 0.01 : 1, toEdge), z: (edge.z - me.z) / Math.max(cutting ? 0.01 : 1, toEdge) };
       if (!ready && near) {
         waiting = true;

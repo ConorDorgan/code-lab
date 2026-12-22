@@ -4,7 +4,7 @@ import random
 OUT=[]
 def g(v): return f"{round(v*10)/10:g}"
 class S:
-    def __init__(s,id,d,name): s.id,s.d,s.name=id,d,name; s.p=[]; s.dec=[]; s.x=s.y=s.z=0; s.r=random.Random(id)
+    def __init__(s,id,d,name,roll=''): s.id,s.d,s.name=id,d,name; s.p=[]; s.dec=[]; s.x=s.y=s.z=0; s.r=random.Random(id+roll)
     def add(s,kind,w,l,gap=3.5,dy=0,x=None,item=False,stay=False):
         x=s.x if x is None else x; z=s.z+gap; y=s.y+dy
         s.p.append(f"piece {kind} {g(x)} {g(y)} {g(z+l/2)} {w} {l}"+(" item" if item else ""))
@@ -41,101 +41,179 @@ class S:
                 s.add('crumbling',t,t,gap if r else 3.5,0,(c-(cols-1)/2)*(t+min(gap,2)),stay=True)
             s.z+=(gap if r else 3.5)+t
         s.x=0; return s
+    def hop(s,kind,n,w,l,gap,dy=0,xs=(0,),item=None):
+        """n platforms in a row, stepping through the x offsets in xs."""
+        x=s.x
+        for i in range(n): s.add(kind,w,l,gap,dy,x+xs[i%len(xs)],item==i)
+        s.x=x; return s
+    def ways(s,*ways,dy=0):
+        """Different ways across, all starting from the same edge. Leaves off where the furthest one ends, in the middle, dy higher."""
+        x,y,z=s.x,s.y,s.z; ends=[]
+        for way in ways: s.x,s.y,s.z=x,y,z; way(); ends.append(s.z)
+        s.x,s.y,s.z=x,y+dy,max(ends); return s
     def end(s,gap=4,dy=0,x=None):
         OUT.append("\n".join([f"section {s.id} {s.d} {s.name}"]+s.p+s.dec+[f"exit {g(s.x if x is None else x)} {g(s.y+dy)} {g(s.z+gap)}"]))
 
-m=S('meadow_mile',1,'Meadow Mile')
-m.isl(44,40,3,hills=3); z=m.z
-for i in range(3): m.add('solid',14,16,4,0,-18)                      # left: wide and flat
-m.z=z
-for i in range(4): m.add('solid',10,10,4,1 if i<2 else -1,18,item=i==1) # right: over the hills
-m.z=z; m.y=0; m.add('crumbling',8,8,3.5,0,0); m.add('crumbling',8,8,3.5,0,0,item=True); m.add('crumbling',8,8,3.5,0,0); m.chain((0,),1)
-m.z=z+60; m.y=0; m.isl(56,44,4,0,0,hills=4)
-m.chain((-14,14),2); m.add('solid',12,34,4); m.isl(48,36,4,hills=3); m.end()
+# Difficulty 1: a decent player fails about once every two of these, 2: twice in three, 3: once each. difficulty.mjs measures it.
 
-m=S('giant_steps',1,'Giant Steps')
-for i in range(8): m.add('solid',36,10,0 if i else 1,1.4,item=i==4)
-m.isl(44,34,0,hills=2)
-m.isl(28,26,6,-5,-8); m.isl(28,26,6,-5,8)
-for i in range(6): m.add('solid',28,8,0 if i else 3.5,1.4,0)
-m.field(3,4,8,2); m.isl(44,30,6,-3,0,hills=2); m.end(5,-2)
+m=S('meadow_mile',1,'Meadow Mile')
+m.isl(44,40,3,hills=3)
+m.ways(lambda: m.hop('solid',3,10,16,4.5,0,(-18,)),                                  # wide and flat, but furthest round
+       lambda: [m.hop('solid',2,8,8,4.2,1,(18,),1), m.hop('solid',2,8,8,5,-1,(18,))],  # over the hills, for a box
+       lambda: [m.hop('crumbling',3,6,6,4,0,(0,),1), m.chain((0,),1), m.add('solid',6,6,18)]) # straight on, then along the wall
+m.isl(56,44,4,hills=4)
+m.ways(lambda: m.chain((-16,16),3), lambda: m.hop('hammer',3,8,10,3.8)); m.isl(48,36,3.5,hills=3)
+m.hop('crumbling',4,5,5,4.2,0,(-3,0,3,0)); m.end()
+
+m=S('giant_steps',1,'Giant Steps','1')
+for i in range(4): m.add('solid',20,10,0 if i else 1,1.4)
+m.hop('solid',4,6,6,3,1.4,(-3,3),2)
+m.isl(44,34,3,hills=2)
+m.isl(28,26,6,-5,-8); m.isl(28,26,6,-5,8); m.x=0
+m.ways(lambda: [m.add('solid',12,8,0 if i else 3.5,1.4,-9) for i in range(6)], lambda: m.hop('crumbling',6,6,6,2.6,1.4,(9,),3),dy=8.4) # stairs, or quicker tiles
+m.field(4,4,6,3.5,.6); m.isl(44,30,6,-3,0,hills=2); m.hop('solid',3,5,5,4.8,-1,(3,-3)); m.end(5,-2)
 
 m=S('downhill_dash',1,'Downhill Dash')
-for i,x in enumerate((0,12,-4,-16,0,14,0)):
-    m.isl(36 if i%2 else 30,34,6 if i else 2,-4 if i else -1,x,hills=i%3)
-    if i in(1,4): m.wall(x-15,1,18,5,10)
-m.end(6,-3)
+m.isl(30,34,2,-1); m.isl(36,34,6,-4,12,hills=2); m.wall(-3,1,18,5,10)
+m.hop('solid',4,6,6,5.8,-2,(-6,-10,-6,-10),2); m.isl(36,34,6,-4,-14,hills=1)
+m.add('dogs',24,30,6,-4,-2); m.isl(36,34,3,-1,10,hills=2)
+m.hop('crumbling',3,6,6,5.8,-2,(-5,-9,-5)); m.isl(30,30,6,-4,0); m.end(6,-3)
 
 m=S('wall_street',1,'Wall Street')
 m.isl(44,30,3,hills=2)
-z=m.z; m.chain((-14,14),1)
-for i in range(2): m.add('solid',6,6,3.5,0,0)
-m.z=z; m.isl(50,34,19,0,0,hills=2)
-z=m.z; d=m.chain((-16,0,16),2); m.isl(50,34,d,0,0,hills=4)
-d=m.chain((-12,12),2); m.isl(44,30,d,0,0,hills=2)
-m.chain((-12,0,12),1); m.isl(44,26,19,0,0); m.end()
+m.ways(lambda: m.chain((-14,14),1), lambda: m.hop('crumbling',2,6,6,3.5,0,(0,),1)); m.isl(50,34,4,hills=2)
+d=m.chain((-16,0,16),3); m.isl(50,34,d,hills=4)
+d=m.chain((-12,12),2); m.isl(44,30,d,hills=2)
+d=m.chain((-12,0,12),2); m.isl(44,26,d); m.end()
+
+m=S('postmans_run',1,"Postman's Run")
+m.isl(40,30,3,hills=2); m.add('dogs',20,24,4); m.isl(44,30,3,hills=2)
+m.ways(lambda: m.add('dogs',22,38,4,0,-13), lambda: [m.hop('solid',2,6,6,4.5,0,(12,)), m.hop('crumbling',2,6,6,4.5,0,(12,),0)]) # through the yard, or over the drop beside it
+m.isl(50,34,3,hills=3)
+m.hop('solid',4,6,6,4.2,0,(-4,0,4,0),1); m.isl(36,24,4.5,hills=1)
+d=m.chain((-8,8),2); m.isl(36,24,d); m.end()
 
 m=S('hammer_heights',2,'Hammer Heights')
-m.add('hammer',20,24,3); m.add('hammer',20,24,4,.5); m.isl(44,30,4,0,hills=2)
-z=m.z
-m.add('hammer',14,18,4,0,-14); m.add('hammer',14,18,4,0,-14); m.z=z; m.y-=0
-m.add('hammer',14,18,4,0,14); m.add('hammer',14,18,4,0,14); m.isl(50,32,4,0,0,hills=4)
-m.wall(-15,-1,20); m.wall(15,-1,20)
-m.add('hammer',26,28,4); m.add('hammer',26,28,0); m.isl(40,28,4,.5,hills=2)
-m.add('hammer',12,16,4); m.add('hammer',12,16,0); m.end()
+m.add('hammer',12,16,3); m.add('hammer',12,16,4,.5); m.isl(44,30,4,hills=2)
+m.ways(lambda: m.hop('hammer',2,14,18,4,0,(-14,)), lambda: m.hop('hammer',3,8,12,3.5,0,(14,),1)); m.isl(50,32,4,hills=4) # two big slow ones, or three small quick ones
+m.ways(lambda: m.chain((-14,14),4), lambda: m.hop('hammer',3,10,14,4)); m.isl(40,28,4,hills=2) # along the walls, or under the hammers
+m.add('hammer',8,12,4.5); m.add('crumbling',5,5,4.2); m.add('hammer',8,10,4.2); m.add('crumbling',5,5,4.2); m.add('hammer',8,10,4.2); m.end()
 
-m=S('crumble_fields',2,'Crumble Fields')
-m.field(9,5,6,1.5,.4); m.isl(46,32,3.5,.5,hills=3)
-m.field(9,5,6,2.5,.5); m.isl(46,32,3.5,.5,hills=3)
-z=m.z; m.chain((-14,14),4)
-for i in range(4): m.add('crumbling',8,8,4,0,0)
-m.z=z+54; m.isl(44,28,0,0,0,hills=2); m.end()
+m=S('crumble_fields',2,'Crumble Fields','1')
+m.field(9,5,6,2.4,.58); m.isl(46,32,3.5,.5,hills=3)
+m.field(9,5,5,3.5,.65); m.isl(46,32,3.5,.5,hills=3)
+m.ways(lambda: m.chain((-14,14),4), lambda: m.hop('crumbling',5,5,5,4.5,0,(-2,2),2)); m.isl(44,28,4,hills=2); m.end()
 
 m=S('ferry_crossing',2,'Ferry Crossing')
-z=m.z
-for x in (-13,13):
-    m.z=z; m.y=0
-    for i in range(5): m.add('sliding',12,10,3.5,0,x)
-m.isl(52,36,3.5,.5,0,hills=4)
-z=m.z; m.chain((16,),4)
-for i in range(4): m.add('sliding',10,10,3.8,0,-12)
-m.z=z+54; m.isl(52,34,0,0,0,hills=3)
-for i in range(5): m.add('sliding',16,8,4,.5,0)
-m.isl(40,26,4,0,0); m.end()
+m.ways(lambda: m.hop('sliding',5,12,10,3.8,0,(-13,)), lambda: m.hop('sliding',5,8,8,5,0,(13,),2)) # big rafts, or small quick ones with a box
+m.isl(52,36,3.5,.5,hills=4)
+m.ways(lambda: m.chain((16,),4), lambda: m.hop('sliding',4,8,8,4.8,0,(-12,))); m.isl(52,34,4,hills=3)
+for i in range(3): m.add('sliding',8,8,4.8,.4); m.add('hammer',8,10,4.8)
+m.isl(40,26,4); m.end()
 
 m=S('canyon_run',2,'Canyon Run')
-m.isl(40,26,3); d=m.chain((-10,10),4); m.isl(46,32,d,0,0,hills=3)
-m.add('solid',12,12,5,-4,-12); m.add('solid',12,12,4,1,-12); d=m.chain((-12,),3); m.isl(46,32,d,-3,-6,hills=3)
-d=m.chain((-16,4),3); m.isl(46,30,d,0,0,hills=2); m.end()
+m.isl(40,26,3)
+def floor(): # miss the walls and you land with the dogs, then have to climb out
+    m.add('dogs',30,34,1,-6)
+    for i in range(4): m.add('solid',22,6,0,1.4)
+m.ways(floor, lambda: m.chain((-7,7),4)); m.isl(46,32,1,hills=3)
+m.add('solid',8,8,5.5,-4,-10); m.add('solid',6,6,4.2,1,-14); d=m.chain((-12,),3); m.isl(46,32,d,-3,-6,hills=3)
+d=m.chain((-16,4),3); m.isl(46,30,d,0,0,hills=2); m.hop('crumbling',4,5,5,4.5,0,(-3,3)); m.end()
 
 m=S('windmill_ridge',2,'Windmill Ridge')
-m.add('fan',20,36,3); m.add('fan',20,36,4,.5); m.isl(46,32,4,hills=3)
-z=m.z; m.chain((-13,13),2); m.isl(30,24,30,0,0)
-z=m.z; m.add('fan',14,40,4,0,-14); m.z=z; m.add('fan',14,40,4,0,14); m.isl(50,32,4,0,0,hills=4)
-m.add('fan',16,36,4,-1); m.end()
+m.add('fan',12,24,3); m.hop('crumbling',3,5,5,4.4,0,(-3,3)); m.add('fan',12,24,4,.5); m.isl(46,32,4,hills=3)
+d=m.chain((-13,13),2); m.isl(30,24,d)
+m.ways(lambda: m.hop('fan',2,14,20,4.5,0,(-14,)), lambda: m.hop('fan',3,6,12,4.8,0,(14,),1)); m.isl(50,32,4,hills=4)
+m.add('fan',10,18,4.5,-1); m.add('hammer',8,10,4.5); m.add('fan',10,18,4.5); m.add('hammer',8,10,4.5); m.end(4.5)
 
 m=S('skyscraper',3,'Skyscraper')
-xs=(0,9,0,-9,0,9,0,-9,0,0)
-for i,x in enumerate(xs): m.add('crumbling' if i==8 else 'solid',10,10,2.5 if i else 1,1.4,x,item=i==4)
+for i,x in enumerate((0,5,0,-5,0,5,0,-5,0)): m.add('crumbling' if i in(3,5,7) else 'solid',6 if i>1 else 10,6 if i>1 else 10,2.8 if i else 1,1.4,x,item=i==4)
 m.isl(28,18,3,1.4,0)
-d=m.chain((-7,7),3); m.isl(26,18,d,0,0)
-for i,x in enumerate((-9,0,0,9,0,0)): m.add('sliding' if i in(2,5) else 'solid',10,10,2.5,1.4,x,item=i==3)
-m.isl(28,20,4,1,0)
-m.isl(36,28,8.5,-10,0,hills=1); m.isl(44,30,8.5,-10,0,hills=2); m.end(6,-4)
+d=m.chain((-7,7),3); m.isl(20,16,d)
+for i,x in enumerate((-5,0,0,5,0,0)): m.add('sliding' if i in(2,5) else 'crumbling' if i==3 else 'solid',*((8,8) if i in(2,5) else (6,6)),2.8,1.4,x,item=i==3)
+m.isl(28,20,4,1,0); m.add('hammer',8,12,4.2); m.add('hammer',8,10,4.2)
+m.add('solid',8,8,7.5,-5,4); m.add('solid',8,8,7.5,-5,-4); m.isl(44,30,8.5,-10,0,hills=2); m.hop('crumbling',5,5,5,4.8,-.5,(-3,0,3,0),1); m.end(6,-3)
 
 m=S('leap_of_faith',3,'Leap of Faith')
-m.isl(20,18,2,1); m.isl(24,24,8.5,-10); m.add('solid',12,12,4.5,0,0)
-d=m.chain((0,),3); m.isl(24,24,d,-3,0)
-m.isl(26,24,9,-12,0); m.field(4,3,7,3.5,.5); m.isl(30,26,8,-9,0,hills=1)
-d=m.chain((-8,8),2); m.isl(30,24,d+1,-6,0); m.isl(40,28,9,-12,0,hills=2); m.end(8.5,-9)
+m.isl(20,18,2,1); m.isl(20,18,8.5,-10); m.hop('solid',3,6,6,4.8,0,(-3,3))
+d=m.chain((0,),3); m.isl(24,24,d,-3)
+m.add('solid',8,8,7.5,-6,-5); m.isl(24,20,7.5,-6,0); m.field(7,4,5,3.9,.7); m.isl(30,26,8,-9,0,hills=1)
+d=m.chain((-8,8),2); m.isl(30,24,d+1,-6,0); m.add('solid',8,8,8,-7,5); m.isl(36,28,8,-7,0,hills=2); m.hop('hammer',2,8,10,5.5,-2); m.hop('crumbling',3,5,5,5.6,-1,(3,-3,0)); m.end(8,-7)
 
-m=S('grand_finale',3,'Grand Finale')
-m.add('hammer',22,26,3)
-for i in range(3): m.add('sliding',12,10,4,.5 if i else 0)
-m.isl(40,28,4,hills=2)
-d=m.chain((-10,10),4); m.add('fan',18,34,d,0,0)
-m.field(6,4,6,2.5,.5); m.isl(44,30,3.5,.5,0,hills=3)
-m.add('hammer',26,30,4); d=m.chain((-8,8),2); m.isl(40,24,d,0,0); m.end()
+m=S('clockwork',3,'Clockwork')
+for i in range(3): m.add('sliding',8,8,4.6,.4 if i else 0); m.add('hammer',8,10,4.6)
+m.isl(40,30,4,hills=2)
+m.ways(lambda: m.hop('sliding',4,8,8,5,0,(-12,),1), lambda: m.hop('hammer',4,12,12,.1,0,(12,))); m.isl(46,30,4,hills=3) # ride the rafts, or run the row of hammers
+d=m.chain((-9,9),2); m.isl(30,22,d); m.hop('hammer',2,8,12,4.5); m.hop('crumbling',4,5,5,4.4,0,(-3,0,3,0),2); m.isl(36,24,4.5)
+for i in range(2): m.add('sliding',8,8,4.6); m.add('hammer',8,10,4.4)
+m.end()
+
+m=S('dog_park',3,'Dog Park')
+m.isl(44,30,3,hills=2)
+m.ways(lambda: m.add('dogs',36,46,4), lambda: m.hop('crumbling',4,6,6,4.4,0,(24,),1), lambda: m.chain((-22,),4)) # past the lot of them, or round the edge
+m.isl(50,32,3,hills=4)
+m.add('sliding',12,10,4.5); m.add('dogs',22,30,4.5,-1); m.isl(40,26,3,hills=2)
+m.ways(lambda: m.chain((-10,10),3), lambda: m.hop('hammer',2,8,12,4.5)); m.isl(40,26,5); m.hop('crumbling',4,5,5,4.4,0,(-3,0,3,0),1); m.end()
+
+# Made in the map editor and kept as it was drawn, apart from what docs or the commit say. Change it here from now on.
+OUT.append("""section grand_finale 3 Grand Finale
+piece hammer 0 0 16 22 26
+piece sliding 0 0 38 12 10
+piece sliding 0 0.5 52 12 10
+piece sliding 0 1 66 12 10
+piece solid 0 1 89 40 28
+piece solid -10 2.2 88 10 10
+piece solid -10 3.4 88 6 6 item
+piece solid 11 2.2 89 12 8 item
+wall -8 8 112 1 16 10
+wall -12 10 124 1 16 12
+wall -8 12 136 1 16 14
+wall -12 14 148 1 16 16
+wall 8 8 112 1 16 10
+wall 12 10 124 1 16 12
+wall 8 12 136 1 16 14
+wall 12 14 148 1 16 16
+piece fan 0 1 174 18 34
+piece crumbling -12 1 197.5 6 6
+piece crumbling -4 1 197.5 6 6
+piece crumbling 4 1 197.5 6 6
+piece crumbling 12 1 197.5 6 6
+piece crumbling -12 1 206 6 6
+piece crumbling -4 1 206 6 6
+piece crumbling -12 1 214.5 6 6
+piece crumbling -4 1 214.5 6 6
+piece crumbling 4 1 214.5 6 6
+piece crumbling 12 1 214.5 6 6
+piece crumbling -12 1 223 6 6
+piece crumbling -4 1 223 6 6
+piece crumbling 4 1 223 6 6
+piece crumbling -12 1 231.5 6 6
+piece crumbling -4 1 231.5 6 6
+piece crumbling 4 1 231.5 6 6
+piece crumbling 12 1 231.5 6 6
+piece crumbling -12 1 240 6 6
+piece crumbling -4 1 240 6 6
+piece crumbling 4 1 240 6 6
+piece crumbling 12 1 240 6 6
+piece hammer 0 1.5 295.5 26 30
+wall -6 8.5 319.5 1 16 10
+wall -10 10.5 331.5 1 16 12
+wall 6 8.5 319.5 1 16 10
+wall 10 10.5 331.5 1 16 12
+piece solid 0 1.5 352.5 40 24
+piece dogs 0.5 1.5 388.5 30 40
+piece sliding 0.5 1.5 253.5 12 12
+piece sliding 3 1.5 270 12 12
+piece crumbling 0.5 1.5 415.5 8 8
+decor tree_pine -18 1 89.5 -90 3.5
+decor rocks -18 1 97 15 2
+decor rocks 18 1 81 0 3
+decor rocks 18 1 81.5 -90 3
+decor rocks -18 1.5 358.5 90 2
+decor tree_pine -18 1.5 354.5 45 2
+decor rocks 18 1.5 357 75 3
+decor tree_pine 18 1.5 345.5 90 2.5
+exit 0 1.5 421.5""")
 
 p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../core/Runtime/Resources/sections.txt'); s=open(p).read(); head=s[:s.index('\nsection ')]
 open(p,'w').write(head+"\n"+"\n\n".join(OUT)+"\n")

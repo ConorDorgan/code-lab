@@ -302,8 +302,8 @@ public class EventsTests
     // are (64ths, so the text is exact), what's happening, the storm, new circles, then who was hit.
     static List<string> Record()
     {
-        var events = new RaceEvents(2024, 5);
-        var storm = new Storm(new double[] { 0, 40, 90, 130, 200 });
+        var events = new RaceEvents(2033, 5);
+        var storm = new Storm(new double[] { 0, 40, 90, 130, 200 }, 5);
         var rng = new Rng(9);
         var ground = new[] { Platform(0, 0, 0, 40, 30), Platform(4, 2, 30, 8, 8, PlatformKind.Crumbling), Platform(-6, 5, 0, 10, 12), Platform(0, -3, 60, 30, 34), Platform(0, 9, 20, 1, 20, PlatformKind.Wall) };
         var lines = new List<string>();

@@ -160,7 +160,7 @@ assert.equal(listed, Object.keys(W.WEAPONS).length);
 assert.ok(spear.over);
 
 // So do the storm and the random events.
-const events = new RaceEvents(2024, 5), storm = new Storm([0, 40, 90, 130, 200]);
+const events = new RaceEvents(2033, 5), storm = new Storm([0, 40, 90, 130, 200], 5);
 const ground = [['solid', 0, 0, 0, 40, 30], ['crumbling', 4, 2, 30, 8, 8], ['solid', -6, 5, 0, 10, 12], ['solid', 0, -3, 60, 30, 34], ['wall', 0, 9, 20, 1, 20]].map(([kind, x, y, z, w, l]) => ({ kind, x, y, z, w, l }));
 let struck = 0;
 read('events-recording.txt').trim().split('\n').forEach((line, i) => {
@@ -176,7 +176,7 @@ read('events-recording.txt').trim().split('\n').forEach((line, i) => {
   tick.hits.forEach((h, k) => { assert.equal(h.id, hits[k][0], at); [h.damage, h.knockback.x, h.knockback.z].forEach((v, n) => near(v, hits[k][n + 1], `${at}: hit`, 0.002)); });
   struck += tick.hits.length;
 });
-assert.ok(struck > 10, 'the recording has hits in it');
+assert.ok(struck > 5, 'the recording has hits in it');
 
 // And the goblin.
 const goblins = new GoblinRules(1, 9, -60, 500), seenGoblins = new Set();

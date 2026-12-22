@@ -74,7 +74,7 @@ namespace FootRace.Core
             new UpgradeDef("moon_boots", "Moon Boots", "Jump 35% higher.", Rarity.Rare, 1, Ability.None, (Stat.JumpHeight, 0.35f)),
 
             new UpgradeDef("grappling_hook", "Grappling Hook", "Press G to pull yourself to a ledge.", Rarity.Legendary, 1, Ability.GrapplingHook),
-            new UpgradeDef("rocket_legs", "Rocket Legs", "Run 25% faster and jump 25% higher.", Rarity.Legendary, 1, Ability.None, (Stat.MoveSpeed, 0.25f), (Stat.JumpHeight, 0.25f)),
+            new UpgradeDef("rocket_legs", "Rocket Legs", "Run 18% faster and jump 25% higher.", Rarity.Legendary, 1, Ability.None, (Stat.MoveSpeed, 0.18f), (Stat.JumpHeight, 0.25f)),
             new UpgradeDef("trampoline_butt", "Trampoline Butt", "Bounce after long falls and launch anyone nearby.", Rarity.Legendary, 1, Ability.SpringLanding),
         };
     }
