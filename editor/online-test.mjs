@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loopback, Room } from './net.js';
 import { MatchSync } from './online-match.js';
+import { OVERTIME } from './rules-match.js';
 import { check, parse } from './rules.js';
 
 const library = parse(readFileSync(new URL('../core/Runtime/Resources/sections.txt', import.meta.url), 'utf8')).filter(m => check(m).ok);
@@ -65,7 +66,7 @@ async function match({ delay = 0, seed = SEED, skipDraftFor = 3, names = ['Host'
     await wait();
     same(`race ${race} finishes`);
     if (race === 1) syncs[0].finishedHere(40);
-    await advance(31);
+    await advance(OVERTIME + 1);
     same(`race ${race} over`);
     assert.equal(events(0, "over").at(-1)[1].race, race);
 
