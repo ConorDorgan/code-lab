@@ -68,7 +68,7 @@ read('events-recording.txt').trim().split('\n').forEach((line, i) => {
 assert.ok(struck > 10, 'the recording has hits in it');
 
 // And the goblin.
-const goblins = new GoblinRules(79, 9, -60, 500), seenGoblins = new Set();
+const goblins = new GoblinRules(1, 9, -60, 500), seenGoblins = new Set();
 const meadow = [['solid', 0, 0, 0, 60, 80], ['solid', 0, 0.25, 60, 60, 40], ['crumbling', 8, 0, 10, 8, 8], ['solid', -20, 1, -10, 10, 10], ['wall', -6, 4, 30, 1, 14, 5]].map(([kind, x, y, z, w, l, h]) => ({ kind, x, y, z, w, l, h }));
 read('goblin-recording.txt').trim().split('\n').forEach((line, i) => {
   const w = line.split(' '), at = `goblin tick ${i}`, list = text => text === '-' || !text ? [] : text.split(',').map(t => t.split(':'));
@@ -76,8 +76,8 @@ read('goblin-recording.txt').trim().split('\n').forEach((line, i) => {
     const [x, y, z, flags] = text.split(':');
     return { id: 'abc'[k], x: x / 64, y: y / 64, z: z / 64, grounded: flags[0] > 0, open: flags[1] > 0, shielded: flags[2] > 0, bystander: flags[3] > 0 };
   });
-  if (w[3] === 'hit') goblins.hit(goblins.goblins[0]);
-  const happened = goblins.tick(1 / 60, runners, meadow);
+  if (w[3] !== '-') goblins.hit(goblins.goblins.find(g => `hit${g.id}` === w[3]));
+  const happened = goblins.tick(1 / 30, runners, meadow);
   assert.equal(happened.map(e => `${e.kind}:${e.goblin ? e.goblin.id : -1}:${e.id}`).join(',') || '-', w[5], at);
   happened.forEach(e => seenGoblins.add(e.kind));
   if (i % 5) return;

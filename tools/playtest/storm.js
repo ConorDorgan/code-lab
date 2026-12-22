@@ -3,7 +3,7 @@
 // times, spread evenly, and idle stands still and lets the storm throw it all the way to the last checkpoint. Returns what got it.
 window.race = async (ids, { seed = 1, race = 1, limit = 420, dodge = false, falls = 0, storm = true, only, idle = false, pace = 1 } = {}) => {
   const { check, CHECKPOINT } = R;
-  editor.run(ids, { storm, seed, race });
+  editor.run(ids, { storm, seed, race, goblins: false });
   const g = editor.play, w = g.weather, o = { x: 0, y: 0, z: 0 }, tripped = [];
   let base = 0;
   g.motor.stats = { ...g.motor.stats, moveSpeed: g.motor.stats.moveSpeed * pace };

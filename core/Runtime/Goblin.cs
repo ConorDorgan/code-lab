@@ -41,10 +41,10 @@ namespace FootRace.Core
         public GoblinState State { get; internal set; }
         /// <summary>Seconds in this state.</summary>
         public double Time { get; internal set; }
-        /// <summary>He ran in from the side instead of popping up.</summary>
+        /// <summary>He ran in from the side instead of popping up out of the ground.</summary>
         public bool FromSide { get; internal set; }
         /// <summary>He's on his way somewhere, so show him running.</summary>
-        public bool Moving => Time < MoveTime;
+        public bool Moving => Time >= MoveStart && Time < MoveEnd;
         /// <summary>0 to 11. Picks the laugh and the taunt, so everyone gets the same ones.</summary>
         public int Mood { get; internal set; }
         public string VictimId { get; internal set; }
@@ -53,7 +53,7 @@ namespace FootRace.Core
         /// <summary>Can he be aimed at and hit?</summary>
         public bool Open => State != GoblinState.Squeal && State != GoblinState.Vanish;
 
-        internal double X, Y, Z, FX, FZ, FromX, FromZ, ToX, ToZ, WayX, WayZ, MoveTime;
+        internal double X, Y, Z, FX, FZ, FromX, FromZ, ToX, ToZ, WayX, WayZ, MoveStart, MoveEnd;
     }
 
     /// <summary>A pick-up he dropped. Anyone can take it.</summary>
@@ -76,7 +76,7 @@ namespace FootRace.Core
     public sealed class GoblinRules
     {
         public const double Quiet = 8;               // nothing at all before this
-        public const double Visits = 38, VisitsPerRace = 3, FewestVisits = 22; // mean seconds between visits to each runner, and how much less each later race
+        public const double Visits = 50, VisitsPerRace = 4, FewestVisits = 30; // mean seconds between visits to each runner, and how much less each later race
         public const double LeaderShare = 3;         // he picks whoever is first this many times as often as whoever is last
         public const double Patience = 6;            // then he picks someone else
         public const double Eagerness = 1.2;         // chances a second of pouncing once there's a good spot
@@ -84,7 +84,8 @@ namespace FootRace.Core
         public const double Grace = 3;               // after respawning
         public const int Most = 3;                   // at once
 
-        public const double Warning = 0.6;
+        public const double Warning = 0.7;
+        public const double PopUpTime = 0.35;        // then he darts into the way
         public const double Strike = 0.7;            // how long his boots stay out
         public const double Early = 0.12;            // a runner who carries on gets there this long after the warning
         public const double Reach = 1;
@@ -96,13 +97,14 @@ namespace FootRace.Core
         public const double Runout = 4;              // solid ground needed past him, in the running direction
         public const double SideRoom = 1.2;          // and to either side
         public const double SideRun = 4.5;           // how far he scurries in from
+        public const double PopUpSide = 2;           // and how far from his spot he pops up, so the runner isn't hiding him
         public const double FromStart = 20, FromFinish = 25;
         public const double Apart = 6;               // between two goblins
 
         public const double LaughTime = 3, RunToLaugh = 0.55;
         public const double SulkTime = 1.4, HurtTime = 2, SquealTime = 0.47, VanishTime = 0.47;
-        public const double LaughSide = 1.7;
-        private static readonly double[] LaughAhead = { 7, 5.5, 4 }; // past where they tripped, so they tumble towards him
+        public const double LaughSide = 1.5;
+        private static readonly double[] LaughAhead = { 5.2, 4.2, 3.2 }; // past where they tripped, so they tumble towards him
 
         public const double DropChance = 0.35, DropTime = 15, DropReach = 1.2;
 
@@ -229,22 +231,33 @@ namespace FootRace.Core
                 Id = _next++, X = x, Y = Level(ground, y, x, z), Z = z, FX = -wx, FZ = -wz, WayX = wx, WayZ = wz,
                 FromX = x, FromZ = z, ToX = x, ToZ = z, VictimId = t.Id, Mood = _rng.NextInt(12)
             };
-            if (_rng.NextDouble() < 0.5)
+            goblin.FromSide = _rng.NextDouble() < 0.5;
+            double hand = _rng.NextDouble() < 0.5 ? -1 : 1;
+            // Comes in from whichever side there's room, or pops up right there if there's none.
+            if (!(goblin.FromSide && ComeFrom(goblin, SideRun, hand, ground)))
             {
-                double side = _rng.NextDouble() < 0.5 ? -SideRun : SideRun;
-                if (!Clear(ground, y, x, z, x - wz * side, z + wx * side)) side = -side;
-                if (Clear(ground, y, x, z, x - wz * side, z + wx * side))
-                {
-                    goblin.FromSide = true;
-                    goblin.X = goblin.FromX = x - wz * side;
-                    goblin.Z = goblin.FromZ = z + wx * side;
-                    goblin.MoveTime = Warning;
-                }
+                goblin.FromSide = false;
+                ComeFrom(goblin, PopUpSide, hand, ground);
             }
             t.Visited = Rest;
             _goblins.Add(goblin);
             events.Add(new GoblinEvent { Kind = GoblinEventKind.Appeared, Goblin = goblin, RunnerId = t.Id });
             return true;
+        }
+
+        private static bool ComeFrom(Goblin g, double away, double hand, IReadOnlyList<PlacedPlatform> ground)
+        {
+            for (int i = 0; i < 2; i++, hand = -hand)
+            {
+                double x = g.ToX - g.WayZ * away * hand, z = g.ToZ + g.WayX * away * hand;
+                if (!Clear(ground, g.Y, g.ToX, g.ToZ, x, z)) continue;
+                g.X = g.FromX = x;
+                g.Z = g.FromZ = z;
+                g.MoveStart = g.FromSide ? 0 : PopUpTime;
+                g.MoveEnd = Warning;
+                return true;
+            }
+            return false;
         }
 
         // ---------- Where he can stand ----------
@@ -294,7 +307,7 @@ namespace FootRace.Core
         {
             g.State = state;
             g.Time = 0;
-            g.MoveTime = 0;
+            g.MoveStart = g.MoveEnd = 0;
         }
 
         private static void Face(Goblin g, double x, double z)
@@ -309,9 +322,9 @@ namespace FootRace.Core
         {
             g.Time += dt;
             var victim = _tracks.Find(t => t.Id == g.VictimId);
-            if (g.MoveTime > 0)
+            if (g.MoveEnd > 0 && g.Time >= g.MoveStart)
             {
-                double k = Math.Min(1, g.Time / g.MoveTime);
+                double k = Math.Min(1, (g.Time - g.MoveStart) / (g.MoveEnd - g.MoveStart));
                 g.X = g.FromX + (g.ToX - g.FromX) * k;
                 g.Z = g.FromZ + (g.ToZ - g.FromZ) * k;
                 if (k < 1) Face(g, g.ToX - g.FromX, g.ToZ - g.FromZ);
@@ -357,7 +370,7 @@ namespace FootRace.Core
                     double x = t.X + g.WayX * ahead - g.WayZ * side, z = t.Z + g.WayZ * ahead + g.WayX * side;
                     if (!Clear(ground, g.Y, g.X, g.Z, x, z) || !SolidAt(ground, g.Y, x + g.WayX, z + g.WayZ)) continue;
                     g.FromX = g.X; g.FromZ = g.Z; g.ToX = x; g.ToZ = z;
-                    g.MoveTime = RunToLaugh;
+                    g.MoveEnd = RunToLaugh;
                     return;
                 }
         }

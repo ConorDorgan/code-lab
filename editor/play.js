@@ -4,6 +4,7 @@ import { animateHazard, ARCH_SCALE, at, decor, model, platform, runnerModel, THR
 import { ITEMS } from './items.js';
 import { Dummy } from './opponents.js';
 import { Dogs } from './dogs.js';
+import { Goblins } from './goblin.js';
 import { Me, PickupEffects } from './pickups.js';
 import { Weather } from './storm.js';
 import { Effects, IMMUNE, lift, rollItem } from './rules-pickups.js';
@@ -12,13 +13,13 @@ import { Rng } from './rules-rng.js';
 // Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
 // tick() (60 times a second), draw(dt), camera(dt, camera), respawnAt(checkpoint) and dispose(). Built after the course and the opponents.
 // `targets` lists anything in it that weapons can hit.
-const SYSTEMS = [Dogs, PickupEffects, Weather];
+const SYSTEMS = [Dogs, PickupEffects, Weather, Goblins];
 
 const TICK = 1 / 60, RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
 
 export class Play {
-  /** options: { storm, seed, race }, for storm.js. */
+  /** options: { storm, seed, race, goblins }, for storm.js and goblin.js. */
   constructor(stage, maps, stats, hooks, options = {}) {
     Object.assign(this, { stage, hooks, options, maps, group: new THREE.Group(), keys: new Set(), stick: { x: 0, y: 0 }, pressed: {}, time: 0, clock: 0, penalty: 0, left: 0 });
     this.motor = new Motor(stats);

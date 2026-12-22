@@ -69,7 +69,7 @@ public class GoblinTests
         Until(rules, r, 0.8);
         Assert.False(goblin.Moving);
         var to = goblin.Position - r.Pos;
-        Assert.InRange(to.Z, 2.5, 7);
+        Assert.InRange(to.Z, 1, 5);
         Assert.InRange(Math.Abs(to.X), 1, 2);
         Assert.True(Vector3.Dot(goblin.Facing, to) < 0, "he faces them");
         Until(rules, r, 1.5);
@@ -83,7 +83,7 @@ public class GoblinTests
     {
         var ways = new Action<Runner, double>[]
         {
-            (r, t) => { double air = t - 0.55; r.Pos.Y = air > 0 && air < 0.76 ? (float)(9.49 * air - 12.5 * air * air) : 0; r.Grounded = r.Pos.Y <= 0; },
+            (r, t) => { double air = t - 0.65; r.Pos.Y = air > 0 && air < 0.76 ? (float)(9.49 * air - 12.5 * air * air) : 0; r.Grounded = r.Pos.Y <= 0; },
             (r, t) => { if (t > 0.3) r.Velocity = new Vector3(5.7f, 0, 5.7f); },
             (r, t) => { if (t > 0.4) r.Velocity = Vector3.Zero; }
         };
@@ -191,7 +191,7 @@ public class GoblinTests
                 }
             }
         }
-        Assert.True(visits > 30, $"{visits} visits");
+        Assert.True(visits > 20, $"{visits} visits");
     }
 
     static bool Over(PlacedPlatform q, Vector3 at, float grow) =>
@@ -242,11 +242,11 @@ public class GoblinTests
         foreach (var state in Enum.GetNames<GoblinState>().Where(s => s != "Vanish")) Assert.Contains(lines, l => l.Contains(state));
     }
 
-    // Three runners wander about for three minutes, jumping, shielded and immune now and then. Every 1000 ticks someone hits
-    // the first goblin there is. Each line: the runners (in 64ths of a metre), a hit, every goblin (each fifth tick), then the events.
+    // Three runners wander about for seven minutes at 30 ticks a second, jumping, shielded and immune now and then. Someone
+    // hits every fourth goblin. Each line: the runners (in 64ths of a metre), a hit, every goblin (each fifth tick), then the events.
     static List<string> Record()
     {
-        var rules = new GoblinRules(79, 9, -60, 500);
+        var rules = new GoblinRules(1, 9, -60, 500);
         var rng = new Rng(5);
         var ground = new[]
         {
@@ -258,29 +258,30 @@ public class GoblinTests
         var move = new Vector3[3];
         string Num(double v) => (Math.Round(v, 3) + 0.0).ToString("0.###", CultureInfo.InvariantCulture);
         string List(IEnumerable<string> items) => string.Join(",", items) is { Length: > 0 } text ? text : "-";
-        bool hit = false;
-        for (int i = 0; i < 60 * 180; i++)
+        for (int i = 0; i < 30 * 420; i++)
         {
             var words = new List<string>();
             var runners = new List<GoblinRunner>();
             for (int k = 0; k < 3; k++)
             {
-                if (i % 300 == 0) move[k] = new Vector3(rng.NextInt(7) - 3, 0, rng.NextInt(5) + 4) / 64;
+                if (i % 150 == 0) move[k] = new Vector3(rng.NextInt(7) - 3, 0, rng.NextInt(5) + 4) / 32;
                 pos[k] += move[k];
                 if (Math.Abs(pos[k].X) > 29 || pos[k].Z > 79) pos[k] = new Vector3(k * 8 - 8, 0, -38);
+                // Off to get what he dropped.
+                var drop = rules.Drops.FirstOrDefault(d => d.TimeLeft < 13);
+                if (k == 0 && drop != null) pos[k] = new Vector3((float)Math.Round(drop.X * 32) / 32, 0, (float)Math.Round(drop.Z * 32) / 32);
                 pos[k].Y = pos[k].Z > 40 ? 0.25f : 0;
-                int mode = (i / 60 + k * 3) % 13;
+                int mode = (i / 30 + k * 3) % 13;
                 bool air = mode == 1 || mode == 2;
                 var at = pos[k] + new Vector3(0, air ? 1 : 0, 0);
                 var r = new GoblinRunner { Id = "abc"[k].ToString(), Position = at, Grounded = !air, Open = mode != 3, Shielded = mode > 10, Bystander = k == 2 && i > 9000 };
                 runners.Add(r);
                 words.Add(FormattableString.Invariant($"{at.X * 64}:{at.Y * 64}:{at.Z * 64}:{(r.Grounded ? 1 : 0)}{(r.Open ? 1 : 0)}{(r.Shielded ? 1 : 0)}{(r.Bystander ? 1 : 0)}"));
             }
-            hit |= i % 1000 == 0;
-            bool now = hit && rules.Goblins.Count > 0;
-            words.Add(now ? "hit" : "-");
-            if (now) { rules.Hit(rules.Goblins[0]); hit = false; }
-            var events = rules.Tick(Dt, runners, ground);
+            var hit = rules.Goblins.FirstOrDefault(g => g.Id % 4 == 3 && g.Open && g.Time > 0.3);
+            words.Add(hit == null ? "-" : $"hit{hit.Id}");
+            if (hit != null) rules.Hit(hit);
+            var events = rules.Tick(1 / 30.0, runners, ground);
             words.Add(i % 5 > 0 ? "" : List(rules.Goblins.Select(g => $"{g.Id}:{g.State}:{Num(g.Position.X)}:{Num(g.Position.Y)}:{Num(g.Position.Z)}:{Num(g.Facing.X)}:{Num(g.Facing.Z)}:{g.Mood}:{(g.Moving ? 1 : 0)}")));
             words.Add(List(events.Select(e => $"{e.Kind}:{e.Goblin?.Id ?? -1}:{e.RunnerId}")));
             lines.Add(string.Join(" ", words));

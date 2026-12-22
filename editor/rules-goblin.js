@@ -2,10 +2,10 @@
 import { Rng } from './rules-rng.js';
 
 export const GOBLIN = {
-  quiet: 8, visits: 38, visitsPerRace: 3, fewestVisits: 22, leaderShare: 3, patience: 6, eagerness: 1.2, rest: 10, grace: 3, most: 3,
-  warning: 0.6, strike: 0.7, early: 0.12, reach: 1, jumpOver: 0.5, damage: 5, slowEnough: 4, topSpeed: 13,
-  runout: 4, sideRoom: 1.2, sideRun: 4.5, fromStart: 20, fromFinish: 25, apart: 6,
-  laughTime: 3, runToLaugh: 0.55, sulkTime: 1.4, hurtTime: 2, squealTime: 0.47, vanishTime: 0.47, laughSide: 1.7, laughAhead: [7, 5.5, 4],
+  quiet: 8, visits: 50, visitsPerRace: 4, fewestVisits: 30, leaderShare: 3, patience: 6, eagerness: 1.2, rest: 10, grace: 3, most: 3,
+  warning: 0.7, popUpTime: 0.35, strike: 0.7, early: 0.12, reach: 1, jumpOver: 0.5, damage: 5, slowEnough: 4, topSpeed: 13,
+  runout: 4, sideRoom: 1.2, sideRun: 4.5, popUpSide: 2, fromStart: 20, fromFinish: 25, apart: 6,
+  laughTime: 3, runToLaugh: 0.55, sulkTime: 1.4, hurtTime: 2, squealTime: 0.47, vanishTime: 0.47, laughSide: 1.5, laughAhead: [5.2, 4.2, 3.2],
   dropChance: 0.35, dropTime: 15, dropReach: 1.2,
 };
 const G = GOBLIN, square = v => v * v;
@@ -36,8 +36,8 @@ function level(ground, y, x, z) {
   return best < y - 0.5 ? y : best;
 }
 
-const enter = (g, state) => Object.assign(g, { state, time: 0, moveTime: 0 });
-export const isMoving = g => g.time < g.moveTime;
+const enter = (g, state) => Object.assign(g, { state, time: 0, moveStart: 0, moveEnd: 0 });
+export const isMoving = g => g.time >= g.moveStart && g.time < g.moveEnd;
 /** Can he be aimed at and hit? */
 export const isOpen = g => g.state !== 'Squeal' && g.state !== 'Vanish';
 
@@ -127,18 +127,15 @@ export class GoblinRules {
     if (this.rng.nextDouble() >= dt * G.eagerness) return false;
 
     const goblin = {
-      id: this.next++, state: 'Appear', time: 0, moveTime: 0, fromSide: false, x, y: level(ground, y, x, z), z, fx: -wx, fz: -wz, wayX: wx, wayZ: wz,
+      id: this.next++, state: 'Appear', time: 0, moveStart: 0, moveEnd: 0, fromSide: false, x, y: level(ground, y, x, z), z, fx: -wx, fz: -wz, wayX: wx, wayZ: wz,
       fromX: x, fromZ: z, toX: x, toZ: z, victim: t.id, mood: this.rng.nextInt(12),
     };
-    if (this.rng.nextDouble() < 0.5) {
-      let side = this.rng.nextDouble() < 0.5 ? -G.sideRun : G.sideRun;
-      if (!clear(ground, y, x, z, x - wz * side, z + wx * side)) side = -side;
-      if (clear(ground, y, x, z, x - wz * side, z + wx * side)) {
-        goblin.fromSide = true;
-        goblin.x = goblin.fromX = x - wz * side;
-        goblin.z = goblin.fromZ = z + wx * side;
-        goblin.moveTime = G.warning;
-      }
+    goblin.fromSide = this.rng.nextDouble() < 0.5;
+    const hand = this.rng.nextDouble() < 0.5 ? -1 : 1;
+    // Comes in from whichever side there's room, or pops up right there if there's none.
+    if (!(goblin.fromSide && this.comeFrom(goblin, G.sideRun, hand, ground))) {
+      goblin.fromSide = false;
+      this.comeFrom(goblin, G.popUpSide, hand, ground);
     }
     t.visited = G.rest;
     this.goblins.push(goblin);
@@ -146,11 +143,21 @@ export class GoblinRules {
     return true;
   }
 
+  comeFrom(g, away, hand, ground) {
+    for (let i = 0; i < 2; i++, hand = -hand) {
+      const x = g.toX - g.wayZ * away * hand, z = g.toZ + g.wayX * away * hand;
+      if (!clear(ground, g.y, g.toX, g.toZ, x, z)) continue;
+      Object.assign(g, { x, z, fromX: x, fromZ: z, moveStart: g.fromSide ? 0 : G.popUpTime, moveEnd: G.warning });
+      return true;
+    }
+    return false;
+  }
+
   move(g, dt, ground, events) {
     g.time += dt;
     const victim = this.tracks.find(t => t.id === g.victim), over = (time, next) => { if (g.time >= time) enter(g, next); };
-    if (g.moveTime > 0) {
-      const k = Math.min(1, g.time / g.moveTime);
+    if (g.moveEnd > 0 && g.time >= g.moveStart) {
+      const k = Math.min(1, (g.time - g.moveStart) / (g.moveEnd - g.moveStart));
       g.x = g.fromX + (g.toX - g.fromX) * k;
       g.z = g.fromZ + (g.toZ - g.fromZ) * k;
       if (k < 1) face(g, g.toX - g.fromX, g.toZ - g.fromZ);
@@ -185,7 +192,7 @@ export class GoblinRules {
     for (const ahead of G.laughAhead) for (let i = 0; i < 2; i++, side = -side) {
       const x = t.x + g.wayX * ahead - g.wayZ * side, z = t.z + g.wayZ * ahead + g.wayX * side;
       if (!clear(ground, g.y, g.x, g.z, x, z) || !solidAt(ground, g.y, x + g.wayX, z + g.wayZ)) continue;
-      Object.assign(g, { fromX: g.x, fromZ: g.z, toX: x, toZ: z, moveTime: G.runToLaugh });
+      Object.assign(g, { fromX: g.x, fromZ: g.z, toX: x, toZ: z, moveEnd: G.runToLaugh });
       return;
     }
   }
