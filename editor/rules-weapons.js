@@ -179,16 +179,17 @@ export class RopeSpear {
 
 // ---------- Shoving ----------
 
-/** Everyone a shove hits. The caller keeps the cooldown. */
+/** Everyone a shove hits. The caller keeps the cooldown. Upgrades change how hard, how far and which way, if they have stats. */
 export function shove(owner, facing, others, now) {
-  const way = unit({ ...facing, y: 0 }, { x: 0, y: 0, z: 1 }), hits = [];
+  const way = unit({ ...facing, y: 0 }, { x: 0, y: 0, z: 1 }), hits = [], { shoveRange: range = SHOVE.range, shoveForce = SHOVE.force, abilities = [] } = owner.stats || {};
   for (const target of others) {
     const to = sub(target, owner);
-    if (target === owner || safe(target, now) || Math.abs(to.y) > SHOVE.maxHeight || Math.hypot(to.x, to.z) > SHOVE.range) continue;
+    if (target === owner || safe(target, now) || Math.abs(to.y) > SHOVE.maxHeight || Math.hypot(to.x, to.z) > range) continue;
     const flat = unit({ ...to, y: 0 }, way);
-    if (dot(flat, way) < cos(SHOVE.halfAngle)) continue;
+    if (!abilities.includes('FullCircleShove') && dot(flat, way) < cos(SHOVE.halfAngle)) continue;
     target.immuneUntil = now + SHOVE.immunity;
-    hits.push({ target, damage: SHOVE.damage, knockback: { x: flat.x * SHOVE.force, y: SHOVE.force * SHOVE.upward, z: flat.z * SHOVE.force } });
+    const force = shoveForce * (1 - (target.stats?.shoveResist || 0));
+    hits.push({ target, damage: SHOVE.damage, knockback: { x: flat.x * force, y: force * SHOVE.upward, z: flat.z * force } });
   }
   return hits;
 }

@@ -6,6 +6,7 @@
 <meta name="claude:search" content="A 3D map editor for a parkour foot race game. Place floating platforms, walls to run along, hammers, fans and scenery, see whether the course can be finished, then run it yourself with jumps, wall runs, dives, ledge grabs and a bow. Bright toy-like sky and grass look. Also called a level editor or course builder.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap">
+<link rel="stylesheet" href="match.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <style>
 :root{color-scheme:light dark;--panel:light-dark(#fff,#17324d);--ink:light-dark(#14304a,#eef7ff);--soft:light-dark(#55708a,#a9c4dc);--line:light-dark(#d3e4f1,#2c4d6e);--tint:light-dark(#e6f4ff,#214465);--bad:light-dark(#b3261e,#ff9d94);--ok:light-dark(#2b7a1f,#a3e07a)}
@@ -107,6 +108,8 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
   <div id="hint">Mouse to look, WASD to run, Space to jump, E to dive, F to shove, Q to swap items. Purple boxes hold weapons and tricks: left click uses one, hold right click to aim. Run along an orange wall and jump at it to wall run, then jump again to push off. Esc frees the mouse.</div>
   <button id="grab" type="button" class="go" hidden>Click to play</button><div id="item" role="status" hidden></div>
   <div id="health" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-text">Health 100</span></div><div id="flash"></div><div id="note" role="status" hidden></div>
+  <div id="ability" role="status" hidden></div>
+  <div id="match"></div>
   <div id="storm" hidden></div><div id="event" role="status" hidden></div>
   <div id="finish" hidden><strong id="result"><span id="came"></span><span id="time"></span></strong><div class="row"><button id="again" type="button" class="go">Run it again</button><button id="back" type="button">Back to editing</button></div></div>
   <div id="count" role="status" hidden></div>
@@ -118,6 +121,7 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
     <h2>Playtest</h2>
     <button id="play" type="button" class="go">Run this section</button>
     <button id="race" type="button">Run a random race</button>
+    <button id="full-match" type="button">Play a full match</button>
     <label class="field"><span>Runner</span><select id="stats"><option value="base">No upgrades</option><option value="late">Late-match upgrades</option></select></label>
     <label class="field"><span>Rivals</span><select id="rivals"><option value="">Usual number</option><option value="0">None, just dummies</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
     <label class="field"><span>Rival skill</span><select id="skill"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>

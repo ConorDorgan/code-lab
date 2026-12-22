@@ -5,6 +5,8 @@ import { Play } from './play.js';
 import { AimHud } from './aim-hud.js';
 import { Mouse } from './mouse.js';
 import { dogNote, IdleDogs } from './dogs.js';
+import { MatchGame, nth } from './match.js';
+import { RIVALS } from './race.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -481,10 +483,10 @@ function flash(strength, time, look = {}) {
   $('flash').animate([{ opacity: strength, ...look }, { opacity: 0, ...look }], time);
 }
 let noteTimer;
+let game = null; // the full match, if one is being played
 let run = null, racing = false; // the maps being played, for Retry, and whether it's a random race
-const nth = n => n + (['th', 'st', 'nd', 'rd'][n % 10 > 3 || Math.floor(n % 100 / 10) === 1 ? 0 : n % 10]);
 let countTimer;
-/** options replace the storm and rival settings: { storm, seed, race, rivals, skill }. */
+/** options replace what's chosen in the Playtest panel: { storm, seed, race, rivals, skill, stats, realRespawn }, and may have finish(). */
 function startPlay(list, race = racing, options = {}) {
   run = list;
   racing = race;
@@ -493,10 +495,11 @@ function startPlay(list, race = racing, options = {}) {
   document.body.classList.add('playing');
   $('finish').hidden = true;
   $('item').hidden = $('note').hidden = true;
-  $('hint').hidden = false;
+  $('hint').hidden = game?.match.race > 1;
+  $('ability').hidden = true;
   $('place').hidden = $('count').hidden = true;
   $('came').textContent = '';
-  play = new Play(stage, list, $('stats').value === 'late' ? LATE_GAME : BASE, {
+  play = new Play(stage, list, options.stats || ($('stats').value === 'late' ? LATE_GAME : BASE), {
     sound,
     item: (item, uses, pocket = []) => {
       $('item').hidden = !uses;
@@ -508,11 +511,12 @@ function startPlay(list, race = racing, options = {}) {
       clearTimeout(noteTimer);
       noteTimer = setTimeout(() => { $('note').hidden = true; }, 3500);
     },
-    health: h => {
+    health: (h, max) => {
       const n = Math.ceil(h);
-      if ($('health').getAttribute('aria-valuenow') === String(n)) return;
+      if ($('health').getAttribute('aria-valuenow') === String(n) && $('health').ariaValueMax === String(max)) return;
+      $('health').setAttribute('aria-valuemax', max);
       $('health').setAttribute('aria-valuenow', n);
-      $('health').style.setProperty('--left', `${n}%`);
+      $('health').style.setProperty('--left', `${n / max * 100}%`);
       $('health').classList.toggle('low', n <= 35);
       $('health-text').textContent = `Health ${n}`;
     },
@@ -544,7 +548,10 @@ function startPlay(list, race = racing, options = {}) {
       $('place').hidden = false;
       if ($('came').textContent !== came) $('came').textContent = came; // can still change if the storm added seconds
     },
-    finish: t => { $('time').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; mouse.release(true); },
+    hook: left => {
+      $('ability').hidden = left === null;
+      const s = left ? `Hook ready in ${Math.ceil(left)}` : 'Press G to throw your hook'; if ($('ability').textContent !== s) $('ability').textContent = s; },
+    finish: options.finish || (t => { $('time').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; mouse.release(true); }),
   }, {
     storm: $('storms').value === 'always' || ($('storms').value === 'races' && race), race: $('stats').value === 'late' ? 6 : 1,
     rivals: Number($('rivals').value || (list.length > 1 ? 5 : 3)), skill: $('skill').value, ...options,
@@ -554,11 +561,18 @@ function startPlay(list, race = racing, options = {}) {
   canvas.focus();
   mouse.capture();
 }
-function stopPlay() {
-  if (!play) return;
-  mouse.release();
-  play.dispose();
+function endPlay() {
+  play?.dispose();
   play = null;
+}
+function stopPlay() {
+  if (!play && !game) return;
+  mouse.release();
+  endPlay();
+  game?.dispose();
+  game = null;
+  document.body.classList.remove('in-match', 'at-podium');
+  $('stop').textContent = 'Back to editing';
   world.visible = overlay.visible = orbit.enabled = true;
   document.body.classList.remove('playing');
   stage.wide(true);
@@ -573,18 +587,30 @@ function randomRace() {
   startPlay(pick.sort((a, b) => a.difficulty - b.difficulty), true);
 }
 
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyE: 'dive', KeyF: 'shove' };
+/** Six races, with upgrades in between. The same seed gives the same courses and the same offers for the same results. */
+function startMatch(seed = Math.floor(Math.random() * 2 ** 48)) {
+  const library = maps.filter(m => check(m).ok), cast = [...RIVALS].sort(() => Math.random() - 0.5).slice(0, Number($('rivals').value || 5));
+  if (!library.length) return toast('No section can be finished yet.');
+  game?.dispose();
+  document.body.classList.add('in-match');
+  $('stop').textContent = 'Leave match';
+  document.body.classList.remove('at-podium');
+  game = new MatchGame({ stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; }, quit: stopPlay, again: () => startMatch(),
+    endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => mouse.release(true) }, library, { seed, cast, skill: $('skill').value });
+}
+
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyE: 'dive', KeyF: 'shove', KeyG: 'hook' };
 addEventListener('keydown', e => {
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
   if ($('share').open) return;
   if (play) {
-    if (e.code === 'Escape') return mouse.escape() ? stopPlay() : undefined;
-    if (e.code === 'KeyR') return startPlay(run);
+    if (e.code === 'Escape') return mouse.escape() && !game ? stopPlay() : undefined; // a match is only left with its button
+    if (e.code === 'KeyR') return game ? undefined : startPlay(run);
     if (e.code === 'KeyQ') return play.switchItem();
     const k = KEYS[e.code];
     if (!k || typing || mouse.paused) return;
     e.preventDefault();
-    if (!e.repeat && ['jump', 'dive', 'shove'].includes(k)) play.press(k);
+    if (!e.repeat && ['jump', 'dive', 'shove', 'hook'].includes(k)) play.press(k);
     play.keys.add(k);
     return;
   }
@@ -625,6 +651,7 @@ $('fit').onclick = frameMap;
 $('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 1, decor: [], exit: { x: 0, y: 0, z: 37 }, pieces: [{ kind: 'solid', x: 0, y: 0, z: 18, w: 36, l: 30, item: false }] });
 $('play').onclick = () => startPlay([map], false);
 $('race').onclick = randomRace;
+$('full-match').onclick = () => startMatch();
 $('grab').onclick = () => mouse.capture();
 $('stop').onclick = stopPlay;
 $('back').onclick = stopPlay;
@@ -684,8 +711,9 @@ async function start(kept) {
   stage.renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (play) { play.frame(mouse.paused ? 0 : dt); aimHud.draw(play, stage.camera); }
-    else {
+    const still = mouse.paused || game?.frame(dt); // waiting for a click, or a screen is up
+    if (play) { play.frame(still ? 0 : dt); aimHud.draw(play, stage.camera); }
+    else if (!game) {
       time += dt;
       orbit.update();
       stage.light(orbit.target);
@@ -701,7 +729,7 @@ async function start(kept) {
     stage.renderer.render(stage.scene, stage.camera);
   });
   window.claude?.hot?.snapshot?.(() => ({ id: map.id }));
-  window.editor = { get map() { return map; }, get play() { return play; }, get result() { return result; }, get selected() { return selected; }, stage,
+  window.editor = { get map() { return map; }, get play() { return play; }, get result() { return result; }, get selected() { return selected; }, get match() { return game; }, startMatch, stage,
     run: (ids, options) => startPlay(ids.map(id => maps.find(m => m.id === id)), true, options) }; // for tests
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);

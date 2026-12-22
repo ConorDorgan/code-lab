@@ -12,6 +12,9 @@ namespace FootRace.Core
         public int Points { get; internal set; }
         public int Wins { get; internal set; }
         public int LastPlace { get; internal set; }
+        /// <summary>Points from the last race, and how many places it moved them up the table (or down, if negative).</summary>
+        public int LastPoints { get; internal set; }
+        public int LastMove { get; internal set; }
         public List<UpgradeDef> Upgrades { get; } = new List<UpgradeDef>();
         /// <summary>The upgrades this player can choose from right now, or null.</summary>
         public List<UpgradeDef> Offer { get; internal set; }
@@ -35,11 +38,17 @@ namespace FootRace.Core
         public const int DefaultRaceCount = 6;
         public const int MaxPlayers = 8;
         public const int DidNotFinishPoints = 1;
+        /// <summary>Everyone else has this long to finish once the first runner has.</summary>
+        public const double OvertimeSeconds = 30;
+        /// <summary>Time to pick an upgrade. After this, call PickForStragglers.</summary>
+        public const double DraftSeconds = 20;
         private static readonly int[] PointsByPlace = { 10, 8, 6, 5, 4, 3, 2, 2 };
 
         private readonly Rng _rng;
         private readonly IReadOnlyList<SectionDef> _sections;
         private readonly List<PlayerState> _players;
+        private readonly Dictionary<string, double> _finished = new Dictionary<string, double>();
+        private double? _firstOver;
 
         public int RaceCount { get; }
         public int RaceNumber { get; private set; } = 1;
@@ -47,6 +56,8 @@ namespace FootRace.Core
         public Course Course { get; private set; }
         public IReadOnlyList<PlayerState> Players => _players;
         public bool IsFinalRace => RaceNumber == RaceCount;
+        /// <summary>When the race ends on the race clock, or null until someone finishes.</summary>
+        public double? RaceEndsAt => _firstOver + OvertimeSeconds;
 
         public Match(IEnumerable<string> playerIds, ulong seed, IReadOnlyList<SectionDef> sections, int raceCount = DefaultRaceCount)
         {
@@ -68,14 +79,39 @@ namespace FootRace.Core
         {
             Require(MatchPhase.ReadyToRace);
             Course = CourseBuilder.Build(_rng.NextULong(), RaceNumber, RaceCount, _sections);
+            _finished.Clear();
+            _firstOver = null;
             Phase = MatchPhase.Racing;
             return Course;
         }
+
+        /// <summary>Someone crossed the line, in seconds on the race clock. Only their first time counts, and not if it's too late.
+        /// penalty is what the storm added. It counts for places, but not for how long everyone else has left.</summary>
+        public void Finish(string playerId, double time, double penalty = 0)
+        {
+            Require(MatchPhase.Racing);
+            if (_finished.ContainsKey(Player(playerId).Id) || time > RaceEndsAt) return;
+            _firstOver ??= time;
+            _finished[playerId] = time + penalty;
+        }
+
+        /// <summary>True once everyone has finished or the time after the first finisher has run out.</summary>
+        public bool IsRaceOver(double time) =>
+            Phase == MatchPhase.Racing && (time >= RaceEndsAt || _players.All(p => _finished.ContainsKey(p.Id)));
+
+        /// <summary>Scores the race from the times given to Finish. progress is how far along everyone else got.</summary>
+        public void EndRace(Func<string, float> progress) => EndRace(_players.Select(p => new RaceResult
+        {
+            PlayerId = p.Id,
+            FinishTime = _finished.TryGetValue(p.Id, out var t) ? t : (double?)null,
+            Progress = progress(p.Id)
+        }).ToList());
 
         /// <summary>Scores the race. Players missing from the results count as not finishing.</summary>
         public void EndRace(IEnumerable<RaceResult> results)
         {
             Require(MatchPhase.Racing);
+            var before = Standings();
             var byId = results.ToDictionary(r => r.PlayerId);
             var ranked = _players
                 .Select(p => (player: p, result: byId.TryGetValue(p.Id, out var r) ? r : new RaceResult { PlayerId = p.Id }))
@@ -89,8 +125,12 @@ namespace FootRace.Core
                 bool finished = result.FinishTime.HasValue;
                 player.LastPlace = i + 1;
                 if (i == 0 && finished) player.Wins++;
-                player.Points += (finished ? PointsByPlace[i] : DidNotFinishPoints) * (IsFinalRace ? 2 : 1);
+                player.LastPoints = (finished ? PointsByPlace[i] : DidNotFinishPoints) * (IsFinalRace ? 2 : 1);
+                player.Points += player.LastPoints;
             }
+            // Nobody was above anyone else before the first race.
+            var after = Standings();
+            foreach (var p in _players) p.LastMove = RaceNumber == 1 ? 0 : before.IndexOf(p) - after.IndexOf(p);
 
             if (IsFinalRace) { Phase = MatchPhase.Finished; return; }
 
@@ -110,6 +150,10 @@ namespace FootRace.Core
             player.Offer = null;
             AdvanceIfDrafted();
         }
+
+        /// <summary>For computer rivals: they like the rarer ones.</summary>
+        public void PickForRival(string playerId) =>
+            Pick(playerId, UpgradeDraft.Choose(_rng, Player(playerId).Offer ?? throw new InvalidOperationException($"'{playerId}' has already picked.")));
 
         /// <summary>Call when the draft timer runs out: picks at random for anyone still deciding.</summary>
         public void PickForStragglers()

@@ -6,7 +6,7 @@ import { Rng } from './rules-rng.js';
 import { canLock, middle, muzzle, WEAPONS } from './rules-weapons.js';
 import { Runner, TICK } from './runner.js';
 
-const RIVALS = [['Waffles', '#3fa7f5', '#ffd23c'], ['Noodle', '#6cc644', '#2b2b2b'], ['Big Dave', '#ff8a3d', '#6e7b8b'], ['Pickle', '#b27cff', '#4fbf5a'],
+export const RIVALS = [['Waffles', '#3fa7f5', '#ffd23c'], ['Noodle', '#6cc644', '#2b2b2b'], ['Big Dave', '#ff8a3d', '#6e7b8b'], ['Pickle', '#b27cff', '#4fbf5a'],
   ['Turbo Gran', '#ff7ac0', '#f4f1ea'], ['Beans', '#ffc93c', '#8b4a26'], ['Sir Trips', '#2ec4b6', '#c2402e'], ['Biscuit', '#e8edf2', '#f08a24']]
   .map(([name, shirt, hair]) => ({ name, shirt, hair }));
 const COUNT = 3; // seconds
@@ -14,7 +14,7 @@ const COUNT = 3; // seconds
 /** One computer runner. The Brain decides, and Runner does the rest as it does for the player. */
 export class Rival extends Runner {
   constructor(play, who, brain) {
-    super(play.motor.stats);
+    super(who.stats || play.motor.stats);
     Object.assign(this, { world: play, who, brain, look: new RivalLook(play.group, who), best: 0, bestAt: 0, rescues: 0 });
   }
 
@@ -47,7 +47,18 @@ export class Rival extends Runner {
     if (this.done) return { mx: 0, mz: 0 };
     const { world } = this, go = this.brain.think(this, world.race);
     if (go.shove) this.shove(go.shove);
-    if (go.use && this.item && this.fire(go.use) && !--this.item.uses) this.loseItem();
+    if (go.use && this.item && this.fire(go.use)) this.spend();
+    return this.special(go);
+  }
+
+  /** The second jump, the hook and the umbrella, which are for when there's nothing below. */
+  special(go) {
+    const { motor, pos, world } = this;
+    if (this.standing || motor.state !== 'Normal' || motor.v.y > -1 || !(motor.stats.airJumps || motor.has('Glide') || motor.has('GrapplingHook'))) return go;
+    const below = world.platforms.some(p => !p.gone && p.kind !== 'wall' && this.over(p) && p.y <= pos.y + 0.1 && p.y > pos.y - 15);
+    if (below) go.held = false;
+    else if (this.brain.lost && motor.airJumps > 0) go.jump = true;
+    else if (motor.v.y < -3 && !this.hookBack) go.hook = this.facing;
     return go;
   }
 
@@ -70,10 +81,11 @@ export class Rival extends Runner {
 }
 
 export class Race {
-  constructor(play, count, skill) {
+  /** rivals is how many, or a list of { name, shirt, hair, stats }. */
+  constructor(play, rivals, skill) {
     Object.assign(this, { play, order: [], left: COUNT, shown: COUNT + 1 });
-    const { rng, platforms } = play, start = platforms[0], cast = shuffle(RIVALS, rng), spots = shuffle([...Array(count + 1).keys()], rng);
-    this.rivals = cast.slice(0, count).map(who => new Rival(play, who, new Brain(SKILLS[skill], new Rng(rng.nextInt(2 ** 31)))));
+    const { rng, platforms } = play, start = platforms[0], cast = Array.isArray(rivals) ? rivals : shuffle(RIVALS, rng).slice(0, rivals), count = cast.length, spots = shuffle([...Array(count + 1).keys()], rng);
+    this.rivals = cast.map(who => new Rival(play, who, new Brain(SKILLS[skill], new Rng(rng.nextInt(2 ** 31)))));
     this.line = [play, ...this.rivals].map((runner, i) => ({ runner, x: start.x + ((spots[i] + 0.5) / (count + 1) - 0.5) * (start.w - 2) }));
   }
 
