@@ -18,7 +18,8 @@ namespace FootRace.Core
     {
         public const double StartDelay = 8;      // seconds after the race starts
         public const double StartBehind = 35;    // metres behind the first platform when it sets off
-        public const double Speed = 6.2;         // a healthy runner does 8, but loses time to jumps and hazards
+        public const double Speed = 5.2;         // in the first race. A healthy runner does 8, but loses time to jumps, hazards and falls
+        public const double SpeedPerRace = 0.12; // faster each race, since everyone's upgrades add up
         public const double TooClose = 4;        // metres from it to your checkpoint before you're moved on
         public const double HeadStart = 22;      // metres in front of it that you're moved to
         public const double CarryPenalty = 5;    // seconds added to your finish time each time you're moved on
@@ -27,21 +28,22 @@ namespace FootRace.Core
         public const double MostDamage = 40;
 
         private readonly List<double> _checkpoints;
-        private readonly double _start, _stop;
+        private readonly double _start, _stop, _speed;
 
-        /// <summary>Takes the middle (Z) of every checkpoint, the start and the finish included.</summary>
-        public Storm(IEnumerable<double> checkpoints)
+        /// <summary>Takes the middle (Z) of every checkpoint, the start and the finish included. race counts from 1.</summary>
+        public Storm(IEnumerable<double> checkpoints, int race = 1)
         {
             _checkpoints = checkpoints.OrderBy(z => z).ToList();
             if (_checkpoints.Count < 2) throw new ArgumentException("A race needs a start and a finish.");
+            _speed = Speed + SpeedPerRace * (Math.Max(1, race) - 1);
             _start = _checkpoints[0] - StartBehind;
             _stop = Math.Max(_start, _checkpoints[_checkpoints.Count - 2] - HeadStart);
         }
 
-        public Storm(Course course) : this(course.Platforms.Where(p => p.IsCheckpoint).Select(p => (double)p.Top.Z)) { }
+        public Storm(Course course, int race = 1) : this(course.Platforms.Where(p => p.IsCheckpoint).Select(p => (double)p.Top.Z), race) { }
 
         /// <summary>How far along the course it has got.</summary>
-        public double Front(double time) => Math.Min(_stop, _start + Speed * Math.Max(0, time - StartDelay));
+        public double Front(double time) => Math.Min(_stop, _start + _speed * Math.Max(0, time - StartDelay));
 
         /// <summary>
         /// Health lost a second at this point on the course. Nothing in front of the storm. This isn't a hit, so don't

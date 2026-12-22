@@ -37,17 +37,19 @@ wall -14 11 185.5 1 16 14
 wall 14 7 161.5 1 16 10
 wall 18 9 173.5 1 16 12
 wall 14 11 185.5 1 16 14
-piece hammer 0 0 164 10 14
-piece hammer 0 0 182.5 10 14
-piece solid 0 0 212.5 48 36
-piece solid 15 1.2 214 8 12
-piece solid 15 2.4 214 6 6 item
-piece solid -13 1.2 216 12 8 item
-piece solid -13 1.2 204 12 8
-piece solid -13 2.4 204 6 6 item
-piece crumbling -4 0 237.5 6 6
-piece crumbling 0 0 247.5 6 6
-piece crumbling 4 0 257.5 6 6
+piece hammer 0 0 161.3 8 10
+piece hammer 0 0 175.1 8 10
+piece hammer 0 0 188.9 8 10
+piece solid 0 0 215.4 48 36
+piece solid 15 1.2 217 8 12
+piece solid 15 2.4 217 6 6 item
+piece solid -13 1.2 219 12 8 item
+piece solid -13 1.2 206 12 8
+piece solid -13 2.4 206 6 6 item
+piece crumbling -3 0 240.1 5 5
+piece crumbling 0 0 249.3 5 5
+piece crumbling 3 0 258.5 5 5
+piece crumbling 0 0 267.7 5 5
 decor tree_pine -20 0 31.5 135 2
 decor rocks -20 0 16.5 75 2
 decor tree_round -20 0 18.5 165 3.5
@@ -60,76 +62,78 @@ decor tree_round -26 0 125 75 2.5
 decor tree_round 26 0 142 45 3
 decor rocks 26 0 135 150 2
 decor rocks 26 0 130 105 3
-decor tree_round -22 0 198 -45 2.5
-decor tree_round -22 0 199 120 2
-decor tree_round -22 0 223 45 3.5
-decor tree_pine 22 0 217.5 105 2
-decor rocks 22 0 211 60 2
-decor rocks 22 0 227 -165 3
-exit 0 0 264.5
+decor tree_round -22 0 201 -45 2.5
+decor tree_round -22 0 202 120 2
+decor tree_round -22 0 226 45 3.5
+decor tree_pine 22 0 220 105 2
+decor rocks 22 0 214 60 2
+decor rocks 22 0 230 -165 3
+exit 0 0 274.2
 
 section giant_steps 1 Giant Steps
 piece solid 0 1.4 6 20 10
 piece solid 0 2.8 16 20 10
 piece solid 0 4.2 26 20 10
 piece solid 0 5.6 36 20 10
-piece solid -4 7 48 8 8
-piece solid 4 8.4 59 8 8
-piece solid -4 9.8 70 8 8 item
-piece solid 4 11.2 81 8 8
-piece solid 0 11.2 105 44 34
-piece solid 11 12.4 108 12 8
-piece solid 11 13.6 108 6 6 item
-piece solid -12 12.4 107 10 10 item
-piece solid -8 6.2 141 28 26
-piece solid 8 1.2 173 28 26
-piece solid -9 2.6 193.5 12 8
-piece solid -9 4 201.5 12 8
-piece solid -9 5.4 209.5 12 8
-piece solid -9 6.8 217.5 12 8
-piece solid -9 8.2 225.5 12 8
-piece solid -9 9.6 233.5 12 8
-piece crumbling 9 2.6 191.6 6 6
-piece crumbling 9 4 200.2 6 6
-piece crumbling 9 5.4 208.8 6 6
-piece crumbling 9 6.8 217.4 6 6 item
-piece crumbling 9 8.2 226 6 6
-piece crumbling 9 9.6 234.6 6 6
-piece crumbling -12 9.6 244.1 6 6
-piece crumbling -4 9.6 244.1 6 6
-piece crumbling 4 9.6 244.1 6 6
-piece crumbling 12 9.6 244.1 6 6
-piece crumbling -4 9.6 253.1 6 6
-piece crumbling 4 9.6 253.1 6 6
-piece crumbling 12 9.6 253.1 6 6
-piece crumbling -12 9.6 262.1 6 6
-piece crumbling -4 9.6 262.1 6 6
-piece crumbling 4 9.6 262.1 6 6
-piece crumbling 12 9.6 262.1 6 6
-piece crumbling -4 9.6 271.1 6 6
-piece crumbling 4 9.6 271.1 6 6
-piece crumbling 12 9.6 271.1 6 6
-piece solid 0 6.6 295.1 44 30
-piece solid 11 7.8 295 12 8
-piece solid 11 9 295 6 6 item
-piece solid -11 7.8 295 12 8 item
-decor tree_pine -20 11.2 104 90 2
-decor tree_round -20 11.2 102.5 -45 3
-decor tree_round 20 11.2 96.5 -165 2.5
-decor tree_pine 20 11.2 110 -60 2.5
-decor tree_round -20 6.2 132.5 -45 3
-decor tree_round -20 6.2 131 -105 2
-decor tree_pine 4 6.2 140 90 2
-decor tree_pine 4 6.2 141 -15 3
-decor tree_pine -4 1.2 178.5 -75 2.5
-decor tree_round -4 1.2 174.5 120 3
-decor tree_round 20 1.2 175 45 3.5
-decor rocks 20 1.2 175 -165 2
-decor rocks -20 6.6 294.5 135 3
-decor rocks -20 6.6 306.5 -180 3
-decor rocks 20 6.6 291 -15 3
-decor tree_round 20 6.6 297 -45 3.5
-exit 0 4.6 315.1
+piece solid -3 7 47 6 6
+piece solid 3 8.4 56 6 6
+piece solid -3 9.8 65 6 6 item
+piece solid 3 11.2 74 6 6
+piece solid 0 11.2 97 44 34
+piece solid 11 12.4 88 12 8
+piece solid 11 13.6 88 6 6 item
+piece solid -13 12.4 98 8 12 item
+piece solid -8 6.2 133 28 26
+piece solid 8 1.2 165 28 26
+piece solid -9 2.6 185.5 12 8
+piece solid -9 4 193.5 12 8
+piece solid -9 5.4 201.5 12 8
+piece solid -9 6.8 209.5 12 8
+piece solid -9 8.2 217.5 12 8
+piece solid -9 9.6 225.5 12 8
+piece crumbling 9 2.6 183.6 6 6
+piece crumbling 9 4 192.2 6 6
+piece crumbling 9 5.4 200.8 6 6
+piece crumbling 9 6.8 209.4 6 6 item
+piece crumbling 9 8.2 218 6 6
+piece crumbling 9 9.6 226.6 6 6
+piece crumbling -12 9.6 236.1 6 6
+piece crumbling -4 9.6 236.1 6 6
+piece crumbling 4 9.6 236.1 6 6
+piece crumbling 12 9.6 236.1 6 6
+piece crumbling 4 9.6 245.6 6 6
+piece crumbling 12 9.6 245.6 6 6
+piece crumbling -12 9.6 255.1 6 6
+piece crumbling 4 9.6 255.1 6 6
+piece crumbling 12 9.6 255.1 6 6
+piece crumbling -12 9.6 264.6 6 6
+piece crumbling -4 9.6 264.6 6 6
+piece crumbling 4 9.6 264.6 6 6
+piece crumbling 12 9.6 264.6 6 6
+piece solid 0 6.6 288.6 44 30
+piece solid -13 7.8 288 8 12
+piece solid -13 9 288 6 6 item
+piece solid 11 7.8 289 12 8 item
+piece solid 3 5.6 310.9 5 5
+piece solid -3 4.6 320.7 5 5
+piece solid 3 3.6 330.5 5 5
+decor tree_round -20 11.2 96 105 2.5
+decor rocks -20 11.2 88.5 -60 2
+decor tree_round 20 11.2 83 -30 3
+decor tree_round 20 11.2 91.5 150 3
+decor tree_pine -20 6.2 129.5 75 3.5
+decor tree_round -20 6.2 123.5 -165 3
+decor tree_pine 4 6.2 135.5 -150 2.5
+decor tree_round 4 6.2 132 135 2.5
+decor tree_pine -4 1.2 164 105 3
+decor tree_round -4 1.2 172.5 -15 3.5
+decor tree_pine 20 1.2 174 75 3.5
+decor rocks 20 1.2 157.5 -180 2
+decor tree_pine -20 6.6 288.5 30 2
+decor tree_pine -20 6.6 289.5 -150 3
+decor tree_round 20 6.6 278.5 -75 3.5
+decor tree_round 20 6.6 292.5 105 3
+exit 0 1.6 338
 
 section downhill_dash 1 Downhill Dash
 piece solid 0 -1 19 30 34
@@ -138,22 +142,22 @@ piece solid 2 -3.8 50 10 10
 piece solid 2 -2.6 50 6 6 item
 piece solid 22 -3.8 50 10 10 item
 wall -3 0 86 1 18 10
-piece solid 6 -7 85.5 8 8
-piece solid 0 -9 99 8 8
-piece solid 6 -11 112.5 8 8 item
-piece solid 0 -13 126 8 8
-piece solid -14 -17 153 36 34
-piece solid -24 -15.8 155 10 10
-piece solid -24 -14.6 155 6 6 item
-piece dogs -2 -21 191 24 30
-piece solid 10 -22 226 36 34
-piece solid 19 -20.8 227 8 12
-piece solid 19 -19.6 227 6 6 item
-piece solid 21 -20.8 218 12 8 item
-piece solid 5 -24 251.5 6 6
-piece solid 0 -26 263 6 6
-piece solid 5 -28 274.5 6 6
-piece solid 0 -32 298.5 30 30
+piece solid 6 -7 84.8 6 6
+piece solid 2 -9 96.6 6 6
+piece solid 6 -11 108.4 6 6 item
+piece solid 2 -13 120.2 6 6
+piece solid -14 -17 146.2 36 34
+piece solid -24 -15.8 148 10 10
+piece solid -24 -14.6 148 6 6 item
+piece dogs -2 -21 184.2 24 30
+piece solid 10 -22 219.2 36 34
+piece solid 19 -20.8 220 8 12
+piece solid 19 -19.6 220 6 6 item
+piece solid 21 -20.8 211 12 8 item
+piece crumbling 5 -24 245 6 6
+piece crumbling 1 -26 256.8 6 6
+piece crumbling 5 -28 268.6 6 6
+piece solid 0 -32 292.6 30 30
 decor rocks -13 -1 16.5 -30 2
 decor tree_pine -13 -1 6 45 3
 decor rocks 13 -1 17.5 15 3
@@ -162,19 +166,19 @@ decor tree_round -4 -5 59.5 105 3
 decor rocks -4 -5 59.5 -75 2
 decor tree_pine 28 -5 69.5 -165 2
 decor tree_round 28 -5 47.5 90 2.5
-decor tree_pine -30 -17 158.5 0 2
-decor tree_round -30 -17 161.5 45 2.5
-decor tree_round 2 -17 157.5 0 3
-decor tree_round 2 -17 142.5 105 3
-decor tree_round -6 -22 216 -105 2.5
-decor tree_pine -6 -22 219 -45 2.5
-decor tree_round 26 -22 239.5 -45 2.5
-decor tree_pine 26 -22 226 30 3
-decor tree_round -13 -32 308 -60 3
-decor tree_round -13 -32 287 0 2.5
-decor tree_pine 13 -32 309.5 150 2.5
-decor rocks 13 -32 302.5 75 3
-exit 0 -35 319.5
+decor tree_pine -30 -17 151.5 0 2
+decor tree_round -30 -17 154.5 45 2.5
+decor tree_round 2 -17 151 0 3
+decor tree_round 2 -17 136 105 3
+decor tree_round -6 -22 209 -105 2.5
+decor tree_pine -6 -22 212 -45 2.5
+decor tree_round 26 -22 232.5 -45 2.5
+decor tree_pine 26 -22 219 30 3
+decor tree_round -13 -32 302 -60 3
+decor tree_round -13 -32 281.5 0 2.5
+decor tree_pine 13 -32 303.5 150 2.5
+decor rocks 13 -32 297 75 3
+exit 0 -35 313.6
 
 section wall_street 1 Wall Street
 piece solid 0 0 18 44 30
@@ -263,18 +267,18 @@ piece solid -14 2.4 159 6 6 item
 piece solid 14 1.2 148 12 8 item
 piece solid 16 1.2 157 8 12
 piece solid 16 2.4 157 6 6 item
-piece solid -4 0 180.5 6 6
-piece solid 0 0 191 6 6 item
-piece solid 4 0 201.5 6 6
-piece solid 0 0 212 6 6
-piece solid 0 0 231.5 36 24
-piece solid 10 1.2 228 10 10
-piece solid 10 2.4 228 6 6 item
-wall -6 7 252.5 1 16 10
-wall -10 9 264.5 1 16 12
-wall 6 7 252.5 1 16 10
-wall 10 9 264.5 1 16 12
-piece solid 0 0 285.5 36 24
+piece solid -4 0 180.2 6 6
+piece solid 0 0 190.4 6 6 item
+piece solid 4 0 200.6 6 6
+piece solid 0 0 210.8 6 6
+piece solid 0 0 230.3 36 24
+piece solid 10 1.2 227 10 10
+piece solid 10 2.4 227 6 6 item
+wall -6 7 251.3 1 16 10
+wall -10 9 263.3 1 16 12
+wall 6 7 251.3 1 16 10
+wall 10 9 263.3 1 16 12
+piece solid 0 0 284.3 36 24
 decor tree_round -18 0 9.5 -150 2.5
 decor tree_pine -18 0 18 120 3
 decor rocks 18 0 29 15 3
@@ -287,15 +291,15 @@ decor rocks -23 0 163.5 -120 3
 decor rocks -23 0 148 -105 2
 decor tree_round 23 0 157 -90 2.5
 decor tree_pine 23 0 153 -180 3.5
-decor tree_round -16 0 223 -60 3
-decor rocks -16 0 236 -45 3
-decor rocks 16 0 230 -75 2
-decor tree_pine 16 0 224.5 -180 2.5
-decor rocks -16 0 289 90 2
-decor tree_round -16 0 285.5 90 2
-decor tree_pine 16 0 289.5 15 3
-decor tree_round 16 0 293.5 -120 3
-exit 0 0 301.5
+decor tree_round -16 0 222 -60 3
+decor rocks -16 0 234.5 -45 3
+decor rocks 16 0 228.5 -75 2
+decor tree_pine 16 0 223 -180 2.5
+decor rocks -16 0 288 90 2
+decor tree_round -16 0 284 90 2
+decor tree_pine 16 0 288 15 3
+decor tree_round 16 0 292.5 -120 3
+exit 0 0 300.3
 
 section hammer_heights 2 Hammer Heights
 piece hammer 0 0 11 12 16
@@ -316,17 +320,26 @@ piece solid -14 1.7 132 12 8 item
 piece solid 14 1.7 132 12 8
 piece solid 14 2.9 132 6 6 item
 piece solid -16 1.7 140 8 12 item
-wall -15 7.5 164.5 1 20 10
-wall 15 7.5 164.5 1 20 10
-piece hammer 0 0.5 173.5 26 28
-piece hammer 0 0.5 201.5 26 28
-piece solid 0 1 233.5 40 28
-piece solid 11 2.2 234 12 8
-piece solid 11 3.4 234 6 6 item
-piece solid -10 2.2 232 10 10 item
-piece hammer 0 1 257.5 8 12
-piece crumbling 0 1 270.5 6 6
-piece hammer 0 1 283.5 8 12
+wall -12 7.5 164.5 1 16 10
+wall -16 9.5 176.5 1 16 12
+wall -12 11.5 188.5 1 16 14
+wall -16 13.5 200.5 1 16 16
+wall 12 7.5 164.5 1 16 10
+wall 16 9.5 176.5 1 16 12
+wall 12 11.5 188.5 1 16 14
+wall 16 13.5 200.5 1 16 16
+piece hammer 0 0.5 166.5 10 14
+piece hammer 0 0.5 184.5 10 14
+piece hammer 0 0.5 202.5 10 14
+piece solid 0 0.5 227.5 40 28
+piece solid 11 1.7 228 12 8
+piece solid 11 2.9 228 6 6 item
+piece solid -10 1.7 226 10 10 item
+piece hammer 0 0.5 252 8 12
+piece crumbling 0 0.5 264.7 5 5
+piece hammer 0 0.5 276.4 8 10
+piece crumbling 0 0.5 288.1 5 5
+piece hammer 0 0.5 299.8 8 10
 decor tree_pine -20 0.5 67 -30 3.5
 decor tree_round -20 0.5 48.5 30 3
 decor tree_pine 20 0.5 62 120 3
@@ -335,11 +348,11 @@ decor tree_pine -23 0.5 129.5 45 2
 decor tree_round -23 0.5 132.5 -75 3.5
 decor tree_pine 23 0.5 151.5 165 2.5
 decor tree_pine 23 0.5 152 -75 2
-decor tree_pine -18 1 237.5 165 2
-decor tree_round -18 1 236 -105 2
-decor tree_round 18 1 223.5 -120 3.5
-decor tree_round 18 1 231 -30 2.5
-exit 0 1 293.5
+decor tree_pine -18 0.5 231.5 165 2
+decor tree_round -18 0.5 230 -105 2
+decor tree_round 18 0.5 217.5 -120 3.5
+decor tree_round 18 0.5 225 -30 2.5
+exit 0 0.5 308.8
 
 section crumble_fields 2 Crumble Fields
 piece crumbling -16 0 6.5 6 6
@@ -347,115 +360,104 @@ piece crumbling -8 0 6.5 6 6
 piece crumbling 0 0 6.5 6 6
 piece crumbling 8 0 6.5 6 6
 piece crumbling 16 0 6.5 6 6
-piece crumbling -8 0 14.5 6 6
-piece crumbling 0 0 14.5 6 6
-piece crumbling 8 0 14.5 6 6
-piece crumbling -16 0 22.5 6 6
-piece crumbling -8 0 22.5 6 6
-piece crumbling 0 0 22.5 6 6
-piece crumbling 8 0 22.5 6 6
-piece crumbling 16 0 22.5 6 6
-piece crumbling -8 0 30.5 6 6
-piece crumbling 0 0 30.5 6 6
-piece crumbling 8 0 30.5 6 6
-piece crumbling -16 0 38.5 6 6
-piece crumbling -8 0 38.5 6 6
-piece crumbling 0 0 38.5 6 6
-piece crumbling 8 0 38.5 6 6
-piece crumbling -8 0 46.5 6 6
-piece crumbling 0 0 46.5 6 6
-piece crumbling 8 0 46.5 6 6
-piece crumbling 16 0 46.5 6 6
-piece crumbling -16 0 54.5 6 6
-piece crumbling -8 0 54.5 6 6
-piece crumbling 0 0 54.5 6 6
-piece crumbling -16 0 62.5 6 6
-piece crumbling -8 0 62.5 6 6
-piece crumbling 0 0 62.5 6 6
-piece crumbling 8 0 62.5 6 6
-piece crumbling 16 0 62.5 6 6
-piece crumbling -16 0 70.5 6 6
-piece crumbling -8 0 70.5 6 6
-piece crumbling 0 0 70.5 6 6
-piece crumbling 8 0 70.5 6 6
-piece crumbling 16 0 70.5 6 6
-piece solid 0 0.5 93 46 32
-piece solid -14 1.7 93 8 12
-piece solid -14 2.9 93 6 6 item
-piece solid 14 1.7 85 8 12 item
-piece solid 13 1.7 94 10 10
-piece solid 13 2.9 94 6 6 item
-piece crumbling -14 0.5 115 5 5
-piece crumbling -7 0.5 115 5 5
-piece crumbling 0 0.5 115 5 5
-piece crumbling 7 0.5 115 5 5
-piece crumbling 14 0.5 115 5 5
-piece crumbling -7 0.5 123 5 5
-piece crumbling 0 0.5 123 5 5
-piece crumbling 7 0.5 123 5 5
-piece crumbling 14 0.5 123 5 5
-piece crumbling -7 0.5 131 5 5
-piece crumbling 0 0.5 131 5 5
-piece crumbling 7 0.5 131 5 5
-piece crumbling 14 0.5 131 5 5
-piece crumbling -14 0.5 139 5 5
-piece crumbling 0 0.5 139 5 5
-piece crumbling 7 0.5 139 5 5
-piece crumbling 14 0.5 139 5 5
-piece crumbling 0 0.5 147 5 5
-piece crumbling 7 0.5 147 5 5
-piece crumbling 14 0.5 147 5 5
-piece crumbling -14 0.5 155 5 5
-piece crumbling 0 0.5 155 5 5
-piece crumbling 7 0.5 155 5 5
-piece crumbling 14 0.5 155 5 5
-piece crumbling -14 0.5 163 5 5
-piece crumbling 0 0.5 163 5 5
-piece crumbling 7 0.5 163 5 5
-piece crumbling 14 0.5 163 5 5
-piece crumbling -7 0.5 171 5 5
-piece crumbling 0 0.5 171 5 5
-piece crumbling 7 0.5 171 5 5
-piece crumbling 14 0.5 171 5 5
-piece crumbling -14 0.5 179 5 5
-piece crumbling -7 0.5 179 5 5
-piece crumbling 7 0.5 179 5 5
-piece crumbling 14 0.5 179 5 5
-piece solid 0 1 201 46 32
-piece solid 13 2.2 202 10 10
-piece solid 13 3.4 202 6 6 item
-piece solid -13 2.2 193 10 10 item
-piece solid 14 2.2 193 8 12
-piece solid 14 3.4 193 6 6 item
-wall -12 8 226 1 16 10
-wall -16 10 238 1 16 12
-wall -12 12 250 1 16 14
-wall -16 14 262 1 16 16
-wall 12 8 226 1 16 10
-wall 16 10 238 1 16 12
-wall 12 12 250 1 16 14
-wall 16 14 262 1 16 16
-piece crumbling 0 1 224.5 6 6
-piece crumbling 0 1 235 6 6
-piece crumbling 0 1 245.5 6 6 item
-piece crumbling 0 1 256 6 6
-piece solid 0 1 277 44 28
-piece solid 11 2.2 277 12 8
-piece solid 11 3.4 277 6 6 item
-piece solid -13 2.2 275 8 12 item
-decor tree_round -21 0.5 87.5 120 3
-decor tree_round -21 0.5 86 -45 3
-decor rocks 21 0.5 95 -150 2
-decor tree_round 21 0.5 96.5 -135 2.5
-decor tree_pine -21 1 202.5 105 2.5
-decor tree_pine -21 1 209.5 -135 2
-decor tree_pine 21 1 200.5 90 3
-decor tree_round 21 1 214 -150 2
-decor tree_round -20 1 272.5 -60 2.5
-decor tree_pine -20 1 274 30 2
-decor rocks 20 1 279.5 -30 2
-decor rocks 20 1 284 -90 3
-exit 0 1 295
+piece crumbling -16 0 14.9 6 6
+piece crumbling -8 0 14.9 6 6
+piece crumbling 0 0 14.9 6 6
+piece crumbling 16 0 14.9 6 6
+piece crumbling -16 0 23.3 6 6
+piece crumbling -8 0 23.3 6 6
+piece crumbling 16 0 23.3 6 6
+piece crumbling -16 0 31.7 6 6
+piece crumbling -8 0 31.7 6 6
+piece crumbling 8 0 31.7 6 6
+piece crumbling -16 0 40.1 6 6
+piece crumbling -8 0 40.1 6 6
+piece crumbling 0 0 40.1 6 6
+piece crumbling 8 0 40.1 6 6
+piece crumbling -8 0 48.5 6 6
+piece crumbling 0 0 48.5 6 6
+piece crumbling 8 0 48.5 6 6
+piece crumbling -16 0 56.9 6 6
+piece crumbling 0 0 56.9 6 6
+piece crumbling 8 0 56.9 6 6
+piece crumbling 16 0 56.9 6 6
+piece crumbling -16 0 65.3 6 6
+piece crumbling -8 0 65.3 6 6
+piece crumbling 0 0 65.3 6 6
+piece crumbling 8 0 65.3 6 6
+piece crumbling -16 0 73.7 6 6
+piece crumbling -8 0 73.7 6 6
+piece crumbling 0 0 73.7 6 6
+piece crumbling 8 0 73.7 6 6
+piece crumbling 16 0 73.7 6 6
+piece solid 0 0.5 96.2 46 32
+piece solid 12 1.7 88 12 8
+piece solid 12 2.9 88 6 6 item
+piece solid -13 1.7 88 10 10 item
+piece solid 14 1.7 96 8 12
+piece solid 14 2.9 96 6 6 item
+piece crumbling -14 0.5 118.2 5 5
+piece crumbling -7 0.5 118.2 5 5
+piece crumbling 0 0.5 118.2 5 5
+piece crumbling 7 0.5 118.2 5 5
+piece crumbling 14 0.5 118.2 5 5
+piece crumbling -14 0.5 126.7 5 5
+piece crumbling -7 0.5 126.7 5 5
+piece crumbling -14 0.5 135.2 5 5
+piece crumbling -7 0.5 135.2 5 5
+piece crumbling -14 0.5 143.7 5 5
+piece crumbling -7 0.5 143.7 5 5
+piece crumbling 7 0.5 143.7 5 5
+piece crumbling -14 0.5 152.2 5 5
+piece crumbling -7 0.5 152.2 5 5
+piece crumbling -14 0.5 160.7 5 5
+piece crumbling -7 0.5 160.7 5 5
+piece crumbling 7 0.5 160.7 5 5
+piece crumbling -14 0.5 169.2 5 5
+piece crumbling -7 0.5 169.2 5 5
+piece crumbling 0 0.5 169.2 5 5
+piece crumbling 14 0.5 169.2 5 5
+piece crumbling -14 0.5 177.7 5 5
+piece crumbling -7 0.5 177.7 5 5
+piece crumbling -14 0.5 186.2 5 5
+piece crumbling -7 0.5 186.2 5 5
+piece crumbling 7 0.5 186.2 5 5
+piece solid 0 1 208.2 46 32
+piece solid -12 2.2 200 12 8
+piece solid -12 3.4 200 6 6 item
+piece solid 12 2.2 210 12 8 item
+piece solid 13 2.2 200 10 10
+piece solid 13 3.4 200 6 6 item
+wall -12 8 233.2 1 16 10
+wall -16 10 245.2 1 16 12
+wall -12 12 257.2 1 16 14
+wall -16 14 269.2 1 16 16
+wall 12 8 233.2 1 16 10
+wall 16 10 245.2 1 16 12
+wall 12 12 257.2 1 16 14
+wall 16 14 269.2 1 16 16
+piece crumbling -2 1 231.2 5 5
+piece crumbling 2 1 240.7 5 5
+piece crumbling -2 1 250.2 5 5 item
+piece crumbling 2 1 259.7 5 5
+piece crumbling -2 1 269.2 5 5
+piece solid 0 1 289.7 44 28
+piece solid -11 2.2 290 12 8
+piece solid -11 3.4 290 6 6 item
+piece solid 12 2.2 289 10 10 item
+decor rocks -21 0.5 96 -180 2
+decor rocks -21 0.5 108 -165 2
+decor tree_round 21 0.5 92.5 -15 3.5
+decor tree_round 21 0.5 108.5 150 3.5
+decor rocks -21 1 200.5 -135 2
+decor rocks -21 1 211 -105 3
+decor tree_pine 21 1 198.5 120 3
+decor tree_round 21 1 198 105 2
+decor tree_pine -20 1 280.5 -90 2.5
+decor tree_round -20 1 281 90 2.5
+decor tree_pine 20 1 293.5 -105 2
+decor rocks 20 1 290 150 3
+exit 0 1 307.7
 
 section ferry_crossing 2 Ferry Crossing
 piece sliding -13 0 8.8 12 10
@@ -463,11 +465,11 @@ piece sliding -13 0 22.6 12 10
 piece sliding -13 0 36.4 12 10
 piece sliding -13 0 50.2 12 10
 piece sliding -13 0 64 12 10
-piece sliding 13 0 8.4 8 8
-piece sliding 13 0 20.8 8 8
-piece sliding 13 0 33.2 8 8 item
-piece sliding 13 0 45.6 8 8
-piece sliding 13 0 58 8 8
+piece sliding 13 0 9 8 8
+piece sliding 13 0 22 8 8
+piece sliding 13 0 35 8 8 item
+piece sliding 13 0 48 8 8
+piece sliding 13 0 61 8 8
 piece solid 0 0.5 90.5 52 36
 piece solid -15 1.7 82 12 8
 piece solid -15 2.9 82 6 6 item
@@ -479,38 +481,38 @@ wall 18 7.5 117.5 1 16 10
 wall 14 9.5 129.5 1 16 12
 wall 18 11.5 141.5 1 16 14
 wall 14 13.5 153.5 1 16 16
-piece sliding -12 0.5 117.7 10 10
-piece sliding -12 0.5 131.9 10 10
-piece sliding -12 0.5 146.1 10 10
-piece sliding -12 0.5 160.3 10 10
-piece solid 0 0.5 186.3 52 34
-piece solid 16 1.7 188 10 10
-piece solid 16 2.9 188 6 6 item
-piece solid -15 1.7 189 12 8 item
-piece solid -16 1.7 178 10 10
-piece solid -16 2.9 178 6 6 item
-piece sliding 0 0.9 212.7 12 10
-piece hammer 0 1 227.7 8 12
-piece sliding 0 1.4 243.1 12 10
-piece hammer 0 1.5 258.1 8 12
-piece sliding 0 1.9 273.5 12 10
-piece hammer 0 2 288.5 8 12
-piece solid 0 2 311.5 40 26
+piece sliding -12 0.5 117.3 8 8
+piece sliding -12 0.5 130.1 8 8
+piece sliding -12 0.5 142.9 8 8
+piece sliding -12 0.5 155.7 8 8
+piece solid 0 0.5 180.7 52 34
+piece solid 16 1.7 183 10 10
+piece solid 16 2.9 183 6 6 item
+piece solid -15 1.7 184 12 8 item
+piece solid -16 1.7 172 10 10
+piece solid -16 2.9 172 6 6 item
+piece sliding 0 0.9 206.5 8 8
+piece hammer 0 0.9 220.3 8 10
+piece sliding 0 1.3 234.1 8 8
+piece hammer 0 1.3 247.9 8 10
+piece sliding 0 1.7 261.7 8 8
+piece hammer 0 1.7 275.5 8 10
+piece solid 0 1.7 297.5 40 26
 decor rocks -24 0.5 77 30 3
 decor tree_round -24 0.5 104.5 165 2
 decor tree_pine -24 0.5 77 -90 3
 decor rocks 24 0.5 103 -30 3
 decor rocks 24 0.5 90 60 2
 decor tree_round 24 0.5 94 90 2
-decor tree_pine -24 0.5 198 165 2
-decor rocks -24 0.5 191.5 90 3
-decor rocks 24 0.5 191 165 2
-decor tree_pine 24 0.5 174.5 -90 3.5
-decor tree_pine -18 2 303.5 135 3
-decor tree_round -18 2 305.5 45 2
-decor tree_round 18 2 317 -105 2
-decor tree_round 18 2 309.5 -150 3
-exit 0 2 328.5
+decor tree_pine -24 0.5 192.5 165 2
+decor rocks -24 0.5 185.5 90 3
+decor rocks 24 0.5 185.5 165 2
+decor tree_pine 24 0.5 169 -90 3.5
+decor tree_pine -18 1.7 289.5 135 3
+decor tree_round -18 1.7 291.5 45 2
+decor tree_round 18 1.7 303 -105 2
+decor tree_round 18 1.7 295.5 -150 3
+exit 0 1.7 314.5
 
 section canyon_run 2 Canyon Run
 piece solid 0 0 16 40 26
@@ -533,27 +535,31 @@ piece solid -14 2.4 97 6 6 item
 piece solid 13 1.2 97 10 10 item
 piece solid 13 1.2 106 10 10
 piece solid 13 2.4 106 6 6 item
-piece solid -12 -4 131 10 10
-piece solid -12 -3 144.2 8 8
-wall -10 4 157.2 1 16 10
-wall -14 6 169.2 1 16 12
-wall -10 8 181.2 1 16 14
-piece solid -6 -6 206.2 46 32
-piece solid 7 -4.8 207 10 10
-piece solid 7 -3.6 207 6 6 item
-piece solid 6 -4.8 198 12 8 item
-piece solid -18 -4.8 198 12 8
-piece solid -18 -3.6 198 6 6 item
-wall -14 1 231.2 1 16 10
-wall -18 3 243.2 1 16 12
-wall -14 5 255.2 1 16 14
-wall 2 1 231.2 1 16 10
-wall 6 3 243.2 1 16 12
-wall 2 5 255.2 1 16 14
-piece solid 0 -6 279.2 46 30
-piece solid 13 -4.8 279 10 10
-piece solid 13 -3.6 279 6 6 item
-piece solid -13 -4.8 279 10 10 item
+piece solid -10 -4 130.5 8 8
+piece solid -14 -3 141.7 6 6
+wall -10 4 153.7 1 16 10
+wall -14 6 165.7 1 16 12
+wall -10 8 177.7 1 16 14
+piece solid -6 -6 202.7 46 32
+piece solid 7 -4.8 204 10 10
+piece solid 7 -3.6 204 6 6 item
+piece solid 6 -4.8 195 12 8 item
+piece solid -18 -4.8 195 12 8
+piece solid -18 -3.6 195 6 6 item
+wall -14 1 227.7 1 16 10
+wall -18 3 239.7 1 16 12
+wall -14 5 251.7 1 16 14
+wall 2 1 227.7 1 16 10
+wall 6 3 239.7 1 16 12
+wall 2 5 251.7 1 16 14
+piece solid 0 -6 275.7 46 30
+piece solid 13 -4.8 276 10 10
+piece solid 13 -3.6 276 6 6 item
+piece solid -13 -4.8 276 10 10 item
+piece crumbling -3 -6 297.7 5 5
+piece crumbling 3 -6 307.2 5 5
+piece crumbling -3 -6 316.7 5 5
+piece crumbling 3 -6 326.2 5 5
 decor rocks -18 0 10 -120 3
 decor tree_pine -18 0 11.5 0 3.5
 decor tree_pine 18 0 15 135 2.5
@@ -562,60 +568,62 @@ decor tree_round -21 0 111 -15 2.5
 decor tree_round -21 0 100.5 15 2
 decor tree_pine 21 0 104 45 3
 decor tree_round 21 0 107 0 2
-decor tree_pine -27 -6 204 -135 2
-decor tree_round -27 -6 206.5 135 3.5
-decor tree_pine 15 -6 214.5 -75 3.5
-decor tree_round 15 -6 205.5 -60 3.5
-decor rocks -21 -6 281.5 -165 3
-decor rocks -21 -6 281 0 3
-decor tree_round 21 -6 289.5 0 2.5
-decor tree_pine 21 -6 285.5 120 3
-exit 0 -6 298.2
+decor tree_pine -27 -6 200.5 -135 2
+decor tree_round -27 -6 203 135 3.5
+decor tree_pine 15 -6 211 -75 3.5
+decor tree_round 15 -6 202 -60 3.5
+decor rocks -21 -6 278 -165 3
+decor rocks -21 -6 277.5 0 3
+decor tree_round 21 -6 286 0 2.5
+decor tree_pine 21 -6 282 120 3
+exit 0 -6 332.7
 
 section windmill_ridge 2 Windmill Ridge
 piece fan 0 0 15 12 24
-piece crumbling -3 0 34 6 6
-piece crumbling 3 0 44 6 6
-piece fan 0 0.5 63 12 24
-piece solid 0 0.5 95 46 32
-piece solid -13 1.7 96 10 10
-piece solid -13 2.9 96 6 6 item
-piece solid -13 1.7 87 10 10 item
-piece solid 13 1.7 87 10 10
-piece solid 13 2.9 87 6 6 item
-wall -11 7.5 120 1 16 10
-wall -15 9.5 132 1 16 12
-wall 11 7.5 120 1 16 10
-wall 15 9.5 132 1 16 12
-piece solid 0 0.5 153 30 24
-piece fan -14 0.5 179.5 14 20
-piece fan -14 0.5 204 14 20
-piece fan 14 0.5 175.5 8 12
-piece fan 14 0.5 192 8 12 item
-piece fan 14 0.5 208.5 8 12
-piece solid 0 0.5 234.5 50 32
-piece solid 15 1.7 236 10 10
-piece solid 15 2.9 236 6 6 item
-piece solid 14 1.7 226 12 8 item
-piece solid -14 1.7 226 12 8
-piece solid -14 2.9 226 6 6 item
-piece solid -16 1.7 234 8 12 item
-piece fan 0 -0.5 264 10 18
-piece hammer 0 -0.5 283.5 8 12
-piece fan 0 -0.5 303 10 18
-decor tree_round -21 0.5 102.5 165 3
-decor tree_round -21 0.5 86.5 -90 3.5
-decor rocks 21 0.5 96.5 -120 2
-decor tree_round 21 0.5 101.5 30 2
-decor tree_round -13 0.5 146 15 2
-decor tree_pine -13 0.5 159.5 135 3
-decor tree_round 13 0.5 152 75 2
-decor tree_round 13 0.5 152.5 -150 2.5
-decor tree_round -23 0.5 247.5 75 3.5
-decor tree_round -23 0.5 225.5 150 2
-decor rocks 23 0.5 230.5 -90 2
-decor tree_pine 23 0.5 244.5 30 3.5
-exit 0 -0.5 316.5
+piece crumbling -3 0 33.9 5 5
+piece crumbling 3 0 43.3 5 5
+piece crumbling -3 0 52.7 5 5
+piece fan 0 0.5 71.2 12 24
+piece solid 0 0.5 103.2 46 32
+piece solid -13 1.7 104 10 10
+piece solid -13 2.9 104 6 6 item
+piece solid -13 1.7 95 10 10 item
+piece solid 13 1.7 95 10 10
+piece solid 13 2.9 95 6 6 item
+wall -11 7.5 128.2 1 16 10
+wall -15 9.5 140.2 1 16 12
+wall 11 7.5 128.2 1 16 10
+wall 15 9.5 140.2 1 16 12
+piece solid 0 0.5 161.2 30 24
+piece fan -14 0.5 187.7 14 20
+piece fan -14 0.5 212.2 14 20
+piece fan 14 0.5 184 6 12
+piece fan 14 0.5 200.8 6 12 item
+piece fan 14 0.5 217.6 6 12
+piece solid 0 0.5 243.6 50 32
+piece solid 15 1.7 245 10 10
+piece solid 15 2.9 245 6 6 item
+piece solid 14 1.7 236 12 8 item
+piece solid -14 1.7 236 12 8
+piece solid -14 2.9 236 6 6 item
+piece solid -16 1.7 244 8 12 item
+piece fan 0 -0.5 273.1 10 18
+piece hammer 0 -0.5 291.6 8 10
+piece fan 0 -0.5 310.1 10 18
+piece hammer 0 -0.5 328.6 8 10
+decor tree_round -21 0.5 110.5 165 3
+decor tree_round -21 0.5 94.5 -90 3.5
+decor rocks 21 0.5 104.5 -120 2
+decor tree_round 21 0.5 109.5 30 2
+decor tree_round -13 0.5 154.5 15 2
+decor tree_pine -13 0.5 168 135 3
+decor tree_round 13 0.5 160 75 2
+decor tree_round 13 0.5 160.5 -150 2.5
+decor tree_round -23 0.5 256.5 75 3.5
+decor tree_round -23 0.5 235 150 2
+decor rocks 23 0.5 239.5 -90 2
+decor tree_pine 23 0.5 254 30 3.5
+exit 0 -0.5 338.1
 
 section skyscraper 3 Skyscraper
 piece solid 0 1.4 6 10 10
@@ -623,7 +631,7 @@ piece solid 5 2.8 18.8 10 10
 piece solid 0 4.2 29.6 6 6
 piece crumbling -5 5.6 38.4 6 6
 piece solid 0 7 47.2 6 6 item
-piece solid 5 8.4 56 6 6
+piece crumbling 5 8.4 56 6 6
 piece solid 0 9.8 64.8 6 6
 piece crumbling -5 11.2 73.6 6 6
 piece solid 0 12.6 82.4 6 6
@@ -634,86 +642,100 @@ wall -5 25 139.4 1 16 14
 wall 5 21 115.4 1 16 10
 wall 9 23 127.4 1 16 12
 wall 5 25 139.4 1 16 14
-piece solid 0 14 157.4 26 18
-piece solid -5 15.4 172.2 6 6
-piece solid 0 16.8 181 6 6
-piece sliding 0 18.2 191.8 10 10
-piece solid 5 19.6 202.6 6 6 item
-piece solid 0 21 211.4 6 6
-piece sliding 0 22.4 222.2 10 10
-piece solid 0 23.4 241.2 28 20
-piece hammer 0 23.4 261.2 8 12
-piece solid 0 13.4 289.7 36 28
-piece solid -11 14.6 290 12 8
-piece solid -11 15.8 290 6 6 item
-piece solid 0 3.4 327.2 44 30
-piece solid -11 4.6 327 12 8
-piece solid -11 5.8 327 6 6 item
-piece solid 12 4.6 327 10 10 item
+piece solid 0 14 156.4 20 16
+piece solid -5 15.4 170.2 6 6
+piece solid 0 16.8 179 6 6
+piece sliding 0 18.2 188.8 8 8
+piece crumbling 5 19.6 198.6 6 6 item
+piece solid 0 21 207.4 6 6
+piece sliding 0 22.4 217.2 8 8
+piece solid 0 23.4 235.2 28 20
+piece hammer 0 23.4 255.4 8 12
+piece hammer 0 23.4 270.6 8 10
+piece solid 4 18.4 287.1 8 8
+piece solid -4 13.4 302.6 8 8
+piece solid 0 3.4 330.1 44 30
+piece solid -11 4.6 330 12 8
+piece solid -11 5.8 330 6 6 item
+piece solid 12 4.6 330 10 10 item
+piece crumbling -3 2.9 352.4 5 5
+piece crumbling 0 2.4 362.2 5 5 item
+piece crumbling 3 1.9 372 5 5
+piece crumbling 0 1.4 381.8 5 5
+piece crumbling -3 0.9 391.6 5 5
 decor rocks -12 14 98 -150 3
 decor tree_pine -12 14 100 150 2.5
 decor rocks 12 14 93 -45 3
 decor tree_pine 12 14 98 75 2
-decor tree_round -11 14 162.5 -105 3.5
-decor rocks -11 14 157 105 2
-decor rocks 11 14 162 120 2
-decor tree_round 11 14 161.5 165 3.5
-decor tree_pine -12 23.4 243.5 -150 3
-decor tree_round -12 23.4 243.5 -105 3
-decor tree_round 12 23.4 237.5 105 2
-decor tree_round 12 23.4 235.5 -30 2.5
-decor rocks -16 13.4 280 -30 2
-decor tree_round -16 13.4 300.5 15 3.5
-decor rocks 16 13.4 284.5 135 3
-decor rocks 16 13.4 299.5 -180 2
-decor tree_pine -20 3.4 322 -30 3
-decor tree_round -20 3.4 328.5 105 2
-decor tree_pine 20 3.4 331.5 30 3
-decor tree_round 20 3.4 330 45 2
-exit 0 -0.6 348.2
+decor tree_round -8 14 160.5 -105 3.5
+decor rocks -8 14 156 105 2
+decor rocks 8 14 160 120 2
+decor tree_round 8 14 160 165 3.5
+decor tree_pine -12 23.4 237.5 -150 3
+decor tree_round -12 23.4 237.5 -105 3
+decor tree_round 12 23.4 231.5 105 2
+decor tree_round 12 23.4 229.5 -30 2.5
+decor rocks -20 3.4 319.5 -30 2
+decor tree_round -20 3.4 342 15 3.5
+decor rocks 20 3.4 324 135 3
+decor rocks 20 3.4 341 -180 2
+exit 0 -2.1 400.1
 
 section leap_of_faith 3 Leap of Faith
 piece solid 0 1 11 20 18
 piece solid 0 -9 37.5 20 18
-piece solid -2 -9 55 8 8
-piece solid 2 -9 67.5 8 8
-wall 2 -2 80.5 1 16 10
-wall -2 0 92.5 1 16 12
-wall 2 2 104.5 1 16 14
-piece solid 0 -12 125.5 24 24
-piece solid -5 -18 150 10 10
-piece solid 0 -24 172.5 24 20
-piece crumbling -12 -24 189 6 6
-piece crumbling -4 -24 189 6 6
-piece crumbling 4 -24 189 6 6
-piece crumbling 12 -24 189 6 6
-piece crumbling -4 -24 198.5 6 6
-piece crumbling 4 -24 198.5 6 6
-piece crumbling 12 -24 198.5 6 6
-piece crumbling -12 -24 208 6 6
-piece crumbling -4 -24 208 6 6
-piece crumbling 4 -24 208 6 6
-piece crumbling 12 -24 208 6 6
-piece crumbling -12 -24 217.5 6 6
-piece crumbling -4 -24 217.5 6 6
-piece crumbling 12 -24 217.5 6 6
-piece crumbling -12 -24 227 6 6
-piece crumbling -4 -24 227 6 6
-piece crumbling 4 -24 227 6 6
-piece crumbling 12 -24 227 6 6
-piece solid 0 -33 251 30 26
-piece solid 10 -31.8 249 10 10
-piece solid 10 -30.6 249 6 6 item
-wall -6 -26 273 1 16 10
-wall -10 -24 285 1 16 12
-wall 6 -26 273 1 16 10
-wall 10 -24 285 1 16 12
-piece solid 0 -39 307 30 24
-piece solid 5 -46 331 8 8
-piece solid 0 -53 357 36 28
-piece solid 9 -51.8 355 8 12
-piece solid 9 -50.6 355 6 6 item
-piece solid -10 -51.8 356 10 10 item
+piece solid -3 -9 54.3 6 6
+piece solid 3 -9 65.1 6 6
+piece solid -3 -9 75.9 6 6
+wall 2 -2 87.9 1 16 10
+wall -2 0 99.9 1 16 12
+wall 2 2 111.9 1 16 14
+piece solid 0 -12 132.9 24 24
+piece solid -5 -18 156.4 8 8
+piece solid 0 -24 177.9 24 20
+piece crumbling -10.5 -24 193.9 5 5
+piece crumbling -3.5 -24 193.9 5 5
+piece crumbling 3.5 -24 193.9 5 5
+piece crumbling 10.5 -24 193.9 5 5
+piece crumbling -3.5 -24 202.8 5 5
+piece crumbling 3.5 -24 202.8 5 5
+piece crumbling 10.5 -24 202.8 5 5
+piece crumbling -10.5 -24 211.7 5 5
+piece crumbling -3.5 -24 211.7 5 5
+piece crumbling 3.5 -24 211.7 5 5
+piece crumbling 10.5 -24 211.7 5 5
+piece crumbling -10.5 -24 220.6 5 5
+piece crumbling -3.5 -24 220.6 5 5
+piece crumbling 10.5 -24 220.6 5 5
+piece crumbling -10.5 -24 229.5 5 5
+piece crumbling -3.5 -24 229.5 5 5
+piece crumbling 3.5 -24 229.5 5 5
+piece crumbling 10.5 -24 229.5 5 5
+piece crumbling -3.5 -24 238.4 5 5
+piece crumbling 3.5 -24 238.4 5 5
+piece crumbling 10.5 -24 238.4 5 5
+piece crumbling -10.5 -24 247.3 5 5
+piece crumbling -3.5 -24 247.3 5 5
+piece crumbling 3.5 -24 247.3 5 5
+piece crumbling 10.5 -24 247.3 5 5
+piece solid 0 -33 270.8 30 26
+piece solid -10 -31.8 269 10 10
+piece solid -10 -30.6 269 6 6 item
+wall -6 -26 292.8 1 16 10
+wall -10 -24 304.8 1 16 12
+wall 6 -26 292.8 1 16 10
+wall 10 -24 304.8 1 16 12
+piece solid 0 -39 326.8 30 24
+piece solid 5 -46 350.8 8 8
+piece solid 0 -53 376.8 36 28
+piece solid 9 -51.8 375 8 12
+piece solid 9 -50.6 375 6 6 item
+piece solid -10 -51.8 376 10 10 item
+piece hammer 0 -55 401.3 8 10
+piece hammer 0 -57 416.8 8 10
+piece crumbling 3 -58 429.9 5 5
+piece crumbling -3 -59 440.5 5 5
+piece crumbling 0 -60 451.1 5 5
 decor tree_pine -8 1 6 120 2
 decor rocks -8 1 11 0 2
 decor tree_round 8 1 14 -135 3
@@ -722,78 +744,84 @@ decor rocks -8 -9 39 -165 3
 decor tree_round -8 -9 32.5 60 3.5
 decor tree_round 8 -9 41.5 -105 2.5
 decor rocks 8 -9 39 15 2
-decor tree_round -10 -12 117.5 75 3.5
-decor tree_round -10 -12 125.5 -75 3.5
-decor tree_round 10 -12 117 75 2
-decor tree_round 10 -12 120 -165 2
-decor tree_round -10 -24 179 -30 3.5
-decor rocks -10 -24 175 60 3
-decor tree_round 10 -24 173.5 -105 3
-decor tree_round 10 -24 176.5 75 3.5
-decor rocks -13 -33 246.5 90 2
-decor tree_round -13 -33 250.5 -150 2.5
-decor tree_round 13 -33 251.5 -105 3
-decor tree_round 13 -33 248 0 3.5
-decor tree_round -13 -39 313 0 3.5
-decor tree_pine -13 -39 298 -45 2.5
-decor tree_round 13 -39 301 -90 3.5
-decor rocks 13 -39 309 -120 3
-decor rocks -16 -53 357 135 2
-decor tree_round -16 -53 361.5 -60 2
-decor tree_pine 16 -53 355.5 0 3
-decor rocks 16 -53 346.5 60 2
-exit 0 -62 379.5
+decor tree_round -10 -12 124.5 75 3.5
+decor tree_round -10 -12 133 -75 3.5
+decor tree_round 10 -12 124.5 75 2
+decor tree_round 10 -12 127 -165 2
+decor tree_round -10 -24 184.5 -30 3.5
+decor rocks -10 -24 180.5 60 3
+decor tree_round 10 -24 179 -105 3
+decor tree_round 10 -24 182 75 3.5
+decor tree_round -13 -33 270.5 -150 2.5
+decor tree_round -13 -33 271 -105 3
+decor tree_round 13 -33 267.5 0 3.5
+decor tree_pine 13 -33 272 135 2.5
+decor rocks -13 -39 332.5 -120 2
+decor tree_round -13 -39 324 -105 3
+decor tree_pine 13 -39 324 30 3.5
+decor tree_pine 13 -39 326.5 135 2.5
+decor tree_round -16 -53 387.5 150 3
+decor tree_pine -16 -53 383.5 165 3
+decor tree_pine 16 -53 375 0 3
+decor rocks 16 -53 366 60 2
+exit 0 -67 461.6
 
 section clockwork 3 Clockwork
-piece sliding 0 0 9 12 10
-piece hammer 0 0.1 24 8 12
-piece sliding 0 0.5 39 12 10
-piece hammer 0 0.6 54 8 12
-piece solid 0 0.6 79 40 30
-piece solid 11 1.8 79 12 8
-piece solid 11 3 79 6 6 item
-piece solid -10 1.8 79 10 10 item
-piece sliding -12 0.6 102.6 8 8
-piece sliding -12 0.6 115.2 8 8 item
-piece sliding -12 0.6 127.8 8 8
-piece sliding -12 0.6 140.4 8 8
-piece hammer 12 0.6 100.1 12 12
-piece hammer 12 0.6 112.2 12 12
-piece hammer 12 0.6 124.3 12 12
-piece hammer 12 0.6 136.4 12 12
-piece solid 0 0.6 163.4 46 30
-piece solid -14 1.8 162 8 12
-piece solid -14 3 162 6 6 item
-piece solid 14 1.8 162 8 12 item
-wall -7 7.6 187.4 1 16 10
-wall -11 9.6 199.4 1 16 12
-wall 7 7.6 187.4 1 16 10
-wall 11 9.6 199.4 1 16 12
-piece solid 0 0.6 219.4 30 22
-piece hammer 0 0.6 241.9 10 14
-piece hammer 0 0.6 260.4 10 14
-piece crumbling -4 0.6 274.4 6 6
-piece crumbling 0 0.6 284.4 6 6
-piece crumbling 4 0.6 294.4 6 6 item
-piece crumbling 0 0.6 304.4 6 6
-piece solid 0 0.6 323.9 36 24
-decor rocks -18 0.6 74 -180 3
-decor tree_round -18 0.6 72.5 135 3
-decor rocks 18 0.6 67 90 3
-decor rocks 18 0.6 67 45 2
-decor tree_pine -21 0.6 161 -90 2
-decor tree_round -21 0.6 165.5 90 2.5
-decor rocks 21 0.6 172 -15 3
-decor rocks 21 0.6 172.5 -120 3
-decor rocks -13 0.6 213 120 2
-decor tree_round -13 0.6 222 -60 3.5
-decor tree_round 13 0.6 217.5 -105 3
-decor tree_round 13 0.6 219.5 45 2.5
-decor rocks -16 0.6 323.5 135 3
-decor tree_round -16 0.6 316 -105 3.5
-decor tree_round 16 0.6 323 90 2.5
-decor rocks 16 0.6 327 -15 3
-exit 0 0.6 339.9
+piece sliding 0 0 8.6 8 8
+piece hammer 0 0 22.2 8 10
+piece sliding 0 0.4 35.8 8 8
+piece hammer 0 0.4 49.4 8 10
+piece sliding 0 0.8 63 8 8
+piece hammer 0 0.8 76.6 8 10
+piece solid 0 0.8 100.6 40 30
+piece solid 11 2 101 12 8
+piece solid 11 3.2 101 6 6 item
+piece solid -10 2 101 10 10 item
+piece sliding -12 0.8 124.6 8 8
+piece sliding -12 0.8 137.6 8 8 item
+piece sliding -12 0.8 150.6 8 8
+piece sliding -12 0.8 163.6 8 8
+piece hammer 12 0.8 121.7 12 12
+piece hammer 12 0.8 133.8 12 12
+piece hammer 12 0.8 145.9 12 12
+piece hammer 12 0.8 158 12 12
+piece solid 0 0.8 186.6 46 30
+piece solid -14 2 186 8 12
+piece solid -14 3.2 186 6 6 item
+piece solid 14 2 186 8 12 item
+wall -7 7.8 210.6 1 16 10
+wall -11 9.8 222.6 1 16 12
+wall 7 7.8 210.6 1 16 10
+wall 11 9.8 222.6 1 16 12
+piece solid 0 0.8 242.6 30 22
+piece hammer 0 0.8 264.1 8 12
+piece hammer 0 0.8 280.6 8 12
+piece crumbling -3 0.8 293.5 5 5
+piece crumbling 0 0.8 302.9 5 5
+piece crumbling 3 0.8 312.3 5 5 item
+piece crumbling 0 0.8 321.7 5 5
+piece solid 0 0.8 340.7 36 24
+piece sliding 0 0.8 361.3 8 8
+piece hammer 0 0.8 374.7 8 10
+piece sliding 0 0.8 388.3 8 8
+piece hammer 0 0.8 401.7 8 10
+decor rocks -18 0.8 95.5 -180 3
+decor tree_round -18 0.8 94 135 3
+decor rocks 18 0.8 88.5 90 3
+decor rocks 18 0.8 88.5 45 2
+decor tree_pine -21 0.8 184 -90 2
+decor tree_round -21 0.8 188.5 90 2.5
+decor rocks 21 0.8 195 -15 3
+decor rocks 21 0.8 196 -120 3
+decor rocks -13 0.8 236.5 120 2
+decor tree_round -13 0.8 245 -60 3.5
+decor tree_round 13 0.8 240.5 -105 3
+decor tree_round 13 0.8 243 45 2.5
+decor rocks -16 0.8 340.5 135 3
+decor tree_round -16 0.8 333 -105 3.5
+decor tree_round 16 0.8 340 90 2.5
+decor rocks 16 0.8 344 -15 3
+exit 0 0.8 410.7
 
 section dog_park 3 Dog Park
 piece solid 0 0 18 44 30
@@ -817,20 +845,24 @@ piece solid 15 1.2 94 10 10
 piece solid 15 2.4 94 6 6 item
 piece solid -15 1.2 94 10 10 item
 piece sliding 0 0 127.5 12 10
-piece dogs 0 -1 155 22 36
-piece solid 0 -1 189 40 26
-piece solid 10 0.2 187 10 10
-piece solid 10 1.4 187 6 6 item
-piece solid -11 0.2 188 12 8 item
-wall -8 6 211 1 16 10
-wall -12 8 223 1 16 12
-wall -8 10 235 1 16 14
-wall 8 6 211 1 16 10
-wall 12 8 223 1 16 12
-wall 8 10 235 1 16 14
-piece hammer 0 -1 212.5 8 12
-piece hammer 0 -1 229 8 12
-piece solid 0 -1 253 40 26
+piece dogs 0 -1 152 22 30
+piece solid 0 -1 183 40 26
+piece solid 10 0.2 181 10 10
+piece solid 10 1.4 181 6 6 item
+piece solid -11 0.2 182 12 8 item
+wall -8 6 205 1 16 10
+wall -12 8 217 1 16 12
+wall -8 10 229 1 16 14
+wall 8 6 205 1 16 10
+wall 12 8 217 1 16 12
+wall 8 10 229 1 16 14
+piece hammer 0 -1 206.5 8 12
+piece hammer 0 -1 223 8 12
+piece solid 0 -1 247 40 26
+piece crumbling -3 -1 266.9 5 5
+piece crumbling 0 -1 276.3 5 5 item
+piece crumbling 3 -1 285.7 5 5
+piece crumbling 0 -1 295.1 5 5
 decor rocks -20 0 16 -15 3
 decor tree_round -20 0 18 -120 2
 decor tree_round 20 0 18 -105 3
@@ -839,15 +871,15 @@ decor tree_pine -23 0 96 -135 3
 decor tree_round -23 0 94.5 105 3.5
 decor rocks 23 0 110.5 165 3
 decor tree_round 23 0 96 150 3.5
-decor tree_pine -18 -1 183 -90 2.5
-decor tree_round -18 -1 195 105 3
-decor rocks 18 -1 188.5 120 3
-decor tree_pine 18 -1 198 45 2.5
-decor tree_round -18 -1 248.5 165 2
-decor tree_round -18 -1 248 -30 2.5
-decor rocks 18 -1 246 -135 2
-decor rocks 18 -1 243.5 -75 3
-exit 0 -1 270
+decor tree_pine -18 -1 177 -90 2.5
+decor tree_round -18 -1 189 105 3
+decor rocks 18 -1 182.5 120 3
+decor tree_pine 18 -1 192 45 2.5
+decor tree_round -18 -1 242.5 165 2
+decor tree_round -18 -1 242 -30 2.5
+decor rocks 18 -1 240 -135 2
+decor rocks 18 -1 237.5 -75 3
+exit 0 -1 301.6
 
 section grand_finale 3 Grand Finale
 piece hammer 0 0 16 22 26

@@ -52,7 +52,7 @@ namespace FootRace.Core
     public sealed class RaceEvents
     {
         public const double FirstRest = 12;          // nothing at all before this, give or take 30%
-        public const double Rest = 9, RestPerRace = 1; // seconds between events, and how much less each later race
+        public const double Rest = 9, RestPerRace = 0.7; // seconds between events, and how much less each later race
         public const double Grace = 2.5;             // after respawning, nothing aims at or hits you for this long
 
         public const double LightningWarning = 1.25;
@@ -82,7 +82,7 @@ namespace FootRace.Core
 
         private static readonly EventKind[] Bag =
         {
-            EventKind.Lightning, EventKind.Lightning, EventKind.Lightning, EventKind.Meteors, EventKind.Meteors,
+            EventKind.Lightning, EventKind.Lightning, EventKind.Meteors, EventKind.Meteors,
             EventKind.Gust, EventKind.Gust, EventKind.MoonGravity, EventKind.ButterRain
         };
 
@@ -143,7 +143,7 @@ namespace FootRace.Core
             WindDirection = _aim.NextDouble() < 0.5 ? -1 : 1;
             switch (kind)
             {
-                case EventKind.Lightning: Volley(1 + _race / 4, LightningGap, LightningWarning); break;
+                case EventKind.Lightning: Volley(1 + _race / 6, LightningGap, LightningWarning); break;
                 case EventKind.Meteors: Volley(7 + _race / 2, MeteorGap, MeteorWarning); break;
                 case EventKind.Gust: Lasting(GustWarning, GustTime); break;
                 case EventKind.MoonGravity: Lasting(MoonWarning, MoonTime); break;

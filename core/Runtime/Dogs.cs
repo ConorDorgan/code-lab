@@ -29,6 +29,7 @@ namespace FootRace.Core
 
         internal double X, Y, Z, VX, VZ, HomeX, HomeZ, FaceX, FaceZ = 1, Timer, Speed, Reaction, FearX, FearZ;
         internal bool Bitten; // already bit someone in this lunge
+        internal bool High;   // leaping at someone in the air
 
         internal bool Awake => State != DogState.Idle && State != DogState.GoHome;
     }
@@ -59,6 +60,7 @@ namespace FootRace.Core
         public const double RecoverTime = 1;
         public const double BiteReach = 0.7;
         public const double BiteHeight = 1;         // jump higher than this to clear a lunge
+        public const double HighBite = 1.7, HighHop = 1.2; // the same for someone who was already in the air when it ducked
         public const double BiteGap = 0.55;         // between bites on the same runner, whichever dog it is
         public const double ScareTime = 3;
         public const double Spacing = 1;
@@ -202,8 +204,8 @@ namespace FootRace.Core
                     break;
                 case DogState.Chase:
                     if (target == null) { Enter(d, DogState.GoHome); break; }
-                    // Dogs don't jump at someone on the way up, so hopping all the way across doesn't work.
-                    if (distance < LungeRange && target.VY <= 0.5) { Enter(d, DogState.Crouch, CrouchTime); break; }
+                    // Dogs don't jump at someone on the way up, and leap higher at someone in the air, so hopping all the way across doesn't work.
+                    if (distance < LungeRange && target.VY <= 0.5) { d.High = target.Y > _y + 0.3; Enter(d, DogState.Crouch, CrouchTime); break; }
                     Head(target, d, d.Speed, 0.7, d.Speed, ref wantX, ref wantZ);
                     break;
                 case DogState.Crouch:
@@ -250,7 +252,7 @@ namespace FootRace.Core
             d.Z += d.VZ * dt;
             StayOn(d);
             double t = 1 - d.Timer / LungeTime;
-            d.Y = _y + (d.State == DogState.Lunge ? 4 * LungeHop * t * (1 - t) : 0);
+            d.Y = _y + (d.State == DogState.Lunge ? 4 * (d.High ? HighHop : LungeHop) * t * (1 - t) : 0);
             if (d.State == DogState.Lunge && !d.Bitten) Bite(index, d, bites);
         }
 
@@ -271,7 +273,7 @@ namespace FootRace.Core
             foreach (var t in _tracks)
             {
                 double x = t.X - d.X, z = t.Z - d.Z;
-                if (!t.Here || t.Safe > 0 || t.Y > _y + BiteHeight || x * x + z * z > BiteReach * BiteReach) continue;
+                if (!t.Here || t.Safe > 0 || t.Y > _y + (d.High ? HighBite : BiteHeight) || x * x + z * z > BiteReach * BiteReach) continue;
                 t.Safe = BiteGap;
                 d.Bitten = true;
                 bites.Add(new DogBite

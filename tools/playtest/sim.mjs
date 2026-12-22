@@ -9,7 +9,7 @@ import vm from 'node:vm';
 const here = new URL('.', import.meta.url), three = pathToFileURL(join(process.env.THREE_DIR || join(here.pathname, 'node_modules/three'), 'build/three.module.js')).href;
 // Stand-ins for the two files that need models.
 const VIEW = `import * as THREE from 'three'; export { THREE }; const g = () => new THREE.Group();
-export const ARCH_SCALE = 1, at = (p, up = 0) => new THREE.Vector3(-p.x, p.y + up, p.z), fromThree = v => ({ x: -v.x, y: v.y, z: v.z }), hasModel = () => false, model = g, decor = g, dogModel = () => null,
+export const ARCH_SCALE = 1, at = (p, up = 0) => new THREE.Vector3(-p.x, p.y + up, p.z), fromThree = v => ({ x: -v.x, y: v.y, z: v.z }), hasModel = () => false, model = g, decor = g, dogModel = () => null, goblinModel = () => null,
   runnerModel = () => { const scene = g(); for (const n of 'LR') scene.add(Object.assign(new THREE.Bone(), { name: 'Hand' + n })); return { scene, animations: ['Idle', 'Run', 'Jump', 'Fall', 'Stumble', 'BowShoot'].map(n => new THREE.AnimationClip(n, 1, [])) }; }, platform = () => { const m = g(); m.userData.item = g(); return m; }, animateHazard = () => {};`;
 const LOOK = `export class RivalLook { kick() {} draw() {} dispose() {} }`;
 const js = source => 'data:text/javascript,' + encodeURIComponent(source);
@@ -61,21 +61,21 @@ export function upgradesBy(race, rng) {
 }
 
 /**
- * One race between `count` computers, 1 for nobody to get in the way. Returns a list of runners: { took, done, metres, fails: [{ cause, way, section, platform, z }], ... }.
- * way is 'fell' or 'died'. Causes: gap, crumbling, sliding, wall run, hammer, dogs, fan, wind, storm, lightning, meteor, rival, slip (tripped over a pick-up on the ground or fell off by themselves).
+ * One race between `count` computers, 1 for nobody to get in the way.  builds is a list of stats, one each. Returns a list of runners: { took, done, metres, fails: [{ cause, way, section, platform, z }], ... }.
+ * way is 'fell' or 'died'. Causes: gap, crumbling, sliding, wall run, hammer, dogs, fan, wind, storm, lightning, meteor, goblin, rival.
  */
-export function race(maps, { seed = 1, race: number = 1, skill = 'normal', count = 1, storm = true, limit = 400, upgrades = true, stats, watch } = {}) {
-  const rng = new Rng(seed * 7919 + number), who = i => ({ name: `r${i}`, stats: stats || (upgrades ? M.statsFrom(upgradesBy(number, rng)) : R.BASE) });
+export function race(maps, { seed = 1, race: number = 1, skill = 'normal', count = 1, storm = true, goblins = storm, limit = 400, upgrades = true, stats, builds, watch } = {}) {
+  const rng = new Rng(seed * 7919 + number), who = i => ({ name: `r${i}`, stats: builds?.[i] || stats || (upgrades ? M.statsFrom(upgradesBy(number, rng)) : R.BASE) });
   const kind = typeof skill === 'string' ? SKILLS[skill] : skill, cast = [...Array(count).keys()].map(who);
   SKILLS.sim = kind;
-  const p = play(maps, R.BASE, { rivals: cast, skill: 'sim', seed: seed + 100, storm, race: number, realRespawn: true }), runners = p.opponents;
+  const p = play(maps, R.BASE, { rivals: cast, skill: 'sim', seed: seed + 100, storm, goblins, race: number, realRespawn: true }), runners = p.opponents;
   Object.defineProperty(p, 'racers', { get: () => runners });
   Object.defineProperty(p, 'everyone', { get: () => [...runners, ...p.systems.flatMap(s => s.targets || [])] });
   p.move = nothing;
   p.pos = { x: 0, y: 0, z: -9999 };
   let source = null;
   const as = (o, name, cause) => { const was = o[name]; o[name] = function (...a) { const before = source; source = cause; try { return was.apply(this, a); } finally { source = before; } }; };
-  for (const s of p.systems) if (s.tick) as(s, 'tick', { Dogs: 'dogs', Weather: 'storm' }[s.constructor.name] || 'rival');
+  for (const s of p.systems) if (s.tick) as(s, 'tick', { Dogs: 'dogs', Weather: 'storm', Goblins: 'goblin' }[s.constructor.name] || 'rival');
   const gates = p.platforms.filter(q => q.gate);
   const out = runners.map((r, i) => {
     const o = { index: i, fails: [], hits: {}, blown: 0, inStorm: 0, closest: 999, items: 0, runner: r }, sectionOf = z => Math.max(0, gates.findLastIndex(g => g.z - g.l / 2 <= z));
@@ -106,7 +106,7 @@ export function race(maps, { seed = 1, race: number = 1, skill = 'normal', count
       if (r.falling && !was && !r.health.gone) {
         const on = p.platforms[r.lastOn], next = r.brain.route?.[r.brain.k + 1], to = next && p.platforms[next.piece];
         fail(last && p.time - last.at < 5 ? last.cause : p.weather.events.biting('Gust') ? 'wind' : r.lastState === 'wall' || next?.axis ? 'wall run' : on?.kind === 'crumbling' || to?.kind === 'crumbling' ? 'crumbling'
-          : on?.kind === 'sliding' || to?.kind === 'sliding' ? 'sliding' : on?.kind === 'fan' ? 'fan' : on?.kind === 'hammer' || on?.kind === 'dogs' ? 'gap' : 'gap', 'fell');
+          : on?.kind === 'sliding' || to?.kind === 'sliding' ? 'sliding' : on?.kind === 'fan' ? 'fan' : 'gap', 'fell');
       }
       if (p.started && p.clock > 8 && !r.gone) o.closest = Math.min(o.closest, r.pos.z - p.weather.front);
       watch?.(r, p, o);
@@ -116,5 +116,5 @@ export function race(maps, { seed = 1, race: number = 1, skill = 'normal', count
   let ticks = 0;
   while (runners.some(r => !r.done) && p.clock < limit) { p.tick(); ticks++; }
   const metres = p.platforms.at(-1).z;
-  return out.map(({ runner, ...o }) => ({ ...o, done: !!runner.done, took: runner.done ? runner.took : null, clock: runner.done ? runner.took - runner.penalty : limit, rescues: runner.rescues, metres, place: p.race.placeOf(runner), ticks }));
+  return out.map(({ runner, ...o }) => ({ ...o, done: !!runner.done, took: runner.done ? runner.took : null, clock: runner.done ? runner.took - runner.penalty : limit, rescues: runner.rescues, metres, z: runner.z, place: p.race.placeOf(runner), ticks }));
 }

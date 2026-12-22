@@ -58,7 +58,20 @@ public class DogsTests
     }
 
     [Fact]
-    public void JumpingClearsALunge() => Assert.Empty(Stand(Pack(), (float)DogPack.BiteHeight + 0.1f, 8));
+    public void JumpingClearsALunge() => Assert.Empty(Stand(Pack(), (float)DogPack.HighBite + 0.1f, 8));
+
+    // 1.4 m up is over a normal lunge, but not over one at someone who was already in the air when the dog ducked.
+    [Fact]
+    public void DogsLeapHigherAtSomeoneAlreadyInTheAir()
+    {
+        int Bites(bool hopping)
+        {
+            var pack = Pack(1, 12, 12);
+            return Enumerable.Range(0, 1200).Sum(_ => pack.Tick(Dt, new[] { At(0, 2 + (hopping || pack.Dogs.Any(d => d.State == DogState.Lunge) ? 1.4f : 0), 20) }).Count);
+        }
+        Assert.True(Bites(true) > 5);
+        Assert.Equal(0, Bites(false));
+    }
 
     [Fact]
     public void ALungeIsWarnedOfAndItsDirectionIsFixed()

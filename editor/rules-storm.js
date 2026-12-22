@@ -3,17 +3,18 @@
 import { HEALTH } from './rules.js';
 import { Rng } from './rules-rng.js';
 
-export const STORM = { startDelay: 8, startBehind: 35, speed: 6.2, tooClose: 4, headStart: 22, carryPenalty: 5, edgeDamage: 8, deepDamage: 1.5, mostDamage: 40 };
+export const STORM = { startDelay: 8, startBehind: 35, speed: 5.2, speedPerRace: 0.12, tooClose: 4, headStart: 22, carryPenalty: 5, edgeDamage: 8, deepDamage: 1.5, mostDamage: 40 };
 
 export class Storm {
-  /** checkpoints: the middle (z) of each one, the start and the finish included. */
-  constructor(checkpoints) {
+  /** checkpoints: the middle (z) of each one, the start and the finish included. race counts from 1. */
+  constructor(checkpoints, race = 1) {
+    this.speed = STORM.speed + STORM.speedPerRace * (Math.max(1, race) - 1);
     this.checkpoints = [...checkpoints].sort((a, b) => a - b);
     this.start = this.checkpoints[0] - STORM.startBehind;
     this.stop = Math.max(this.start, this.checkpoints[this.checkpoints.length - 2] - STORM.headStart);
   }
 
-  front(time) { return Math.min(this.stop, this.start + STORM.speed * Math.max(0, time - STORM.startDelay)); }
+  front(time) { return Math.min(this.stop, this.start + this.speed * Math.max(0, time - STORM.startDelay)); }
 
   /** Health lost a second. */
   damageRate(z, time) {
@@ -30,13 +31,13 @@ export class Storm {
 }
 
 export const EVENTS = {
-  firstRest: 12, rest: 9, restPerRace: 1, grace: 2.5, lightningWarning: 1.25, lightningRadius: 3, radiusShare: 0.3, lightningGap: 1, between: 2.5,
+  firstRest: 12, rest: 9, restPerRace: 0.7, grace: 2.5, lightningWarning: 1.25, lightningRadius: 3, radiusShare: 0.3, lightningGap: 1, between: 2.5,
   meteorWarning: 1.15, meteorRadius: 1.9, meteorGap: 0.4, meteorSpread: 6, meteorDamage: 25, meteorHeight: 2.5, meteorPush: 7, meteorLift: 5, meteorSafe: 1,
   gustWarning: 1.6, gustTime: 3.5, gustGround: 1.5, gustAir: 3.5, moonWarning: 1.2, moonTime: 8, moonGravity: 0.45, butterWarning: 1.2, butterTime: 7, butterTraction: 0.3,
   reach: 10, topSpeed: 12,
 };
 export const EVENT_KINDS = ['Lightning', 'Meteors', 'Gust', 'MoonGravity', 'ButterRain'];
-const BAG = ['Lightning', 'Lightning', 'Lightning', 'Meteors', 'Meteors', 'Gust', 'Gust', 'MoonGravity', 'ButterRain'];
+const BAG = ['Lightning', 'Lightning', 'Meteors', 'Meteors', 'Gust', 'Gust', 'MoonGravity', 'ButterRain'];
 const E = EVENTS;
 
 export class RaceEvents {
@@ -57,7 +58,7 @@ export class RaceEvents {
     this.wind = this.aim.nextDouble() < 0.5 ? -1 : 1;
     const volley = (shots, gap, warning) => Object.assign(this, { shots, gap, warning, duration: (shots - 1) * gap + warning + 0.5 });
     const lasting = (warning, time) => Object.assign(this, { warning, duration: warning + time });
-    if (kind === 'Lightning') volley(1 + Math.floor(this.race / 4), E.lightningGap, E.lightningWarning);
+    if (kind === 'Lightning') volley(1 + Math.floor(this.race / 6), E.lightningGap, E.lightningWarning);
     else if (kind === 'Meteors') volley(7 + Math.floor(this.race / 2), E.meteorGap, E.meteorWarning);
     else if (kind === 'Gust') lasting(E.gustWarning, E.gustTime);
     else if (kind === 'MoonGravity') lasting(E.moonWarning, E.moonTime);

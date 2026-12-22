@@ -32,7 +32,7 @@ export const UPGRADES = [
   up('moon_boots', 'Moon Boots', 'Jump 35% higher.', 'Rare', 1, { jumpHeight: 0.35 }),
 
   up('grappling_hook', 'Grappling Hook', 'Press G to pull yourself to a ledge.', 'Legendary', 1, {}, 'GrapplingHook'),
-  up('rocket_legs', 'Rocket Legs', 'Run 25% faster and jump 25% higher.', 'Legendary', 1, { moveSpeed: 0.25, jumpHeight: 0.25 }),
+  up('rocket_legs', 'Rocket Legs', 'Run 18% faster and jump 25% higher.', 'Legendary', 1, { moveSpeed: 0.18, jumpHeight: 0.25 }),
   up('trampoline_butt', 'Trampoline Butt', 'Bounce after long falls and launch anyone nearby.', 'Legendary', 1, {}, 'SpringLanding'),
 ];
 export const upgrade = id => UPGRADES.find(u => u.id === id);
