@@ -2,7 +2,7 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { at, runnerModel, THREE } from './view.js';
 
-const NEAR = 45, FAR = 300, NAMED = 60, SHADOWS = 35; // metres from the camera
+const NEAR = 45, FAR = 300, NAMED = 45, SHADOWS = 35; // metres from the camera
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
 
@@ -90,7 +90,7 @@ export class RivalLook {
     const want = Math.atan2(-motor.facing.x, motor.facing.z), turn = want - this.scene.rotation.y;
     this.scene.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 16);
     if (this.tag.visible) {
-      const size = 0.55 * Math.max(1, away / 14); // stays readable further off
+      const size = 0.5 * Math.sqrt(Math.max(0.3, away / 12)); // stays readable further off
       this.tag.scale.set(size * 4, size, 1);
       this.tag.position.copy(here).y += 1.75 + size / 2;
     }

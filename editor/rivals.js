@@ -112,7 +112,7 @@ export class Brain {
       if (route && this.on === here && route[this.k + 1]) return;
       const i = route ? route.findIndex((s, i) => i >= this.k && !s.axis && s.piece === here) : -1;
       this.on = here;
-      if (i >= 0 && i < route.length - 1) this.moveOn(i); else this.plan();
+      if (i >= 0 && i < route.length - 1 && (me.item || !isIsland(me.standing))) this.moveOn(i); else this.plan(); // islands have boxes to look for
       if (me.standing.checkpoint) this.streak = 0;
     } else if (me.motor.state === 'WallRunning' && this.last !== 'WallRunning' && route) {
       const i = route.findIndex((s, i) => i >= this.k && s.axis && Math.abs(s[other(s.axis)][0] - me[other(s.axis)]) < 0.7 && me[s.axis] > s[s.axis][0] - 1 && me[s.axis] < s[s.axis][1] + 1);
@@ -152,7 +152,7 @@ export class Brain {
       if (boxes.length) {
         const box = boxes[this.rng.nextInt(boxes.length)], there = findWay(platforms, from, box.phase, first, last, price);
         const back = there && findWay(platforms, box.phase, last, first, last, price);
-        if (back && there[there.length - 1].cost + back[back.length - 1].cost < cost + 5) way = [...there, ...back.slice(1)];
+        if (back && there[there.length - 1].cost + back[back.length - 1].cost < cost + 7) way = [...there, ...back.slice(1)];
       }
     }
     this.route = way;

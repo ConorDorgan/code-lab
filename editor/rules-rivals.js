@@ -1,4 +1,5 @@
 // What computer rivals are like and what they choose: a copy of Rivals.cs. rivals.js does the running.
+import { PICKUP } from './rules-pickups.js';
 
 /**
  * reaction: seconds to notice something. pace: share of full speed on open ground. mistake: chance of getting a jump wrong.
@@ -11,7 +12,7 @@ export const SKILLS = {
   hard: { reaction: 0.2, pace: 1, mistake: 0.02, judge: 0.95, aim: 2.5, aggression: 0.8, mercy: 3, greed: 0.7 },
 };
 
-export const RESCUE_AFTER = 40; // seconds without getting any further
+export const RESCUE_AFTER = 60; // seconds without getting any further
 
 /**
  * Who to aim at, or -1. Each candidate is { distance, ahead, sinceHit, last } with sinceHit in seconds and last true for whoever
@@ -40,7 +41,7 @@ export function wantsItem(id, s) {
   const urge = Math.min(1, s.held / 20);
   switch (id) {
     case 'banana': return s.grounded && s.behind < 8 + 22 * urge;
-    case 'swap': return s.grounded && s.ahead > 15 - 10 * urge && s.ahead < 150;
+    case 'swap': return s.grounded && s.ahead > 15 - 10 * urge && s.ahead < PICKUP.swap.range;
     case 'energy_drink': return s.grounded && s.clear;
     case 'giant_fist': return s.inFront < 4;
     case 'first_aid_kit': return s.health < 45 + 30 * urge;
