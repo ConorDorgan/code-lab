@@ -6,6 +6,7 @@ import { Aim } from './aim.js';
 import { Shots } from './weapons.js';
 import { Dummy } from './opponents.js';
 import { Race } from './race.js';
+import { Online } from './ghost.js';
 import { Dogs } from './dogs.js';
 import { Goblins } from './goblin.js';
 import { PickupEffects } from './pickups.js';
@@ -24,10 +25,10 @@ const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 
 /** The course, and the player running it. */
 export class Play extends Runner {
   /** options: { storm, seed, race }, for storm.js and goblin.js, { goblins: false } to do without him, and { rivals, skill, realRespawn }. rivals is how many, or a list of
-   * { name, shirt, hair, stats }. Without any there are dummies to shoot at instead, and no countdown. */
+   * { name, shirt, hair, stats }. Without any there are dummies to shoot at instead, and no countdown. online: { room, players, stats } makes everyone else Ghosts (see ghost.js). */
   constructor(stage, maps, stats, hooks, options = {}) {
     super(stats);
-    const { rivals = 0, skill = 'normal', seed = Date.now(), realRespawn = false } = options;
+    const { rivals = 0, skill = 'normal', seed = Date.now(), realRespawn = false, online } = options;
     this.realRespawn = realRespawn;
     this.world = this.me = this;
     Object.assign(this, { stage, hooks, options, maps, group: new THREE.Group(), keys: new Set(), stick: { x: 0, y: 0 }, pressed: {}, time: 0, clock: 0, left: 0 });
@@ -47,11 +48,12 @@ export class Play extends Runner {
     this.rng = new Rng(seed);
     this.aim = new Aim(this);
     this.gear = Object.fromEntries(Object.entries(ITEMS).map(([id, item]) => [id, item.make(this)]));
-    this.race = rivals.length || rivals > 0 ? new Race(this, rivals, skill) : null;
+    this.race = online || rivals.length || rivals > 0 ? new Race(this, rivals, skill, online) : null;
     this.opponents = this.race?.rivals || this.platforms.filter(p => p.checkpoint && p !== this.platforms[0]).map(p => new Dummy(p, this.group));
     if (this.race) this.race.lineUp(); else this.respawn(this.platforms[0]);
     this.animate('Idle');
     this.systems = SYSTEMS.map(S => new S(this));
+    if (online) this.systems.push(new Online(this, online.room, this.opponents));
     this.abilities = this.systems.find(s => s instanceof Abilities);
   }
 
