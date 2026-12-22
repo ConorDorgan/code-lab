@@ -1,0 +1,30 @@
+"""Exports the few models the map editor shows, as GLB files for the web."""
+import os
+import sys
+
+import bpy
+
+import props
+from kit import ROOT, reset
+from runner import build, build_animations
+
+OUT = os.path.join(ROOT, "..", "editor", "models")
+MODELS = [props.hammer, props.hammer_frame, props.fan_body, props.fan_blades, props.item_box, props.flag, props.tree, props.pine,
+          props.rocks, props.cloud, lambda: props.arch("start_arch", "Blue", False), lambda: props.arch("finish_arch", "Red", True)]
+
+
+def save(name, animated=False):
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", export_yup=True, export_apply=not animated,
+                              export_texcoords=False, export_animations=animated, export_animation_mode="ACTIONS",
+                              export_optimize_animation_size=True)
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for make in MODELS:
+        reset()
+        save(make().name)
+    reset()
+    _, rig = build("Spiky")
+    build_animations(rig)
+    save("runner", animated=True)

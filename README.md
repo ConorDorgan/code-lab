@@ -10,7 +10,8 @@ a new upgrade after every race.
 - [Game design](docs/DESIGN.md)
 - [Unity setup](docs/UNITY_SETUP.md)
 - [Art](art/README.md)
+- [Map editor](editor/README.md)
 
-Run the rules tests with `dotnet test tests`.
+Run the rules tests with `dotnet test tests` and the editor's with `node editor/test.mjs`.
 
 The previous project in this repo (Code Lab, a Python and SQL learning app) is on the `archive/code-lab` branch.

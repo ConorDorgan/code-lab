@@ -1,0 +1,601 @@
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { BASE, check, checkpointAt, CHECKPOINT, DECOR, hammerSwing, KINDS, LATE_GAME, parse, slideOffset, write } from './rules.js';
+import { animateHazard, at, createStage, decor, fromThree, loadModels, model, platform, THREE } from './view.js';
+import { Play } from './play.js';
+
+const $ = id => document.getElementById(id);
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const KIND_NAMES = { solid: 'Grass', crumbling: 'Crumbling', sliding: 'Sliding', hammer: 'Hammer', fan: 'Fan' };
+const DECOR_NAMES = { tree_round: 'Round tree', tree_pine: 'Pine tree', rocks: 'Rocks', cloud: 'Cloud', checkpoint_flag: 'Flag' };
+const SIZES = { solid: [4, 5], crumbling: [3, 4], sliding: [4, 5], hammer: [4, 9], fan: [4, 9] };
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const snap = v => Math.round(v * 2) / 2;
+
+// ---------- Maps and saving ----------
+
+let originals = new Map(); // id -> text shipped with the game
+let maps = [], map = null, selected = null; // selected: { type: 'piece' | 'decor' | 'exit', i }
+let play = null;
+const history = new Map(); // id -> { undo: [], redo: [], now }
+
+const store = {
+  db: null, waiting: new Map(), busy: false, timer: 0,
+  local: { get() { try { return JSON.parse(localStorage.getItem('course-editor') || '{}'); } catch { return {}; } }, set(v) { try { localStorage.setItem('course-editor', JSON.stringify(v)); } catch { /* storage is off */ } } },
+
+  async connect() {
+    if (!window.claude?.use) return;
+    const db = await Promise.race([window.claude.use('db'), new Promise(r => setTimeout(r, 10000, null))]).catch(() => null);
+    if (!db) return;
+    // A cached answer can be older than what another device saved, so wait for a fresh one.
+    let stop;
+    const snapshot = await new Promise((yes, no) => {
+      setTimeout(no, 10000, new Error('timeout'));
+      stop = db.collection('maps').onSnapshot(s => { if (!s.metadata?.fromCache) yes(s); }, no);
+    }).finally(() => stop?.());
+    this.db = db;
+    const docs = Object.fromEntries(snapshot.docs.map(d => [d.id, d.data()]));
+    // Edits this browser made while it couldn't save go in now.
+    for (const [id, { unsaved, ...doc }] of Object.entries(this.local.get())) if (unsaved) { docs[id] = doc; this.waiting.set(id, doc); }
+    if (this.waiting.size) this.timer = setTimeout(() => this.flush(), 0);
+    return docs;
+  },
+
+  save(id, doc) {
+    this.keep(id, { ...doc, unsaved: true });
+    this.waiting.set(id, doc);
+    this.show('Saving…');
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), 700);
+  },
+
+  keep(id, doc) { this.local.set({ ...this.local.get(), [id]: doc }); },
+
+  async flush() {
+    if (this.busy) return;
+    if (!this.db) return this.show('Saved in this browser only');
+    this.busy = true;
+    let failed = false;
+    for (const [id, doc] of [...this.waiting]) {
+      try {
+        await this.db.doc(`maps/${id}`).set(doc);
+        if (this.waiting.get(id) === doc) { this.waiting.delete(id); this.keep(id, doc); }
+      } catch (e) { console.error(e); failed = true; break; }
+    }
+    this.busy = false;
+    if (failed) { this.show('Couldn’t save. Retrying…'); this.timer = setTimeout(() => this.flush(), 5000); }
+    else if (this.waiting.size) this.flush();
+    else this.show('All changes saved');
+  },
+  show(text) { $('saved').textContent = text; },
+};
+
+function applySaved(docs) {
+  for (const [id, doc] of Object.entries(docs || {})) {
+    if (!doc || typeof doc !== 'object') continue;
+    if (doc.deleted) { maps = maps.filter(m => m.id !== id); continue; }
+    try {
+      const [m] = parse(doc.text);
+      if (!m || m.id !== id) continue;
+      const i = maps.findIndex(x => x.id === id);
+      i < 0 ? maps.push(m) : maps[i] = m;
+    } catch (e) { console.warn(`Skipped saved map ${id}`, e); }
+  }
+}
+
+function commit() {
+  const text = write(map), h = historyOf(map);
+  if (text === h.now) return;
+  h.undo.push(h.now);
+  if (h.undo.length > 200) h.undo.shift();
+  h.redo = [];
+  h.now = text;
+  store.save(map.id, { text, deleted: false });
+  refresh();
+}
+function historyOf(m) {
+  if (!history.has(m.id)) history.set(m.id, { undo: [], redo: [], now: write(m) });
+  return history.get(m.id);
+}
+function travel(from, to) {
+  const h = historyOf(map);
+  if (play || !h[from].length) return;
+  h[to].push(h.now);
+  h.now = h[from].pop();
+  replace(parse(h.now)[0]);
+  store.save(map.id, { text: h.now, deleted: false });
+}
+function replace(next) {
+  maps[maps.indexOf(map)] = next;
+  map = next;
+  if (selected && !target()) selected = null;
+  rebuild();
+  refresh();
+}
+
+function open(m) {
+  map = m;
+  selected = null;
+  historyOf(m);
+  rebuild();
+  refresh();
+  frameMap();
+}
+
+const newId = () => 'map_' + Math.random().toString(36).slice(2, 8);
+function addMap(m) {
+  maps.push(m);
+  store.save(m.id, { text: write(m), deleted: false });
+  open(m);
+}
+function removeMap() {
+  const gone = map, i = maps.indexOf(map);
+  if (maps.length < 2) return toast('Keep at least one section.');
+  maps.splice(i, 1);
+  store.save(gone.id, { deleted: true });
+  open(maps[Math.min(i, maps.length - 1)]);
+  toast(`Deleted “${gone.name}”.`, 'Undo', () => { maps.splice(i, 0, gone); store.save(gone.id, { text: write(gone), deleted: false }); open(gone); });
+}
+
+// ---------- 3D editing ----------
+
+const canvas = $('view');
+const stage = createStage(canvas);
+const orbit = new OrbitControls(stage.camera, canvas);
+orbit.maxPolarAngle = Math.PI * 0.49;
+orbit.minDistance = 5;
+orbit.maxDistance = 110;
+const world = new THREE.Group(), overlay = new THREE.Group();
+stage.scene.add(world, overlay);
+let handles = []; // { type, i, object }
+let result = null;
+
+const target = () => !selected ? null : selected.type === 'exit' ? map.exit : map[selected.type === 'piece' ? 'pieces' : 'decor'][selected.i];
+
+function rebuild() {
+  world.clear();
+  handles = [];
+  const add = (object, type, i) => { world.add(object); if (type) handles.push({ type, i, object }); return object; };
+  const start = checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l });
+  add(platform(start));
+  add(model('start_arch')).position.copy(at(start));
+  map.pieces.forEach((p, i) => add(platform(p), 'piece', i));
+  map.decor.forEach((d, i) => add(decor(d), 'decor', i));
+  const end = platform(checkpointAt(map.exit)), arch = model('finish_arch');
+  end.add(arch);
+  add(end, 'exit', 0);
+}
+
+function boxOf(p) {
+  if (p.w) return new THREE.Box3().setFromCenterAndSize(at(p, -0.7), new THREE.Vector3(p.w, 1.5, p.l)).expandByScalar(0.06);
+  return new THREE.Box3().setFromObject(handles.find(h => h.type === 'decor' && map.decor[h.i] === p).object);
+}
+function outline(box, color) {
+  const lines = new THREE.Box3Helper(box, color);
+  lines.material.depthTest = false;
+  lines.renderOrder = 5;
+  overlay.add(lines);
+}
+function jumpLine(a, b, color) {
+  // From the nearest edge of one platform to the nearest edge of the next, arcing like a jump.
+  const near = (p, q) => ({ x: clamp(q.x, p.x - p.w / 2 + 0.4, p.x + p.w / 2 - 0.4), y: p.y + 0.15, z: clamp(q.z, p.z - p.l / 2 + 0.4, p.z + p.l / 2 - 0.4) });
+  const from = at(near(a, b)), to = at(near(b, a)), top = from.clone().lerp(to, 0.5);
+  top.y = Math.max(from.y, to.y) + Math.min(2, from.distanceTo(to) * 0.35);
+  const tube = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, top, to), 16, color === '#ffffff' ? 0.08 : 0.16, 6);
+  overlay.add(new THREE.Mesh(tube, new THREE.MeshBasicMaterial({ color })));
+}
+
+const arrow = new THREE.Group();
+{
+  const mat = new THREE.MeshBasicMaterial({ color: '#ffc93c', depthTest: false, transparent: true });
+  for (const s of [1, -1]) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.6, 18), mat);
+    cone.position.y = s * 0.65;
+    if (s < 0) cone.rotation.x = Math.PI;
+    arrow.add(cone);
+  }
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.8, 10), mat);
+  arrow.add(bar);
+  arrow.traverse(o => { o.renderOrder = 6; });
+}
+
+function drawOverlay() {
+  overlay.clear();
+  result = check(map);
+  for (let i = 1; i < result.route.length; i++) jumpLine(result.nodes[result.route[i - 1]], result.nodes[result.route[i]], '#ffffff');
+  if (result.miss) jumpLine(result.nodes[result.miss.a], result.nodes[result.miss.b], '#f0483e');
+  for (const i of result.unreachable) outline(boxOf(map.pieces[i]), '#ff8a3d');
+  const t = target();
+  if (!t) return;
+  const box = boxOf(selected.type === 'exit' ? checkpointAt(t) : t);
+  outline(box, '#ffe066');
+  arrow.position.copy(box.getCenter(new THREE.Vector3()));
+  arrow.position.y = box.max.y + (selected.type === 'exit' ? 6.2 : 1.6) + (map.pieces[selected.i]?.kind === 'hammer' && selected.type === 'piece' ? 4 : 0);
+  overlay.add(arrow);
+}
+
+function frameMap() {
+  const box = new THREE.Box3().setFromObject(world), centre = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? 0.5 : -0.5, i & 2 ? 0.5 : -0.5, i & 4 ? 0.5 : -0.5).multiply(size).add(centre));
+  orbit.target.copy(centre);
+  // Back away until everything is in the picture.
+  for (let far = 14; far < orbit.maxDistance; far *= 1.06) {
+    stage.camera.position.copy(centre).add(new THREE.Vector3(0.8, 0.62, -0.5).normalize().multiplyScalar(far));
+    orbit.update();
+    stage.camera.updateMatrixWorld();
+    if (corners.every(c => { const v = c.clone().project(stage.camera); return Math.abs(v.x) < 0.94 && Math.abs(v.y) < 0.86 && v.z < 1; })) break;
+  }
+}
+
+const ray = new THREE.Raycaster();
+function aim(e) {
+  const r = canvas.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), stage.camera);
+}
+function hitTest(e) {
+  aim(e);
+  if (arrow.parent && ray.intersectObject(arrow, true).length) return { lift: true };
+  const hit = ray.intersectObjects(handles.map(h => h.object), true)[0];
+  if (!hit) return null;
+  return { ...handles.find(h => { let o = hit.object; while (o && o !== h.object) o = o.parent; return !!o; }), point: hit.point };
+}
+
+let drag = null;
+// Runs before OrbitControls so the camera stays still while something is being dragged.
+canvas.addEventListener('pointerdown', e => {
+  if (play || e.button) return;
+  const hit = hitTest(e);
+  drag = { x: e.clientX, y: e.clientY, moved: false, hit };
+  if (!hit) return;
+  orbit.enabled = false;
+  canvas.setPointerCapture(e.pointerId);
+  if (!hit.lift && !(selected?.type === hit.type && selected.i === hit.i)) { selected = { type: hit.type, i: hit.i }; drawOverlay(); inspector(); }
+  const t = target();
+  drag.start = { ...t };
+  if (hit.lift) {
+    const facing = stage.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    drag.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(facing, arrow.position);
+  } else drag.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y);
+  aim(e);
+  const p = ray.ray.intersectPlane(drag.plane, new THREE.Vector3());
+  drag.from = p && fromThree(p);
+}, true);
+
+canvas.addEventListener('pointermove', e => {
+  if (!drag) { if (!play) canvas.style.cursor = e.buttons ? 'grabbing' : ''; return; }
+  if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+  if (!drag.hit || !drag.moved || !drag.from) return;
+  aim(e);
+  const p = ray.ray.intersectPlane(drag.plane, new THREE.Vector3());
+  if (!p) return;
+  const now = fromThree(p), t = target();
+  if (drag.hit.lift) t.y = clamp(snap(drag.start.y + now.y - drag.from.y), -30, 40);
+  else { t.x = clamp(snap(drag.start.x + now.x - drag.from.x), -40, 40); t.z = clamp(snap(drag.start.z + now.z - drag.from.z), -5, 150); }
+  placeSelected();
+});
+const release = () => {
+  if (!drag) return;
+  const { moved, hit } = drag;
+  drag = null;
+  orbit.enabled = !play;
+  if (hit && moved) commit();
+  else if (!hit && !moved && selected) { selected = null; drawOverlay(); inspector(); }
+};
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', release);
+
+function placeSelected() {
+  const h = handles.find(x => x.type === selected.type && x.i === selected.i);
+  const t = target();
+  h.object.position.copy(at(selected.type === 'exit' ? checkpointAt(t) : t));
+  drawOverlay();
+  inspector();
+}
+
+function addPiece(kind) {
+  const [w, l] = SIZES[kind];
+  const after = selected?.type === 'piece' ? target() : map.pieces[map.pieces.length - 1] || checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l });
+  map.pieces.push({ kind, x: snap(after.x), y: after.y, z: snap(after.z + after.l / 2 + 3 + l / 2), w, l, item: false });
+  selected = { type: 'piece', i: map.pieces.length - 1 };
+  // Keep the finish beyond the new platform.
+  const p = target(), end = p.z + l / 2;
+  if (end > map.exit.z && p.z - l / 2 < map.exit.z + CHECKPOINT.l) Object.assign(map.exit, { x: p.x, y: p.y, z: snap(end + 3) });
+  changed();
+}
+function addDecor(name) {
+  const p = selected?.type === 'piece' ? target() : checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l });
+  map.decor.push({ model: name, x: snap(p.x + p.w / 2 - 0.5), y: name === 'cloud' ? p.y + 6 : p.y, z: snap(p.z), turn: 0, scale: 1 });
+  selected = { type: 'decor', i: map.decor.length - 1 };
+  changed();
+}
+function changed() { rebuild(); commit(); refresh(); }
+function removeSelected() {
+  if (!selected || selected.type === 'exit') return;
+  map[selected.type === 'piece' ? 'pieces' : 'decor'].splice(selected.i, 1);
+  selected = null;
+  changed();
+}
+function duplicateSelected() {
+  if (!selected || selected.type === 'exit') return;
+  const list = map[selected.type === 'piece' ? 'pieces' : 'decor'], t = target();
+  list.push({ ...t, z: snap(t.z + (t.l ? t.l + 3 : 2)) });
+  selected.i = list.length - 1;
+  changed();
+}
+
+// ---------- Panels ----------
+
+function refresh() { drawOverlay(); inspector(); list(); status(); const h = historyOf(map); $('undo').disabled = !h.undo.length; $('redo').disabled = !h.redo.length; }
+
+function list() {
+  $('maps').replaceChildren(...maps.map(m => {
+    const ok = check(m).ok;
+    const b = make('button', { type: 'button', className: 'map', onclick: () => m !== map && open(m) },
+      make('span', { textContent: m.name }), make('small', { textContent: ok ? ['Easy', 'Medium', 'Hard'][m.difficulty - 1] : 'Can’t be finished', className: ok ? '' : 'bad' }));
+    if (m === map) b.setAttribute('aria-current', 'true');
+    return b;
+  }));
+}
+
+const label = i => i === 0 ? 'the start' : i === result.nodes.length - 1 ? 'the finish' : `platform ${i}`;
+function status() {
+  const s = $('status'), { ok, miss, unreachable } = result;
+  s.className = ok ? 'ok' : 'bad';
+  const m = v => `${(Math.ceil(v * 10) / 10).toFixed(1)} m`;
+  s.textContent = ok ? 'Can be finished without upgrades'
+    : !miss ? 'Can’t be finished yet'
+    : `Can’t be finished yet: ${label(miss.b)} is ${[miss.far && m(miss.far) + ' too far', miss.high && m(miss.high) + ' too high'].filter(Boolean).join(' and ')} from ${label(miss.a)}`;
+  $('bonus').textContent = ok && unreachable.length ? `${unreachable.length === 1 ? '1 platform is' : unreachable.length + ' platforms are'} out of reach without upgrades (orange outline).` : '';
+}
+
+function field(text, input) { return make('label', { className: 'field' }, make('span', { textContent: text }), input); }
+function numberField(id, text, key, min, max, step, t) {
+  const input = make('input', { id, type: 'number', min, max, step, value: Math.round(t[key] * 100) / 100, inputMode: 'decimal' });
+  input.onchange = () => {
+    const v = Number(input.value);
+    if (input.value === '' || !Number.isFinite(v)) { input.value = t[key]; return; }
+    t[key] = clamp(Math.round(v / step) * step, min, max);
+    changed();
+  };
+  const nudge = (d, name) => make('button', { type: 'button', id: `${id}-${d < 0 ? 'less' : 'more'}`, textContent: d < 0 ? '−' : '+', ariaLabel: `${name} ${text.toLowerCase()}`,
+    onclick: () => { t[key] = clamp(Math.round((t[key] + d * step) / step) * step, min, max); changed(); } });
+  return make('div', { className: 'field' }, make('label', { htmlFor: id, textContent: text }), make('div', { className: 'stepper' }, nudge(-1, 'Decrease'), input, nudge(1, 'Increase')));
+}
+
+function inspector() {
+  const box = $('inspector'), t = target();
+  if (box.contains(document.activeElement) && drag) return;
+  const focus = document.activeElement?.id;
+  if (!t) {
+    const name = make('input', { id: 'map-name', value: map.name, maxLength: 40, onchange: e => { map.name = e.target.value.trim() || 'Untitled'; commit(); } });
+    const level = make('select', { id: 'map-difficulty', onchange: e => { map.difficulty = +e.target.value; commit(); } },
+      ...['Easy', 'Medium', 'Hard'].map((d, i) => make('option', { value: i + 1, textContent: d, selected: map.difficulty === i + 1 })));
+    const row = make('div', { className: 'row' }, make('button', { type: 'button', textContent: 'Duplicate', onclick: () => addMap({ ...parse(write(map))[0], id: newId(), name: `${map.name} copy`.slice(0, 40) }) }));
+    if (originals.has(map.id) && originals.get(map.id) !== write(map))
+      row.append(make('button', { type: 'button', textContent: 'Reset to original', onclick: () => { replace(parse(originals.get(map.id))[0]); commit(); } }));
+    row.append(make('button', { type: 'button', className: 'danger', textContent: 'Delete section', onclick: removeMap }));
+    box.replaceChildren(make('h2', { textContent: 'This section' }), field('Name', name), field('Difficulty', level),
+      make('p', { textContent: 'Harder sections turn up more in later races. Select anything in the picture to change it.' }), row);
+  } else {
+    const parts = [];
+    if (selected.type === 'piece') {
+      const kind = make('select', { id: 'kind', onchange: e => { t.kind = e.target.value; changed(); } },
+        ...KINDS.map(k => make('option', { value: k, textContent: KIND_NAMES[k], selected: t.kind === k })));
+      const item = make('input', { id: 'item', type: 'checkbox', checked: t.item, onchange: e => { t.item = e.target.checked; changed(); } });
+      parts.push(make('h2', { textContent: `Platform ${selected.i + 1}` }), field('Type', kind),
+        numberField('w', 'Width', 'w', 2, 10, 1, t), numberField('l', 'Length', 'l', 2, 14, 1, t),
+        make('label', { className: 'check' }, item, 'Has a pick-up box'));
+    } else if (selected.type === 'decor') {
+      const which = make('select', { id: 'decor-model', onchange: e => { t.model = e.target.value; changed(); } },
+        ...DECOR.map(k => make('option', { value: k, textContent: DECOR_NAMES[k], selected: t.model === k })));
+      parts.push(make('h2', { textContent: 'Scenery' }), field('Type', which), numberField('scale', 'Size', 'scale', 0.5, 4, 0.25, t),
+        numberField('turn', 'Turn', 'turn', -180, 180, 15, t), make('p', { textContent: 'Runners pass straight through scenery.' }));
+    } else parts.push(make('h2', { textContent: 'Finish' }), make('p', { textContent: 'The next section starts here. Drag it to where this one should end.' }));
+    parts.push(numberField('y', 'Height', 'y', -30, 40, 0.5, t), numberField('x', 'Left / right', 'x', -40, 40, 0.5, t), numberField('z', 'Forwards', 'z', -5, 150, 0.5, t));
+    if (selected.type !== 'exit') parts.push(make('div', { className: 'row' }, make('button', { type: 'button', textContent: 'Duplicate', onclick: duplicateSelected }),
+      make('button', { type: 'button', className: 'danger', textContent: 'Delete', onclick: removeSelected })));
+    box.replaceChildren(...parts);
+  }
+  if (focus) $(focus)?.focus();
+}
+
+let toastTimer = 0;
+function toast(text, action, run) {
+  const t = $('toast');
+  t.replaceChildren(make('span', { textContent: text }));
+  if (action) t.append(make('button', { type: 'button', textContent: action, onclick: () => { t.hidden = true; run(); } }));
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, action ? 8000 : 3500);
+}
+
+// ---------- Playtest ----------
+
+const sounds = {};
+let muted = false;
+function sound(name) {
+  if (muted) return;
+  const a = sounds[name] ||= new Audio(`sounds/${name}.wav`);
+  a.currentTime = 0;
+  a.volume = 0.5;
+  a.play().catch(() => {});
+}
+let run = null; // the maps being played, for Retry
+function startPlay(list) {
+  run = list;
+  play?.dispose();
+  world.visible = overlay.visible = orbit.enabled = false;
+  document.body.classList.add('playing');
+  $('finish').hidden = true;
+  $('hint').hidden = false;
+  if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Drag on the left to run and on the right to look around. Hold towards a ledge to climb it.';
+  play = new Play(stage, list, $('stats').value === 'late' ? LATE_GAME : BASE, {
+    sound,
+    clock: t => { const s = t.toFixed(1); if ($('clock').textContent !== s) $('clock').textContent = s; },
+    finish: t => { $('result').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; },
+  });
+  stage.resize();
+  canvas.focus();
+}
+function stopPlay() {
+  if (!play) return;
+  play.dispose();
+  play = null;
+  world.visible = overlay.visible = orbit.enabled = true;
+  document.body.classList.remove('playing');
+  stage.resize();
+  stage.light(orbit.target);
+  frameMap();
+}
+function randomRace() {
+  const pool = maps.filter(m => check(m).ok), pick = [];
+  while (pick.length < 5 && pool.length) pick.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
+  if (!pick.length) return toast('No section can be finished yet.');
+  startPlay(pick.sort((a, b) => a.difficulty - b.difficulty));
+}
+
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', KeyE: 'dive' };
+addEventListener('keydown', e => {
+  const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
+  if ($('share').open) return;
+  if (play) {
+    if (e.code === 'Escape') return stopPlay();
+    if (e.code === 'KeyR') return startPlay(run);
+    const k = KEYS[e.code];
+    if (!k || typing) return;
+    e.preventDefault();
+    if (!e.repeat && (k === 'jump' || k === 'dive')) play.press(k);
+    play.keys.add(k);
+    return;
+  }
+  if (typing) return;
+  const cmd = e.ctrlKey || e.metaKey;
+  if (cmd && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? travel('redo', 'undo') : travel('undo', 'redo'); }
+  else if (cmd && e.code === 'KeyY') { e.preventDefault(); travel('redo', 'undo'); }
+  else if (cmd && e.code === 'KeyD') { e.preventDefault(); duplicateSelected(); }
+  else if (!cmd && (e.code === 'Delete' || e.code === 'Backspace')) removeSelected();
+  else if (e.code === 'Escape') { selected = null; drawOverlay(); inspector(); }
+  else if (!cmd && selected) {
+    const step = { ArrowUp: ['z', 0.5], ArrowDown: ['z', -0.5], ArrowRight: ['x', 0.5], ArrowLeft: ['x', -0.5], PageUp: ['y', 0.5], PageDown: ['y', -0.5] }[e.code];
+    if (!step) return;
+    e.preventDefault();
+    target()[step[0]] += step[1];
+    placeSelected();
+    commit();
+  }
+});
+addEventListener('keyup', e => play?.keys.delete(KEYS[e.code]));
+addEventListener('blur', () => play?.keys.clear());
+
+// Drag to look around while playing; on touch screens the left half is a stick.
+const fingers = new Map();
+canvas.addEventListener('pointerdown', e => {
+  if (!play) return;
+  canvas.focus();
+  const r = canvas.getBoundingClientRect();
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, stick: e.pointerType === 'touch' && e.clientX - r.left < r.width / 2 });
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  const p = fingers.get(e.pointerId);
+  if (!play || !p) return;
+  if (p.stick) play.stick = { x: clamp((e.clientX - p.x) / 45, -1, 1), y: clamp((p.y - e.clientY) / 45, -1, 1) };
+  else {
+    play.look.yaw += (e.clientX - p.x) * 0.006;
+    play.look.pitch = clamp(play.look.pitch + (e.clientY - p.y) * 0.005, -0.1, 1.2);
+    p.x = e.clientX;
+    p.y = e.clientY;
+  }
+});
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { if (fingers.get(e.pointerId)?.stick && play) play.stick = { x: 0, y: 0 }; fingers.delete(e.pointerId); });
+for (const id of ['jump', 'dive']) {
+  $(id).addEventListener('pointerdown', e => { e.preventDefault(); play?.press(id); play?.keys.add(id); });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(type, () => play?.keys.delete(id));
+}
+
+// ---------- Buttons ----------
+
+for (const kind of KINDS) $('add').append(make('button', { type: 'button', textContent: KIND_NAMES[kind], onclick: () => addPiece(kind) }));
+$('add-decor').append(...DECOR.map(d => make('option', { value: d, textContent: DECOR_NAMES[d] })));
+$('add-decor').onchange = e => { addDecor(e.target.value); e.target.value = ''; };
+$('undo').onclick = () => travel('undo', 'redo');
+$('redo').onclick = () => travel('redo', 'undo');
+$('fit').onclick = frameMap;
+$('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 1, decor: [], exit: { x: 0, y: 0, z: 11 }, pieces: [{ kind: 'solid', x: 0, y: 0, z: 5.5, w: 4, l: 5, item: false }] });
+$('play').onclick = () => startPlay([map]);
+$('race').onclick = randomRace;
+$('stop').onclick = stopPlay;
+$('back').onclick = stopPlay;
+$('again').onclick = $('retry').onclick = () => startPlay(run);
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sound off' : 'Sound on'; };
+$('stats').onchange = () => { if (play) startPlay(run); };
+$('open-share').onclick = () => { $('text').value = maps.map(write).join('\n\n') + '\n'; $('share-note').textContent = ''; $('share').showModal(); };
+$('close-share').onclick = () => $('share').close();
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('text').value); $('share-note').textContent = 'Copied.'; }
+  catch { $('text').select(); $('share-note').textContent = 'Press Ctrl+C or Cmd+C to copy.'; }
+};
+$('import').onclick = () => {
+  let incoming;
+  try { incoming = parse($('text').value); } catch (e) { $('share-note').textContent = e.message; return; }
+  if (!incoming.length) { $('share-note').textContent = 'There are no sections in that text.'; return; }
+  let count = 0;
+  for (const m of incoming) {
+    const i = maps.findIndex(x => x.id === m.id);
+    if (i >= 0 && write(maps[i]) === write(m)) continue;
+    count++;
+    if (i < 0) maps.push(m);
+    else { const h = historyOf(maps[i]); h.undo.push(h.now); h.redo = []; h.now = write(m); maps[i] = m; }
+    store.save(m.id, { text: write(m), deleted: false });
+  }
+  $('share').close();
+  open(maps.find(m => m.id === map.id));
+  toast(count ? `Loaded ${count} changed ${count === 1 ? 'section' : 'sections'}.` : 'Nothing had changed.');
+};
+
+// ---------- Start ----------
+
+async function start(kept) {
+  try {
+    const [text] = await Promise.all([fetch('sections.txt').then(r => { if (!r.ok) throw new Error(`sections.txt: ${r.status}`); return r.text(); }),
+      loadModels(p => { $('bar').value = p; })]);
+    maps = parse(text);
+    originals = new Map(maps.map(m => [m.id, write(m)]));
+    let docs = null, online = true;
+    try { docs = await store.connect(); } catch (e) { console.error(e); online = false; }
+    applySaved(docs || store.local.get());
+    store.show(store.db ? 'All changes saved' : online ? 'Saved in this browser only' : 'Couldn’t load saved maps. Changes stay in this browser.');
+    if (!maps.length) maps = parse(text);
+  } catch (e) {
+    console.error(e);
+    $('loading').textContent = 'The editor couldn’t load. Refresh the page to try again.';
+    return;
+  }
+  stage.resize();
+  stage.clouds();
+  new ResizeObserver(() => stage.resize()).observe(canvas.parentElement);
+  open(maps.find(m => m.id === kept?.id) || maps.find(m => m.id === 'everything_moves') || maps[0]);
+  $('loading').remove();
+  document.body.classList.add('ready');
+  let last = performance.now(), time = 0;
+  stage.renderer.setAnimationLoop(now => {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (play) play.frame(dt);
+    else {
+      time += dt;
+      orbit.update();
+      stage.light(orbit.target);
+      for (const h of handles) {
+        if (h.type !== 'piece' || drag?.hit) continue;
+        const p = map.pieces[h.i];
+        if (!p) continue;
+        animateHazard(h.object, p.kind === 'hammer' ? hammerSwing(time, h.i + 1) : 0, dt);
+        if (p.kind === 'sliding') h.object.position.x = -(p.x + (selected?.type === 'piece' && selected.i === h.i ? 0 : slideOffset(time, h.i + 1)));
+      }
+    }
+    stage.renderer.render(stage.scene, stage.camera);
+  });
+  window.claude?.hot?.snapshot?.(() => ({ id: map.id }));
+  window.editor = { get map() { return map; }, get play() { return play; }, get result() { return result; }, get selected() { return selected; }, stage }; // for tests
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);

@@ -1,5 +1,6 @@
 """Everything except the runner: platforms, hazards, pick-ups, hats and scenery."""
 import math
+import os
 import random
 import sys
 
@@ -7,13 +8,20 @@ import bpy  # noqa: F401  (must come before bmesh and mathutils)
 import bmesh
 from mathutils import Vector
 
-from kit import (ball, box, capsule_rings, cylinder, export, extrude, finish, join, render, reset, ring, triangles, tube)
+from kit import (ROOT, ball, box, capsule_rings, cylinder, export, extrude, finish, join, render, reset, ring, triangles, tube)
 
-# (width, length) of every platform in core/Runtime/Courses.cs. A test checks these files exist.
-GRASS = [(10, 6), (4, 5), (4, 6), (7, 4), (7, 8), (6, 9), (3, 14), (6, 6), (4, 9), (5, 5), (5, 6), (6, 5),
-         (3, 6), (4, 12), (3, 3), (6, 8), (3, 4), (3, 8), (3, 10)]
-CRUMBLING = [(3, 4), (3, 3)]
-SLIDING = [(4, 5), (3, 4), (4, 4)]
+MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
+
+
+def platform_sizes():
+    """Every (width, length) the maps use, by model kind. Checkpoints are always 10 x 6."""
+    sizes = {"grass": {(10, 6)}, "crumbling": {(3, 4)}, "sliding": {(4, 5)}}
+    for line in open(MAPS):
+        w = line.split()
+        if w and w[0] == "piece":
+            kind = w[1] if w[1] in sizes else "grass"
+            sizes[kind].add((int(w[5]), int(w[6])))
+    return {k: sorted(v) for k, v in sizes.items()}
 
 
 # ---------- Platforms. The origin is the centre of the walkable top. ----------
@@ -437,8 +445,9 @@ GROUPS = {
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
     "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud],
-    "platforms": [lambda s=s: grass_platform(*s) for s in GRASS] + [lambda s=s: crumbling_platform(*s) for s in CRUMBLING]
-                 + [lambda s=s: sliding_platform(*s) for s in SLIDING],
+    "platforms": [lambda s=s, make=make: make(*s) for kind, make in
+                  (("grass", grass_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform))
+                  for s in platform_sizes()[kind]],
 }
 
 

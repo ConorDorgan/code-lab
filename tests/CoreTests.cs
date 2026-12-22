@@ -53,71 +53,154 @@ public class DraftTests
     }
 }
 
+public static class Repo
+{
+    public static string Root
+    {
+        get
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (!Directory.Exists(Path.Combine(dir.FullName, "art", "models"))) dir = dir.Parent!;
+            return dir.FullName;
+        }
+    }
+    public static string At(params string[] parts) => Path.Combine(new[] { Root }.Concat(parts).ToArray());
+    public static readonly List<SectionDef> Sections = SectionText.Parse(File.ReadAllText(At("core", "Runtime", "Resources", "sections.txt")));
+}
+
 public class CourseTests
 {
-    public static IEnumerable<object[]> Sections => SectionLibrary.All.Select(s => new object[] { s.Id });
+    public static IEnumerable<object[]> Ids => Repo.Sections.Select(s => new object[] { s.Id });
 
-    [Theory, MemberData(nameof(Sections))]
+    [Theory, MemberData(nameof(Ids))]
     public void EverySectionIsFinishableWithNoUpgrades(string id) =>
-        Assert.Empty(SectionValidator.Problems(SectionLibrary.All.Single(s => s.Id == id)));
+        Assert.True(SectionValidator.IsFinishable(Repo.Sections.Single(s => s.Id == id)));
+
+    static SectionDef Section(float exitX, float exitY, float exitZ, params Piece[] pieces) =>
+        new() { Id = "t", Pieces = pieces.ToList(), Exit = new Vector3(exitX, exitY, exitZ) };
 
     [Fact]
     public void ValidatorCatchesImpossibleJumps()
     {
-        Assert.NotEmpty(SectionValidator.Problems(new SectionDef("far", "", 1, new Step(9, 0, 4))));
-        Assert.NotEmpty(SectionValidator.Problems(new SectionDef("high", "", 1, new Step(0, 2.5f, 4))));
-        Assert.NotEmpty(SectionValidator.Problems(new SectionDef("side", "", 1, new Step(1, 0, 4, 3, side: 14))));
+        Assert.True(SectionValidator.IsFinishable(Section(0, 0, 5)));
+        Assert.False(SectionValidator.IsFinishable(Section(0, 0, 5.5f)));
+        Assert.True(SectionValidator.IsFinishable(Section(0, 1.5f, 1)));
+        Assert.False(SectionValidator.IsFinishable(Section(0, 1.6f, 1)));
+        Assert.False(SectionValidator.IsFinishable(Section(16, 0, 1)));
     }
 
-    static string ArtFolder
+    [Fact]
+    public void ABonusPlatformOutOfReachDoesNotFailTheSection()
     {
-        get
-        {
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (!Directory.Exists(Path.Combine(root.FullName, "art", "models"))) root = root.Parent!;
-            return Path.Combine(root.FullName, "art");
-        }
+        var s = Section(0, 0, 4, new Piece { Top = new Vector3(0, 9, 2), Width = 3, Length = 3 });
+        Assert.True(SectionValidator.IsFinishable(s));
+        Assert.DoesNotContain(0, SectionValidator.Reachable(s));
+    }
+
+    [Fact]
+    public void MapFileMistakesNameTheLine()
+    {
+        var e = Assert.Throws<FormatException>(() => SectionText.Parse("section a 1 A\npiece solid 0 0"));
+        Assert.StartsWith("Line 2", e.Message);
+        Assert.Throws<FormatException>(() => SectionText.Parse("piece solid 0 0 0 3 3"));
+        Assert.Throws<FormatException>(() => SectionText.Parse("section a 1 A\nsection a 1 A"));
     }
 
     [Fact]
     public void EveryUpgradeAndItemHasAnIcon()
     {
         var wanted = UpgradeCatalog.All.Select(u => $"upgrades/{u.Id}.png").Concat(ItemCatalog.All.Select(i => $"items/{i.Id}.png"));
-        var missing = wanted.Where(f => !File.Exists(Path.Combine(ArtFolder, "icons", f))).ToList();
+        var missing = wanted.Where(f => !File.Exists(Repo.At("art", "icons", f))).ToList();
         Assert.Empty(missing);
     }
 
+    // If this fails after changing maps, run: python art/scripts/props.py platforms
     [Fact]
-    public void EveryPlatformHasAModel()
+    public void EveryPlatformAndDecorHasAModel()
     {
-        var needed = SectionLibrary.All.SelectMany(s => s.Steps)
-            .Select(s => (s.Kind, s.Width, s.Length))
-            .Append((PlatformKind.Solid, CourseBuilder.CheckpointWidth, CourseBuilder.CheckpointLength)).Distinct();
-        var missing = needed.Select(p => (p.Item1 switch
+        var platforms = Repo.Sections.SelectMany(s => s.Pieces).Append(CourseBuilder.CheckpointAt(Vector3.Zero))
+            .Select(p => "platforms/" + (p.Kind switch
             {
                 PlatformKind.Crumbling => "crumbling",
                 PlatformKind.Sliding => "sliding",
                 _ => "grass"
-            }) + $"_{p.Item2}x{p.Item3}.fbx")
-            .Where(f => !File.Exists(Path.Combine(ArtFolder, "models", "platforms", f)));
+            }) + $"_{p.Width}x{p.Length}.fbx");
+        var decor = Repo.Sections.SelectMany(s => s.Decor).Select(d => $"scenery/{d.Model}.fbx");
+        var missing = platforms.Concat(decor).Distinct().Where(f => !File.Exists(Repo.At("art", "models", f))).ToList();
         Assert.Empty(missing);
     }
 
     [Fact]
     public void SameSeedGivesSameCourse()
     {
-        var a = CourseBuilder.Build(42, 3, 6);
-        var b = CourseBuilder.Build(42, 3, 6);
+        var a = CourseBuilder.Build(42, 3, 6, Repo.Sections);
+        var b = CourseBuilder.Build(42, 3, 6, Repo.Sections);
         Assert.Equal(a.Platforms, b.Platforms);
         Assert.Equal(CourseBuilder.SectionsPerCourse, a.Sections.Distinct().Count());
+    }
+
+    [Fact]
+    public void SectionsJoinEndToEnd()
+    {
+        var c = CourseBuilder.Build(5, 6, 6, Repo.Sections);
+        var expected = c.Sections.Aggregate(Vector3.Zero, (sum, s) => sum + s.Exit + new Vector3(0, 0, CourseBuilder.CheckpointLength));
+        var end = c.Finish + new Vector3(0, 0, CourseBuilder.CheckpointLength / 2);
+        Assert.True((expected - end).Length() < 0.01f);
     }
 
     [Fact]
     public void LaterRacesAreHarder()
     {
         double Avg(int race) => Enumerable.Range(0, 500)
-            .Average(s => CourseBuilder.Build((ulong)s, race, 6).Sections.Average(x => x.Difficulty));
+            .Average(s => CourseBuilder.Build((ulong)s, race, 6, Repo.Sections).Sections.Average(x => x.Difficulty));
         Assert.True(Avg(6) > Avg(1) + 0.4);
+    }
+}
+
+/// <summary>
+/// The map editor's playtest has its own JavaScript copy of RunnerMotor. Both are checked against the
+/// same recording: here, and in editor/test.mjs. After changing movement on purpose, re-record with
+/// UPDATE_RECORDING=1 dotnet test tests, then update editor/rules.js until its test passes.
+/// </summary>
+public class EditorParityTests
+{
+    [Fact]
+    public void MovementMatchesTheRecording()
+    {
+        var path = Repo.At("editor", "motor-recording.txt");
+        var lines = Record();
+        if (Environment.GetEnvironmentVariable("UPDATE_RECORDING") == "1") File.WriteAllLines(path, lines);
+        Assert.Equal(File.ReadAllLines(path), lines);
+    }
+
+    // Each line: inputs, then position and state after the tick.
+    static List<string> Record()
+    {
+        var rng = new Rng(2024);
+        var m = new RunnerMotor(CharacterStats.From(UpgradeCatalog.All.Where(u => u.Id is "double_jump" or "quick_feet")));
+        var pos = Vector3.Zero;
+        var move = Vector2.Zero;
+        bool held = false;
+        var lines = new List<string>();
+        for (int i = 0; i < 1500; i++)
+        {
+            if (i % 20 == 0) move = new Vector2(rng.NextInt(3) - 1, rng.NextInt(4) == 0 ? -1 : 1);
+            bool jump = rng.NextInt(25) == 0, dive = rng.NextInt(70) == 0;
+            held = jump || (held && rng.NextInt(15) != 0);
+            bool ledge = pos.Y > 0.2f && rng.NextInt(60) == 0, knock = rng.NextInt(200) == 0;
+            bool grounded = pos.Y <= 0;
+            if (knock) m.Knockback(new Vector3(6, 5, -4));
+            pos += m.Step(new RunnerInput
+            {
+                Move = move, JumpPressed = jump, JumpHeld = held, DivePressed = dive, Grounded = grounded,
+                LedgeInReach = ledge, LedgeHeight = 1, LedgeDirection = Vector2.UnitY
+            }, 1f / 60);
+            pos.Y = Math.Max(0, pos.Y);
+            string B(bool b) => b ? "1" : "0";
+            lines.Add(FormattableString.Invariant(
+                $"{move.X} {move.Y} {B(jump)} {B(held)} {B(dive)} {B(ledge)} {B(knock)} {pos.X:0.000} {pos.Y:0.000} {pos.Z:0.000} {m.State}"));
+        }
+        return lines;
     }
 }
 
@@ -390,7 +473,7 @@ public class MatchTests
     [Fact]
     public void FullMatchRunsToAWinner()
     {
-        var m = new Match(new[] { "a", "b", "c" }, 7);
+        var m = new Match(new[] { "a", "b", "c" }, 7, Repo.Sections);
         for (int race = 1; race <= 6; race++)
         {
             Assert.Equal(race, m.RaceNumber);
@@ -407,7 +490,7 @@ public class MatchTests
     [Fact]
     public void UnfinishedRunnersRankByProgressAndScoreOne()
     {
-        var m = new Match(new[] { "gone", "slow", "ahead", "winner" }, 1);
+        var m = new Match(new[] { "gone", "slow", "ahead", "winner" }, 1, Repo.Sections);
         m.StartRace();
         m.EndRace(new[] { new RaceResult { PlayerId = "slow", Progress = 10 }, new RaceResult { PlayerId = "ahead", Progress = 50 }, Done("winner", 70) });
         Assert.Equal(new[] { 4, 3, 2, 1 }, m.Players.Select(p => p.LastPlace));
@@ -417,7 +500,7 @@ public class MatchTests
     [Fact]
     public void DraftWaitsForEveryoneButNotForPlayersWhoLeft()
     {
-        var m = new Match(new[] { "a", "b" }, 1);
+        var m = new Match(new[] { "a", "b" }, 1, Repo.Sections);
         m.StartRace();
         m.EndRace(new[] { Done("a", 1), Done("b", 2) });
         m.Pick("a", 0);

@@ -1,0 +1,96 @@
+# Course sections. Edit these in the map editor (editor/), or by hand.
+# Metres, +z is forwards. Positions are measured from the front edge of the checkpoint before the section.
+# piece KIND x y z width length [item]   (x y z is the centre of the walkable top)
+# decor MODEL x y z turn scale
+# exit x y z                             (where the next checkpoint starts)
+
+section stepping_stones 1 Stepping Stones
+piece solid 0 0 5 4 5
+piece solid 1.5 0 13 4 5
+piece solid -1 0 21 4 5 item
+piece solid 0 0 29 4 5
+piece solid 0 0 37 4 6
+exit 0 0 40
+
+section big_stairs 1 Big Stairs
+piece solid 0 1 2 7 4
+piece solid 0 2 6 7 4
+piece solid 0 3.2 10 7 4 item
+piece solid 0 4.4 14 7 4
+piece solid 0 2.4 22 7 8
+exit 0 2.4 26
+
+section downhill_dash 1 Downhill Dash
+piece solid 0 -1.5 7.5 6 9
+piece solid 0 -3.5 20.5 6 9 item
+piece solid 0 -5.5 33.5 6 9
+piece solid 0 -7 46.5 6 9
+exit 0 -7 51
+
+section open_bridge 1 Open Bridge
+piece solid 0 0 7 3 14
+piece solid 0 0 19.5 6 6 item
+piece solid 0 0 32 3 14
+exit 0 0 39
+
+section hammer_hall 2 Hammer Hall
+piece hammer 0 0 4.5 4 9
+piece solid 0 0 14 5 5 item
+piece hammer 0 0 23.5 4 9
+piece hammer 0 0.5 35.5 4 9
+exit 0 0.5 40
+
+section crumble_run 2 Crumble Run
+piece crumbling 0 0 5 3 4
+piece crumbling 0 0 12 3 4
+piece crumbling 0 0 19.5 3 4
+piece solid 0 0 27.5 5 6 item
+piece crumbling 0 0 36 3 4
+piece crumbling 0 0 43 3 4
+exit 0 0 45
+
+section sliding_doors 2 Sliding Platforms
+piece sliding 0 0 5.5 4 5
+piece sliding 0 0 13.5 4 5
+piece solid 0 0 21.5 6 5 item
+piece sliding 0 0 29.5 4 5
+exit 0 0 32
+
+section zigzag 2 Zigzag
+piece solid 4 0 4.5 3 6
+piece solid -2 0.5 12 3 6
+piece solid 4 1 19.5 3 6 item
+piece solid -2 1.5 27 3 6
+piece solid 1 1.5 34.5 4 6
+exit 1 1.5 37.5
+
+section windy_ledge 2 Windy Ledge
+piece fan 0 0 6 4 12
+piece solid 0 0 17.5 5 5 item
+piece fan 0 0 29 4 12
+exit 0 0 35
+
+section tower_climb 3 Tower Climb
+piece solid 0 1.4 3 3 3
+piece solid 3 2.8 7.5 3 3
+piece solid 0 4.2 12 3 3 item
+piece crumbling 3 5.6 16.5 3 3
+piece solid 0 7 21 3 3
+piece solid 0 3 30.5 6 8
+exit 0 3 34.5
+
+section leap_of_faith 3 Leap of Faith
+piece solid 0 0 6.5 3 4
+piece solid 0 0 15.5 3 4
+piece solid 0 -2 26 5 5 item
+piece solid 0 -2 35.5 3 4
+piece solid 0 -5 48 6 8
+exit 0 -5 52
+
+section everything_moves 3 Everything Moves
+piece sliding 0 0 5.5 3 4
+piece hammer 0 0 14.5 3 8
+piece crumbling 0 0 24 3 4
+piece sliding 0 0.5 31.5 4 4 item
+piece fan 0 0.5 41.5 3 10
+exit 0 0.5 46.5

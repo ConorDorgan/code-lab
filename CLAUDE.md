@@ -9,4 +9,8 @@ and `docs/UNITY_SETUP.md` before any Unity work.
   script and re-run it; don't hand-edit the output. See `art/README.md`.
 
 The host decides everything that matters (shoves, items, scores, course seed). Clients only ask.
-Every course section must pass `SectionValidator`, and each new platform size needs a model.
+Every course section must pass `SectionValidator`, and each new platform size needs a model (`props.py platforms`).
+
+- `core/Runtime/Resources/sections.txt`: every course section, and the only place they are kept. `SectionText` reads it.
+- `editor/`: browser map editor and playtest. `rules.js` copies the C# movement, validator, hazards and map format;
+  change both together, then run `UPDATE_RECORDING=1 dotnet test tests` and `node editor/test.mjs`. See `editor/README.md`.

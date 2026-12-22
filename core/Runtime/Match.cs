@@ -38,6 +38,7 @@ namespace FootRace.Core
         private static readonly int[] PointsByPlace = { 10, 8, 6, 5, 4, 3, 2, 2 };
 
         private readonly Rng _rng;
+        private readonly IReadOnlyList<SectionDef> _sections;
         private readonly List<PlayerState> _players;
 
         public int RaceCount { get; }
@@ -47,7 +48,7 @@ namespace FootRace.Core
         public IReadOnlyList<PlayerState> Players => _players;
         public bool IsFinalRace => RaceNumber == RaceCount;
 
-        public Match(IEnumerable<string> playerIds, ulong seed, int raceCount = DefaultRaceCount)
+        public Match(IEnumerable<string> playerIds, ulong seed, IReadOnlyList<SectionDef> sections, int raceCount = DefaultRaceCount)
         {
             _players = playerIds.Select(id => new PlayerState(id)).ToList();
             if (_players.Count < 1 || _players.Count > MaxPlayers)
@@ -56,6 +57,7 @@ namespace FootRace.Core
                 throw new ArgumentException("Player ids must be unique.");
             if (raceCount < 1) throw new ArgumentOutOfRangeException(nameof(raceCount));
             RaceCount = raceCount;
+            _sections = sections;
             _rng = new Rng(seed);
         }
 
@@ -65,7 +67,7 @@ namespace FootRace.Core
         public Course StartRace()
         {
             Require(MatchPhase.ReadyToRace);
-            Course = CourseBuilder.Build(_rng.NextULong(), RaceNumber, RaceCount);
+            Course = CourseBuilder.Build(_rng.NextULong(), RaceNumber, RaceCount, _sections);
             Phase = MatchPhase.Racing;
             return Course;
         }

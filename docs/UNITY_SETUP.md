@@ -32,8 +32,8 @@ Unity, and the models have been re-imported into Blender, but not into the Unity
 ## Build order
 
 1. One runner on one flat platform: hook `RunnerMotor` to a CharacterController until moving feels great.
-2. Build a course from `CourseBuilder.Build`, with falling, checkpoints and a finish.
+2. Build a course: read `Resources/sections.txt` with `SectionText.Parse`, pass it to `CourseBuilder.Build`, then add falling, checkpoints and a finish. `editor/play.js` is a working example.
 3. Two players online with shoves. Do this early, because networking affects everything after it.
 4. The match loop: scores and the pick-1-of-3 screen, driven by `Match`.
-5. Hazards, pick-ups and special upgrade abilities.
+5. Hazards (timings in `Hazards.cs`), pick-ups and special upgrade abilities.
 6. Hats, colours, sound, music and menus.
