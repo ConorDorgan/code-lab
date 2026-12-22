@@ -8,20 +8,22 @@ import { SHOVE } from './rules-weapons.js';
 import { Dummy } from './opponents.js';
 import { Dogs } from './dogs.js';
 import { Me, PickupEffects } from './pickups.js';
+import { Weather } from './storm.js';
 import { Effects, IMMUNE, lift, rollItem } from './rules-pickups.js';
 import { Rng } from './rules-rng.js';
 
 // Things that run alongside the race, such as a storm. Each is a class taking the Play, with any of
-// tick() (60 times a second), draw(dt) and dispose(). Built after the course and the opponents.
+// tick() (60 times a second), draw(dt), camera(dt, camera), respawnAt(checkpoint) and dispose(). Built after the course and the opponents.
 // `targets` lists anything in it that weapons can hit.
-const SYSTEMS = [Dogs, PickupEffects, Shots];
+const SYSTEMS = [Dogs, PickupEffects, Shots, Weather];
 
 const TICK = 1 / 60, RADIUS = 0.3, HEIGHT = 1.5, STEP = 0.3;
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
 
 export class Play {
-  constructor(stage, maps, stats, hooks) {
-    Object.assign(this, { stage, hooks, group: new THREE.Group(), keys: new Set(), stick: { x: 0, y: 0 }, pressed: {}, time: 0, clock: 0, left: 0 });
+  /** options: { storm, seed, race }, for storm.js. */
+  constructor(stage, maps, stats, hooks, options = {}) {
+    Object.assign(this, { stage, hooks, options, maps, group: new THREE.Group(), keys: new Set(), stick: { x: 0, y: 0 }, pressed: {}, time: 0, clock: 0, penalty: 0, left: 0 });
     this.motor = new Motor(stats);
     this.look = { yaw: 0, pitch: 0.3 };
     this.build(maps);
@@ -128,10 +130,18 @@ export class Play {
     if (this.done || this.falling || !this.effects.takeHit()) return;
     if (knockback) { this.motor.knockback(knockback, stun); this.standing = this.held = null; }
     if (amount) this.hooks.hurt(amount);
-    if (!this.health.hurt(amount)) return;
+    this.drain(amount);
+  }
+
+  /** Takes health without it being a hit: no flash, and shields don't stop it or pop. */
+  drain(amount) {
+    if (this.done || this.falling || !this.health.hurt(amount)) return;
     this.falling = 0.8;
     this.hooks.sound('fall');
   }
+
+  /** Where someone whose last checkpoint is p comes back. The storm can move them on. */
+  respawnFrom(p) { return this.systems.reduce((q, s) => s.respawnAt?.(q) || q, p); }
 
   dispose() {
     this.systems.forEach(s => s.dispose?.());
@@ -177,7 +187,15 @@ export class Play {
     this.systems.forEach(s => s.tick?.());
     if (this.falling) {
       this.falling -= TICK;
-      if (this.falling <= 0) { this.respawn(this.checkpoint); this.hooks.sound('respawn'); }
+      if (this.falling <= 0) {
+        const from = this.checkpoint;
+        this.respawn(this.respawnFrom(from));
+        this.hooks.sound('respawn');
+        if (this.checkpoint !== from) {
+          this.penalty += this.weather.penalty;
+          this.hooks.note(`Blown ahead: +${this.weather.penalty} seconds`, 'The storm reached your checkpoint, so you’re at the next one.');
+        }
+      }
       return;
     }
     this.health.tick(TICK);
@@ -271,7 +289,7 @@ export class Play {
     pos.y = floor.y;
     if (floor.checkpoint && floor.z > this.checkpoint.z && !this.done) {
       this.checkpoint = floor;
-      if (floor.finish) { this.done = true; this.hooks.sound('finish'); this.hooks.finish(this.clock); } else this.hooks.sound('checkpoint');
+      if (floor.finish) { this.done = true; this.hooks.sound('finish'); this.hooks.finish(this.clock + this.penalty); } else this.hooks.sound('checkpoint');
     }
   }
 
@@ -368,9 +386,10 @@ export class Play {
     for (const o of this.opponents) o.draw(dt, Math.abs(o.z - pos.z) < 110);
     this.systems.forEach(s => s.draw?.(dt));
     this.aim.draw(dt, stage.camera);
+    this.systems.forEach(s => s.camera?.(dt, stage.camera));
     this.arch.visible = Math.abs(stage.camera.position.z - this.arch.position.z) > 10; // don't block the view at the start
     stage.light(at(this.focus, 1.2));
-    this.hooks.clock(this.clock);
+    this.hooks.clock(this.clock + this.penalty);
     this.hooks.health(this.health.current);
   }
 }
