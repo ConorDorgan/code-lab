@@ -10,7 +10,7 @@ const here = new URL('.', import.meta.url), three = pathToFileURL(join(process.e
 // Stand-ins for the two files that need models.
 const VIEW = `import * as THREE from 'three'; export { THREE }; const g = () => new THREE.Group();
 export const ARCH_SCALE = 1, at = (p, up = 0) => new THREE.Vector3(-p.x, p.y + up, p.z), fromThree = v => ({ x: -v.x, y: v.y, z: v.z }), hasModel = () => false, model = g, decor = g, dogModel = () => null, goblinModel = () => null,
-  runnerModel = () => { const scene = g(); for (const n of 'LR') scene.add(Object.assign(new THREE.Bone(), { name: 'Hand' + n })); return { scene, animations: ['Idle', 'Run', 'Jump', 'Fall', 'Stumble', 'BowShoot'].map(n => new THREE.AnimationClip(n, 1, [])) }; }, platform = () => { const m = g(); m.userData.item = g(); return m; }, animateHazard = () => {};`;
+  runnerModel = () => { const scene = g(); for (const n of 'LR') scene.add(Object.assign(new THREE.Bone(), { name: 'Hand' + n })); return { scene, animations: ['Idle', 'Run', 'Jump', 'Fall', 'Stumble', 'BowShoot'].map(n => new THREE.AnimationClip(n, 1, [])) }; }, platform = () => { const m = g(); m.userData.item = g(); return m; }, animateHazard = () => {}, free = () => {};`;
 const LOOK = `export class RivalLook { kick() {} draw() {} dispose() {} }`;
 const js = source => 'data:text/javascript,' + encodeURIComponent(source);
 registerHooks({

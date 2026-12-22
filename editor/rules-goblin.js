@@ -128,8 +128,7 @@ export class GoblinRules {
     if (!t.open || !t.grounded || t.age < G.grace || t.visited > 0 || speed < G.slowEnough || speed > G.topSpeed) return false;
     const wx = t.vx / speed, wz = t.vz / speed, lead = speed * (G.warning + G.early) + G.reach, x = t.x + wx * lead, z = t.z + wz * lead;
     if (z < this.start + G.fromStart || z > this.finish - G.fromFinish || t.z < this.storm + G.stormRoom) return false;
-    const marked = (x, z) => this.marks.some(m => square(m.x - x) + square(m.z - z) < square(m.radius + G.markRoom));
-    if (marked(x, z) || marked(x + wx * G.runout, z + wz * G.runout)) return false;
+    if (this.marked(x, z) || this.marked(x + wx * G.runout, z + wz * G.runout)) return false;
     if (this.goblins.some(g => square(g.x - x) + square(g.z - z) < G.apart * G.apart)) return false;
     if (!clear(ground, y, t.x, t.z, x + wx * G.runout, z + wz * G.runout)) return false;
     if (!clear(ground, y, x - wz * G.sideRoom, z + wx * G.sideRoom, x + wz * G.sideRoom, z - wx * G.sideRoom)) return false;
@@ -152,10 +151,14 @@ export class GoblinRules {
     return true;
   }
 
+  marked(x, z) {
+    return this.marks.some(m => square(m.x - x) + square(m.z - z) < square(m.radius + G.markRoom));
+  }
+
   comeFrom(g, away, hand, ground) {
     for (let i = 0; i < 2; i++, hand = -hand) {
       const x = g.toX - g.wayZ * away * hand, z = g.toZ + g.wayX * away * hand;
-      if (!clear(ground, g.y, g.toX, g.toZ, x, z)) continue;
+      if (this.marked(x, z) || !clear(ground, g.y, g.toX, g.toZ, x, z)) continue;
       Object.assign(g, { x, z, fromX: x, fromZ: z, moveStart: g.fromSide ? 0 : G.popUpTime, moveEnd: G.warning });
       return true;
     }

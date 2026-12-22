@@ -268,12 +268,12 @@ namespace FootRace.Core
             return true;
         }
 
-        private static bool ComeFrom(Goblin g, double away, double hand, IReadOnlyList<PlacedPlatform> ground)
+        private bool ComeFrom(Goblin g, double away, double hand, IReadOnlyList<PlacedPlatform> ground)
         {
             for (int i = 0; i < 2; i++, hand = -hand)
             {
                 double x = g.ToX - g.WayZ * away * hand, z = g.ToZ + g.WayX * away * hand;
-                if (!Clear(ground, g.Y, g.ToX, g.ToZ, x, z)) continue;
+                if (Marked(x, z) || !Clear(ground, g.Y, g.ToX, g.ToZ, x, z)) continue;
                 g.X = g.FromX = x;
                 g.Z = g.FromZ = z;
                 g.MoveStart = g.FromSide ? 0 : PopUpTime;

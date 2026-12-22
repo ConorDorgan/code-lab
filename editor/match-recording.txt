@@ -18,21 +18,21 @@ upgrade shockwave|Shockwave|Your shove hits everyone around you.|Rare|1|FullCirc
 upgrade umbrella|Umbrella|Hold jump while falling to glide.|Rare|1|Glide|
 upgrade moon_boots|Moon Boots|Jump 35% higher.|Rare|1|None|JumpHeight:0.35
 upgrade grappling_hook|Grappling Hook|Press G to pull yourself to a ledge.|Legendary|1|GrapplingHook|
-upgrade rocket_legs|Rocket Legs|Run 25% faster and jump 25% higher.|Legendary|1|None|MoveSpeed:0.25,JumpHeight:0.25
+upgrade rocket_legs|Rocket Legs|Run 18% faster and jump 25% higher.|Legendary|1|None|MoveSpeed:0.18,JumpHeight:0.25
 upgrade trampoline_butt|Trampoline Butt|Bounce after long falls and launch anyone nearby.|Legendary|1|SpringLanding|
 stats second_breakfast,lucky_clover,big_pockets|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 2.0000 125.0000 1.0000 1.0000 1.0000 0.3300|None
 stats fast_healer,air_legs|8.0000 1.8000 32.5000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 2.0000 1.0000 1.0000 0.0000|None
-stats racing_shoes,trampoline_butt,gym_membership,second_breakfast,rocket_legs,trampoline_butt,rocket_legs|12.9600 2.7000 25.0000 0.0000 13.2000 2.0000 2.5000 0.0000 2.5000 1.0000 125.0000 1.0000 1.0000 1.0000 0.0000|SpringLanding
-stats stiff_upper_lip,rocket_legs|10.0000 2.2500 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 0.5000 1.0000 0.0000|None
+stats racing_shoes,trampoline_butt,gym_membership,second_breakfast,rocket_legs,trampoline_butt,rocket_legs|11.8400 2.7000 25.0000 0.0000 13.2000 2.0000 2.5000 0.0000 2.5000 1.0000 125.0000 1.0000 1.0000 1.0000 0.0000|SpringLanding
+stats stiff_upper_lip,rocket_legs|9.4400 2.2500 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 0.5000 1.0000 0.0000|None
 stats umbrella,gym_membership,umbrella,shockwave,heavy_boots,lucky_clover|8.0000 1.8000 25.0000 0.0000 13.2000 2.0000 2.5000 0.3000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.3300|FullCircleShove, Glide
-stats moon_boots,shockwave,long_arms,rocket_legs,lucky_clover,quick_recovery,fast_healer,stiff_upper_lip|10.0000 2.8800 25.0000 0.0000 11.0000 2.8000 2.5000 0.0000 2.0000 1.0000 100.0000 2.0000 0.5000 1.0000 0.3300|FullCircleShove
-stats rocket_legs,quick_recovery,second_breakfast,big_pockets|10.0000 2.2500 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.0000 2.0000 125.0000 1.0000 1.0000 1.0000 0.0000|None
+stats moon_boots,shockwave,long_arms,rocket_legs,lucky_clover,quick_recovery,fast_healer,stiff_upper_lip|9.4400 2.8800 25.0000 0.0000 11.0000 2.8000 2.5000 0.0000 2.0000 1.0000 100.0000 2.0000 0.5000 1.0000 0.3300|FullCircleShove
+stats rocket_legs,quick_recovery,second_breakfast,big_pockets|9.4400 2.2500 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.0000 2.0000 125.0000 1.0000 1.0000 1.0000 0.0000|None
 stats itchy_palms|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 1.8750 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.0000|None
 stats trampoline_butt|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.0000|SpringLanding
-stats stiff_upper_lip,racing_shoes,moon_boots,lucky_clover,rocket_legs,iron_pants,umbrella|10.9600 2.8800 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 0.5000 0.4000 0.3300|Glide
+stats stiff_upper_lip,racing_shoes,moon_boots,lucky_clover,rocket_legs,iron_pants,umbrella|10.4000 2.8800 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 0.5000 0.4000 0.3300|Glide
 stats shockwave,trampoline_butt,long_arms,moon_boots|8.0000 2.4300 25.0000 0.0000 11.0000 2.8000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.0000|FullCircleShove, SpringLanding
 stats itchy_palms|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 1.8750 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.0000|None
-stats trampoline_butt,itchy_palms,big_pockets,rocket_legs,lucky_clover,shockwave,big_pockets|10.0000 2.2500 25.0000 0.0000 11.0000 2.0000 1.8750 0.0000 2.5000 3.0000 100.0000 1.0000 1.0000 1.0000 0.3300|FullCircleShove, SpringLanding
+stats trampoline_butt,itchy_palms,big_pockets,rocket_legs,lucky_clover,shockwave,big_pockets|9.4400 2.2500 25.0000 0.0000 11.0000 2.0000 1.8750 0.0000 2.5000 3.0000 100.0000 1.0000 1.0000 1.0000 0.3300|FullCircleShove, SpringLanding
 stats racing_shoes,second_breakfast,quick_feet,trampoline_butt|9.4400 1.8000 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 125.0000 1.0000 1.0000 1.0000 0.0000|SpringLanding
 stats fast_healer,grappling_hook,second_breakfast,heavy_boots,second_breakfast,moon_boots,heavy_boots,long_arms|8.0000 2.4300 25.0000 0.0000 11.0000 2.8000 2.5000 0.6000 2.5000 1.0000 150.0000 2.0000 1.0000 1.0000 0.0000|GrapplingHook
 stats heavy_boots,fast_healer,iron_pants,itchy_palms,stiff_upper_lip|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 1.8750 0.3000 2.5000 1.0000 100.0000 2.0000 0.5000 0.4000 0.0000|None
@@ -46,8 +46,8 @@ stats air_legs,stiff_upper_lip,quick_recovery,grappling_hook,umbrella,big_pocket
 stats grappling_hook,quick_recovery,quick_recovery,grappling_hook,long_arms,air_legs,racing_shoes|8.9600 1.8000 32.5000 0.0000 11.0000 2.8000 2.5000 0.0000 1.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.0000|GrapplingHook
 stats second_breakfast,heavy_boots,umbrella|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 2.5000 0.3000 2.5000 1.0000 125.0000 1.0000 1.0000 1.0000 0.0000|Glide
 stats stiff_upper_lip,racing_shoes,double_jump,big_pockets|8.9600 1.8000 25.0000 1.0000 11.0000 2.0000 2.5000 0.0000 2.5000 2.0000 100.0000 1.0000 0.5000 1.0000 0.0000|None
-stats quick_feet,rocket_legs|10.4800 2.2500 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.0000|None
-stats shockwave,iron_pants,double_jump,racing_shoes,heavy_boots,gym_membership,rocket_legs,fast_healer|10.9600 2.2500 25.0000 1.0000 13.2000 2.0000 2.5000 0.3000 2.5000 1.0000 100.0000 2.0000 1.0000 0.4000 0.0000|FullCircleShove
+stats quick_feet,rocket_legs|9.9200 2.2500 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.0000|None
+stats shockwave,iron_pants,double_jump,racing_shoes,heavy_boots,gym_membership,rocket_legs,fast_healer|10.4000 2.2500 25.0000 1.0000 13.2000 2.0000 2.5000 0.3000 2.5000 1.0000 100.0000 2.0000 1.0000 0.4000 0.0000|FullCircleShove
 stats fast_healer,lucky_clover|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 2.0000 1.0000 1.0000 0.3300|None
 stats itchy_palms,second_breakfast|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 1.8750 0.0000 2.5000 1.0000 125.0000 1.0000 1.0000 1.0000 0.0000|None
 stats trampoline_butt,racing_shoes,quick_feet,shockwave,long_arms,heavy_boots,lucky_clover,quick_recovery|9.4400 1.8000 25.0000 0.0000 11.0000 2.8000 2.5000 0.3000 2.0000 1.0000 100.0000 1.0000 1.0000 1.0000 0.3300|FullCircleShove, SpringLanding
@@ -55,11 +55,11 @@ stats umbrella,long_arms,iron_pants,gym_membership,second_breakfast,grappling_ho
 stats quick_feet,double_jump,double_jump,lucky_clover,stiff_upper_lip|8.4800 1.8000 25.0000 2.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 0.5000 1.0000 0.3300|None
 stats quick_feet,itchy_palms,umbrella,big_pockets,heavy_boots,moon_boots,grappling_hook,big_pockets|8.4800 2.4300 25.0000 0.0000 11.0000 2.0000 1.8750 0.3000 2.5000 3.0000 100.0000 1.0000 1.0000 1.0000 0.0000|GrapplingHook, Glide
 stats grappling_hook,trampoline_butt,shockwave|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.0000|FullCircleShove, GrapplingHook, SpringLanding
-stats gym_membership,rocket_legs,moon_boots,umbrella,grappling_hook,stiff_upper_lip,lucky_clover|10.0000 2.8800 25.0000 0.0000 13.2000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 0.5000 1.0000 0.3300|GrapplingHook, Glide
-stats quick_recovery,umbrella,moon_boots,rocket_legs,long_arms,stiff_upper_lip,long_arms|10.0000 2.8800 25.0000 0.0000 11.0000 3.6000 2.5000 0.0000 2.0000 1.0000 100.0000 1.0000 0.5000 1.0000 0.0000|Glide
+stats gym_membership,rocket_legs,moon_boots,umbrella,grappling_hook,stiff_upper_lip,lucky_clover|9.4400 2.8800 25.0000 0.0000 13.2000 2.0000 2.5000 0.0000 2.5000 1.0000 100.0000 1.0000 0.5000 1.0000 0.3300|GrapplingHook, Glide
+stats quick_recovery,umbrella,moon_boots,rocket_legs,long_arms,stiff_upper_lip,long_arms|9.4400 2.8800 25.0000 0.0000 11.0000 3.6000 2.5000 0.0000 2.0000 1.0000 100.0000 1.0000 0.5000 1.0000 0.0000|Glide
 stats grappling_hook,spring_socks,umbrella,big_pockets,quick_feet|8.4800 1.9800 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.5000 2.0000 100.0000 1.0000 1.0000 1.0000 0.0000|GrapplingHook, Glide
 stats stiff_upper_lip,quick_recovery|8.0000 1.8000 25.0000 0.0000 11.0000 2.0000 2.5000 0.0000 2.0000 1.0000 100.0000 1.0000 0.5000 1.0000 0.0000|None
-stats itchy_palms,rocket_legs,umbrella,lucky_clover,umbrella|10.0000 2.2500 25.0000 0.0000 11.0000 2.0000 1.8750 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.3300|Glide
+stats itchy_palms,rocket_legs,umbrella,lucky_clover,umbrella|9.4400 2.2500 25.0000 0.0000 11.0000 2.0000 1.8750 0.0000 2.5000 1.0000 100.0000 1.0000 1.0000 1.0000 0.3300|Glide
 match 1 ab
 race s3 s0 s6 s7
 scores a:1:10:10:0:1 b:2:8:8:0:0

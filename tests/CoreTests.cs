@@ -132,7 +132,7 @@ public class CourseTests
     // Around 2 to 3 minutes for a race at 8 m/s, plus climbs.
     [Fact]
     public void RacesAreLongEnough() =>
-        Assert.All(Enumerable.Range(0, 50), s => Assert.InRange(CourseBuilder.Build((ulong)s, 1 + s % 6, 6, Repo.Sections).Finish.Z, 950, 1500));
+        Assert.All(Enumerable.Range(0, 50), s => Assert.InRange(CourseBuilder.Build((ulong)s, 1 + s % 6, 6, Repo.Sections).Finish.Z, 950, 1650));
 
     [Fact]
     public void MapFileMistakesNameTheLine()

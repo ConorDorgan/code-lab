@@ -160,7 +160,7 @@ assert.equal(listed, Object.keys(W.WEAPONS).length);
 assert.ok(spear.over);
 
 // So do the storm and the random events.
-const events = new RaceEvents(2030, 5), storm = new Storm([0, 40, 90, 130, 200], 5);
+const events = new RaceEvents(2033, 5), storm = new Storm([0, 40, 90, 130, 200], 5);
 const ground = [['solid', 0, 0, 0, 40, 30], ['crumbling', 4, 2, 30, 8, 8], ['solid', -6, 5, 0, 10, 12], ['solid', 0, -3, 60, 30, 34], ['wall', 0, 9, 20, 1, 20]].map(([kind, x, y, z, w, l]) => ({ kind, x, y, z, w, l }));
 let struck = 0;
 read('events-recording.txt').trim().split('\n').forEach((line, i) => {
