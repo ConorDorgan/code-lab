@@ -1,10 +1,10 @@
 // Online rooms: codes, the message rules and the links between players. No DOM, so Node can run it.
-// Everything that matters is checked on arrival: malformed, unknown or oversized messages are dropped.
+// Everything is checked on arrival: malformed, unknown or oversized messages are dropped.
 export const VERSION = 1, MOST = 8;
 
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 const COLOURS = ['#e6194b', '#3cb44b', '#ffe119', '#4363d8', '#f58231', '#911eb4', '#46f0f0', '#f032e6'];
-const LIMIT = 4096, FLOOD = 120, WAIT = 15000;
+const LIMIT = 4096, FLOOD = 120, WAIT = 15000, RECONNECT = 2000;
 const PEER_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm';
 const PREFIX = 'footrace-';
 
@@ -28,7 +28,7 @@ const num = (min = -20000, max = 20000) => v => typeof v === 'number' && Number.
 const int = (min, max) => v => Number.isInteger(v) && v >= min && v <= max ? v : undefined;
 const text = (max = 40) => v => typeof v === 'string' && v.length <= max ? v : undefined;
 const pid = v => typeof v === 'string' && /^p\d{1,6}$/.test(v) ? v : undefined;
-const vec = v => Array.isArray(v) && v.length === 3 && v.every(n => num()(n) !== undefined) ? [...v] : undefined;
+const vec = (limit = 20000) => v => Array.isArray(v) && v.length === 3 && v.every(n => num(-limit, limit)(n) !== undefined) ? [...v] : undefined;
 const list = (item, max) => v => {
   if (!Array.isArray(v) || v.length > max) return;
   const out = v.map(item);
@@ -76,20 +76,21 @@ const free = (v, depth = 0) => {
 };
 
 const RULES = {
+  ping: {},
   hello: { name: text(), v: int(0, 1e6) },
   no: { why: v => ['full', 'started', 'version'].includes(v) ? v : undefined },
   room: { players: list(player, MOST), you: pid },
   start: { seed: digits, players: list(pid, MOST) },
   ready: { race },
   go: { race },
-  at: { s: int(0, 1e9), p: vec, v: vec, f: num(), a: text(), h: num(0, 1), o: int(0, 31), i: v => v === null ? null : text()(v) },
-  hit: { to: pid, k: vec, d: num(), s: num(), m: num() },
-  pull: { to: pid, v: vec },
-  place: { to: pid, p: vec, v: vec },
-  effect: { to: pid, name: text(), time: num(0) },
+  at: { s: int(0, 1e9), p: vec(), v: vec(500), f: num(), a: text(), h: num(0, 1), o: int(0, 31), i: v => v === null ? null : text()(v) },
+  hit: { to: pid, k: vec(200), d: num(0, 200), s: num(0, 10), m: num(0, 30) },
+  pull: { to: pid, v: vec(200) },
+  place: { to: pid, p: vec(), v: vec(200) },
+  effect: { to: pid, name: text(), time: num(0, 10) },
   show: { kind: text(16) },
-  done: { race, time: num(0), penalty: num(0) },
-  finish: { id: pid, time: num(0), penalty: num(0) },
+  done: { race, time: num(0, 7200), penalty: num(0, 600) },
+  finish: { id: pid, time: num(0, 7200), penalty: num(0, 600) },
   end: { race, progress },
   pick: { index: int(0, 99) },
   left: { id: pid },
@@ -155,8 +156,9 @@ function channel(send, shut) {
   return ch;
 }
 
-// PeerJS: one peer per player, with the room's peer id `footrace-CODE` for the host.
-export function peerTransport(loadPeer = async () => (await import(PEER_URL)).Peer) {
+// PeerJS: one peer per player. The host's peer id is `footrace-CODE`. The host keeps its peer on the broker,
+// and reconnects after a while if the broker drops it. A joiner's peer goes when its link does.
+export function peerTransport(loadPeer = async () => (await import(PEER_URL)).Peer, { reconnectMs = RECONNECT } = {}) {
   const reliable = { reliable: true, serialization: 'json' };
   const opened = peer => new Promise((ok, bad) => {
     peer.on('open', () => ok());
@@ -168,6 +170,7 @@ export function peerTransport(loadPeer = async () => (await import(PEER_URL)).Pe
       const peer = new Peer(PREFIX + code);
       try { await opened(peer); } catch (e) { peer.destroy(); throw e; }
       const fns = [];
+      let gone = false;
       peer.on('connection', conn => {
         const go = () => {
           const ch = channel(o => conn.send(o), () => conn.close());
@@ -177,7 +180,10 @@ export function peerTransport(loadPeer = async () => (await import(PEER_URL)).Pe
         };
         if (conn.open) go(); else conn.on('open', go);
       });
-      return { onPeer: fn => fns.push(fn), close: () => peer.destroy() };
+      peer.on('disconnected', () => {
+        setTimeout(() => { if (!gone) peer.reconnect(); }, reconnectMs);
+      });
+      return { onPeer: fn => fns.push(fn), close: () => { gone = true; peer.destroy(); } };
     },
     async join(code) {
       const Peer = await loadPeer();
@@ -187,9 +193,9 @@ export function peerTransport(loadPeer = async () => (await import(PEER_URL)).Pe
         peer.on('open', () => {
           const conn = peer.connect(PREFIX + code, reliable);
           conn.on('open', () => {
-            const ch = channel(o => conn.send(o), () => conn.close());
+            const ch = channel(o => conn.send(o), () => { conn.close(); peer.destroy(); });
             conn.on('data', d => ch.deliver(d));
-            conn.on('close', () => ch.ended());
+            conn.on('close', () => { ch.ended(); peer.destroy(); });
             ok(ch.link);
           });
         });
@@ -241,28 +247,30 @@ const NOT_SENDER = ['at', 'show'];  // everyone but the sender
 const TARGETED = ['hit', 'pull', 'place', 'effect'];  // only the player in `to`
 const FROM_HOST = ['room', 'start', 'go', 'finish', 'end', 'left'];  // joiners accept these only from the host
 const HOST_SENDS = [...ALL, ...NOT_SENDER, 'ready', 'done', ...TARGETED];
-const PLAYER_SENDS = ['ready', 'done', 'at', 'show', 'pick', ...TARGETED];
+const PLAYER_SENDS = ['ready', 'done', 'at', 'show', 'pick', ...TARGETED];  // joiners' play; the host takes these only after the start
+const REASONS = { full: 'The room is full.', started: 'The race has already started.', version: 'This page is out of date. Reload it.' };
 
 export class Room {
-  static async host(transport, { name = '', clock = Date.now } = {}) {
+  static async host(transport, { name = '', clock = Date.now, pingMs = 2000, deadMs = 15000, refuseMs = 500 } = {}) {
     let session = null, code = '';
     for (let tries = 0; tries < 3 && !session; tries++) {
       code = newCode();
       try { session = await transport.host(code); } catch (e) { if (e.code !== 'taken') throw e; }
     }
     if (!session) throw fail('taken', 'Could not find a free room code. Try again.');
-    const room = new Room(code, true, { session, clock });
+    const room = new Room(code, true, { session, clock, pingMs, deadMs, refuseMs });
     room.players.push({ id: 'p1', name: room.uniqueName(name), colour: COLOURS[0] });
     session.onPeer(link => room.accept(link));
     return room;
   }
 
-  static async join(transport, code, { name = '', timeout = WAIT } = {}) {
+  static async join(transport, code, { name = '', timeout = WAIT, clock = Date.now, pingMs = 2000, deadMs = 15000 } = {}) {
     const clean = cleanCode(code);
     if (!clean) throw fail('code', 'That is not a room code.');
     const link = await transport.join(clean);
-    const room = new Room(clean, false, { link });
-    link.onMessage(raw => room.fromHost(raw));
+    const room = new Room(clean, false, { link, clock, pingMs, deadMs });
+    room.beat = room.keepAlive(link, () => link.close());
+    link.onMessage(raw => { room.beat.touch(); room.fromHost(raw); });
     link.onClose(() => room.lost());
     const joined = new Promise((ok, bad) => { room.joining = { ok, bad }; });
     link.send({ t: 'hello', name: cleanName(name), v: VERSION });
@@ -270,7 +278,7 @@ export class Room {
     return room;
   }
 
-  constructor(code, isHost, { session, link, clock = Date.now }) {
+  constructor(code, isHost, { session = null, link = null, clock = Date.now, pingMs = 2000, deadMs = 15000, refuseMs = 500 } = {}) {
     this.code = code;
     this.isHost = isHost;
     this.me = isHost ? 'p1' : null;
@@ -280,10 +288,15 @@ export class Room {
     this.session = session;
     this.link = link;
     this.clock = clock;
+    this.pingMs = pingMs;
+    this.deadMs = deadMs;
+    this.refuseMs = refuseMs;
     this.links = new Map();  // host only: joiner id -> link
     this.nextId = 2;
     this.handlers = new Map();
     this.joining = null;
+    this.timers = new Set();
+    this.beat = null;
   }
 
   on(type, fn) {
@@ -316,6 +329,7 @@ export class Room {
   }
 
   leave() {
+    this.stopAll();
     if (this.closed) return;
     this.closed = true;
     if (!this.isHost) { this.link.close(); return; }
@@ -324,28 +338,57 @@ export class Room {
     this.session.close();
   }
 
-  // Host: a new link, which must say hello first.
+  // Timers are tracked so that leave() and close can clear them, and unref'd so an idle Node process can exit.
+  later(fn, ms) {
+    const t = setTimeout(() => { this.timers.delete(t); fn(); }, ms);
+    t.unref?.();
+    this.timers.add(t);
+    return t;
+  }
+
+  stopAll() {
+    for (const t of this.timers) { clearTimeout(t); clearInterval(t); }
+    this.timers.clear();
+  }
+
+  // A ping every pingMs. A link that has heard nothing for deadMs counts as closed.
+  keepAlive(link, onDead) {
+    let heard = this.clock();
+    const timer = setInterval(() => {
+      link.send({ t: 'ping' });
+      if (this.clock() - heard > this.deadMs) onDead();
+    }, this.pingMs);
+    timer.unref?.();
+    this.timers.add(timer);
+    const stop = () => { clearInterval(timer); this.timers.delete(timer); };
+    return { touch: () => { heard = this.clock(); }, stop };
+  }
+
+  // Host: a new link, which must say hello first. A refused link is closed refuseMs later, so `no` arrives.
   accept(link) {
-    let id = null, bucket = { at: this.clock(), n: 0 };
+    let id = null, refused = false, bucket = { at: this.clock(), n: 0 };
+    const beat = this.keepAlive(link, () => link.close());
     link.onMessage(raw => {
+      beat.touch();
+      if (refused) return;
       const now = this.clock();
       if (now - bucket.at >= 1000) bucket = { at: now, n: 0 };
       if (++bucket.n > FLOOD) return;
       const m = valid(raw);
-      if (!m) return;
+      if (!m || m.t === 'ping') return;
       if (id === null) {
         if (m.t !== 'hello') return;
         const why = m.v !== VERSION ? 'version' : this.started ? 'started' : this.players.length >= MOST ? 'full' : null;
-        if (why) { link.send({ t: 'no', why }); link.close(); return; }
+        if (why) { refused = true; link.send({ t: 'no', why }); this.later(() => link.close(), this.refuseMs); return; }
         id = `p${this.nextId++}`;
         this.players.push({ id, name: this.uniqueName(m.name), colour: this.colour() });
         this.links.set(id, link);
         this.roomUpdate();
         return;
       }
-      if (PLAYER_SENDS.includes(m.t)) this.relay(id, m);
+      if (PLAYER_SENDS.includes(m.t) && this.started) this.relay(id, m);
     });
-    link.onClose(() => { if (id !== null) this.leaving(id); });
+    link.onClose(() => { beat.stop(); if (id !== null) this.leaving(id); });
   }
 
   // Host: a message from `from` (a player id, or 'p1' for the host's own sends).
@@ -386,8 +429,17 @@ export class Room {
   // Joiner: messages from the host.
   fromHost(raw) {
     const m = valid(raw);
-    if (!m) return;
-    if (m.t === 'no') { if (this.joining) { this.joining.bad(fail(m.why, REASONS[m.why])); this.joining = null; } return; }
+    if (!m || m.t === 'ping') return;
+    if (m.t === 'no') {
+      if (!this.joining) return;
+      const { bad } = this.joining;
+      this.joining = null;
+      this.closed = true;
+      this.stopAll();
+      this.link.close();
+      bad(fail(m.why, REASONS[m.why]));
+      return;
+    }
     if (!m.from || (FROM_HOST.includes(m.t) && m.from !== 'p1')) return;
     if (TARGETED.includes(m.t) && m.to !== this.me) return;
     if (m.t === 'room') {
@@ -403,6 +455,7 @@ export class Room {
   lost() {
     if (this.closed) return;
     this.closed = true;
+    this.stopAll();
     if (this.joining) { this.joining.bad(fail('lost', 'Lost the connection to the room.')); this.joining = null; return; }
     this.emit('closed', { reason: 'host-gone' });
   }
@@ -424,5 +477,3 @@ export class Room {
     return this.players.map(p => ({ ...p }));
   }
 }
-
-const REASONS = { full: 'The room is full.', started: 'The race has already started.', version: 'This page is out of date. Reload it.' };

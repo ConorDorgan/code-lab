@@ -39,3 +39,4 @@ Plain JSON objects with `t` for the type. `from` is a player id, set by the host
 | `end` | host to all | `race`, `progress: { id: 0 to 1 }` |
 | `pick` | each to host, then host to all | `id`, `index` |
 | `left` | host to all | `id` |
+| `ping` | each to each link | nothing. Sent every 2 seconds. A link that hears nothing for 15 seconds counts as closed. Never passed on |
