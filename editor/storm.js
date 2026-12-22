@@ -12,11 +12,11 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const glow = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false });
 const LOOKS = Object.fromEntries([['Lightning', '#6a1bff', '#ffffff'], ['Meteors', '#ff3d14', '#ffd23c']].map(([kind, main, edge]) => [kind,
-  { floor: glow(main, 0.35), fill: glow(main, 0.55), edge: glow(edge, 1), wall: glow(main, 0.3), beam: glow(main, 0.16) }]));
+  { floor: glow(main, 0.35), fill: glow(main, 0.55), edge: glow(edge, 1), wall: glow(main, 0.3), beam: glow(edge, 0.55) }]));
 const FLAT = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), EDGE = new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2);
 const WALL = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0);
 
-/** A circle on the ground that fills up, with a low wall and a faint beam so it shows from far off and over hills. */
+/** A circle on the ground that fills up, with a low wall and a thin beam so it shows from far off and over hills. */
 function circle(m) {
   const group = new THREE.Group(), look = LOOKS[m.kind], r = m.radius;
   const put = (geo, material, y, h = 1) => { const p = new THREE.Mesh(geo, material); p.position.y = y; p.scale.set(r, h, r); group.add(p); return p; };
@@ -24,7 +24,8 @@ function circle(m) {
   group.userData.fill = put(FLAT, look.fill, 0.06);
   put(EDGE, look.edge, 0.08);
   put(WALL, look.wall, 0, 0.9);
-  put(WALL, look.beam, 0, 26);
+  // Thin, so it doesn't colour everything for someone standing in it.
+  if (m.kind === 'Lightning') put(WALL, look.beam, 0, 26).scale.set(0.09, 26, 0.09);
   group.position.copy(at(m));
   return group;
 }
@@ -83,7 +84,10 @@ export class Weather {
     this.streaks = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ transparent: true, fog: false, depthWrite: false }));
     this.streaks.frustumCulled = false;
     this.spots = Array.from({ length: STREAKS }, () => [Math.random(), Math.random(), Math.random(), 0.6 + Math.random() * 0.8]);
-    play.group.add(this.clouds, this.streaks);
+    this.butter = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.22, 0.32), new THREE.MeshStandardMaterial({ color: '#ffd84a', roughness: 0.4 }), STREAKS);
+    this.butter.frustumCulled = false;
+    this.butter.visible = false;
+    play.group.add(this.clouds, this.streaks, this.butter);
   }
 
   /** Seconds added to someone's finish time each time the storm moves them on. */
@@ -102,11 +106,12 @@ export class Weather {
   tick() {
     const { play, events, storm } = this, { motor, pos } = play, here = !play.falling && !play.done;
     if (play.started || events.current || events.marks.length) {
-      const was = events.current, others = play.opponents.filter(o => o.open !== false || o.effects?.immune);
+      const others = play.opponents.filter(o => o.open !== false || o.effects?.immune);
       const runners = others.map(o => ({ id: o, x: o.x, y: o.y, z: o.z, bystander: o.bystander }));
       if (here) runners.unshift({ id: play, ...pos });
       const { marked, landed, hits } = events.tick(TICK, runners, play.platforms.filter(p => !p.gone));
-      if (events.current && events.current !== was) this.began(events.current);
+      if (events.current === 'Lightning' && this.last !== 'Lightning') play.hooks.sound('thunder');
+      this.last = events.current;
       marked.forEach(m => this.mark(m));
       landed.forEach(m => this.land(m));
       // A shield bubble stops these inside hurt() and hit().
@@ -121,11 +126,6 @@ export class Weather {
   }
 
   near(p) { return Math.hypot(p.x - this.play.pos.x, p.z - this.play.pos.z); }
-
-  began(kind) {
-    const { sound } = this.play.hooks;
-    if (kind === 'Lightning') sound('thunder');
-  }
 
   mark(m) {
     const mesh = circle(m);
@@ -215,24 +215,30 @@ export class Weather {
     for (const m of clouds.children) m.instanceMatrix.needsUpdate = true;
   }
 
-  /** Lines rushing past: the storm's wind, a gust, or falling butter. */
+  /** Lines rushing past for the storm's wind and gusts, and pats of butter. */
   drawStreaks(dt, behind) {
     const { play, streaks, events } = this, kind = events.current, { material, geometry } = streaks;
-    const way = kind === 'Gust' ? [-events.wind * 30, -1, 0] : kind === 'ButterRain' ? [0, -22, 0] : [2, -1, 26];
-    const thick = play.done ? 0 : kind === 'Gust' ? (events.time < events.warning ? 0.45 : 0.9) : kind === 'ButterRain' ? 0.95 : clamp(1 - behind / 45, 0, 1) * 0.6;
+    const way = kind === 'Gust' ? [-events.wind * 30, -1, 0] : kind === 'ButterRain' ? [0, -11, 0] : [2, -1, 26];
+    const thick = play.done ? 0 : kind === 'Gust' ? (events.time < events.warning ? 0.45 : 0.9) : kind === 'ButterRain' ? 1 : clamp(1 - behind / 45, 0, 1) * 0.6;
     material.opacity += (thick - material.opacity) * Math.min(1, dt * 4);
-    if (!(streaks.visible = material.opacity > 0.02)) return;
-    material.color.set(kind === 'ButterRain' ? '#ffc21a' : '#ffffff');
+    const butter = this.butter.visible = kind === 'ButterRain' && !play.done, tumble = new THREE.Object3D();
+    streaks.visible = !butter && material.opacity > 0.02;
+    if (!streaks.visible && !butter) return;
     const p = geometry.attributes.position, size = [44, 18, 44], middle = [-play.pos.x, play.pos.y + 6, play.pos.z + 8];
     this.spots.forEach((s, i) => {
       for (let a = 0; a < 3; a++) {
         s[a] = (s[a] + way[a] * s[3] * dt / size[a] + 1) % 1;
-        const from = middle[a] + (s[a] - 0.5) * size[a], long = kind === 'ButterRain' ? 0.035 : 0.07;
+        const from = middle[a] + (s[a] - 0.5) * size[a];
         p.array[i * 6 + a] = from;
-        p.array[i * 6 + 3 + a] = from - way[a] * s[3] * long;
+        p.array[i * 6 + 3 + a] = from - way[a] * s[3] * 0.07;
+        tumble.position.setComponent(a, from);
       }
+      if (!butter) return;
+      tumble.rotation.set(this.time * 3 * s[3] + i, i, this.time * 2);
+      tumble.updateMatrix();
+      this.butter.setMatrixAt(i, tumble.matrix);
     });
-    p.needsUpdate = true;
+    p.needsUpdate = this.butter.instanceMatrix.needsUpdate = true;
   }
 
   drawText(behind) {

@@ -29,6 +29,8 @@ Platform collisions in `play.js` are simple boxes. Unity's character controller 
 - `items.js`: every pick-up. One is held at a time in `play.item` and left click calls its `use()`. `play.give(id)` hands one over.
 - `bow.js`: an example of a pick-up with a model in the runner's hand and things in flight.
 - `opponents.js`: everyone else on the course. Anything in `play.opponents` can be aimed at and hit.
+- `storm.js`: the storm and the random events. `editor.play.weather.trigger('Lightning')` in the console sets one off (names in
+  `EVENT_KINDS`), and `editor.run(['canyon_run'], { storm: true, seed: 1, race: 6 })` runs chosen sections with a chosen seed.
 - `SYSTEMS` in `play.js`: things that run alongside the race and don't belong to a runner.
 - `rules.js`: copies of the C# rules. Big new ones go in their own `rules-*.js` file.
 - `dogs.js` and `rules-dogs.js`: the dog packs. `pickups.js` and `rules-pickups.js`: the other pick-ups and their effects.

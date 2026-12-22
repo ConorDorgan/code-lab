@@ -52,7 +52,7 @@ input::-webkit-inner-spin-button{appearance:none}
 .playing{grid-template:"stage" minmax(0,1fr) / minmax(0,1fr)}
 .playing #list,.playing #head,.playing #side,.playing #status,.playing #bonus,.playing #fit{display:none}.playing #view{outline:0}
 .playing #hud{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}.playing #hud>*{pointer-events:auto}
-#clock{font:600 30px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto;font-variant-numeric:tabular-nums}
+#clock{font:600 30px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 10px #fff}
 .playing #aim{display:block;position:absolute;left:50%;top:38%;width:26px;height:26px;translate:-50% -50%;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #14304a,inset 0 0 0 2px #14304a;pointer-events:none}
 .playing #item{display:block;position:absolute;right:12px;top:58px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700}
 .playing #note{display:grid;position:absolute;left:50%;top:16px;translate:-50%;background:var(--panel);border-radius:14px;padding:8px 18px 10px;width:max-content;max-width:min(440px,calc(100% - 32px));text-align:center;pointer-events:none}.playing #note b{font:600 21px/1.3 Fredoka,sans-serif}
@@ -103,7 +103,7 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
     <button id="play" type="button" class="go">Run this section</button>
     <button id="race" type="button">Run a random race</button>
     <label class="field"><span>Runner</span><select id="stats"><option value="base">No upgrades</option><option value="late">Late-match upgrades</option></select></label>
-    <label class="field"><span>Storm and events</span><select id="storms"><option value="races">In random races</option><option value="always">Always</option><option value="never">Off</option></select></label>
+    <label class="field" style="grid-template-columns:1fr;gap:3px"><span>Storm and events</span><select id="storms"><option value="races">In random races</option><option value="always">Always</option><option value="never">Off</option></select></label>
     <p>Drag things to move them, and the yellow arrow to change height. Drag the sky to turn the view.</p>
   </div>
 </aside>

@@ -32,7 +32,7 @@ export class Storm {
 export const EVENTS = {
   firstRest: 12, rest: 9, restPerRace: 1, grace: 2.5, lightningWarning: 1.25, lightningRadius: 3, radiusShare: 0.3, lightningGap: 1, between: 2.5,
   meteorWarning: 1.15, meteorRadius: 1.9, meteorGap: 0.4, meteorSpread: 6, meteorDamage: 25, meteorHeight: 2.5, meteorPush: 7, meteorLift: 5, meteorSafe: 1,
-  gustWarning: 1.6, gustTime: 3.5, gustGround: 1.5, gustAir: 4.5, moonWarning: 1.2, moonTime: 8, moonGravity: 0.45, butterWarning: 1.2, butterTime: 7, butterTraction: 0.2,
+  gustWarning: 1.6, gustTime: 3.5, gustGround: 1.5, gustAir: 3.5, moonWarning: 1.2, moonTime: 8, moonGravity: 0.45, butterWarning: 1.2, butterTime: 7, butterTraction: 0.3,
   reach: 10, topSpeed: 12,
 };
 export const EVENT_KINDS = ['Lightning', 'Meteors', 'Gust', 'MoonGravity', 'ButterRain'];
@@ -57,7 +57,7 @@ export class RaceEvents {
     this.wind = this.aim.nextDouble() < 0.5 ? -1 : 1;
     const volley = (shots, gap, warning) => Object.assign(this, { shots, gap, warning, duration: (shots - 1) * gap + warning + 0.5 });
     const lasting = (warning, time) => Object.assign(this, { warning, duration: warning + time });
-    if (kind === 'Lightning') volley(1 + Math.floor(this.race / 3), E.lightningGap, E.lightningWarning);
+    if (kind === 'Lightning') volley(1 + Math.floor(this.race / 4), E.lightningGap, E.lightningWarning);
     else if (kind === 'Meteors') volley(7 + Math.floor(this.race / 2), E.meteorGap, E.meteorWarning);
     else if (kind === 'Gust') lasting(E.gustWarning, E.gustTime);
     else if (kind === 'MoonGravity') lasting(E.moonWarning, E.moonTime);

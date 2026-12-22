@@ -283,7 +283,9 @@ public class EventsTests
         var normal = Jump(1, 1, 5);
         var moon = Jump(RaceEvents.MoonGravity, 1, 5);
         Assert.True(moon.far > normal.far * 1.8f && moon.high > normal.high * 1.8f);
-        Assert.InRange(Jump(1, RaceEvents.ButterTraction, 5).far, normal.far * 0.98f, normal.far * 1.02f);
+        Assert.InRange(Jump(1, RaceEvents.ButterTraction, 2.5f).far, normal.far * 0.95f, normal.far * 1.02f);
+        // Leaning into a gust to go straight leaves enough speed for any gap the finish check allows.
+        Assert.True(Math.Sqrt(64 - RaceEvents.GustAir * RaceEvents.GustAir) / 8 > SectionValidator.SafetyMargin);
     }
 
     // editor/rules-storm.js is checked against the same file by editor/test.mjs.

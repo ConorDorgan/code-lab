@@ -46,8 +46,8 @@ namespace FootRace.Core
     /// the runners are. editor/rules-storm.js matches this exactly, so everything here is doubles, and only uses
     /// + - * / and square roots.
     ///
-    /// Every map can still be finished: each event is over in seconds, there's always a rest before the next, and
-    /// a bot can finish every map with moon gravity or butter on the whole time.
+    /// Every map can still be finished: each event is over in seconds and there's always a rest before the next, so
+    /// waiting on an island is enough. A gust that's leaned into costs less speed than SectionValidator's margin.
     /// </summary>
     public sealed class RaceEvents
     {
@@ -71,11 +71,11 @@ namespace FootRace.Core
         public const double MeteorSafe = 1;          // after one hits you, the next can't for this long
 
         public const double GustWarning = 1.6, GustTime = 3.5;
-        public const double GustGround = 1.5, GustAir = 4.5; // metres a second sideways
+        public const double GustGround = 1.5, GustAir = 3.5; // metres a second sideways
         public const double MoonWarning = 1.2, MoonTime = 8;
         public const float MoonGravity = 0.45f;
         public const double ButterWarning = 1.2, ButterTime = 7;
-        public const float ButterTraction = 0.2f;
+        public const float ButterTraction = 0.3f;
 
         private const double Reach = 10;             // no circle if the nearest ground is further off than this
         private const double TopSpeed = 12;          // aim no further ahead than this, however hard someone was hit
@@ -143,7 +143,7 @@ namespace FootRace.Core
             WindDirection = _aim.NextDouble() < 0.5 ? -1 : 1;
             switch (kind)
             {
-                case EventKind.Lightning: Volley(1 + _race / 3, LightningGap, LightningWarning); break;
+                case EventKind.Lightning: Volley(1 + _race / 4, LightningGap, LightningWarning); break;
                 case EventKind.Meteors: Volley(7 + _race / 2, MeteorGap, MeteorWarning); break;
                 case EventKind.Gust: Lasting(GustWarning, GustTime); break;
                 case EventKind.MoonGravity: Lasting(MoonWarning, MoonTime); break;

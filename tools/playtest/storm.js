@@ -1,5 +1,5 @@
 // Runs the bot through a whole race with the storm and events on. For storm.cjs, with bot.js loaded too.
-// race(ids, { seed, race, dodge, falls, storm }): dodge gets out of circles 0.3 s after they show, falls trips it that many
+// race(ids, { seed, race, dodge, falls, storm }): dodge gets out of circles 0.3 s after they show and leans into gusts, falls trips it that many
 // times, spread evenly, and idle stands still and lets the storm throw it all the way to the last checkpoint. Returns what got it.
 window.race = async (ids, { seed = 1, race = 1, limit = 420, dodge = false, falls = 0, storm = true, only, idle = false, pace = 1 } = {}) => {
   const { check, CHECKPOINT } = R;
@@ -29,6 +29,11 @@ window.race = async (ids, { seed = 1, race = 1, limit = 420, dodge = false, fall
     if (only) { w.events.current = only; w.events.warning = 0; w.events.duration = 1e9; w.events.time = 1; }
     if (falls > tripped.length && g.clock > every * (tripped.length + 1) && !g.falling) { tripped.push(g.clock); g.falling = 0.8; }
     if (idle && g.platforms.filter(p => p.checkpoint).at(-2) !== g.checkpoint) { g.stick = { x: 0, y: g.started ? 0 : 0.01 }; g.pressed = {}; }
+    if ((dodge || only) && !g.falling) {
+      const push = w.events.windPush(!!g.standing, g.motor.state !== 'Normal') / 8;
+      window.WIND = push * 8;
+      if (push && g.motor.noSteer <= 0) { const x = Math.max(-1, Math.min(1, g.stick.x - push)); g.stick = { x, y: Math.max(-Math.sqrt(1 - x * x), Math.min(Math.sqrt(1 - x * x), g.stick.y)) }; }
+    }
     if (dodge && !g.falling) {
       const { pos, motor } = g, warn = m => m.kind === 'Lightning' ? 1.25 : 1.15;
       const m = w.events.marks.filter(m => warn(m) - m.timeLeft > 0.3 && Math.hypot(pos.x + motor.v.x * m.timeLeft - m.x, pos.z + motor.v.z * m.timeLeft - m.z) < m.radius + 0.7 || (Math.hypot(pos.x - m.x, pos.z - m.z) < m.radius + 0.5 && warn(m) - m.timeLeft > 0.3))[0];
@@ -49,5 +54,6 @@ window.race = async (ids, { seed = 1, race = 1, limit = 420, dodge = false, fall
   };
   const r = bot(limit);
   window.ROUTE = null;
+  window.WIND = 0;
   return { ...out, tripped: tripped.length, done: r.done, t: +(r.t + g.penalty).toFixed(1), k: r.k, length: Math.round(o.z) };
 };

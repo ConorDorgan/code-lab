@@ -1,5 +1,6 @@
 // How often the storm and events get a runner, over random races picked as the editor does.
 // node storm-races.cjs [races] [race number, 1 to 6] [storm speed to try]
+// node storm-races.cjs maps: which maps the bot can finish with one event the whole way. Not all of them with wind, which it's bad at.
 const { open } = require('./lib.cjs');
 const RACES = Number(process.argv[2]) || 12, RACE = Number(process.argv[3]) || 1, SPEED = Number(process.argv[4]);
 const RUNNERS = {
@@ -13,9 +14,17 @@ const RUNNERS = {
     const { STORM } = await import(new URL('./rules-storm.js', location.href)), { Rng } = await import(new URL('./rules-rng.js', location.href));
     if (speed) STORM.speed = speed;
     const maps = R.parse(await (await fetch('sections.txt')).text());
+    window.MAPS = maps.map(m => m.id);
     window.picks = seed => { const rng = new Rng(seed), pool = [...maps], pick = []; while (pick.length < 4) pick.push(...pool.splice(rng.nextInt(pool.length), 1)); return pick.sort((a, b) => a.difficulty - b.difficulty).map(m => m.id); };
   }, SPEED);
   for (const f of ['bot.js', 'storm.js']) await p.addScriptTag({ path: `${__dirname}/${f}` });
+  if (process.argv[2] === 'maps') {
+    for (const only of ['MoonGravity', 'ButterRain', 'Gust']) for (const id of await p.evaluate(() => MAPS)) {
+      const r = await p.evaluate(([id, only]) => race([id], { storm: false, only, limit: 150 }), [id, only]);
+      console.log(r.done ? 'ok  ' : 'FAIL', only.padEnd(12), id.padEnd(16), `${r.t} s, ${r.falls} falls`);
+    }
+    return b.close();
+  }
   console.log(`${RACES} races as race ${RACE} of 6. Everything is per race, on average.`);
   for (const [name, how] of Object.entries(RUNNERS)) {
     const all = [];
