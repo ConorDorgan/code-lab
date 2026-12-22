@@ -1,7 +1,8 @@
 // Run with: node editor/test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { aimBow, arrowHits, BOW, check, isIsland, Motor, parse, stats, write } from './rules.js';
+import { aimBow, arrowHits, BOW, check, GLIDE, Health, isIsland, Motor, parse, REEL, SPRING, stats, write } from './rules.js';
+import { findHook, HOOK, launch, LAUNCH, Match, RARITIES, statsFrom, upgrade, UPGRADES, useIsFree } from './rules-match.js';
 import { DogPack } from './rules-dogs.js';
 import { Effects, freezeTarget, inEarshot, lift, PICKUP, PICKUPS, punch, rollItem, slip, smokeHides, swapTarget, trips, weightFor } from './rules-pickups.js';
 import { Rng } from './rules-rng.js';
@@ -45,6 +46,78 @@ assert.ok(bitten > 10, 'the recording has bites in it');
 const kennels = parse('section kennels 3 Kennels\npiece dogs 0 0 23 30 40\nexit 0 0 46')[0];
 assert.ok(check(kennels).ok && !isIsland(kennels.pieces[0]));
 assert.deepEqual(parse(write(kennels))[0], kennels);
+
+// Upgrades, whole matches and the special abilities match the C# ones.
+const recorded = read('match-recording.txt').trim().split('\n'), startsWith = word => recorded.filter(l => l.startsWith(word + ' ')).map(l => l.slice(word.length + 1));
+const lower = s => s[0].toLowerCase() + s.slice(1);
+assert.deepEqual(UPGRADES.map(u => [u.id, u.name, u.about, RARITIES[u.rarity], u.max, u.ability || 'None', Object.entries(u.effects).join()].join('|')),
+  startsWith('upgrade').map(l => { const w = l.split('|'); return [...w.slice(0, 6), w[6] && w[6].split(',').map(e => lower(e).replace(':', ',')).join()].join('|'); }));
+for (const line of startsWith('stats')) {
+  const [ids, numbers, abilities] = line.split('|'), s = statsFrom(ids.split(',').map(upgrade));
+  const mine = [s.moveSpeed, s.jumpHeight, s.airAcceleration, s.airJumps, s.shoveForce, s.shoveRange, s.shoveCooldown, s.shoveResist, s.respawnTime, s.itemSlots, s.maxHealth, s.healRate, s.hurtSlowdown, s.biteDamage, s.freeUse];
+  numbers.split(' ').forEach((n, i) => assert.ok(Math.abs(mine[i] - n) < 2e-4, `${ids}: number ${i} is ${mine[i]}, expected ${n}`));
+  assert.deepEqual([...s.abilities].sort(), abilities === 'None' ? [] : abilities.split(', ').sort());
+}
+const played = [], library = Array.from({ length: 9 }, (_, i) => ({ id: `s${i}`, difficulty: i % 3 + 1 }));
+for (let seed = 1; seed <= 12; seed++) {
+  const luck = new Rng(seed + 1000), ids = [...'abcdefgh'.slice(0, 1 + seed % 8)], m = new Match(ids, seed, library);
+  played.push(`match ${seed} ${ids.join('')}`);
+  while (m.phase !== 'Finished') {
+    played.push(`race ${m.startRace().map(s => s.id).join(' ')}`);
+    const times = Object.fromEntries(ids.map(id => [id, luck.nextInt(5) === 0 ? 0 : 60 + luck.nextInt(45)])), far = Object.fromEntries(ids.map(id => [id, luck.nextInt(900)]));
+    for (const id of ids.filter(id => times[id]).sort((a, b) => times[a] - times[b])) m.finish(id, times[id]);
+    m.endRace(id => far[id]);
+    played.push(`scores ${m.players.map(p => [p.id, p.lastPlace, p.lastPoints, p.points, p.lastMove, p.wins].join(':')).join(' ')}`, `table ${m.standings().map(p => p.id).join('')}`);
+    if (m.phase !== 'Drafting') continue;
+    for (const p of m.players) played.push(`offer ${p.id} ${p.offer.map(u => u.id).join(' ')}`);
+    for (const id of ids) {
+      const how = luck.nextInt(3);
+      if (how === 0) m.pickForRival(id); else if (how === 1) m.pick(id, luck.nextInt(m.player(id).offer.length));
+    }
+    if (m.phase === 'Drafting') m.pickForStragglers();
+    played.push(`owned ${m.players.map(p => `${p.id}:${p.upgrades.map(u => u.id).join()}`).join(' ')}`);
+  }
+}
+assert.deepEqual(played, recorded.slice(recorded.findIndex(l => l.startsWith('match '))));
+
+const able = new Motor(statsFrom(['umbrella', 'trampoline_butt', 'grappling_hook', 'racing_shoes'].map(upgrade)));
+const p2 = { x: 0, y: 0, z: 0 };
+let hooked = { ...p2 };
+const abilityLines = read('abilities-recording.txt').trim().split('\n');
+abilityLines.filter(l => !l.startsWith('hook')).forEach((line, i) => {
+  const w = line.split(' '), on = k => w[k] === '1';
+  if (i === 1500) able.stats = statsFrom(['trampoline_butt', 'spring_socks'].map(upgrade));
+  if (on(5)) able.knockback({ x: 4, y: 19, z: -3 });
+  if (on(6)) { hooked = { x: p2.x + 4, y: p2.y + 6, z: p2.z + 12 }; able.startReel(); }
+  const d = able.step({ mx: +w[0], mz: +w[1], jump: on(2), held: on(3), dive: on(4), grounded: p2.y <= 0, ledge: null, wall: null, hook: { x: hooked.x - p2.x, y: hooked.y - p2.y, z: hooked.z - p2.z } }, 1 / 60);
+  p2.x += d.x; p2.y = Math.max(0, p2.y + d.y); p2.z += d.z;
+  assert.deepEqual([able.state, able.gliding, able.bounced], [w[10], on(11), on(12)], `abilities tick ${i}`);
+  able.bounced = false;
+  ['x', 'y', 'z'].forEach((a, k) => assert.ok(Math.abs(p2[a] - w[7 + k]) < 0.03, `abilities tick ${i}: ${a} is ${p2[a]}, expected ${w[7 + k]}`));
+});
+for (const line of abilityLines.filter(l => l.startsWith('hook'))) {
+  const [before, after] = line.slice(5).split(' = '), [x, ...tops] = before.split(' ');
+  const found = findHook({ x: 0, y: 0, z: 0 }, { x: +x, z: 3 }, tops.map(t => { const [x, y, z, w, l, wall] = t.split(',').map(Number); return { x, y, z, w, l, kind: wall ? 'wall' : 'solid' }; }), (a, b) => Math.floor(b.x + 100) % 4 !== 0);
+  if (after === 'none') { assert.equal(found, null, line); continue; }
+  const [index, ...at] = after.split(' ').map(Number);
+  assert.equal(found?.index, index, line);
+  ['x', 'y', 'z'].forEach((a, k) => assert.ok(Math.abs(found[a] - at[k]) < 0.002, line));
+}
+const abilities = read('../core/Runtime/Abilities.cs'), abilityNumber = name => +abilities.match(new RegExp(`const float ${name} = ([\\d.]+)f;`))[1];
+for (const [name, value] of Object.entries({ FallSpeed: GLIDE.fall, Brake: GLIDE.brake, MinFallSpeed: SPRING.minFall, BounceShare: SPRING.share, MaxBounce: SPRING.max, PullSpeed: REEL.speed, MaxTime: REEL.time, Hop: REEL.hop,
+  LaunchRadius: LAUNCH.radius, LaunchHeight: LAUNCH.height, LaunchUp: LAUNCH.up, LaunchOut: LAUNCH.out,
+  Range: HOOK.range, MinRange: HOOK.minRange, MaxRise: HOOK.maxRise, MaxDrop: HOOK.maxDrop, Cooldown: HOOK.cooldown, Short: HOOK.short, Above: HOOK.above })) assert.equal(value, abilityNumber(name), name);
+const thrown = launch({ x: 0, y: 0, z: 0 }, [{ x: 3, y: 0, z: 0, open: true }, { x: 0, y: 0, z: 2, open: true, stats: { shoveResist: 0.3 } }, { x: 5, y: 0, z: 0, open: true }, { x: 1, y: 0, z: 0, open: false }]);
+assert.deepEqual(thrown.map(t => +t.knockback.y.toFixed(3)), [11, 7.7]);
+const tough = new Health(statsFrom(['second_breakfast', 'second_breakfast', 'stiff_upper_lip'].map(upgrade)));
+tough.hurt(120);
+assert.ok(Math.abs(tough.speedFactor - 0.86) < 1e-9 && tough.current === 30 && tough.max === 150);
+const healing = new Health(statsFrom([upgrade('fast_healer')]));
+healing.hurt(90);
+for (let i = 0; i < 360; i++) healing.tick(1 / 60);
+assert.ok(Math.abs(healing.current - 40) < 0.5);
+const coin = new Rng(3), lucky = statsFrom([upgrade('lucky_clover')]);
+assert.ok(Math.abs(Array.from({ length: 1000 }, () => useIsFree(coin, lucky)).filter(Boolean).length - 330) < 50 && !useIsFree(coin, stats()));
 
 // A slightly wide shot at a far-off runner still hits, and one well to the side doesn't.
 const shoot = target => {
@@ -102,4 +175,4 @@ for (const map of maps) assert.ok(check(map).ok, `${map.id} can't be finished`);
 const exit = (x, y, z) => ({ id: 't', name: 't', difficulty: 1, pieces: [], decor: [], exit: { x, y, z } });
 for (const [e, ok] of [[[0, 0, 5], 1], [[0, 0, 5.5], 0], [[0, 1.5, 1], 1], [[0, 1.6, 1], 0], [[30, 0, 1], 0]]) assert.equal(check(exit(...e)).ok, !!ok, String(e));
 assert.throws(() => parse('section a 1 A\npiece solid 0 0'), /Line 2/);
-console.log(`OK: movement matches the game, ${maps.length} maps finishable, ${cases.length} random maps agree, ${Object.keys(PICKUPS).length} pick-ups match`);
+console.log(`OK: movement matches the game, ${maps.length} maps finishable, ${cases.length} random maps agree, ${Object.keys(PICKUPS).length} pick-ups match, 12 whole matches and ${UPGRADES.length} upgrades agree`);

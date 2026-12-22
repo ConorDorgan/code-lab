@@ -215,7 +215,7 @@ namespace FootRace.Core
         /// <summary>False, and the kit is kept, if there's nothing to heal.</summary>
         public static bool Heal(Health health)
         {
-            if (health.IsGone || health.Current >= Health.Max) return false;
+            if (health.IsGone || health.Current >= health.Most) return false;
             health.Heal(HealAmount);
             return true;
         }

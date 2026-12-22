@@ -23,10 +23,13 @@ namespace FootRace.Core
         public bool WallInReach;
         /// <summary>Ground-plane direction out of that wall towards the runner, length 1.</summary>
         public Vector2 WallNormal;
+
+        /// <summary>From the feet to GrappleRules.FindLedge's answer, while grappling.</summary>
+        public Vector3 ToLedge;
     }
 
     /// <summary>What the runner is doing. The game layer uses this to pick the animation.</summary>
-    public enum RunnerState { Normal, Diving, Sliding, Hanging, Climbing, WallRunning }
+    public enum RunnerState { Normal, Diving, Sliding, Hanging, Climbing, WallRunning, Grappling }
 
     public static class LedgeRules
     {
@@ -108,6 +111,9 @@ namespace FootRace.Core
         private Vector2 _wallNormal, _wallAlong;
         private Vector2 _lastWall;                   // can't run on a wall facing this way again until landing
         private float _wallCoyote, _noSteer;
+        private bool _bounced;
+
+        public bool IsGliding { get; private set; }
 
         /// <summary>While wall running, the direction out of the wall. Use it to pick the left or right animation.</summary>
         public Vector2 WallNormal => _wallNormal;
@@ -122,9 +128,11 @@ namespace FootRace.Core
             _stateTime += dt;
             _wallCoyote = Math.Max(0, _wallCoyote - dt);
             _noSteer = Math.Max(0, _noSteer - dt);
+            IsGliding = false;
 
             if (State == RunnerState.Hanging) return Hang(input);
             if (State == RunnerState.Climbing) return Climb(dt);
+            if (State == RunnerState.Grappling) return Grapple(input, dt);
 
             bool grounded = input.Grounded && Velocity.Y <= 0;
             if (State == RunnerState.WallRunning && WallRun(input, grounded, dt, out var moved)) return moved;
@@ -133,6 +141,8 @@ namespace FootRace.Core
 
             if (State == RunnerState.Normal && input.DivePressed && !_diveUsed && _stun <= 0) StartDive(input, ref grounded);
             if (State == RunnerState.Diving || State == RunnerState.Sliding) return DiveOrSlide(grounded, dt);
+
+            if (grounded && Stats.Has(Ability.SpringLanding) && Velocity.Y <= -SpringRules.MinFallSpeed && _stun <= 0) grounded = !Bounce();
 
             var start = Velocity;
             var v = Velocity;
@@ -187,9 +197,56 @@ namespace FootRace.Core
             }
 
             if (!grounded) v.Y = Math.Max(-MaxFallSpeed, v.Y - CharacterStats.Gravity * dt);
+            if (IsGliding = !grounded && _stun <= 0 && input.JumpHeld && Stats.Has(Ability.Glide) && v.Y < -GlideRules.FallSpeed)
+                v.Y = Math.Min(-GlideRules.FallSpeed, v.Y + GlideRules.Brake * dt);
 
             Velocity = v;
             return (start + v) * 0.5f * dt;
+        }
+
+        private bool Bounce()
+        {
+            Velocity = new Vector3(Velocity.X, SpringRules.BounceSpeed(-Velocity.Y), Velocity.Z);
+            _airJumpsLeft = Stats.AirJumps;
+            _canCutJump = _diveUsed = false;
+            _lastWall = Vector2.Zero;
+            return _bounced = true;
+        }
+
+        /// <summary>True once after a bounce. Launch whoever SpringRules.Launch says.</summary>
+        public bool TakeBounce()
+        {
+            bool was = _bounced;
+            _bounced = false;
+            return was;
+        }
+
+        /// <summary>Call when the runner fires the hook and GrappleRules.FindLedge found something.</summary>
+        public void StartGrapple()
+        {
+            if (State != RunnerState.Normal) LetGo();
+            _coyote = _buffer = _wallCoyote = _noSteer = 0;
+            _canCutJump = _diveUsed = false;
+            _lastWall = Vector2.Zero;
+            _airJumpsLeft = Stats.AirJumps;
+            Enter(RunnerState.Grappling);
+        }
+
+        /// <summary>Reeled in until just short of the ledge, then hops onto it. Jumping lets go early.</summary>
+        private Vector3 Grapple(RunnerInput input, float dt)
+        {
+            float left = input.ToLedge.Length();
+            var flat = new Vector2(input.ToLedge.X, input.ToLedge.Z);
+            if (flat.LengthSquared() > 0.01f) _facing = Vector2.Normalize(flat);
+            bool there = left <= GrappleRules.PullSpeed * dt;
+            if (!there && !input.JumpPressed && _stateTime < GrappleRules.MaxTime)
+            {
+                Velocity = input.ToLedge * (GrappleRules.PullSpeed / left);
+                return Velocity * dt;
+            }
+            Velocity = new Vector3(_facing.X * Speed, GrappleRules.Hop, _facing.Y * Speed);
+            Enter(RunnerState.Normal);
+            return there ? input.ToLedge : Velocity * dt;
         }
 
         private void StartDive(RunnerInput input, ref bool grounded)
@@ -380,6 +437,7 @@ namespace FootRace.Core
             _regrab = 0;
             _wallCoyote = _noSteer = 0;
             _lastWall = Vector2.Zero;
+            _bounced = IsGliding = false;
             Enter(RunnerState.Normal);
         }
     }

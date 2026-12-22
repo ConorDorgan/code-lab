@@ -13,11 +13,17 @@ namespace FootRace.Core
         public const float RegenDelay = 6f;         // seconds without being hurt before it comes back
         public const float RegenRate = 5f;          // per second, so nobody gets stuck too slow for a jump
 
-        public float Current { get; private set; } = Max;
+        private readonly CharacterStats _stats;
+
+        /// <summary>Upgrades can raise this above Max.</summary>
+        public float Most => _stats?.MaxHealth ?? Max;
+        public float Current { get; private set; }
         public bool IsGone => Current <= 0;
-        public float SpeedFactor => SlowestSpeed + (1 - SlowestSpeed) * Current / Max;
+        public float SpeedFactor => 1 - (1 - SlowestSpeed) * (_stats?.HurtSlowdown ?? 1) * (1 - Current / Most);
 
         private float _sinceHurt;
+
+        public Health(CharacterStats stats = null) { _stats = stats; Reset(); }
 
         /// <summary>Returns true if this used up the last of it.</summary>
         public bool Hurt(float amount)
@@ -30,18 +36,19 @@ namespace FootRace.Core
 
         public void Heal(float amount)
         {
-            if (!IsGone) Current = Math.Min(Max, Current + amount);
+            if (!IsGone) Current = Math.Min(Most, Current + amount);
         }
 
         public void Tick(float dt)
         {
             _sinceHurt += dt;
-            if (_sinceHurt > RegenDelay) Heal(RegenRate * dt);
+            float rate = _stats?.HealRate ?? 1;
+            if (_sinceHurt > RegenDelay / rate) Heal(RegenRate * rate * dt);
         }
 
         public void Reset()
         {
-            Current = Max;
+            Current = Most;
             _sinceHurt = 0;
         }
     }
