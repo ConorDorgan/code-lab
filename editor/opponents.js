@@ -2,6 +2,8 @@
 // `effects` is what pick-ups are doing to them: hit() must do nothing when effects.takeHit() is false, `open` is false while
 // effects.immune, and place({ x, y, z, v }) moves them for the swapper. Pick-ups hold anyone frozen still, but speedFactor
 // and floating are for the runner to obey. `grounded`, `v`, `facing` ({ x, z }) and drop() (loses what's in hand) are optional.
+// The storm calls drain(amount), also optional: health lost without being hit. A `bystander` can be struck by events but isn't aimed at.
+// Runners should obey play.weather.events (gravityFactor, traction, windPush) and come back at play.respawnFrom(checkpoint).
 import { GRAVITY } from './rules.js';
 import { Effects } from './rules-pickups.js';
 import { at, runnerModel, THREE } from './view.js';
@@ -14,7 +16,7 @@ export class Dummy {
     const { scene, animations } = runnerModel();
     // In the clear middle of the island (hills are at the sides), facing the runner.
     this.home = { x: p.x - 3, y: p.y, z: p.z };
-    Object.assign(this, { platform: p, mesh: scene, time: 0, effects: new Effects() }, this.home);
+    Object.assign(this, { platform: p, mesh: scene, time: 0, effects: new Effects(), bystander: true }, this.home);
     scene.rotation.y = Math.PI;
     scene.traverse(o => { if (o.isMesh && o.material.name === 'Shirt') { o.material = o.material.clone(); o.material.color.set('#3fa7f5'); } });
     scene.position.copy(at(this));
