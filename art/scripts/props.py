@@ -229,6 +229,61 @@ def arrow():
     return join(parts, "arrow")
 
 
+def pistol():
+    """A toy dart pistol. The grip is the origin and the barrel points towards -Y."""
+    parts = [box("Grip", (0, .02, -.035), (.075, .095, .20), "Dark", .032, 3, rot=(-10, 0, 0)),
+             box("Butt", (0, .040, -.135), (.092, .118, .045), "Yellow", .02, 3, rot=(-10, 0, 0)),
+             box("Body", (0, -.045, .118), (.105, .300, .115), "Red", .042, 4),
+             tube("Barrel", [((0, y, .128), r, r) for y, r in ((-.17, .046), (-.27, .044), (-.275, .058), (-.33, .060), (-.335, .050))], "Yellow", 20),
+             cylinder("Bore", (0, -.334, .128), .036, .036, .012, "Dark", 18, .002, (90, 0, 0)),
+             box("Sight", (0, -.150, .184), (.022, .045, .032), "Yellow", .009, 2),
+             ball("Hammer", (0, .110, .158), (.024, .036, .036), "Dark", 12, 8),
+             tube("Trigger", [((0, -.052, .062), .012, .014), ((0, -.070, .035), .012, .014), ((0, -.068, .008), .009, .010)], "Yellow", 10)]
+    for s in (1, -1):
+        parts.append(cylinder("Badge", (s * .052, .035, .120), .033, .033, .016, "Trim", 18, .006, (0, 90, 0)))
+        for y in (-.055, -.085, -.115):
+            parts.append(box("Vent", (s * .052, y, .122), (.012, .013, .058), "Trim", .005, 2))
+    return join(parts, "pistol")
+
+
+def sniper():
+    """A toy rifle with a silly big scope. The grip is the origin and the barrel points towards -Y."""
+    parts = [box("Grip", (0, .02, -.03), (.070, .090, .19), "Dark", .030, 3, rot=(-14, 0, 0)),
+             box("Body", (0, -.085, .100), (.095, .360, .105), "Purple", .038, 4),
+             box("Stock", (0, .165, .085), (.066, .190, .075), "Purple", .030, 3, rot=(-6, 0, 0)),
+             box("Shoulder", (0, .262, .072), (.086, .060, .165), "Yellow", .026, 3),
+             box("Rest", (0, -.330, .078), (.086, .220, .068), "Yellow", .030, 3),
+             tube("Barrel", [((0, y, .108), r, r) for y, r in ((-.25, .034), (-.76, .030), (-.765, .056), (-.86, .058), (-.868, .046))], "MetalDark", 18),
+             ring("Band", (0, -.60, .108), .032, .016, "Yellow", (90, 0, 0), 20, 8),
+             ring("Muzzle", (0, -.80, .108), .056, .014, "Red", (90, 0, 0), 20, 8),
+             cylinder("Bore", (0, -.866, .108), .032, .032, .012, "Dark", 18, .002, (90, 0, 0)),
+             tube("Scope", [((0, y, .235), r, r) for y, r in ((.045, .050), (.040, .062), (-.02, .062), (-.04, .042), (-.18, .042), (-.22, .072), (-.30, .076), (-.305, .062))],
+                  "Dark", 22),
+             ball("Lens", (0, -.300, .235), (.064, .020, .064), "Ice", 18, 8), ball("EyeLens", (0, .040, .235), (.050, .014, .050), "Ice", 16, 8),
+             cylinder("Dial", (0, -.11, .285), .026, .026, .04, "Yellow", 14, .008),
+             tube("Bolt", capsule_rings((-.03, .045, .118), (-.105, .055, .095), .013, .013, 1, 2), "Metal", 10), ball("Knob", (-.112, .056, .093), (.024, .024, .024), "Red", 12, 8)]
+    for y in (-.055, -.165):
+        parts.append(box("Mount", (0, y, .172), (.034, .030, .070), "Yellow", .010, 2))
+    return join(parts, "sniper")
+
+
+def rope_spear():
+    """The grip is the origin and the tip points towards -Y. The rope runs from the ring at the back, 0.55 m behind the grip."""
+    parts = [tube("Shaft", capsule_rings((0, .50, 0), (0, -.60, 0), .033, .033, 2), "Wood", 12),
+             tube("Tip", [((0, y, 0), a, b) for y, a, b in ((-.585, .045, .040), (-.60, .100, .050), (-.64, .108, .054), (-.75, .066, .038), (-.86, .010, .010))], "Metal", 14),
+             tube("Socket", [((0, y, 0), r, r) for y, r in ((-.49, .042), (-.50, .054), (-.585, .058), (-.595, .046))], "Red", 16),
+             tube("Wrap", [((0, y, 0), r, r) for y, r in ((.085, .036), (.08, .044), (-.08, .044), (-.085, .036))], "Red", 16),
+             ring("Eye", (0, .56, 0), .055, .018, "MetalDark", (0, 90, 0), 18, 8)]
+    for s in (1, -1):   # barbs, so it looks like it hooks on
+        parts.append(tube("Barb", [((s * .080, -.635, 0), .028, .026), ((s * .135, -.580, 0), .023, .021), ((s * .165, -.520, 0), .005, .005)], "Metal", 8))
+    # Rope wound round the shaft, with the end tied to the ring.
+    n = 5 * 9
+    coil = [((math.cos(i / 9 * 2 * math.pi) * .058, .20 + .20 * i / n, math.sin(i / 9 * 2 * math.pi) * .058), .025, .025) for i in range(n + 1)]
+    parts.append(tube("Coil", coil, "Trim", 7))
+    parts.append(tube("Tie", [((.058, .40, 0), .025, .025), ((.070, .44, -.05), .025, .025), ((.03, .52, -.07), .025, .025), ((0, .56, -.05), .022, .022)], "Trim", 8))
+    return join(parts, "rope_spear")
+
+
 def freeze_ray():
     parts = [tube("Body", [((0, y, .48), r, r) for y, r in
                            [(.34, .06), (.33, .13), (.24, .18), (.05, .19), (-.10, .16), (-.18, .10), (-.36, .085), (-.37, .05)]], "Trim", 24),
@@ -265,6 +320,45 @@ def energy_drink():
         a = math.radians(turn)
         parts.append(extrude("Bolt", bolt, .05, "Yellow", (math.sin(a) * .20, -math.cos(a) * .20, .41), (0, 0, turn), .012))
     return join(parts, "energy_drink")
+
+
+def first_aid_kit():
+    """Green plus, because the red cross is a protected sign."""
+    k = .20
+    plus = [(-.065, k), (.065, k), (.065, .065), (k, .065), (k, -.065), (.065, -.065), (.065, -k), (-.065, -k), (-.065, -.065), (-k, -.065), (-k, .065), (-.065, .065)]
+    parts = [box("Case", (0, 0, .32), (.80, .36, .60), "White", .11, 4), box("Seam", (0, 0, .47), (.815, .375, .035), "Leaf", .012, 2),
+             tube("Handle", [((math.cos(a) * .15, 0, .60 + math.sin(a) * .13), .032, .032) for a in (math.radians(i * 20) for i in range(10))], "Leaf", 12)]
+    for s in (1, -1):
+        parts += [extrude("Plus", plus, .06, "Leaf", (0, s * .175, .30), bevel=.018), box("Latch", (s * .27, -.185, .47), (.09, .05, .11), "Yellow", .018, 3)]
+        for x in (-.355, .355):
+            parts.append(ball("Bumper", (x, s * .135, .08), (.075, .075, .075), "Yellow", 14, 8))
+    return join(parts, "first_aid_kit")
+
+
+def shield_bubble():
+    """A shield floating in a see-through bubble. The bubble is its own material, so the game can hide the rest or the bubble."""
+    def shape(k):
+        side = [(0, .27), (.10, .235), (.21, .225), (.215, .05), (.17, -.10), (.09, -.21), (0, -.28)]
+        return [(x * k, z * k) for x, z in side + [(-x, z) for x, z in side[-2:0:-1]]]
+    star = [((.105 if i % 2 == 0 else .050) * math.sin(math.radians(i * 36)), (.105 if i % 2 == 0 else .050) * math.cos(math.radians(i * 36))) for i in range(10)]
+    parts = [extrude("Rim", shape(1), .09, "Trim", (0, 0, .43), bevel=.03), extrude("Face", shape(.80), .13, "Blue", (0, 0, .43), bevel=.03)]
+    for turn in (0, 180):
+        parts.append(extrude("Star", star, .03, "Yellow", (0, -.066 if turn == 0 else .066, .45), (0, 0, turn), .008))
+    parts += [ball("Bubble", (0, 0, .43), (.42, .42, .42), "Bubble", 32, 20), ball("Glint", (-.17, -.265, .64), (.075, .02, .040), "White", 14, 8, (28, 38, -33)),
+              ball("Glint", (-.255, -.265, .545), (.022, .012, .022), "White", 10, 6)]
+    return join(parts, "shield_bubble")
+
+
+def smoke_bomb():
+    parts = [ball("Bomb", (0, 0, .30), (.30, .30, .30), "Dark", 28, 18), cylinder("Cap", (0, 0, .605), .115, .105, .10, "Yellow", 24, .025),
+             tube("Fuse", [((x, 0, z), .024, .024) for x, z in ((0, .63), (.01, .72), (.06, .79), (.13, .81), (.18, .77))], "Wood", 10),
+             ball("Glow", (.195, 0, .755), (.042, .042, .042), "Orange", 12, 8), ball("Glint", (-.13, -.215, .45), (.055, .018, .035), "White", 14, 8, (32, 30, -30))]
+    # A puff of smoke on the front and back.
+    for s in (1, -1):
+        for x, z, r in ((0, .30, .095), (.10, .275, .070), (-.10, .275, .070), (.045, .36, .062), (-.05, .35, .056)):
+            y = math.sqrt(.30 ** 2 - x ** 2 - (z - .30) ** 2)
+            parts.append(ball("Puff", (x, s * (y - .005), z), (r, .028, r), "Smoke", 16, 8, (0, 0, s * math.degrees(math.asin(x / .3)))))
+    return join(parts, "smoke_bomb")
 
 
 def giant_fist():
@@ -519,7 +613,7 @@ def kennel():
 
 GROUPS = {
     "hazards": [hammer, hammer_frame, fan_body, fan_blades],
-    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow],
+    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
     "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel],
@@ -546,7 +640,9 @@ def lineup(makers, gap, path, **view):
 
 def previews(group):
     if group == "items":
-        lineup(GROUPS["items"], .35, "items.png", target=(0, 0, .42), distance=19, size=(1600, 500), yaw=-14, pitch=12, lens=70)
+        lineup([item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, first_aid_kit, shield_bubble, smoke_bomb], .35, "items.png",
+               target=(0, 0, .42), distance=21, size=(1800, 460), yaw=-14, pitch=12, lens=70)
+        lineup([bow, arrow, pistol, sniper, rope_spear], -.1, "weapons.png", target=(0, 0, 0), distance=9, size=(1600, 620), yaw=-48, pitch=12, lens=70)
     elif group == "hats":
         lineup(GROUPS["hats"], .3, "hats.png", target=(0, 0, .78), distance=20, size=(1800, 460), yaw=-10, pitch=10, lens=80)
     elif group == "face":
