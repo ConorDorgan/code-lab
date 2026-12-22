@@ -31,6 +31,7 @@ export class Play extends Runner {
     const { rivals = 0, skill = 'normal', seed = Date.now(), realRespawn = false, online } = options;
     this.realRespawn = realRespawn;
     this.world = this.me = this;
+    this.net = this.sync = null;
     Object.assign(this, { stage, hooks, options, maps, group: new THREE.Group(), keys: new Set(), stick: { x: 0, y: 0 }, pressed: {}, time: 0, clock: 0, left: 0 });
     this.look = { yaw: 0, pitch: 0.3 };
     this.build(maps);
@@ -53,7 +54,8 @@ export class Play extends Runner {
     if (this.race) this.race.lineUp(); else this.respawn(this.platforms[0]);
     this.animate('Idle');
     this.systems = SYSTEMS.map(S => new S(this));
-    if (online) this.systems.push(new Online(this, online.room, this.opponents));
+    this.sync = online ? { now: online.now || (() => performance.now()), began: null, ticks: 0 } : null; // online: the clock starts at begin()
+    if (online) this.systems.push(this.net = new Online(this, online.room, this.opponents));
     this.abilities = this.systems.find(s => s instanceof Abilities);
   }
 
@@ -122,12 +124,27 @@ export class Play extends Runner {
   press(name) { this.pressed[name] = true; }
 
   frame(dt) {
-    this.left = Math.min(this.left + dt, 0.1);
-    while (this.left >= TICK) { this.tick(); this.left -= TICK; }
+    if (this.sync) this.catchUp();
+    else { this.left = Math.min(this.left + dt, 0.1); while (this.left >= TICK) { this.tick(); this.left -= TICK; } }
     this.draw(dt);
   }
 
+  /** Online: the course's clock is the real time since begin, so a slow or hidden computer catches up rather than falling behind. 30 ticks a frame at most. */
+  catchUp() {
+    const { sync } = this;
+    if (sync.began === null) return;
+    const due = Math.floor((sync.now() - sync.began) / 1000 / TICK + 1e-6);
+    for (let n = 0; n < 30 && sync.ticks < due; n++) { sync.ticks++; this.tick(); }
+  }
+
+  /** Online: the countdown and the course clock start from here. */
+  startClock() {
+    this.time = 0;
+    if (this.sync) Object.assign(this.sync, { began: this.sync.now(), ticks: 0 });
+  }
+
   tick() {
+    if (this.sync?.began === null) return; // online, before begin(): the course stands still at time 0
     this.time += TICK;
     if (this.started && (!this.done || this.race)) this.clock += TICK; // goes on for the others
     this.movePlatforms();
