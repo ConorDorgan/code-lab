@@ -76,13 +76,13 @@ namespace FootRace.Core
     public sealed class GoblinRules
     {
         public const double Quiet = 8;               // nothing at all before this
-        public const double Visits = 50, VisitsPerRace = 4, FewestVisits = 30; // mean seconds between visits to each runner, and how much less each later race
+        public const double Visits = 50, VisitsPerRace = 3, FewestVisits = 35; // mean seconds between visits to each runner, and how much less each later race
         public const double LeaderShare = 3;         // he picks whoever is first this many times as often as whoever is last
         public const double Patience = 6;            // then he picks someone else
         public const double Eagerness = 1.2;         // chances a second of pouncing once there's a good spot
         public const double Rest = 10;               // at least this long between visits to the same runner
         public const double Grace = 3;               // after respawning
-        public const int Most = 3;                   // at once
+        public const int Most = 3;                   // at once, and as many more looking for a good spot
 
         public const double Warning = 0.7;
         public const double PopUpTime = 0.35;        // then he darts into the way
@@ -117,15 +117,21 @@ namespace FootRace.Core
             public bool Seen, Grounded, Open, Shielded, Bystander;
         }
 
+        private sealed class Search
+        {
+            public string Prey;
+            public double Patience;
+        }
+
         private readonly Rng _rng;
         private readonly double _start, _finish, _every;
         private readonly List<Track> _tracks = new List<Track>();
         private readonly List<Goblin> _goblins = new List<Goblin>();
         private readonly List<GoblinDrop> _drops = new List<GoblinDrop>();
-        private double _time, _wait, _patience;
+        private readonly List<Search> _searches = new List<Search>();
+        private double _time, _wait;
         private IReadOnlyList<Mark> _marks;
         private double _storm;
-        private string _prey;
         private int _next;
 
         public IReadOnlyList<Goblin> Goblins => _goblins;
@@ -197,24 +203,31 @@ namespace FootRace.Core
         {
             int racers = _tracks.Count(t => !t.Bystander);
             if (racers == 0) return;
-            if (_wait > 0) { _wait -= dt * racers / _every; return; }
-            if (_goblins.Count >= Most) return;
-            var prey = _tracks.Find(t => t.Id == _prey);
-            if (prey == null || prey.Bystander || (_patience -= dt) <= 0)
+            _wait -= dt * racers / _every;
+            if (_wait <= 0 && _searches.Count < Most)
             {
-                _patience = Patience;
-                prey = Pick();
-                _prey = prey?.Id;
+                _wait = 0.2 + 1.6 * _rng.NextDouble();
+                _searches.Add(new Search());
             }
-            if (prey == null || !Appear(prey, dt, ground, events)) return;
-            _wait = 0.2 + 1.6 * _rng.NextDouble();
-            _prey = null;
+            for (int i = 0; i < _searches.Count && _goblins.Count < Most; i++)
+            {
+                var s = _searches[i];
+                var prey = _tracks.Find(t => t.Id == s.Prey);
+                if (prey == null || prey.Bystander || (s.Patience -= dt) <= 0)
+                {
+                    s.Patience = Patience;
+                    s.Prey = null;
+                    prey = Pick();
+                    s.Prey = prey?.Id;
+                }
+                if (prey != null && Appear(prey, dt, ground, events)) _searches.RemoveAt(i--);
+            }
         }
 
-        /// <summary>Leaders more often than stragglers.</summary>
+        /// <summary>Leaders more often than stragglers, and nobody he's already after.</summary>
         private Track Pick()
         {
-            var racers = _tracks.Where(t => !t.Bystander && t.Visited <= 0).ToList();
+            var racers = _tracks.Where(t => !t.Bystander && t.Visited <= 0 && !_searches.Any(s => s.Prey == t.Id)).ToList();
             if (racers.Count == 0) return null;
             var weights = racers.Select(t => 1 + (racers.Count > 1 ? (LeaderShare - 1) * racers.Count(o => o.Z < t.Z) / (racers.Count - 1) : 0)).ToList();
             double roll = _rng.NextDouble() * weights.Sum();

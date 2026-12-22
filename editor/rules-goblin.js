@@ -2,7 +2,7 @@
 import { Rng } from './rules-rng.js';
 
 export const GOBLIN = {
-  quiet: 8, visits: 50, visitsPerRace: 4, fewestVisits: 30, leaderShare: 3, patience: 6, eagerness: 1.2, rest: 10, grace: 3, most: 3,
+  quiet: 8, visits: 50, visitsPerRace: 3, fewestVisits: 35, leaderShare: 3, patience: 6, eagerness: 1.2, rest: 10, grace: 3, most: 3,
   warning: 0.7, popUpTime: 0.35, strike: 0.7, early: 0.12, reach: 1, jumpOver: 0.5, damage: 5, slowEnough: 4, topSpeed: 13,
   runout: 4, sideRoom: 1.2, sideRun: 4.5, popUpSide: 2, fromStart: 20, fromFinish: 25, apart: 6, markRoom: 2, stormRoom: 6,
   laughTime: 3, runToLaugh: 0.55, sulkTime: 1.4, hurtTime: 2, squealTime: 0.47, vanishTime: 0.47, laughSide: 1.5, laughAhead: [5.2, 4.2, 3.2],
@@ -51,7 +51,7 @@ function face(g, x, z) {
 export class GoblinRules {
   /** race counts from 1. start and finish are the middles (z) of the first and last platforms. */
   constructor(seed, race, start, finish) {
-    Object.assign(this, { rng: new Rng(seed), start, finish, tracks: [], goblins: [], drops: [], time: 0, patience: 0, prey: null, next: 0 });
+    Object.assign(this, { rng: new Rng(seed), start, finish, tracks: [], goblins: [], drops: [], searches: [], time: 0, next: 0 });
     this.every = Math.max(G.fewestVisits, G.visits - G.visitsPerRace * (Math.max(1, race) - 1));
     this.wait = this.rng.nextDouble();
   }
@@ -95,22 +95,27 @@ export class GoblinRules {
   hunt(dt, ground, events) {
     const racers = this.tracks.filter(t => !t.bystander).length;
     if (!racers) return;
-    if (this.wait > 0) { this.wait -= dt * racers / this.every; return; }
-    if (this.goblins.length >= G.most) return;
-    let prey = this.prey === null ? null : this.tracks.find(t => t.id === this.prey);
-    if (!prey || prey.bystander || (this.patience -= dt) <= 0) {
-      this.patience = G.patience;
-      prey = this.pick();
-      this.prey = prey ? prey.id : null;
+    this.wait -= dt * racers / this.every;
+    if (this.wait <= 0 && this.searches.length < G.most) {
+      this.wait = 0.2 + 1.6 * this.rng.nextDouble();
+      this.searches.push({ prey: null, patience: 0 });
     }
-    if (!prey || !this.appear(prey, dt, ground, events)) return;
-    this.wait = 0.2 + 1.6 * this.rng.nextDouble();
-    this.prey = null;
+    for (const s of [...this.searches]) {
+      if (this.goblins.length >= G.most) break;
+      let prey = s.prey === null ? null : this.tracks.find(t => t.id === s.prey);
+      if (!prey || prey.bystander || (s.patience -= dt) <= 0) {
+        s.patience = G.patience;
+        s.prey = null;
+        prey = this.pick();
+        s.prey = prey ? prey.id : null;
+      }
+      if (prey && this.appear(prey, dt, ground, events)) this.searches.splice(this.searches.indexOf(s), 1);
+    }
   }
 
-  /** Leaders more often than stragglers. */
+  /** Leaders more often than stragglers, and nobody he's already after. */
   pick() {
-    const racers = this.tracks.filter(t => !t.bystander && t.visited <= 0);
+    const racers = this.tracks.filter(t => !t.bystander && t.visited <= 0 && !this.searches.some(s => s.prey === t.id));
     if (!racers.length) return null;
     const weights = racers.map(t => 1 + (racers.length > 1 ? (G.leaderShare - 1) * racers.filter(o => o.z < t.z).length / (racers.length - 1) : 0));
     let roll = this.rng.nextDouble() * weights.reduce((a, b) => a + b, 0), i = 0;

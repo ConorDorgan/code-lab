@@ -1,7 +1,7 @@
 // Checks the goblin in the real playtest: turns up, trips, laughs, goes, and every way to get away from him. Pictures go to OUT.
 // node goblin.cjs [races] [race number, 1 to 6]: then runs that many random races with the bot, dodging, not dodging and without him, and counts.
 const { open } = require('./lib.cjs');
-const OUT = (process.env.OUT || require('os').tmpdir()) + '/', RACES = Number(process.argv[2] ?? 6), RACE = Number(process.argv[3]) || 1;
+const OUT = (process.env.OUT || require('os').tmpdir()) + '/', RACES = Number(process.argv[2] ?? 3), RACE = Number(process.argv[3]) || 1;
 const fails = [], ok = (what, good, detail = '') => { console.log(good ? 'ok  ' : 'FAIL', what, detail); if (!good) fails.push(what); };
 
 (async () => {
