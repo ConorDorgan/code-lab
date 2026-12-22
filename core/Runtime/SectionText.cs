@@ -35,12 +35,16 @@ namespace FootRace.Core
                     switch (w[0])
                     {
                         case "piece":
+                            if (w[1] == "wall") throw new FormatException("walls start with the word wall, not piece");
                             current.Pieces.Add(new Piece
                             {
                                 Kind = (PlatformKind)Enum.Parse(typeof(PlatformKind), w[1], true),
                                 Top = Vec(w, 2), Width = Num(w[5]), Length = Num(w[6]),
                                 HasItem = w.Length > 7 && w[7] == "item"
                             });
+                            break;
+                        case "wall":
+                            current.Pieces.Add(new Piece { Kind = PlatformKind.Wall, Top = Vec(w, 1), Width = Num(w[4]), Length = Num(w[5]), Height = Num(w[6]) });
                             break;
                         case "decor":
                             current.Decor.Add(new Decor { Model = w[1], Position = Vec(w, 2), Turn = Num(w[5]), Scale = Num(w[6]) });

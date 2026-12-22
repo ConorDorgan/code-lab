@@ -9,7 +9,7 @@ from kit import ROOT, reset
 from runner import build, build_animations
 
 OUT = os.path.join(ROOT, "..", "editor", "models")
-MODELS = [props.hammer, props.hammer_frame, props.fan_body, props.fan_blades, props.item_box, props.flag, props.tree, props.pine,
+MODELS = [props.hammer, props.hammer_frame, props.fan_body, props.fan_blades, props.item_box, props.bow, props.arrow, props.flag, props.tree, props.pine,
           props.rocks, props.cloud, lambda: props.arch("start_arch", "Blue", False), lambda: props.arch("finish_arch", "Red", True)]
 
 

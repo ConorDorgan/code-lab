@@ -5,9 +5,9 @@ const f = Math.fround; // timers use 32-bit floats, as in C#, so both flip on th
 
 // ---------- Maps ----------
 
-export const KINDS = ['solid', 'crumbling', 'sliding', 'hammer', 'fan'];
+export const KINDS = ['solid', 'crumbling', 'sliding', 'hammer', 'fan', 'wall'];
 export const DECOR = ['tree_round', 'tree_pine', 'rocks', 'cloud', 'checkpoint_flag'];
-export const CHECKPOINT = { w: 10, l: 6 };
+export const CHECKPOINT = { w: 16, l: 10 };
 
 export function parse(text) {
   const maps = [];
@@ -25,8 +25,11 @@ export function parse(text) {
       maps.push({ id: w[1], difficulty, name: w.slice(3).join(' '), pieces: [], decor: [], exit: { x: 0, y: 0, z: 4 } });
     } else if (!map) bad('expected a section first');
     else if (w[0] === 'piece') {
+      if (w[1] === 'wall') bad('walls start with the word wall, not piece');
       if (!KINDS.includes(w[1])) bad(`unknown platform "${w[1]}"`);
       map.pieces.push({ kind: w[1], x: num(2), y: num(3), z: num(4), w: num(5), l: num(6), item: w[7] === 'item' });
+    } else if (w[0] === 'wall') {
+      map.pieces.push({ kind: 'wall', x: num(1), y: num(2), z: num(3), w: num(4), l: num(5), h: num(6), item: false });
     } else if (w[0] === 'decor') {
       if (!DECOR.includes(w[1])) bad(`unknown scenery "${w[1]}"`);
       map.decor.push({ model: w[1], x: num(2), y: num(3), z: num(4), turn: num(5), scale: num(6) });
@@ -41,11 +44,14 @@ const n = v => String(Math.round(v * 1000) / 1000 || 0);
 export function write(map) {
   return [
     `section ${map.id} ${map.difficulty} ${map.name.replace(/\s+/g, ' ').trim() || 'Untitled'}`,
-    ...map.pieces.map(p => `piece ${p.kind} ${n(p.x)} ${n(p.y)} ${n(p.z)} ${n(p.w)} ${n(p.l)}${p.item ? ' item' : ''}`),
+    ...map.pieces.map(p => p.kind === 'wall' ? `wall ${n(p.x)} ${n(p.y)} ${n(p.z)} ${n(p.w)} ${n(p.l)} ${n(p.h)}` : `piece ${p.kind} ${n(p.x)} ${n(p.y)} ${n(p.z)} ${n(p.w)} ${n(p.l)}${p.item ? ' item' : ''}`),
     ...map.decor.map(d => `decor ${d.model} ${n(d.x)} ${n(d.y)} ${n(d.z)} ${n(d.turn)} ${n(d.scale)}`),
     `exit ${n(map.exit.x)} ${n(map.exit.y)} ${n(map.exit.z)}`,
   ].join('\n');
 }
+
+/** Big grass islands count as checkpoints too. */
+export const isIsland = p => p.kind === 'solid' && p.w * p.l >= 140;
 
 export const checkpointAt = e => ({ kind: 'solid', x: e.x, y: e.y, z: e.z + CHECKPOINT.l / 2, w: CHECKPOINT.w, l: CHECKPOINT.l, checkpoint: true });
 
@@ -66,52 +72,132 @@ export function maxGap(s, rise) {
   return inside < 0 ? -1 : s.moveSpeed * (s.jumpVelocity + Math.sqrt(inside)) / GRAVITY;
 }
 
-// ---------- Can it be finished? ----------
+// ---------- Can it be finished? A copy of SectionValidator ----------
 
-const MARGIN = 0.85, STEP_UP = 0.3;
+const MARGIN = 0.85, STEP_UP = 0.3, TINY = 1e-4;
+export const WALL = { maxDistance: 0.6, belowTop: 0.5, aboveBottom: -0.2, runTime: 1.8, runSpeed: 1.15, lift: 3, gravity: 4, maxRise: 4, jumpUp: 1, jumpPush: 9 };
+const RUN = BASE.moveSpeed * WALL.runSpeed * WALL.runTime * MARGIN;
+const JUMP_ALONG = 7, JUMP_ACROSS = 7, ENTER_ABOVE = 0.5, ENTER_RISE = 1.2, ENTER_RISE_FROM_WALL = 1, JUMP_ROOM = 5, RUN_OFF = 1.5;
+const NEVER = { far: Infinity, high: Infinity };
+
+// A spot is somewhere to jump from: a platform's top, or a stretch of a wall's face.
+const floorSpot = (p, piece) => ({ piece, y: p.y, x: [p.x - p.w / 2, p.x + p.w / 2], z: [p.z - p.l / 2, p.z + p.l / 2] });
+const gapOf = (a, b) => Math.max(0, b[0] - a[1], a[0] - b[1]);
+const wallAirTime = rise => { const up = BASE.jumpVelocity * WALL.jumpUp; return (up + Math.sqrt(Math.max(0, up * up - 2 * GRAVITY * rise))) / GRAVITY; };
+const other = axis => axis === 'z' ? 'x' : 'z';
+export const runAxis = p => p.l >= p.w ? 'z' : 'x';
 
 /** How far short a comfortable jump falls: { far, high } in metres. Both 0 means it can be made. */
-export function shortfall(a, b) {
-  const gx = Math.max(0, Math.abs(b.x - a.x) - (a.w + b.w) / 2), gz = Math.max(0, Math.abs(b.z - a.z) - (a.l + b.l) / 2);
-  const distance = Math.hypot(gx, gz), rise = b.y - a.y, limit = BASE.jumpHeight * MARGIN;
-  if (distance < 0.01 && rise <= STEP_UP) return { far: 0, high: 0 };
-  if (rise > limit + 1e-6) return { far: Math.max(0, distance - maxGap(BASE, limit) * MARGIN), high: rise - limit };
-  return { far: Math.max(0, distance - maxGap(BASE, rise) * MARGIN - 1e-6), high: 0 };
+function toFloor(from, to) {
+  const gx = gapOf(from.x, to.x), gz = gapOf(from.z, to.z), rise = to.y - from.y;
+  if (!from.axis) {
+    const distance = Math.hypot(gx, gz), limit = BASE.jumpHeight * MARGIN;
+    if (distance < 0.01 && rise <= STEP_UP) return { far: 0, high: 0 };
+    return over(distance - maxGap(BASE, Math.min(rise, limit)) * MARGIN, rise - limit);
+  }
+  const limit = (BASE.jumpVelocity * WALL.jumpUp) ** 2 / (2 * GRAVITY) * MARGIN, time = wallAirTime(Math.min(rise, limit)) * MARGIN;
+  const across = other(from.axis), acrossGap = across === 'x' ? gx : gz, along = across === 'x' ? gz : gx;
+  if (acrossGap > 0 && (from[across][0] < to[across][0] ? 1 : -1) !== from.side) return NEVER; // behind the wall
+  // A wall jump throws you sideways, so there must be room to land. Otherwise you can only run off the end.
+  const room = from.side > 0 ? to[across][1] - from[across][0] : from[across][0] - to[across][0];
+  if (room < JUMP_ROOM) return over(acrossGap > 0 ? acrossGap : along - RUN_OFF, rise);
+  return over(Math.max(along - JUMP_ALONG * time, acrossGap - JUMP_ACROSS * time), rise - limit);
+}
+const over = (far, high) => ({ far: far > TINY ? far : 0, high: high > TINY ? high : 0 });
+
+/** The same for one side of a wall. When it can be reached, spot is the stretch you could jump off from. */
+function toWall(from, wall, piece, side) {
+  const axis = runAxis(wall), across = other(axis);
+  if (from.axis === axis && from.side === side) return NEVER; // same facing: must land first
+  const face = wall[across] + side * (across === 'x' ? wall.w : wall.l) / 2, [near, far] = from[across];
+  if ((side > 0 ? far - face : face - near) < 0.3) return NEVER;
+  const acrossGap = Math.max(0, side > 0 ? near - face : face - far);
+  const bottom = wall.y - wall.h, highest = wall.y - WALL.belowTop;
+  if (highest < bottom) return NEVER;
+  const y = Math.min(highest, Math.max(bottom, from.y + ENTER_ABOVE)), limit = from.axis ? ENTER_RISE_FROM_WALL : ENTER_RISE;
+  const rise = Math.min(y - from.y, limit);
+  let reach, spread;
+  if (from.axis) {
+    const time = wallAirTime(rise) * MARGIN;
+    reach = JUMP_ACROSS * time;
+    spread = (from.axis === axis ? JUMP_ALONG : JUMP_ACROSS) * time;
+  } else {
+    reach = maxGap(BASE, rise) * MARGIN;
+    spread = Math.sqrt(Math.max(0, reach * reach - acrossGap * acrossGap));
+  }
+  const half = (axis === 'z' ? wall.l : wall.w) / 2, ends = [wall[axis] - half, wall[axis] + half];
+  const lo = Math.max(ends[0], from[axis][0] - spread), hi = Math.min(ends[1], from[axis][1] + spread);
+  const miss = over(Math.max(acrossGap - reach, lo - hi), y - from.y - limit);
+  if (!miss.far && !miss.high) miss.spot = { piece, y, axis, side, [across]: [face, face], [axis]: [Math.max(ends[0], lo - RUN), Math.min(ends[1], hi + RUN)] };
+  return miss;
 }
 
 /** Which platforms can be reached, one route to the exit, and if there is none, the closest miss. */
 export function check(map) {
-  const nodes = [checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l }), ...map.pieces, checkpointAt(map.exit)];
-  const from = new Map([[0, null]]), queue = [0];
-  while (queue.length) {
-    const a = queue.shift();
-    nodes.forEach((node, b) => {
-      if (from.has(b)) return;
-      const s = shortfall(nodes[a], node);
-      if (!s.far && !s.high) { from.set(b, a); queue.push(b); }
-    });
-  }
-  const last = nodes.length - 1, route = [];
-  for (let i = from.has(last) ? last : null; i !== null; i = from.get(i)) route.unshift(i);
-  let miss = null;
-  if (!from.has(last)) for (const a of from.keys()) nodes.forEach((node, b) => {
-    if (from.has(b)) return;
-    // Prefer misses that lead towards the exit over bonus platforms behind you.
-    const s = shortfall(nodes[a], node), cost = s.far + s.high * 3 + Math.hypot(node.x - map.exit.x, node.z - map.exit.z) * 0.05;
-    if (!miss || cost < miss.cost) miss = { a, b, ...s, cost };
+  const pieces = [...map.pieces, checkpointAt(map.exit)], last = pieces.length - 1;
+  const spots = [{ ...floorSpot(checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l }), -1), from: null }];
+  const reached = new Set();
+  const attempts = (from, i) => pieces[i].kind === 'wall' ? [-1, 1].map(side => toWall(from, pieces[i], i, side)) : [toFloor(from, floorSpot(pieces[i], i))];
+  const within = (a, b) => a[0] <= b[0] + 0.5 && a[1] >= b[1] - 0.5;
+  for (let k = 0; k < spots.length; k++) pieces.forEach((p, i) => {
+    if (p.kind !== 'wall' && reached.has(i)) return;
+    for (const a of attempts(spots[k], i)) {
+      if (a.far || a.high) continue;
+      if (a.spot && spots.some(s => s.piece === i && s.side === a.spot.side && s.y >= a.spot.y - 0.25 && within(s.x, a.spot.x) && within(s.z, a.spot.z))) continue;
+      reached.add(i);
+      spots.push({ ...(a.spot || floorSpot(p, i)), from: spots[k] });
+    }
   });
-  return { nodes, ok: from.has(last), route, miss, unreachable: map.pieces.map((_, i) => i).filter(i => !from.has(i + 1)) };
+  const route = [];
+  for (let s = spots.find(s => s.piece === last); s; s = s.from) route.unshift(s);
+  let miss = null;
+  if (!reached.has(last)) for (const from of spots) pieces.forEach((p, i) => {
+    if (reached.has(i)) return;
+    // Prefer misses that lead towards the exit over bonus platforms behind you.
+    for (const a of attempts(from, i)) {
+      const cost = a.far + a.high * 3 + Math.hypot(p.x - map.exit.x, p.z - map.exit.z) * 0.05;
+      if (cost < Infinity && (!miss || cost < miss.cost)) miss = { from, to: i, far: a.far, high: a.high, cost };
+    }
+  });
+  return { pieces, reached, ok: reached.has(last), route, miss, unreachable: map.pieces.map((_, i) => i).filter(i => !reached.has(i)) };
 }
 
-// ---------- Hazards ----------
+// ---------- Hazards: a copy of Hazards.cs ----------
 
-export const HAZARD = {
-  slideDistance: 2, slidePeriod: 4, hammerPeriod: 2.6, hammerAngle: 55, hammerPivot: 4, hammerLength: 2.9, hammerRadius: 1, hammerForce: 10,
-  crumbleDelay: 0.6, crumbleReturn: 3, fanSpeed: 3, fanHeight: 2.5,
-};
+export const HAZARD = { hammerAngle: 55, hammerPivot: 4, hammerLength: 2.9, hammerRadius: 1, crumbleReturn: 3, fanSpeed: 3, fanHeight: 2.5 };
 const wave = (time, period, phase) => Math.sin(2 * Math.PI * time / period + phase * 1.7);
-export const slideOffset = (time, phase) => HAZARD.slideDistance * wave(time, HAZARD.slidePeriod, phase);
-export const hammerSwing = (time, phase) => HAZARD.hammerAngle * Math.PI / 180 * wave(time, HAZARD.hammerPeriod, phase);
+export const slideOffset = (time, phase, width) => width / 2 * wave(time, 4 * Math.sqrt(width / 4), phase);
+export const crumbleDelay = length => 0.2 + 0.12 * length;
+export const fanScale = length => Math.min(3, Math.max(1, length / 9));
+export const hammerScale = width => Math.max(1, width / 5.5);
+export const hammerSwing = (time, phase, width) => HAZARD.hammerAngle * Math.PI / 180 * wave(time, 2.6 * Math.sqrt(hammerScale(width)), phase);
+
+// ---------- The bow: a copy of BowRules ----------
+
+export const BOW = { arrows: 3, cooldown: 0.6, speed: 38, gravity: 9, flightTime: 2, shootHeight: 0.95, force: 11, upward: 0.45, hitRadius: 0.55, height: 1.5, assist: 8, range: 45 };
+const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const unit = v => { const l = Math.sqrt(dot(v, v)); return { x: v.x / l, y: v.y / l, z: v.z / l }; };
+
+/** Looks along direction, bending towards the runner nearest the middle of the view. Returns the arrow's velocity. */
+export function aimBow(origin, direction, targets) {
+  direction = unit(direction);
+  let best = Math.cos(BOW.assist * Math.PI / 180), aim = direction;
+  for (const t of targets) {
+    const to = { x: t.x - origin.x, y: t.y + BOW.height / 2 - origin.y, z: t.z - origin.z }, distance = Math.sqrt(dot(to, to));
+    if (distance > BOW.range || distance < 0.5 || dot(to, direction) / distance < best) continue;
+    best = dot(to, direction) / distance;
+    aim = unit({ ...to, y: to.y + BOW.gravity * (distance / BOW.speed) ** 2 / 2 }); // allow for the drop
+  }
+  return { x: aim.x * BOW.speed, y: aim.y * BOW.speed, z: aim.z * BOW.speed };
+}
+
+/** Does an arrow moving from a to b this tick touch a runner standing at r? */
+export function arrowHits(a, b, r) {
+  const step = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, mid = { x: r.x, y: r.y + BOW.height / 2, z: r.z };
+  const t = Math.min(1, Math.max(0, dot({ x: mid.x - a.x, y: mid.y - a.y, z: mid.z - a.z }, step) / dot(step, step)));
+  const miss = { x: a.x + step.x * t - mid.x, y: a.y + step.y * t - mid.y, z: a.z + step.z * t - mid.z };
+  return Math.abs(miss.y) <= BOW.height / 2 + 0.15 && Math.hypot(miss.x, miss.z) <= BOW.hitRadius;
+}
 
 // ---------- Movement: a copy of RunnerMotor ----------
 
@@ -120,6 +206,7 @@ const M = {
   groundAcceleration: 60, coyote: f(0.1), buffer: f(0.12), jumpCut: 0.45, stun: f(0.35), maxFall: 30,
   diveSpeed: 1.35, diveGroundLift: 5, diveAirLift: 3.5, slideTime: f(0.7), slideFriction: 2,
   hangHeight: 1.3, autoClimb: f(0.15), climbTime: f(0.45), climbForward: 0.6, regrab: f(0.4),
+  wallRunTime: f(1.8), noSteer: f(0.35), wallCoyote: f(0.15),
 };
 
 export class Motor {
@@ -127,7 +214,8 @@ export class Motor {
 
   reset() {
     this.v = { x: 0, y: 0, z: 0 };
-    this.coyote = this.buffer = this.stun = this.regrab = 0;
+    this.coyote = this.buffer = this.stun = this.regrab = this.wallCoyote = this.noSteer = 0;
+    this.wall = this.along = this.lastWall = { x: 0, z: 0 };
     this.airJumps = 0;
     this.canCut = this.diveUsed = false;
     this.facing = { x: 0, z: 1 };
@@ -136,17 +224,27 @@ export class Motor {
 
   enter(state) { this.state = state; this.time = 0; }
 
-  /** input: { mx, mz, jump, held, dive, grounded, ledge: null | { height, x, z } }. Returns how far to move. */
+  /** input: { mx, mz, jump, held, dive, grounded, ledge: null | { height, x, z }, wall: null | { x, z } (out of the wall) }. Returns how far to move. */
   step(input, step) {
     const dt = f(step), s = this.stats;
     this.stun = Math.max(0, f(this.stun - dt));
     this.regrab = Math.max(0, f(this.regrab - dt));
     this.time = f(this.time + dt);
+    this.wallCoyote = Math.max(0, f(this.wallCoyote - dt));
+    this.noSteer = Math.max(0, f(this.noSteer - dt));
     if (this.state === 'Hanging') return this.hang(input);
     if (this.state === 'Climbing') return this.climb(dt);
 
     let grounded = input.grounded && this.v.y <= 0;
+    if (this.state === 'WallRunning') {
+      if (!grounded && input.jump) return this.wallJump(dt);
+      if (!grounded && input.wall && this.time < M.wallRunTime && input.mx * this.along.x + input.mz * this.along.z >= 0.1) return this.alongWall(dt);
+      this.wallCoyote = M.wallCoyote;
+      this.enter('Normal');
+    }
     if (input.ledge && !grounded && this.stun <= 0 && this.regrab <= 0 && this.v.y <= 1) return this.grab(input.ledge);
+    const along = input.wall && !grounded && this.wallRunDirection(input);
+    if (along) return this.startWallRun(input.wall, along, dt);
     if (this.state === 'Normal' && input.dive && !this.diveUsed && this.stun <= 0) { this.startDive(input, grounded); grounded = false; }
     if (this.state === 'Diving' || this.state === 'Sliding') return this.diveOrSlide(grounded, dt);
 
@@ -157,16 +255,19 @@ export class Motor {
       this.airJumps = s.airJumps;
       this.canCut = this.diveUsed = false;
       v.y = start.y = 0;
+      this.lastWall = { x: 0, z: 0 };
+      this.wallCoyote = this.noSteer = 0;
     } else this.coyote = Math.max(0, f(this.coyote - dt));
 
+    if (this.buffer > 0 && this.wallCoyote > 0 && this.stun <= 0) return this.wallJump(dt);
     if (this.stun <= 0) {
       let mx = input.mx, mz = input.mz;
       const len = Math.hypot(mx, mz);
       if (len > 1) { mx /= len; mz /= len; }
-      if (len > 0.1) this.facing = { x: mx / Math.hypot(mx, mz), z: mz / Math.hypot(mx, mz) };
+      if (len > 0.1 && this.noSteer <= 0) this.facing = { x: mx / Math.hypot(mx, mz), z: mz / Math.hypot(mx, mz) };
       const dx = mx * s.moveSpeed - v.x, dz = mz * s.moveSpeed - v.z, d = Math.hypot(dx, dz);
       const max = (grounded ? M.groundAcceleration : s.airAcceleration) * dt;
-      const k = d <= max ? 1 : max / d;
+      const k = this.noSteer > 0 ? 0 : d <= max ? 1 : max / d;
       v.x += dx * k;
       v.z += dz * k;
       if (this.buffer > 0 && (this.coyote > 0 || this.airJumps > 0)) {
@@ -194,6 +295,7 @@ export class Motor {
     this.diveUsed = true;
     this.coyote = this.buffer = 0;
     this.canCut = false;
+    this.wallCoyote = this.noSteer = 0;
     this.enter('Diving');
   }
 
@@ -202,6 +304,7 @@ export class Motor {
     if (grounded) {
       if (this.state === 'Diving') this.enter('Sliding');
       start.y = v.y = 0;
+      this.lastWall = { x: 0, z: 0 };
       const speed = Math.hypot(v.x, v.z), k = speed > 0 ? Math.max(0, speed - M.slideFriction * this.stats.moveSpeed * dt) / speed : 1;
       v.x *= k;
       v.z *= k;
@@ -216,6 +319,8 @@ export class Motor {
 
   grab(ledge) {
     this.v = { x: 0, y: 0, z: 0 };
+    this.lastWall = { x: 0, z: 0 };
+    this.wallCoyote = this.noSteer = 0;
     this.ledge = { x: ledge.x, z: ledge.z };
     this.facing = { x: ledge.x, z: ledge.z };
     this.buffer = this.coyote = 0;
@@ -239,12 +344,51 @@ export class Motor {
     return { x: this.ledge.x * forward, y: up(now) - up(before), z: this.ledge.z * forward };
   }
 
+  wallRunDirection({ wall, mx, mz }) {
+    if (this.state !== 'Normal' || this.stun > 0 || this.v.y > WALL.maxRise || wall.x * this.lastWall.x + wall.z * this.lastWall.z > 0.5) return null;
+    let along = { x: -wall.z, z: wall.x };
+    const speed = this.v.x * along.x + this.v.z * along.z;
+    if (speed < 0) along = { x: -along.x, z: -along.z };
+    return Math.abs(speed) >= 0.4 * this.stats.moveSpeed && mx * along.x + mz * along.z > 0.3 && mx * wall.x + mz * wall.z < 0.3 ? along : null;
+  }
+
+  startWallRun(wall, along, dt) {
+    this.wall = this.lastWall = { x: wall.x, z: wall.z };
+    this.along = this.facing = along;
+    this.coyote = this.buffer = this.wallCoyote = this.noSteer = 0;
+    this.canCut = this.diveUsed = false;
+    this.airJumps = this.stats.airJumps;
+    this.enter('WallRunning');
+    this.v = { x: 0, y: WALL.lift, z: 0 };
+    return this.alongWall(dt);
+  }
+
+  alongWall(dt) {
+    const speed = this.stats.moveSpeed * WALL.runSpeed, start = { x: this.along.x * speed, y: this.v.y, z: this.along.z * speed };
+    this.v = { ...start, y: start.y - WALL.gravity * dt };
+    return average(start, this.v, dt);
+  }
+
+  wallJump(dt) {
+    const speed = this.stats.moveSpeed * WALL.runSpeed, { along, wall } = this;
+    const start = { x: along.x * speed + wall.x * WALL.jumpPush, y: this.stats.jumpVelocity * WALL.jumpUp, z: along.z * speed + wall.z * WALL.jumpPush };
+    this.v = { ...start, y: start.y - GRAVITY * dt };
+    this.buffer = this.coyote = this.wallCoyote = 0;
+    this.canCut = false;
+    this.noSteer = M.noSteer;
+    this.facing = { x: start.x / Math.hypot(start.x, start.z), z: start.z / Math.hypot(start.x, start.z) };
+    this.enter('Normal');
+    this.jumped = true;
+    return average(start, this.v, dt);
+  }
+
   letGo() { this.regrab = M.regrab; this.enter('Normal'); }
 
   knockback(v) {
     if (this.state !== 'Normal') this.letGo();
     this.v = { ...v };
     this.stun = M.stun;
+    this.wallCoyote = this.noSteer = 0;
     this.coyote = this.buffer = 0;
     this.canCut = false;
   }

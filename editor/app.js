@@ -1,13 +1,14 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BASE, check, checkpointAt, CHECKPOINT, DECOR, hammerSwing, KINDS, LATE_GAME, parse, slideOffset, write } from './rules.js';
+import { BASE, check, checkpointAt, CHECKPOINT, DECOR, hammerScale, hammerSwing, KINDS, LATE_GAME, parse, slideOffset, write } from './rules.js';
 import { animateHazard, at, createStage, decor, fromThree, loadModels, model, platform, THREE } from './view.js';
 import { Play } from './play.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const KIND_NAMES = { solid: 'Grass', crumbling: 'Crumbling', sliding: 'Sliding', hammer: 'Hammer', fan: 'Fan' };
+const KIND_NAMES = { solid: 'Grass', crumbling: 'Crumbling', sliding: 'Sliding', hammer: 'Hammer', fan: 'Fan', wall: 'Wall run' };
 const DECOR_NAMES = { tree_round: 'Round tree', tree_pine: 'Pine tree', rocks: 'Rocks', cloud: 'Cloud', checkpoint_flag: 'Flag' };
-const SIZES = { solid: [4, 5], crumbling: [3, 4], sliding: [4, 5], hammer: [4, 9], fan: [4, 9] };
+const SIZES = { solid: [16, 14], crumbling: [6, 6], sliding: [8, 8], hammer: [12, 16], fan: [12, 24], wall: [1, 16] };
+const WALL_HEIGHT = 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const snap = v => Math.round(v * 2) / 2;
 
@@ -143,7 +144,7 @@ const stage = createStage(canvas);
 const orbit = new OrbitControls(stage.camera, canvas);
 orbit.maxPolarAngle = Math.PI * 0.49;
 orbit.minDistance = 5;
-orbit.maxDistance = 110;
+orbit.maxDistance = 420;
 const world = new THREE.Group(), overlay = new THREE.Group();
 stage.scene.add(world, overlay);
 let handles = []; // { type, i, object }
@@ -157,16 +158,20 @@ function rebuild() {
   const add = (object, type, i) => { world.add(object); if (type) handles.push({ type, i, object }); return object; };
   const start = checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l });
   add(platform(start));
-  add(model('start_arch')).position.copy(at(start));
+  const first = add(model('start_arch'));
+  first.position.copy(at(start));
+  first.scale.setScalar(1.6);
   map.pieces.forEach((p, i) => add(platform(p), 'piece', i));
   map.decor.forEach((d, i) => add(decor(d), 'decor', i));
   const end = platform(checkpointAt(map.exit)), arch = model('finish_arch');
+  arch.scale.setScalar(1.6);
   end.add(arch);
   add(end, 'exit', 0);
 }
 
 function boxOf(p) {
-  if (p.w) return new THREE.Box3().setFromCenterAndSize(at(p, -0.7), new THREE.Vector3(p.w, 1.5, p.l)).expandByScalar(0.06);
+  const h = p.h || 1.5;
+  if (p.w) return new THREE.Box3().setFromCenterAndSize(at(p, 0.05 - h / 2), new THREE.Vector3(p.w, h, p.l)).expandByScalar(0.06);
   return new THREE.Box3().setFromObject(handles.find(h => h.type === 'decor' && map.decor[h.i] === p).object);
 }
 function outline(box, color) {
@@ -175,12 +180,23 @@ function outline(box, color) {
   lines.renderOrder = 5;
   overlay.add(lines);
 }
+/** The point of a spot (see rules.js) nearest to somewhere else. */
+function nearest(spot, p) {
+  const on = ([lo, hi], v) => hi - lo < 1 ? (lo + hi) / 2 : clamp(v, lo + 0.4, hi - 0.4);
+  return { x: on(spot.x, p.x) + (spot.axis === 'z' ? spot.side * 0.15 : 0), y: spot.y + 0.15, z: on(spot.z, p.z) + (spot.axis === 'x' ? spot.side * 0.15 : 0) };
+}
+const middle = spot => ({ x: (spot.x[0] + spot.x[1]) / 2, z: (spot.z[0] + spot.z[1]) / 2 });
+const spotOf = p => ({ x: [p.x - p.w / 2, p.x + p.w / 2], y: p.kind === 'wall' ? p.y - p.h / 2 : p.y, z: [p.z - p.l / 2, p.z + p.l / 2] });
+function straightLine(a, b, color) {
+  const from = at(a), to = at(b);
+  if (from.distanceTo(to) < 0.5) return;
+  overlay.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(from, to), 1, 0.12, 6), new THREE.MeshBasicMaterial({ color })));
+}
 function jumpLine(a, b, color) {
   // From the nearest edge of one platform to the nearest edge of the next, arcing like a jump.
-  const near = (p, q) => ({ x: clamp(q.x, p.x - p.w / 2 + 0.4, p.x + p.w / 2 - 0.4), y: p.y + 0.15, z: clamp(q.z, p.z - p.l / 2 + 0.4, p.z + p.l / 2 - 0.4) });
-  const from = at(near(a, b)), to = at(near(b, a)), top = from.clone().lerp(to, 0.5);
+  const from = at(a), to = at(b), top = from.clone().lerp(to, 0.5);
   top.y = Math.max(from.y, to.y) + Math.min(2, from.distanceTo(to) * 0.35);
-  const tube = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, top, to), 16, color === '#ffffff' ? 0.08 : 0.16, 6);
+  const tube = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, top, to), 16, color === '#ffffff' ? 0.14 : 0.25, 6);
   overlay.add(new THREE.Mesh(tube, new THREE.MeshBasicMaterial({ color })));
 }
 
@@ -201,15 +217,27 @@ const arrow = new THREE.Group();
 function drawOverlay() {
   overlay.clear();
   result = check(map);
-  for (let i = 1; i < result.route.length; i++) jumpLine(result.nodes[result.route[i - 1]], result.nodes[result.route[i]], '#ffffff');
-  if (result.miss) jumpLine(result.nodes[result.miss.a], result.nodes[result.miss.b], '#f0483e');
+  // White arcs are jumps, yellow lines are wall runs.
+  let arrived = null;
+  for (let i = 1; i < result.route.length; i++) {
+    const a = result.route[i - 1], b = result.route[i], leave = nearest(a, middle(b)), land = nearest(b, leave);
+    if (a.axis) straightLine(arrived, leave, '#ffe066');
+    jumpLine(leave, land, '#ffffff');
+    arrived = land;
+  }
+  if (result.miss) {
+    const { from, to } = result.miss, there = spotOf(result.pieces[to]), leave = nearest(from, middle(there));
+    jumpLine(leave, nearest(there, leave), '#f0483e');
+  }
   for (const i of result.unreachable) outline(boxOf(map.pieces[i]), '#ff8a3d');
   const t = target();
   if (!t) return;
   const box = boxOf(selected.type === 'exit' ? checkpointAt(t) : t);
   outline(box, '#ffe066');
   arrow.position.copy(box.getCenter(new THREE.Vector3()));
-  arrow.position.y = box.max.y + (selected.type === 'exit' ? 6.2 : 1.6) + (map.pieces[selected.i]?.kind === 'hammer' && selected.type === 'piece' ? 4 : 0);
+  const size = clamp(orbit.getDistance() / 30, 1, 5);
+  arrow.scale.setScalar(size);
+  arrow.position.y = box.max.y + 1.3 * size + (selected.type === 'exit' ? 8.5 : t.kind === 'hammer' ? 4 * hammerScale(t.w) : 0);
   overlay.add(arrow);
 }
 
@@ -268,8 +296,8 @@ canvas.addEventListener('pointermove', e => {
   const p = ray.ray.intersectPlane(drag.plane, new THREE.Vector3());
   if (!p) return;
   const now = fromThree(p), t = target();
-  if (drag.hit.lift) t.y = clamp(snap(drag.start.y + now.y - drag.from.y), -30, 40);
-  else { t.x = clamp(snap(drag.start.x + now.x - drag.from.x), -40, 40); t.z = clamp(snap(drag.start.z + now.z - drag.from.z), -5, 150); }
+  if (drag.hit.lift) t.y = clamp(snap(drag.start.y + now.y - drag.from.y), -80, 80);
+  else { t.x = clamp(snap(drag.start.x + now.x - drag.from.x), -100, 100); t.z = clamp(snap(drag.start.z + now.z - drag.from.z), -10, 400); }
   placeSelected();
 });
 const release = () => {
@@ -294,16 +322,21 @@ function placeSelected() {
 function addPiece(kind) {
   const [w, l] = SIZES[kind];
   const after = selected?.type === 'piece' ? target() : map.pieces[map.pieces.length - 1] || checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l });
-  map.pieces.push({ kind, x: snap(after.x), y: after.y, z: snap(after.z + after.l / 2 + 3 + l / 2), w, l, item: false });
+  // Walls stand beside the path with their middle at running height. A second one goes opposite the first.
+  const wall = kind === 'wall', onWall = after.kind === 'wall', before = map.pieces[map.pieces.indexOf(after) - 1];
+  const facing = onWall && before?.kind === 'wall' && before.x !== after.x ? before : { x: after.x - 4 };
+  const path = onWall ? { x: (after.x + facing.x) / 2, y: after.y - 7 } : after;
+  map.pieces.push({ kind, x: snap(!wall ? path.x : onWall ? facing.x : path.x + 3), y: path.y + (wall ? 7 : 0), z: snap(after.z + after.l / 2 + (wall ? (onWall ? -2 : 1) : 3) + l / 2),
+    w, l, item: false, ...(wall && { h: WALL_HEIGHT }) });
   selected = { type: 'piece', i: map.pieces.length - 1 };
   // Keep the finish beyond the new platform.
   const p = target(), end = p.z + l / 2;
-  if (end > map.exit.z && p.z - l / 2 < map.exit.z + CHECKPOINT.l) Object.assign(map.exit, { x: p.x, y: p.y, z: snap(end + 3) });
+  if (end > map.exit.z && p.z - l / 2 < map.exit.z + CHECKPOINT.l) Object.assign(map.exit, { x: snap(path.x), y: path.y, z: snap(end + 3) });
   changed();
 }
 function addDecor(name) {
   const p = selected?.type === 'piece' ? target() : checkpointAt({ x: 0, y: 0, z: -CHECKPOINT.l });
-  map.decor.push({ model: name, x: snap(p.x + p.w / 2 - 0.5), y: name === 'cloud' ? p.y + 6 : p.y, z: snap(p.z), turn: 0, scale: 1 });
+  map.decor.push({ model: name, x: snap(p.x + p.w / 2 - 0.5), y: name === 'cloud' ? p.y + 10 : p.y, z: snap(p.z), turn: 0, scale: name === 'checkpoint_flag' ? 1.5 : 2 });
   selected = { type: 'decor', i: map.decor.length - 1 };
   changed();
 }
@@ -336,15 +369,15 @@ function list() {
   }));
 }
 
-const label = i => i === 0 ? 'the start' : i === result.nodes.length - 1 ? 'the finish' : `platform ${i}`;
+const label = i => i < 0 ? 'the start' : i === map.pieces.length ? 'the finish' : `${map.pieces[i].kind === 'wall' ? 'wall' : 'platform'} ${i + 1}`;
 function status() {
   const s = $('status'), { ok, miss, unreachable } = result;
   s.className = ok ? 'ok' : 'bad';
   const m = v => `${(Math.ceil(v * 10) / 10).toFixed(1)} m`;
   s.textContent = ok ? 'Can be finished without upgrades'
     : !miss ? 'Can’t be finished yet'
-    : `Can’t be finished yet: ${label(miss.b)} is ${[miss.far && m(miss.far) + ' too far', miss.high && m(miss.high) + ' too high'].filter(Boolean).join(' and ')} from ${label(miss.a)}`;
-  $('bonus').textContent = ok && unreachable.length ? `${unreachable.length === 1 ? '1 platform is' : unreachable.length + ' platforms are'} out of reach without upgrades (orange outline).` : '';
+    : `Can’t be finished yet: ${label(miss.to)} is ${[miss.far && m(miss.far) + ' too far', miss.high && m(miss.high) + ' too high'].filter(Boolean).join(' and ')} from ${label(miss.from.piece)}`;
+  $('bonus').textContent = ok && unreachable.length ? `${unreachable.length === 1 ? '1 piece is' : unreachable.length + ' pieces are'} out of reach without upgrades (orange outline).` : '';
 }
 
 function field(text, input) { return make('label', { className: 'field' }, make('span', { textContent: text }), input); }
@@ -374,23 +407,30 @@ function inspector() {
       row.append(make('button', { type: 'button', textContent: 'Reset to original', onclick: () => { replace(parse(originals.get(map.id))[0]); commit(); } }));
     row.append(make('button', { type: 'button', className: 'danger', textContent: 'Delete section', onclick: removeMap }));
     box.replaceChildren(make('h2', { textContent: 'This section' }), field('Name', name), field('Difficulty', level),
-      make('p', { textContent: 'Harder sections turn up more in later races. Select anything in the picture to change it.' }), row);
+      make('p', { textContent: 'Harder sections turn up more in later races. Big grass islands are checkpoints. Select anything in the picture to change it.' }), row);
   } else {
     const parts = [];
     if (selected.type === 'piece') {
-      const kind = make('select', { id: 'kind', onchange: e => { t.kind = e.target.value; changed(); } },
+      const kind = make('select', { id: 'kind', onchange: e => {
+        const was = t.kind;
+        t.kind = e.target.value;
+        if (was === 'wall' || t.kind === 'wall') { [t.w, t.l] = SIZES[t.kind]; t.h = t.kind === 'wall' ? WALL_HEIGHT : undefined; t.item = false; }
+        changed();
+      } },
         ...KINDS.map(k => make('option', { value: k, textContent: KIND_NAMES[k], selected: t.kind === k })));
       const item = make('input', { id: 'item', type: 'checkbox', checked: t.item, onchange: e => { t.item = e.target.checked; changed(); } });
-      parts.push(make('h2', { textContent: `Platform ${selected.i + 1}` }), field('Type', kind),
-        numberField('w', 'Width', 'w', 2, 10, 1, t), numberField('l', 'Length', 'l', 2, 14, 1, t),
-        make('label', { className: 'check' }, item, 'Has a pick-up box'));
+      parts.push(make('h2', { textContent: `${t.kind === 'wall' ? 'Wall' : 'Platform'} ${selected.i + 1}` }), field('Type', kind),
+        numberField('w', 'Width', 'w', 1, 40, 1, t), numberField('l', 'Length', 'l', 1, 60, 1, t));
+      if (t.kind === 'wall') parts.push(numberField('h', 'Tall', 'h', 3, 30, 1, t), make('button', { type: 'button', id: 'turn-wall', textContent: 'Turn sideways', onclick: () => { [t.w, t.l] = [t.l, t.w]; changed(); } }),
+        make('p', { textContent: 'Jump at a long side while running along it. A run covers about 14 m. Jump to push off to another wall facing it.' }));
+      else parts.push(make('label', { className: 'check' }, item, 'Has a pick-up box'));
     } else if (selected.type === 'decor') {
       const which = make('select', { id: 'decor-model', onchange: e => { t.model = e.target.value; changed(); } },
         ...DECOR.map(k => make('option', { value: k, textContent: DECOR_NAMES[k], selected: t.model === k })));
-      parts.push(make('h2', { textContent: 'Scenery' }), field('Type', which), numberField('scale', 'Size', 'scale', 0.5, 4, 0.25, t),
+      parts.push(make('h2', { textContent: 'Scenery' }), field('Type', which), numberField('scale', 'Size', 'scale', 0.5, 10, 0.5, t),
         numberField('turn', 'Turn', 'turn', -180, 180, 15, t), make('p', { textContent: 'Runners pass straight through scenery.' }));
     } else parts.push(make('h2', { textContent: 'Finish' }), make('p', { textContent: 'The next section starts here. Drag it to where this one should end.' }));
-    parts.push(numberField('y', 'Height', 'y', -30, 40, 0.5, t), numberField('x', 'Left / right', 'x', -40, 40, 0.5, t), numberField('z', 'Forwards', 'z', -5, 150, 0.5, t));
+    parts.push(numberField('y', 'Height', 'y', -80, 80, 0.5, t), numberField('x', 'Left / right', 'x', -100, 100, 0.5, t), numberField('z', 'Forwards', 'z', -10, 400, 0.5, t));
     if (selected.type !== 'exit') parts.push(make('div', { className: 'row' }, make('button', { type: 'button', textContent: 'Duplicate', onclick: duplicateSelected }),
       make('button', { type: 'button', className: 'danger', textContent: 'Delete', onclick: removeSelected })));
     box.replaceChildren(...parts);
@@ -426,13 +466,21 @@ function startPlay(list) {
   world.visible = overlay.visible = orbit.enabled = false;
   document.body.classList.add('playing');
   $('finish').hidden = true;
+  $('ammo').hidden = $('aim').hidden = $('shoot').hidden = true;
   $('hint').hidden = false;
-  if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Drag on the left to run and on the right to look around. Hold towards a ledge to climb it.';
+  if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Drag on the left to run and on the right to look around. Jump at an orange wall while moving along it to wall run. Pick up a box for the bow.';
   play = new Play(stage, list, $('stats').value === 'late' ? LATE_GAME : BASE, {
     sound,
-    clock: t => { const s = t.toFixed(1); if ($('clock').textContent !== s) $('clock').textContent = s; },
+    ammo: n => {
+      $('ammo').hidden = $('aim').hidden = $('shoot').hidden = !n;
+      $('ammo').textContent = `${n} ${n === 1 ? 'arrow' : 'arrows'}. ${matchMedia('(pointer: coarse)').matches ? 'Press Shoot.' : 'F or click to shoot.'}`;
+    },
+    clock: t => {
+      if (t > 12) $('hint').hidden = true;
+      const s = t.toFixed(1); if ($('clock').textContent !== s) $('clock').textContent = s; },
     finish: t => { $('result').textContent = `Finished in ${t.toFixed(1)} seconds`; $('finish').hidden = false; $('hint').hidden = true; },
   });
+  stage.wide(false);
   stage.resize();
   canvas.focus();
 }
@@ -442,6 +490,7 @@ function stopPlay() {
   play = null;
   world.visible = overlay.visible = orbit.enabled = true;
   document.body.classList.remove('playing');
+  stage.wide(true);
   stage.resize();
   stage.light(orbit.target);
   frameMap();
@@ -459,6 +508,7 @@ addEventListener('keydown', e => {
   if ($('share').open) return;
   if (play) {
     if (e.code === 'Escape') return stopPlay();
+    if (e.code === 'KeyF' && !typing) return play.shoot();
     if (e.code === 'KeyR') return startPlay(run);
     const k = KEYS[e.code];
     if (!k || typing) return;
@@ -492,7 +542,7 @@ canvas.addEventListener('pointerdown', e => {
   if (!play) return;
   canvas.focus();
   const r = canvas.getBoundingClientRect();
-  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, stick: e.pointerType === 'touch' && e.clientX - r.left < r.width / 2 });
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse', far: 0, stick: e.pointerType === 'touch' && e.clientX - r.left < r.width / 2 });
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
@@ -500,17 +550,20 @@ canvas.addEventListener('pointermove', e => {
   if (!play || !p) return;
   if (p.stick) play.stick = { x: clamp((e.clientX - p.x) / 45, -1, 1), y: clamp((p.y - e.clientY) / 45, -1, 1) };
   else {
+    p.far += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y);
     play.look.yaw += (e.clientX - p.x) * 0.006;
     play.look.pitch = clamp(play.look.pitch + (e.clientY - p.y) * 0.005, -0.1, 1.2);
     p.x = e.clientX;
     p.y = e.clientY;
   }
 });
-for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { if (fingers.get(e.pointerId)?.stick && play) play.stick = { x: 0, y: 0 }; fingers.delete(e.pointerId); });
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { const p = fingers.get(e.pointerId); if (type === 'pointerup' && play && p?.mouse && p.far < 5) play.shoot(); if (fingers.get(e.pointerId)?.stick && play) play.stick = { x: 0, y: 0 }; fingers.delete(e.pointerId); });
 for (const id of ['jump', 'dive']) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); play?.press(id); play?.keys.add(id); });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(type, () => play?.keys.delete(id));
 }
+
+$('shoot').addEventListener('pointerdown', e => { e.preventDefault(); play?.shoot(); });
 
 // ---------- Buttons ----------
 
@@ -520,7 +573,7 @@ $('add-decor').onchange = e => { addDecor(e.target.value); e.target.value = ''; 
 $('undo').onclick = () => travel('undo', 'redo');
 $('redo').onclick = () => travel('redo', 'undo');
 $('fit').onclick = frameMap;
-$('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 1, decor: [], exit: { x: 0, y: 0, z: 11 }, pieces: [{ kind: 'solid', x: 0, y: 0, z: 5.5, w: 4, l: 5, item: false }] });
+$('new').onclick = () => addMap({ id: newId(), name: 'New section', difficulty: 1, decor: [], exit: { x: 0, y: 0, z: 21 }, pieces: [{ kind: 'solid', x: 0, y: 0, z: 10.5, w: 16, l: 14, item: false }] });
 $('play').onclick = () => startPlay([map]);
 $('race').onclick = randomRace;
 $('stop').onclick = stopPlay;
@@ -570,10 +623,11 @@ async function start(kept) {
     $('loading').textContent = 'The editor couldn’t load. Refresh the page to try again.';
     return;
   }
+  stage.wide(true);
   stage.resize();
   stage.clouds();
   new ResizeObserver(() => stage.resize()).observe(canvas.parentElement);
-  open(maps.find(m => m.id === kept?.id) || maps.find(m => m.id === 'everything_moves') || maps[0]);
+  open(maps.find(m => m.id === kept?.id) || maps.find(m => m.id === 'canyon_run') || maps[0]);
   $('loading').remove();
   document.body.classList.add('ready');
   let last = performance.now(), time = 0;
@@ -589,8 +643,8 @@ async function start(kept) {
         if (h.type !== 'piece' || drag?.hit) continue;
         const p = map.pieces[h.i];
         if (!p) continue;
-        animateHazard(h.object, p.kind === 'hammer' ? hammerSwing(time, h.i + 1) : 0, dt);
-        if (p.kind === 'sliding') h.object.position.x = -(p.x + (selected?.type === 'piece' && selected.i === h.i ? 0 : slideOffset(time, h.i + 1)));
+        animateHazard(h.object, p.kind === 'hammer' ? hammerSwing(time, h.i + 1, p.w) : 0, dt);
+        if (p.kind === 'sliding') h.object.position.x = -(p.x + (selected?.type === 'piece' && selected.i === h.i ? 0 : slideOffset(time, h.i + 1, p.w)));
       }
     }
     stage.renderer.render(stage.scene, stage.camera);

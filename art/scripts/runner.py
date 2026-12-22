@@ -493,14 +493,43 @@ def ledge_climb(p, t):
         p.arm(s, 152 * (1 - up) + 26 * tuck + 6 * over, 14, 8 + 20 * over + 10 * tuck, -40 * (1 - over) - 25 * tuck)
 
 
+def bow_shoot(p, t):
+    """Draw, loose, recover. Only the upper body matters, so the game can play it over running."""
+    up = smooth(t / .25) * (1 - smooth((t - .8) / .2))
+    draw = smooth(t / .4) * (1 - smooth((t - .48) / .08))
+    p.body("Spine", 4, -18 * up); p.body("Chest", 0, -22 * up); p.body("Head", -4, 38 * up)
+    for s in "LR":
+        p.leg(s, 7, 13, -6, 3)
+    p.arm("L", 6 + 84 * up, 17 + 6 * up, 28 * (1 - up), 0)
+    p.arm("R", 6 + 80 * up, 17 + 50 * up * draw, 28 + 100 * draw * up, 0)
+
+
+def wall_run(p, t, side):
+    """side is where the wall is: 1 for the runner's left, -1 for the right. Feet reach the wall, body leans away from it."""
+    run(p, t)
+    p.body("Hips", 12, 9 * wave(t), -22 * side)
+    p.body("Head", -18, 8 * wave(t), 14 * side)
+    near, away = ("L", "R") if side > 0 else ("R", "L")
+    p.arm(near, 10 + 12 * wave(t), 88, 18, -20)
+    p.arm(away, 20 * wave(t), 62, 40, 8)
+
+
+def wall_run_left(p, t):
+    wall_run(p, t, 1)
+
+
+def wall_run_right(p, t):
+    wall_run(p, t, -1)
+
+
 # name: (function, frames at 30 fps)
-ANIMATIONS = {"Dive": (dive, 8), "BellySlide": (belly_slide, 12), "GetUp": (get_up, 10),
+ANIMATIONS = {"BowShoot": (bow_shoot, 15), "Dive": (dive, 8), "BellySlide": (belly_slide, 12), "GetUp": (get_up, 10),
               "LedgeHang": (ledge_hang, 45), "LedgeClimb": (ledge_climb, 14),
-              "Idle": (idle, 60), "Run": (run, 14), "Jump": (jump, 12), "Fall": (fall, 20),
+              "Idle": (idle, 60), "Run": (run, 14), "WallRunLeft": (wall_run_left, 13), "WallRunRight": (wall_run_right, 13), "Jump": (jump, 12), "Fall": (fall, 20),
               "Shove": (shove, 16), "Stumble": (stumble, 24), "Victory": (victory, 28)}
 
 
-LOOPS = ("Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang")
+LOOPS = ("Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang", "WallRunLeft", "WallRunRight")
 
 
 def build_animations(rig):

@@ -38,7 +38,8 @@ for folder in sorted(os.listdir(MODELS)):
         x, y, z = bounds(o)
         count += 1
         if folder == "platforms":
-            w, l = map(int, file[:-4].split("_")[1].split("x"))
+            w, l, *h = map(int, file[:-4].split("_")[1].split("x"))
             assert abs(x[1] - x[0] - w) < .15 and abs(y[1] - y[0] - l) < .15, f"{file}: {x} {y}"
             assert abs(z[1]) < .04, f"{file}: top at {z[1]}"
+            assert not h or abs(z[0] + h[0]) < .04, f"{file}: bottom at {z[0]}"
 print(f"OK: {count} models, animations: {sorted(found)}")

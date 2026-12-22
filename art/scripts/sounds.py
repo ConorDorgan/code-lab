@@ -72,6 +72,8 @@ SOUNDS = {
     "respawn": lambda: seq([392, 523, 784], .20, .07),
     "pickup": lambda: seq([784, 1047, 1568], .16, .055),
     "freeze": lambda: seq([2093, 1760, 2349, 1568], .28, .045, "sine", 4),
+    "bow_shoot": lambda: mix(env(sweep(520, 130, .22, "triangle"), decay=7), env(noise(.22, 2500), decay=9) * .5),
+    "arrow_hit": lambda: mix(env(sweep(700, 180, .16), decay=6), env(noise(.16, 1200), decay=14) * .6),
     "checkpoint": lambda: seq([659, 988], .30, .10),
     "countdown": lambda: env(sweep(440, 440, .28, "square"), decay=4),
     "go": lambda: env(sweep(880, 880, .65, "square"), decay=3),

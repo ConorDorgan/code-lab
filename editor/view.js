@@ -3,21 +3,22 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HAZARD } from './rules.js';
+import { fanScale, HAZARD, hammerScale, isIsland } from './rules.js';
 
 export { THREE };
 export const at = (p, up = 0) => new THREE.Vector3(-p.x, p.y + up, p.z);
 export const fromThree = v => ({ x: -v.x, y: v.y, z: v.z });
 
 const COLORS = { grass: '#7ccb4b', grassDark: '#5dae3c', dirt: '#b9794a', dirtDark: '#96603b', stone: '#e8c48a', stoneDark: '#c79a5e',
-  blue: '#3fa7f5', metal: '#c9d2dc', metalDark: '#6e7b8b', yellow: '#ffc93c', ice: '#a8e8ff' };
+  blue: '#3fa7f5', metal: '#c9d2dc', metalDark: '#6e7b8b', yellow: '#ffc93c', ice: '#a8e8ff', track: '#ff8a3d', trim: '#fff4e0' };
 const materials = {};
 const paint = name => materials[name] ||= new THREE.MeshStandardMaterial({ color: COLORS[name], roughness: 0.75 });
 
 // ---------- Models ----------
 
-const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks',
+const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'bow', 'arrow', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks',
   'cloud', 'start_arch', 'finish_arch', 'runner'];
 const models = {};
 
@@ -32,7 +33,7 @@ export async function loadModels(progress) {
   }));
 }
 export const model = name => models[name].scene.clone();
-export const runnerModel = () => models.runner; // skinned, so it is used once and never cloned
+export const runnerModel = () => ({ scene: cloneSkinned(models.runner.scene), animations: models.runner.animations });
 
 // ---------- Platforms ----------
 
@@ -43,8 +44,8 @@ function random(seed) {
 const cache = new Map();
 
 /** Builds a platform with its origin at the centre of the walkable top. */
-function platformParts(kind, w, l) {
-  const key = `${kind} ${w} ${l}`;
+function platformParts(kind, w, l, h) {
+  const key = `${kind} ${w} ${l} ${h}`;
   if (cache.has(key)) return cache.get(key);
   const rnd = random(w * 100 + l), byColor = {};
   const add = (color, geo, x, y, z) => { geo.translate(x, y, z); (byColor[color] ||= []).push(geo.index ? geo.toNonIndexed() : geo); };
@@ -62,17 +63,31 @@ function platformParts(kind, w, l) {
     add('grass', box(w, 0.32, l, 0.13), 0, -0.16, 0);
     add('dirt', box(w - 0.3, 0.95, l - 0.3, 0.14, 0.86), 0, -0.7, 0);
     add('dirtDark', box(w * 0.72, 0.5, l * 0.78, 0.14, 0.72), 0, -1.25, 0);
+    if (w * l >= 140) {
+      const deep = Math.min(w, l) * 0.22;
+      add('dirtDark', box(w * 0.58, deep, l * 0.62, 0.4, 0.55), 0, -1.4 - deep / 2, 0);
+    }
     for (const [span, edge, side] of [[w, l / 2, false], [l, w / 2, true]]) for (const s of [1, -1]) {
-      const count = Math.max(2, Math.round(span / 0.55));
+      const count = Math.max(2, Math.round(span / (span <= 10 ? 0.55 : 0.9)));
       for (let i = 0; i < count; i++) {
         const t = (i + 0.5) / count * (span - 0.3) - (span - 0.3) / 2, r = span / count * 0.54, drop = 0.18 + rnd() * 0.09, e = s * (edge - 0.1);
         side ? add('grass', ball(0.085, drop, r), e, -drop - 0.02, t) : add('grass', ball(r, drop, 0.085), t, -drop - 0.02, e);
       }
     }
-    for (let i = 0; i < Math.round(w * l / 5); i++) {
-      const r = 0.16 + rnd() * 0.18;
-      add('grassDark', ball(r, 0.012, r * 0.8), (rnd() - 0.5) * (w - 1), -0.002, (rnd() - 0.5) * (l - 1));
+    const grow = Math.max(1, Math.sqrt(w * l / 60));
+    for (let i = 0; i < Math.min(24, Math.round(w * l / 5)); i++) {
+      const r = (0.16 + rnd() * 0.18) * grow;
+      add('grassDark', ball(r, 0.012, r * 0.8), (rnd() - 0.5) * (w - 2 * r - 0.4), -0.002, (rnd() - 0.5) * (l - 2 * r - 0.4));
     }
+  } else if (kind === 'wall') {
+    const deep = l >= w, thick = deep ? w : l, long = deep ? l : w;
+    const slab = (color, a, y, sizeA, sizeY, extra, r) => add(color, deep ? box(thick + extra, sizeY, sizeA, r) : box(sizeA, sizeY, thick + extra, r), deep ? 0 : a, y, deep ? a : 0);
+    slab('track', 0, -h / 2, long - 0.1, h - 0.1, -0.1, 0.06);
+    slab('trim', 0, -0.17, long, 0.34, 0, 0.1);
+    slab('trim', 0, 0.17 - h, long, 0.34, 0, 0.1);
+    for (const s of [1, -1]) slab('trim', s * (long / 2 - 0.17), -h / 2, 0.34, h, 0, 0.1);
+    const lanes = Math.max(2, Math.round(h / 1.6));
+    for (let i = 1; i < lanes; i++) slab('trim', 0, -h * i / lanes, long - 0.5, 0.1, -0.06, 0.02);
   } else if (kind === 'crumbling') {
     const cuts = [-l / 2];
     while (cuts[cuts.length - 1] < l / 2 - 1.2) cuts.push(cuts[cuts.length - 1] + 0.75 + rnd() * 0.4);
@@ -108,27 +123,30 @@ function platformParts(kind, w, l) {
 /** A platform with its hazard and pick-up. userData holds the moving parts. */
 export function platform(p) {
   const group = new THREE.Group();
-  const look = p.kind === 'crumbling' || p.kind === 'sliding' ? p.kind : 'grass';
-  for (const [color, geo] of platformParts(look, p.w, p.l)) {
+  const look = ['crumbling', 'sliding', 'wall'].includes(p.kind) ? p.kind : 'grass';
+  for (const [color, geo] of platformParts(look, p.w, p.l, p.h)) {
     const mesh = new THREE.Mesh(geo, paint(color));
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
-  const put = (name, x, y, z, turn = 0) => {
+  const put = (name, x, y, z, turn = 0, size = 1) => {
     const m = model(name);
     m.position.set(x, y, z);
     m.rotation.y = turn;
+    m.scale.setScalar(size);
     group.add(m);
     return m;
   };
   if (p.kind === 'hammer') {
-    put('hammer_frame', 0, 0, 0);
-    group.userData.hammer = put('hammer', 0, HAZARD.hammerPivot, 0);
+    const size = hammerScale(p.w);
+    put('hammer_frame', 0, 0, 0, 0, size);
+    group.userData.hammer = put('hammer', 0, HAZARD.hammerPivot * size, 0, 0, size);
   }
+  if (isIsland(p)) put('checkpoint_flag', p.w / 2 - 1, 0, 0, 0, 2);
   if (p.kind === 'fan') {
-    const x = p.w / 2 + 0.7; // three.js +x is the runner's left, so it blows to the right
-    put('fan_body', x, -0.2, 0, -Math.PI / 2);
-    group.userData.blades = put('fan_blades', x, 1.05, 0, -Math.PI / 2);
+    const size = fanScale(p.l), x = p.w / 2 + 0.7 * size; // three.js +x is the runner's left, so it blows to the right
+    put('fan_body', x, -0.2, 0, -Math.PI / 2, size);
+    group.userData.blades = put('fan_blades', x, 1.25 * size - 0.2, 0, -Math.PI / 2, size);
   }
   if (p.item) group.userData.item = put('item_box', 0, 0.35, 0);
   group.position.copy(at(p));
@@ -158,7 +176,7 @@ export function createStage(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#9fd8ff');
-  scene.fog = new THREE.Fog('#9fd8ff', 70, 190);
+  scene.fog = new THREE.Fog('#9fd8ff', 90, 280);
   scene.add(new THREE.HemisphereLight('#e4f5ff', '#8fae7a', 2.1));
   const sun = new THREE.DirectionalLight('#fff2dc', 2.6);
   sun.castShadow = true;
@@ -167,10 +185,19 @@ export function createStage(canvas) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
   const stage = {
     renderer, scene, camera,
-    light(p) { sun.target.position.copy(p); sun.position.copy(p).add(new THREE.Vector3(14, 34, -16)); },
+    light(p) { sun.target.position.copy(p); sun.position.copy(p).add(new THREE.Vector3(28, 68, -32)); },
+    /** Playing keeps shadows sharp near the runner. Editing shows the whole section. */
+    wide(on) {
+      const size = on ? 100 : 34;
+      Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, far: 260 });
+      sun.shadow.camera.updateProjectionMatrix();
+      Object.assign(scene.fog, on ? { near: 260, far: 700 } : { near: 90, far: 280 });
+      camera.fov = on ? 50 : 60;
+      camera.updateProjectionMatrix();
+    },
     resize() {
       const { clientWidth: w, clientHeight: h } = canvas.parentElement;
       if (!w || !h) return;
@@ -181,11 +208,11 @@ export function createStage(canvas) {
     },
     clouds() {
       const rnd = random(77);
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 56; i++) {
         const c = model('cloud');
         c.traverse(o => { o.castShadow = o.receiveShadow = false; });
-        c.position.set((i % 2 ? 1 : -1) * (24 + rnd() * 45), -14 + rnd() * 26, -20 + i * 13);
-        c.scale.setScalar(1.6 + rnd() * 2.4);
+        c.position.set((i % 2 ? 1 : -1) * (38 + rnd() * 70), -30 + rnd() * 48, -30 + i * 17);
+        c.scale.setScalar(3 + rnd() * 5);
         scene.add(c);
       }
     },

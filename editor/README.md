@@ -8,12 +8,12 @@ Run it locally with `node editor/serve.mjs`, then open http://localhost:4321.
 | --- | --- |
 | `rules.js` | Map format, "can it be finished" check, hazards and movement, copied from `core/Runtime` |
 | `view.js` | Draws platforms, props and sky |
-| `play.js` | Playtest: collisions, ledges, hazards, checkpoints, camera |
+| `play.js` | Playtest: collisions, ledges, wall runs, the bow, hazards, checkpoints, camera |
 | `app.js` | The editor itself and saving |
-| `test.mjs` | `node editor/test.mjs`: movement matches the C# recording, every map can be finished |
+| `test.mjs` | `node editor/test.mjs`: movement and the finish check match the C# recordings, every map can be finished |
 | `models/` | Made by `art/scripts/export_editor.py` |
 
-`motor-recording.txt` is written by the C# tests (`UPDATE_RECORDING=1 dotnet test tests`).
+`motor-recording.txt` and `reach-recording.txt` are written by the C# tests (`UPDATE_RECORDING=1 dotnet test tests`).
 
 ## Getting maps into the game
 

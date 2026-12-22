@@ -221,8 +221,15 @@ def trampoline_butt():
 
 UPGRADES = [quick_feet, spring_socks, air_legs, gym_membership, quick_recovery, racing_shoes, long_arms, itchy_palms, heavy_boots,
             big_pockets, double_jump, shockwave, umbrella, moon_boots, grappling_hook, rocket_legs, trampoline_butt]
-ITEMS = {"banana": props.banana, "freeze_ray": props.freeze_ray, "swap": props.swapper, "energy_drink": props.energy_drink, "giant_fist": props.giant_fist}
-ITEM_YAW = {"freeze_ray": -65, "giant_fist": -50}
+def bow_and_arrow():
+    """The arrow nocked on the string."""
+    parts = [props.bow(), props.arrow()]
+    parts[1].location.y = -.34
+    return join(parts, "bow_and_arrow")
+
+
+ITEMS = {"banana": props.banana, "freeze_ray": props.freeze_ray, "swap": props.swapper, "energy_drink": props.energy_drink, "giant_fist": props.giant_fist, "bow": bow_and_arrow}
+ITEM_YAW = {"bow": -70, "freeze_ray": -65, "giant_fist": -50}
 
 
 def icon(name, folder, objs, yaw=-18):

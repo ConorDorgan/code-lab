@@ -86,7 +86,7 @@ public class CourseTests
         Assert.False(SectionValidator.IsFinishable(Section(0, 0, 5.5f)));
         Assert.True(SectionValidator.IsFinishable(Section(0, 1.5f, 1)));
         Assert.False(SectionValidator.IsFinishable(Section(0, 1.6f, 1)));
-        Assert.False(SectionValidator.IsFinishable(Section(16, 0, 1)));
+        Assert.False(SectionValidator.IsFinishable(Section(22, 0, 1)));
     }
 
     [Fact]
@@ -96,6 +96,43 @@ public class CourseTests
         Assert.True(SectionValidator.IsFinishable(s));
         Assert.DoesNotContain(0, SectionValidator.Reachable(s));
     }
+
+    static Piece Wall(float x, float z, float length) =>
+        new() { Kind = PlatformKind.Wall, Top = new Vector3(x, 7, z), Width = 1, Length = length, Height = 10 };
+
+    [Fact]
+    public void WallRunsCarryYouAcrossGapsTooLongToJump()
+    {
+        Assert.False(SectionValidator.IsFinishable(Section(0, 0, 16)));
+        Assert.True(SectionValidator.IsFinishable(Section(0, 0, 16, Wall(3, 8, 14))));
+        // One run isn't enough for this, but swapping sides is. Two walls facing the same way aren't.
+        Assert.False(SectionValidator.IsFinishable(Section(0, 0, 36, Wall(3, 18, 34))));
+        Assert.True(SectionValidator.IsFinishable(Section(0, 0, 36, Wall(3, 9, 16), Wall(-1.5f, 26, 16))));
+        Assert.False(SectionValidator.IsFinishable(Section(0, 0, 36, Wall(3, 9, 16), Wall(3, 26, 16))));
+    }
+
+    [Fact]
+    public void AWallJumpNeedsRoomToLand()
+    {
+        // The left face of a wall whose jump would throw you past a narrow landing.
+        var narrow = new Piece { Top = new Vector3(2, 0, 20), Width = 3, Length = 4 };
+        Assert.DoesNotContain(1, SectionValidator.Reachable(Section(0, 40, 200, Wall(4, 8, 14), narrow)));
+        narrow.Width = 12;
+        Assert.Contains(1, SectionValidator.Reachable(Section(0, 40, 200, Wall(4, 8, 14), narrow)));
+    }
+
+    [Fact]
+    public void WallsTooHighOrLowDoNotHelp()
+    {
+        var w = Wall(3, 8, 14);
+        w.Top.Y = 15;
+        Assert.False(SectionValidator.IsFinishable(Section(0, 0, 16, w)));
+    }
+
+    // Around 1 to 2 minutes for five sections at 8 m/s.
+    [Fact]
+    public void RacesAreLongEnough() =>
+        Assert.All(Enumerable.Range(0, 50), s => Assert.InRange(CourseBuilder.Build((ulong)s, 1 + s % 6, 6, Repo.Sections).Finish.Z, 550, 1000));
 
     [Fact]
     public void MapFileMistakesNameTheLine()
@@ -123,8 +160,9 @@ public class CourseTests
             {
                 PlatformKind.Crumbling => "crumbling",
                 PlatformKind.Sliding => "sliding",
+                PlatformKind.Wall => "wall",
                 _ => "grass"
-            }) + $"_{p.Width}x{p.Length}.fbx");
+            }) + $"_{p.Width}x{p.Length}" + (p.Kind == PlatformKind.Wall ? $"x{p.Height}.fbx" : ".fbx"));
         var decor = Repo.Sections.SelectMany(s => s.Decor).Select(d => $"scenery/{d.Model}.fbx");
         var missing = platforms.Concat(decor).Distinct().Where(f => !File.Exists(Repo.At("art", "models", f))).ToList();
         Assert.Empty(missing);
@@ -173,6 +211,34 @@ public class EditorParityTests
         Assert.Equal(File.ReadAllLines(path), lines);
     }
 
+    // Random maps with the pieces each can reach, so the editor's check can be compared with this one.
+    [Fact]
+    public void FinishCheckMatchesTheRecording()
+    {
+        var path = Repo.At("editor", "reach-recording.txt");
+        var rng = new Rng(7);
+        float At(int from, int steps) => from + rng.NextInt(steps * 2 + 1) * 0.5f;
+        var lines = new List<string>();
+        for (int i = 0; i < 300; i++)
+        {
+            var text = new List<string> { $"section m{i} 1 M" };
+            for (int k = 0; k < 8; k++)
+            {
+                float x = At(-9, 18), y = At(-3, 6), z = k * 6 + At(0, 6);
+                bool sideways = rng.NextInt(4) == 0;
+                text.Add(rng.NextInt(2) == 0
+                    ? FormattableString.Invariant($"piece solid {x} {y} {z} {2 + rng.NextInt(6)} {2 + rng.NextInt(6)}")
+                    : FormattableString.Invariant($"wall {x} {y + 6} {z} {(sideways ? 12 : 1)} {(sideways ? 1 : 6 + rng.NextInt(12))} {6 + rng.NextInt(5)}"));
+            }
+            text.Add(FormattableString.Invariant($"exit {At(-4, 8)} {At(-2, 4)} {At(30, 20)}"));
+            var reached = SectionValidator.Reachable(SectionText.Parse(string.Join("\n", text)).Single());
+            lines.AddRange(text);
+            lines.Add("# reach " + string.Join(" ", reached.OrderBy(r => r)));
+        }
+        if (Environment.GetEnvironmentVariable("UPDATE_RECORDING") == "1") File.WriteAllLines(path, lines);
+        Assert.Equal(File.ReadAllLines(path), lines);
+    }
+
     // Each line: inputs, then position and state after the tick.
     static List<string> Record()
     {
@@ -181,24 +247,27 @@ public class EditorParityTests
         var pos = Vector3.Zero;
         var move = Vector2.Zero;
         bool held = false;
+        int wall = 0;
         var lines = new List<string>();
-        for (int i = 0; i < 1500; i++)
+        for (int i = 0; i < 2500; i++)
         {
             if (i % 20 == 0) move = new Vector2(rng.NextInt(3) - 1, rng.NextInt(4) == 0 ? -1 : 1);
             bool jump = rng.NextInt(25) == 0, dive = rng.NextInt(70) == 0;
             held = jump || (held && rng.NextInt(15) != 0);
             bool ledge = pos.Y > 0.2f && rng.NextInt(60) == 0, knock = rng.NextInt(200) == 0;
+            if (i % 25 == 0) wall = rng.NextInt(3) - 1; // which way the wall faces, 0 for no wall
             bool grounded = pos.Y <= 0;
             if (knock) m.Knockback(new Vector3(6, 5, -4));
             pos += m.Step(new RunnerInput
             {
                 Move = move, JumpPressed = jump, JumpHeld = held, DivePressed = dive, Grounded = grounded,
-                LedgeInReach = ledge, LedgeHeight = 1, LedgeDirection = Vector2.UnitY
+                LedgeInReach = ledge, LedgeHeight = 1, LedgeDirection = Vector2.UnitY,
+                WallInReach = wall != 0, WallNormal = new Vector2(wall, 0)
             }, 1f / 60);
             pos.Y = Math.Max(0, pos.Y);
             string B(bool b) => b ? "1" : "0";
             lines.Add(FormattableString.Invariant(
-                $"{move.X} {move.Y} {B(jump)} {B(held)} {B(dive)} {B(ledge)} {B(knock)} {pos.X:0.000} {pos.Y:0.000} {pos.Z:0.000} {m.State}"));
+                $"{move.X} {move.Y} {B(jump)} {B(held)} {B(dive)} {B(ledge)} {B(knock)} {wall} {pos.X:0.000} {pos.Y:0.000} {pos.Z:0.000} {m.State}"));
         }
         return lines;
     }
@@ -424,6 +493,91 @@ public class DiveAndLedgeTests
     }
 }
 
+public class WallRunTests
+{
+    const float Dt = 1f / 60;
+    static CharacterStats Base => CharacterStats.From(Array.Empty<UpgradeDef>());
+    // A wall on the runner's right, so it faces left.
+    static RunnerInput Beside(bool jump = false, bool wall = true, Vector2? move = null) =>
+        new() { Move = move ?? Vector2.UnitY, JumpPressed = jump, JumpHeld = true, WallInReach = wall, WallNormal = -Vector2.UnitX };
+
+    static (RunnerMotor, Vector3) OnWall()
+    {
+        var m = new RunnerMotor(Base);
+        m.SetVelocity(new Vector3(0, 0, 8));
+        var pos = m.Step(Beside(), Dt);
+        Assert.Equal(RunnerState.WallRunning, m.State);
+        return (m, pos);
+    }
+
+    [Fact]
+    public void AWallRunCoversTheDistanceTheFinishCheckAssumes()
+    {
+        var (m, pos) = OnWall();
+        float counted = 8 * RunnerMotor.WallRunSpeed * RunnerMotor.WallRunTime * SectionValidator.SafetyMargin, peak = 0;
+        while (pos.Z < counted) { pos += m.Step(Beside(), Dt); peak = Math.Max(peak, pos.Y); Assert.Equal(RunnerState.WallRunning, m.State); }
+        Assert.InRange(pos.Y, -0.3f, 0.3f);
+        Assert.InRange(peak, 0.8f, 1.5f);
+        for (int i = 0; i < 40; i++) m.Step(Beside(), Dt);
+        Assert.Equal(RunnerState.Normal, m.State);
+    }
+
+    [Fact]
+    public void AWallJumpGoesAtLeastAsFarAsTheFinishCheckAssumes()
+    {
+        var (m, _) = OnWall();
+        var pos = m.Step(Beside(jump: true), Dt);
+        float time = Dt;
+        while (pos.Y > 0) { pos += m.Step(Beside(wall: false, move: Vector2.Normalize(new Vector2(-1, 1))), Dt); time += Dt; }
+        Assert.True(-pos.X > 7 * time * SectionValidator.SafetyMargin);
+        Assert.True(pos.Z > 7 * time * SectionValidator.SafetyMargin);
+    }
+
+    [Fact]
+    public void YouCannotClimbForeverOnOneWallButCanSwapSides()
+    {
+        var (m, _) = OnWall();
+        m.Step(Beside(jump: true), Dt);
+        for (int i = 0; i < 40; i++) m.Step(Beside(), Dt);
+        Assert.Equal(RunnerState.Normal, m.State);
+        var other = Beside();
+        other.WallNormal = Vector2.UnitX;
+        m.Step(other, Dt);
+        Assert.Equal(RunnerState.WallRunning, m.State);
+    }
+
+    [Fact]
+    public void JumpingJustAfterTheWallEndsStillWallJumps()
+    {
+        var (m, _) = OnWall();
+        for (int i = 0; i < 5; i++) m.Step(Beside(wall: false), Dt);
+        m.Step(Beside(jump: true, wall: false), Dt);
+        Assert.True(m.Velocity.Y > 5 && m.Velocity.X < -5);
+    }
+
+    [Fact]
+    public void StandingStillOrOnTheGroundDoesNotStartARun()
+    {
+        var m = new RunnerMotor(Base);
+        m.Step(Beside(), Dt);
+        Assert.Equal(RunnerState.Normal, m.State);
+        m.SetVelocity(new Vector3(0, 0, 8));
+        var onGround = Beside();
+        onGround.Grounded = true;
+        m.Step(onGround, Dt);
+        Assert.Equal(RunnerState.Normal, m.State);
+    }
+
+    [Fact]
+    public void AShoveKnocksYouOffAWall()
+    {
+        var (m, _) = OnWall();
+        m.Knockback(new Vector3(-9, 3, 0));
+        m.Step(Beside(), Dt);
+        Assert.Equal(RunnerState.Normal, m.State);
+    }
+}
+
 public class ShoveTests
 {
     static ShoveBody Body(string id, float x, float z, params string[] upgrades) => new()
@@ -463,6 +617,47 @@ public class ShoveTests
         float normal = ShoveRules.TryShove(Body("a", 0, 0), new[] { Body("n", 0, 1) }, 0)[0].Knockback.Z;
         float heavy = ShoveRules.TryShove(Body("a", 0, 0), new[] { Body("h", 0, 1, "heavy_boots") }, 0)[0].Knockback.Z;
         Assert.Equal(normal * 0.7f, heavy, 3);
+    }
+}
+
+public class BowTests
+{
+    static ShoveBody Body(string id, float x, float y, float z) =>
+        new() { PlayerId = id, Position = new Vector3(x, y, z), Stats = CharacterStats.From(Array.Empty<UpgradeDef>()) };
+
+    static ShoveHit? Shoot(ShoveBody shooter, Vector3 direction, params ShoveBody[] others)
+    {
+        var arrow = BowRules.Fire(shooter, direction, others, 10);
+        for (double t = 10; t < 10 + BowRules.FlightTime; t += 1 / 60.0)
+            if (BowRules.FindHit(arrow, others.Append(shooter), t, t + 1 / 60.0) is { } hit) return hit;
+        return null;
+    }
+
+    [Theory]
+    [InlineData(0, 0, 5)]
+    [InlineData(2, 3, 40)]   // slightly off target, uphill and far away
+    [InlineData(-1, -6, 30)]
+    public void AimHelpHitsRunnersNearTheMiddleOfTheView(float x, float y, float z)
+    {
+        var hit = Shoot(Body("me", 0, 0, 0), new Vector3(0, y * 0.8f, z), Body("you", x, y, z));
+        Assert.Equal("you", hit!.Value.TargetId);
+        Assert.True(hit.Value.Knockback.Z > 8 && hit.Value.Knockback.Y > 3);
+    }
+
+    [Fact]
+    public void MissesRunnersWellOffToTheSideOrTooFarAway()
+    {
+        Assert.Null(Shoot(Body("me", 0, 0, 0), Vector3.UnitZ, Body("side", 8, 0, 20)));
+        Assert.Null(Shoot(Body("me", 0, 0, 0), Vector3.UnitZ, Body("far", 0, 0, 90)));
+    }
+
+    [Fact]
+    public void HitsTheNearestRunnerAndRespectsImmunity()
+    {
+        var near = Body("near", 0, 0, 10);
+        var far = Body("far", 0, 0, 11);
+        Assert.Equal("near", Shoot(Body("me", 0, 0, 0), Vector3.UnitZ, far, near)!.Value.TargetId);
+        Assert.Equal("far", Shoot(Body("me", 0, 0, 0), Vector3.UnitZ, far, near)!.Value.TargetId); // near was just hit
     }
 }
 

@@ -23,6 +23,7 @@ namespace FootRace.Core
             new ItemDef("freeze_ray", "Freeze Ray", "Freezes the runner you hit for 1.5 seconds."),
             new ItemDef("swap", "Swapper", "Trade places with the runner ahead of you."),
             new ItemDef("energy_drink", "Energy Drink", "Run much faster for 3 seconds."),
+            new ItemDef("bow", "Bow and Arrow", "Three sucker arrows. Each one knocks a runner back."),
             new ItemDef("giant_fist", "Giant Fist", "Your next shove is enormous."),
         };
 

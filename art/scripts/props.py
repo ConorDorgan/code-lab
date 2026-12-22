@@ -6,21 +6,23 @@ import sys
 
 import bpy  # noqa: F401  (must come before bmesh and mathutils)
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
-from kit import (ROOT, ball, box, capsule_rings, cylinder, export, extrude, finish, join, render, reset, ring, triangles, tube)
+from kit import (MODELS, ROOT, ball, box, capsule_rings, cylinder, export, extrude, finish, join, render, reset, ring, triangles, tube)
 
 MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
 
 
 def platform_sizes():
-    """Every (width, length) the maps use, by model kind. Checkpoints are always 10 x 6."""
-    sizes = {"grass": {(10, 6)}, "crumbling": {(3, 4)}, "sliding": {(4, 5)}}
+    """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 16 x 10."""
+    sizes = {"grass": {(16, 10)}, "crumbling": set(), "sliding": set(), "wall": set()}
     for line in open(MAPS):
         w = line.split()
         if w and w[0] == "piece":
             kind = w[1] if w[1] in sizes else "grass"
             sizes[kind].add((int(w[5]), int(w[6])))
+        elif w and w[0] == "wall":
+            sizes["wall"].add((int(w[4]), int(w[5]), int(w[6])))
     return {k: sorted(v) for k, v in sizes.items()}
 
 
@@ -31,10 +33,13 @@ def grass_platform(w, l):
     parts = [box("Top", (0, 0, -.16), (w, l, .32), "Grass", .13, 4),
              box("Dirt", (0, 0, -.70), (w - .30, l - .30, .95), "Dirt", .14, 3, taper=.86),
              box("DirtBase", (0, 0, -1.25), (w * .72, l * .78, .5), "DirtDark", .14, 3, taper=.72)]
+    if w * l >= 140:  # big islands get a chunky underside
+        deep = min(w, l) * .22
+        parts.append(box("Rock", (0, 0, -1.4 - deep / 2), (w * .58, l * .62, deep), "DirtDark", .4, 3, taper=.55))
     # Grass drips over the edge in uneven scallops.
     for axis, span, edge in ((0, w, l / 2), (1, l, w / 2)):
         for sign in (1, -1):
-            n = max(2, round(span / .55))
+            n = max(2, round(span / (.55 if span <= 10 else .9)))
             for i in range(n):
                 t = (i + .5) / n * (span - .3) - (span - .3) / 2
                 r = span / n * .54
@@ -44,7 +49,7 @@ def grass_platform(w, l):
                 radii = (r, .085, drop) if axis == 0 else (.085, r, drop)
                 parts.append(ball("Drip", pos, radii, "Grass", 12, 8))
     # Pebbles set into the dirt, and a few darker patches of grass.
-    for _ in range(round((w + l) * .7)):
+    for _ in range(min(20, round((w + l) * .7))):
         s = rnd.choice((1, -1))
         size = rnd.uniform(.07, .14)
         z = rnd.uniform(-1.0, -.65)
@@ -54,9 +59,10 @@ def grass_platform(w, l):
         else:
             pos = (s * (w / 2 - .15) * inset, rnd.uniform(-l / 2 + .5, l / 2 - .5), z)
         parts.append(ball("Pebble", pos, (size, size, size * .8), "Stone", 10, 7))
-    for _ in range(round(w * l / 5)):
-        r = rnd.uniform(.16, .34)
-        parts.append(ball("Patch", (rnd.uniform(-w / 2 + .5, w / 2 - .5), rnd.uniform(-l / 2 + .5, l / 2 - .5), -.002),
+    grow = max(1, math.sqrt(w * l / 60))  # bigger patches rather than hundreds of them
+    for _ in range(min(24, round(w * l / 5))):
+        r = rnd.uniform(.16, .34) * grow
+        parts.append(ball("Patch", (rnd.uniform(-1, 1) * (w / 2 - r - .2), rnd.uniform(-1, 1) * (l / 2 - r - .2), -.002),
                           (r, r * .8, .012), "GrassDark", 14, 6))
     return join(parts, f"grass_{w}x{l}")
 
@@ -95,6 +101,25 @@ def sliding_platform(w, l):
         parts.append(cylinder("Jet", (s * w * .28, 0, -.60), .20, .30, .24, "Dark", 20))
         parts.append(cylinder("Glow", (s * w * .28, 0, -.73), .13, .17, .05, "Ice", 18, .01))
     return join(parts, f"sliding_{w}x{l}")
+
+
+def wall(w, l, h):
+    """A slab of running track stood on end. Runners run along the two long faces."""
+    along_y = l >= w
+    thick, long = (w, l) if along_y else (l, w)
+
+    def slab(name, a, z, size_a, size_z, extra, mat, r):
+        size = (thick + extra, size_a, size_z) if along_y else (size_a, thick + extra, size_z)
+        return box(name, (0, a, z) if along_y else (a, 0, z), size, mat, r, 3)
+
+    parts = [slab("Track", 0, -h / 2, long - .1, h - .1, -.1, "Orange", .06),
+             slab("Cap", 0, -.17, long, .34, 0, "Trim", .10), slab("Foot", 0, -h + .17, long, .34, 0, "Trim", .10)]
+    for s in (1, -1):
+        parts.append(slab("End", s * (long / 2 - .17), -h / 2, .34, h, 0, "Trim", .10))
+    lanes = max(2, round(h / 1.6))
+    for i in range(1, lanes):
+        parts.append(slab("Lane", 0, -h * i / lanes, long - .5, .10, -.06, "Trim", .02))
+    return join(parts, f"wall_{w}x{l}x{h}")
 
 
 # ---------- Hazards ----------
@@ -175,6 +200,33 @@ def banana():
         path = [(0.02, .33, .07), (.12, .31, .10), (.24, .20, .12), (.34, .08, .11), (.45, .035, .075), (.53, .05, .025)]
         parts.append(tube("Peel", [(d * r + Vector((0, 0, z)), w, .028) for r, z, w in path], "Yellow", 12))
     return join(parts, "banana")
+
+
+def bow():
+    """The grip is the origin. Upright, with arrows leaving towards -Y, the way the runner faces."""
+    limb = [(0, 0, .035), (.10, -.02, .04), (.26, .02, .045), (.42, .13, .036), (.52, .27, .026), (.58, .30, .022), (.62, .27, .03)]
+    path = [((0, y, -z), w, w) for z, y, w in reversed(limb[1:])] + [((0, y, z), w, w) for z, y, w in limb]
+    parts = [tube("Limbs", path, "Red", 14), tube("Grip", capsule_rings((0, 0, -.09), (0, 0, .09), .055, .055, 3), "Dark", 16),
+             tube("String", [((0, .28, -.56), .010, .010), ((0, .28, .56), .010, .010)], "Trim", 8)]
+    for s in (1, -1):
+        parts += [ball("Tip", (0, .27, s * .62), (.045, .045, .045), "Yellow", 14, 8), ring("Wrap", (0, -.015, s * .13), .05, .018, "Yellow", (0, 0, 0), 18, 8)]
+    return join(parts, "bow")
+
+
+def arrow():
+    """A sucker-tipped arrow. The origin is the tip and it points towards -Y."""
+    parts = [tube("Shaft", capsule_rings((0, .10, 0), (0, .92, 0), .022, .022, 2), "Wood", 10),
+             tube("Sucker", [((0, y, 0), r, r) for y, r in ((0, .10), (.015, .115), (.04, .085), (.08, .045), (.13, .035))], "Red", 22)]
+    for i in range(3):
+        fin = extrude("Fin", [(0, 0), (.09, .05), (.09, .24), (0, .20)], .014, "Yellow", bevel=.004)
+        # The outline is drawn upright, so lay it along the shaft and spin it round.
+        fin.rotation_euler = (math.radians(-90), 0, 0)
+        fin.location = (0, .70, 0)
+        bpy.context.view_layer.update()
+        fin.data.transform(fin.matrix_world)
+        fin.matrix_world = Matrix.Rotation(math.radians(120 * i + 90), 4, "Y")
+        parts.append(fin)
+    return join(parts, "arrow")
 
 
 def freeze_ray():
@@ -441,12 +493,12 @@ def cloud():
 
 GROUPS = {
     "hazards": [hammer, hammer_frame, fan_body, fan_blades],
-    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist],
+    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
     "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud],
     "platforms": [lambda s=s, make=make: make(*s) for kind, make in
-                  (("grass", grass_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform))
+                  (("grass", grass_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
                   for s in platform_sizes()[kind]],
 }
 
@@ -468,7 +520,7 @@ def lineup(makers, gap, path, **view):
 
 def previews(group):
     if group == "items":
-        lineup(GROUPS["items"], .35, "items.png", target=(0, 0, .42), distance=13, size=(1600, 500), yaw=-14, pitch=12, lens=70)
+        lineup(GROUPS["items"], .35, "items.png", target=(0, 0, .42), distance=19, size=(1600, 500), yaw=-14, pitch=12, lens=70)
     elif group == "hats":
         lineup(GROUPS["hats"], .3, "hats.png", target=(0, 0, .78), distance=20, size=(1800, 460), yaw=-10, pitch=10, lens=80)
     elif group == "face":
@@ -476,8 +528,8 @@ def previews(group):
     elif group == "hazards":
         lineup([hammer_frame, fan_body, fan_blades, flag], .8, "hazards.png", target=(0, 0, 2.1), distance=26, size=(1400, 700), yaw=-18, pitch=10)
     elif group == "platforms":
-        lineup([lambda: grass_platform(4, 5), lambda: crumbling_platform(3, 4), lambda: sliding_platform(4, 5)], 1.0,
-               "platforms.png", target=(0, 0, -.5), distance=27, size=(1400, 700), yaw=-20, pitch=24)
+        lineup([lambda: grass_platform(16, 10), lambda: crumbling_platform(6, 6), lambda: sliding_platform(8, 8), lambda: wall(16, 1, 7)], 2.0,
+               "platforms.png", target=(0, 0, -1.5), distance=88, size=(1400, 700), yaw=-20, pitch=24)
     elif group == "scenery":
         lineup([tree, pine, rocks, cloud], .6, "scenery.png", target=(0, 0, 1.4), distance=22, size=(1400, 600), yaw=-12, pitch=8)
 
@@ -485,6 +537,9 @@ def previews(group):
 if __name__ == "__main__":
     # Pass group names to build only those, e.g. `python props.py items hats`.
     for group in sys.argv[1:] or GROUPS:
+        if group == "platforms":  # sizes no map uses any more
+            for old in os.listdir(os.path.join(MODELS, group)):
+                os.remove(os.path.join(MODELS, group, old))
         for make in GROUPS[group]:
             reset()
             obj = make()

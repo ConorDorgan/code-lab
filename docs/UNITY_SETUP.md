@@ -18,16 +18,22 @@ Unity, and the models have been re-imported into Blender, but not into the Unity
 ## Model notes
 
 - 1 unit is 1 metre. Models should face +Z; check this on the first import.
-- **Runner:** `characters/runner.fbx`. Turn on Loop Time for Idle, Run, Fall, Victory, BellySlide and LedgeHang. Animations play
+- **Runner:** `characters/runner.fbx`. Turn on Loop Time for Idle, Run, Fall, Victory, BellySlide, LedgeHang, WallRunLeft and WallRunRight. Animations play
   in place, so code moves the character. Recolour a player through the `Shirt`, `Skin`, `Hair` and `Shorts` materials.
 - **Moves:** pick the animation from `RunnerMotor.State`. When a slide ends, play GetUp blended with running. Each tick, look for
   a ledge in front, check it with `LedgeRules.CanGrab`, and pass it in through `RunnerInput`. Only allow shoves and pick-ups while `CanAct` is true.
+- **Wall runs:** each tick, look for a `Wall` piece beside the runner, check it with `WallRules.CanRun`, and pass it in through
+  `RunnerInput`. Compare `RunnerMotor.WallNormal` with the way the runner faces to choose WallRunLeft or WallRunRight (the side the wall is on).
+- **Bow:** `BowRules` fires and resolves arrows on the host. Play BowShoot on an upper-body layer so the legs keep running.
+  `setUpBow` in `editor/play.js` shows how to attach the bow to the left hand. The arrow's origin is its tip.
 - **Hair:** the runner file holds every `Hair_` mesh. Show one at a time. Hide hair under every hat except the crown.
 - **Hats and face accessories:** place at the runner's root plus 0.98 m up, then parent to the `Head` bone keeping world position.
 - **Platforms:** named `kind_WIDTHxLENGTH`, with the origin at the centre of the walkable top. This matches
   `PlacedPlatform.Top`. `Hammer` and `Fan` platforms use the grass model plus the hazard.
-- **Hammer:** origin is the pivot. Hang it 4 m above the frame's origin and swing it from side to side.
-- **Fan:** put `fan_blades` 1.25 m above the `fan_body` origin and spin it around Z.
+- **Walls:** named `wall_WIDTHxLENGTHxHEIGHT`, with the origin at the middle of the top.
+- **Hammer:** origin is the pivot. Scale the hammer and frame by `Hazards.HammerScale`, hang it 4 m (times that scale) above the frame's
+  origin and swing it from side to side.
+- **Fan:** scale it by `Hazards.FanScale`. Before scaling, put `fan_blades` 1.25 m above the `fan_body` origin and spin it around Z.
 
 ## Build order
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Foot race map editor</title>
-<meta name="claude:search" content="A 3D map editor for a parkour foot race game. Place floating platforms, hammers, fans and scenery, see whether the course can be finished, then run it yourself with jumps, dives and ledge grabs. Bright toy-like sky and grass look. Also called a level editor or course builder.">
+<meta name="claude:search" content="A 3D map editor for a parkour foot race game. Place floating platforms, walls to run along, hammers, fans and scenery, see whether the course can be finished, then run it yourself with jumps, wall runs, dives, ledge grabs and a bow. Bright toy-like sky and grass look. Also called a level editor or course builder.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
@@ -30,7 +30,7 @@ button{font-family:Fredoka,Nunito,system-ui,sans-serif;cursor:pointer}button:hov
 .map span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .map[aria-current]{background:var(--tint);border-color:#3fa7f5}
 #head{grid-area:head;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
-#add{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#head b{font-family:Fredoka,sans-serif;font-weight:600}
+#add{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#head button,#head select{padding:0 10px}#head b{font-family:Fredoka,sans-serif;font-weight:600}
 #head .end{margin-left:auto;display:flex;gap:6px}
 #stage{grid-area:stage;position:relative;overflow:hidden;background:#9fd8ff}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
@@ -44,7 +44,7 @@ input::-webkit-inner-spin-button{appearance:none}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:#3fa7f5}
 #test{display:grid;gap:9px;border-top:1px solid var(--line);padding-top:16px}
 #saved{font-size:14px;color:var(--soft);padding:0 4px}
-#hud,#hint,#touch,#finish{display:none}
+#hud,#hint,#touch,#finish,#aim,#ammo{display:none}
 #loading{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;color:#14304a;font:600 19px Fredoka,sans-serif;background:#9fd8ff;padding:20px;z-index:3}
 #bar{width:220px;accent-color:#ffc93c}
 #toast{position:fixed;left:50%;bottom:20px;translate:-50%;background:#14304a;color:#fff;border-radius:14px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;min-height:52px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
@@ -53,6 +53,8 @@ input::-webkit-inner-spin-button{appearance:none}
 .playing #list,.playing #head,.playing #side,.playing #status,.playing #bonus,.playing #fit{display:none}.playing #view{outline:0}
 .playing #hud{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}.playing #hud>*{pointer-events:auto}
 #clock{font:600 30px/1 Fredoka,sans-serif;color:#14304a;margin-left:auto;font-variant-numeric:tabular-nums}
+.playing #aim{display:block;position:absolute;left:50%;top:38%;width:26px;height:26px;translate:-50% -50%;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #14304a,inset 0 0 0 2px #14304a;pointer-events:none}
+.playing #ammo{display:block;position:absolute;right:12px;top:58px;background:var(--panel);border-radius:12px;padding:6px 13px;font-weight:700}
 .playing #hint{display:block;position:absolute;left:50%;bottom:16px;translate:-50%;background:var(--panel);border-radius:14px;padding:9px 16px;width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:15px}
 .playing #finish{position:absolute;left:50%;top:22%;translate:-50%;display:grid;gap:14px;justify-items:center;background:var(--panel);border-radius:20px;padding:22px 28px;width:max-content;max-width:calc(100% - 32px)}
 #finish strong{font:600 26px/1.15 Fredoka,sans-serif;text-align:center}
@@ -62,7 +64,8 @@ dialog form{display:grid;gap:12px}textarea{width:100%;height:46vh;border:1px sol
 body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 56vh "side" auto / minmax(0,1fr)}
 #list{border:0;border-bottom:1px solid var(--line);gap:8px;padding:12px}#maps{flex-direction:row;overflow-x:auto;margin:0 -12px;padding:4px 12px}.map{max-width:190px}#side{border:0}
 .playing{height:100%}}
-@media(pointer:coarse){.playing #touch{position:absolute;right:16px;bottom:24px;display:flex;gap:12px}#touch button{width:78px;height:78px;border-radius:50%;padding:0;touch-action:none;user-select:none}.playing #hint{bottom:auto;top:112px}}
+@media(max-width:600px){.playing #ammo{top:104px}.playing #hint{bottom:auto;top:150px}}
+@media(pointer:coarse){.playing #touch{position:absolute;right:16px;bottom:24px;display:flex;gap:12px}#touch button{width:78px;height:78px;border-radius:50%;padding:0;touch-action:none;user-select:none}.playing #hint{bottom:auto;top:150px}}
 </style>
 </head>
 <body>
@@ -82,8 +85,9 @@ body{height:auto;min-height:100%;grid-template:"list" auto "head" auto "stage" 5
   <button id="fit" type="button">Show all</button>
   <div id="status" role="status"></div><div id="bonus"></div>
   <div id="hud"><button id="stop" type="button">Back to editing</button><button id="retry" type="button">Restart</button><button id="mute" type="button">Sound on</button><div id="clock">0.0</div></div>
-  <div id="hint">WASD or arrows to run, Space to jump, E to dive. Drag to look around. Hold towards a ledge to climb it.</div>
-  <div id="touch"><button id="dive" type="button">Dive</button><button id="jump" type="button" class="go">Jump</button></div>
+  <div id="hint">WASD or arrows to run, Space to jump, E to dive. Drag to look around. Run along an orange wall and jump at it to wall run, then jump again to push off. Purple boxes hold a bow.</div>
+  <div id="aim" hidden></div><div id="ammo" role="status" hidden></div>
+  <div id="touch"><button id="shoot" type="button" hidden>Shoot</button><button id="dive" type="button">Dive</button><button id="jump" type="button" class="go">Jump</button></div>
   <div id="finish" hidden><strong id="result"></strong><div class="row"><button id="again" type="button" class="go">Run it again</button><button id="back" type="button">Back to editing</button></div></div>
   <div id="loading">Loading the course<progress id="bar" max="1" value="0"></progress></div>
 </main>
