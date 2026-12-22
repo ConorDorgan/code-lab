@@ -86,8 +86,8 @@ const MAP = 'section kennels 3 Kennels\npiece solid 0 0 18 36 30\npiece dogs 0 0
   await p.screenshot({ path: OUT + 'dogs-chase.png' });
   await p.evaluate(() => { for (let i = 0; i < 70; i++) { D.g.tick(); D.g.draw(1 / 60); } view(Math.PI, 0.35); });
   await p.screenshot({ path: OUT + 'dogs-behind.png' });
-  console.log(await p.evaluate(() => {
-    const { g, dogs, yard } = D, d = yard.pack.dogs[1];
+  console.log(await p.evaluate(async () => {
+    const { Effects } = await import(new URL('./rules-pickups.js', location.href)), { g, dogs, yard } = D, d = yard.pack.dogs[1];
     enter(d.x, 1);
     g.pos.x = d.x; // off the platform, so they're all still
     g.pos.z -= 2;
@@ -99,7 +99,7 @@ const MAP = 'section kennels 3 Kennels\npiece solid 0 0 18 36 30\npiece dogs 0 0
     for (let i = 0; i < 90 && !hit; i++) { g.tick(); if (yard.pack.dogs.some(d => d.state === 'Scared')) hit = i + 1; }
     const extra = g.opponents.length, out = [`arrow scares a dog after ${hit} ticks`, `${dogs.targets.length} dogs to aim at, ${extra} opponents`];
     // Someone else standing on the platform gets bitten too.
-    const rival = { x: 0, y: 0, z: yard.platform.z, open: true, hits: 0, hit(k, n) { this.hits += n; }, tick() {}, draw() {}, dispose() {} };
+    const rival = { x: 0, y: 0, z: yard.platform.z, open: true, effects: new Effects(), hits: 0, hit(k, n) { this.hits += n; }, tick() {}, draw() {}, dispose() {} };
     g.opponents.push(rival);
     for (let i = 0; i < 300; i++) g.tick();
     g.opponents.pop();
