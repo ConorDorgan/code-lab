@@ -88,3 +88,39 @@ body:has(.screen:not([hidden])) :is(#list,#head,#side,#toast,#loading){visibilit
 /* Behind the front page and the lobby: the course fills the window, with none of the race or editor controls. */
 body.backdrop{grid-template:"stage" minmax(0,1fr) / minmax(0,1fr)}
 body.backdrop :is(#list,#head,#side,#fit,#status,#bonus,#hud,#hint,#health,#item,#note,#storm,#event,#ability,#count,#match,#flash,#finish,#loading){display:none!important}
+
+/* Phones and tablets. */
+#touch,#turn{display:none}
+body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+.touch input,.touch textarea{-webkit-user-select:text;user-select:text}
+.touch.playing,.touch.backdrop{position:fixed;inset:0;height:100dvh;overflow:hidden}
+.touch #editor-go,.touch.playing #grab,.touch #retry,.touch #match kbd{display:none!important}
+.touch #mute,.touch #stop{min-height:40px;padding:0 12px;font-size:15px}
+.touch.playing #touch{display:block;position:absolute;inset:0;touch-action:none}
+.touch.at-podium #touch,.touch:has(#match.open) #touch,.touch:has(#finish:not([hidden])) #touch{display:none!important}
+.touch.playing #hud{z-index:4;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));top:8px}
+.touch.playing :is(#health,#storm,#ability),.touch .race-no{left:calc(12px + env(safe-area-inset-left))}
+.touch.playing #health{top:56px;width:150px;height:24px}.touch.playing #storm{top:86px;font-size:14px}.touch .race-no{top:118px;padding:3px 10px;font-size:14px}.touch.playing #ability{display:none!important}
+.touch.playing #item{top:44px;right:calc(12px + env(safe-area-inset-right));font-size:14px;max-width:28%;pointer-events:none}.touch .ends{top:8px;right:auto;left:50%;translate:-50%;padding:3px 14px}.touch .ends b{font-size:24px}
+.touch.playing :is(#hint,#note,#event,#count,.told){pointer-events:none}
+.touch.playing #hint{bottom:8px;left:calc(168px + env(safe-area-inset-left));right:calc(252px + env(safe-area-inset-right));translate:none;width:auto;max-width:none;font-size:12px;line-height:1.3;padding:6px 12px}.touch.playing #event{top:58px;padding:2px 14px 4px}.touch.playing #event b{font-size:18px}.touch .told{font-size:18px}.touch .told strong{font-size:36px}
+.stick{position:absolute;left:calc(92px + env(safe-area-inset-left));top:calc(100% - 92px);width:116px;height:116px;margin:-58px;border-radius:50%;background:#14304a40;border:3px solid #ffffffa0;pointer-events:none;display:grid;place-items:center;opacity:.75}.stick.on{opacity:1}
+.stick i{width:52px;height:52px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 8px #0b1e3066}
+.tap{position:absolute;width:62px;height:62px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;background:#14304ab0;color:#fff;font-size:15px;touch-action:none;--r:env(safe-area-inset-right)}
+.tap:hover:not(:disabled){background:#14304ab0}.tap.on{scale:.92;background:#3fa7f5!important}.tap.held{background:#ffc93c!important;color:#3b2a00}
+.tap.jump{width:88px;height:88px;font-size:20px;right:calc(16px + var(--r));bottom:18px}
+.tap.dive{right:calc(114px + var(--r));bottom:14px}.tap.shove{right:calc(108px + var(--r));bottom:86px}.tap.use{width:74px;height:74px;font-size:18px;right:calc(18px + var(--r));bottom:116px;background:#c2410cd0}.tap.use:hover:not(:disabled){background:#c2410cd0}
+.tap.aim{right:calc(178px + var(--r));bottom:52px}.tap.swap{right:calc(104px + var(--r));bottom:158px}.tap.hook{right:calc(178px + var(--r));bottom:124px}
+.touch .screen,.touch #match.open{place-items:safe center;padding:10px calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));touch-action:pan-y}
+@media(orientation:portrait){
+.touch.playing:not(:has(#match.open)):not(.backdrop) #turn{display:grid;place-items:center;position:absolute;inset:0;z-index:5;background:#14304ae6;color:#fff;font:600 26px/1.3 Fredoka,sans-serif;text-align:center;padding:30px}
+.touch .race .line{grid-template-columns:22px minmax(0,1fr) 96px 40px 34px;gap:6px;padding:0 8px;font-size:15px}.touch .race .line>:nth-child(2){display:none}.touch .did b{width:34px}
+.touch .cards{grid-template-columns:1fr}.touch .card{grid-template:"i n" auto "i a" auto "r r" auto / 64px 1fr;text-align:left;justify-items:start;padding:10px 12px 0}.touch .card img{grid-area:i;width:56px}.touch .card strong{grid-area:n}.touch .card .about{grid-area:a;font-size:15px}.touch .card .have{display:none}.touch .rarity{grid-area:r;margin:0 -12px}
+.touch .podium{align-items:end}.touch .podium .card-box{width:100%;max-height:55%}}
+@media(orientation:landscape) and (max-height:520px){
+.touch .card-box{padding:12px 16px;gap:7px}.touch .card-box h2{font-size:22px}.touch .line{min-height:28px;font-size:15px}.touch .line.head{min-height:18px}.touch .rank,.touch .total{font-size:17px}
+.touch .big,.touch .front-buttons button{min-height:44px;font-size:17px}.touch .front-buttons{grid-template-columns:1fr 1fr}.touch .front-buttons #host-go{grid-column:1/-1}.touch .front h1{font-size:32px}
+.touch .lobby .code{font-size:38px;margin:0}.touch .players{grid-template-columns:1fr 1fr}.touch .players li{padding:4px 10px;font-size:16px}
+.touch .cards{gap:10px}.touch .card{padding:8px 10px 0;gap:3px;grid-template-rows:auto auto minmax(2.4em,1fr) auto auto}.touch .card img{width:58px}.touch .card strong{font-size:17px}.touch .card .about{font-size:14px}.touch .card .have{font-size:12px}.touch .rarity{margin:0 -10px;padding:3px;font-size:14px}.touch .time b{font-size:24px}.touch .owned li{font-size:14px}.touch .owned img{width:26px;height:26px}
+.touch .podium{padding:10px}}
+.touch.playing #note{top:58px;max-width:38%;padding:4px 14px 6px;font-size:13px;line-height:1.3}.touch.playing #note b{font-size:17px}

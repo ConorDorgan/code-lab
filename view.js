@@ -1,5 +1,6 @@
 // Draws maps with three.js. Game space has +x on the runner's right, as in Unity; three.js is mirrored,
 // so every x is flipped on the way in and out (see at() and fromThree()).
+import { TOUCH } from './touch.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -227,7 +228,7 @@ export function createStage(canvas) {
   scene.add(new THREE.HemisphereLight('#e4f5ff', '#8fae7a', 2.1));
   const sun = new THREE.DirectionalLight('#fff2dc', 2.6);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(TOUCH ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 120 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
@@ -248,7 +249,7 @@ export function createStage(canvas) {
     resize() {
       const { clientWidth: w, clientHeight: h } = canvas.parentElement;
       if (!w || !h) return;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
