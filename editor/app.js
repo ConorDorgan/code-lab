@@ -4,6 +4,7 @@ import { animateHazard, ARCH_SCALE, at, createStage, decor, free, fromThree, loa
 import { Play } from './play.js';
 import { AimHud } from './aim-hud.js';
 import { Mouse } from './mouse.js';
+import { fillScreen, said, Touch, TOUCH } from './touch.js';
 import { dogNote, IdleDogs } from './dogs.js';
 import { MatchGame, nth } from './match.js';
 import { createLobby } from './lobby.js';
@@ -508,10 +509,10 @@ function startPlay(list, race = racing, options = {}) {
     sound,
     item: (item, uses, pocket = []) => {
       $('item').hidden = !uses;
-      if (uses) $('item').textContent = `${item.left?.(uses) || item.name}. ${item.help || 'Left click to use.'}${pocket.length ? ` Q: ${pocket.join(', ')}` : ''}`;
+      if (uses) $('item').textContent = said(`${item.left?.(uses) || item.name}. ${TOUCH ? '' : item.help || 'Left click to use.'}${pocket.length ? ` Q: ${pocket.join(', ')}` : ''}`);
     },
     note: (title, text = '') => {
-      $('note').replaceChildren(make('b', { textContent: title }), text);
+      $('note').replaceChildren(make('b', { textContent: title }), said(text));
       $('note').hidden = false;
       clearTimeout(noteTimer);
       noteTimer = setTimeout(() => { $('note').hidden = true; }, 3500);
@@ -597,7 +598,7 @@ function randomRace() {
 function matchHost(online) {
   return { stage, root: $('match'), sound, startPlay: (list, options) => { startPlay(list, true, options); return play; },
     endPlay: () => { endPlay(); document.body.classList.add('at-podium'); }, release: () => mouse.release(true),
-    quit: online ? () => lobby.leave() : stopPlay, again: online ? () => lobby.again() : () => startMatch() };
+    quit: online || TOUCH ? () => lobby.leave() : stopPlay, again: online ? () => lobby.again() : () => startMatch() };
 }
 
 /** An online match: every computer runs the same one, and the room's messages keep them in step. */
@@ -637,7 +638,7 @@ function backdrop(on) {
   document.body.classList.toggle('backdrop', on);
   stage.resize();
 }
-const lobby = createLobby({ begin: startOnline, end: () => stopPlay(), cpu: () => startMatch() });
+const lobby = createLobby({ begin: startOnline, end: () => stopPlay(), cpu: () => startMatch(), tapped: fillScreen });
 lobby.init();
 
 /** Six races, with upgrades in between. The same seed gives the same courses and the same offers for the same results. */
@@ -693,6 +694,8 @@ const mouse = new Mouse(canvas, () => play, state => {
   if (state === 'drag') toast('Your browser won’t capture the mouse here, so drag to look around.');
 });
 
+const touch = TOUCH ? new Touch($('stage'), () => play) : null;
+
 // ---------- Buttons ----------
 
 for (const kind of KINDS) $('add').append(make('button', { type: 'button', textContent: KIND_NAMES[kind], onclick: () => addPiece(kind) }));
@@ -706,7 +709,7 @@ $('play').onclick = () => startPlay([map], false);
 $('race').onclick = randomRace;
 $('full-match').onclick = () => startMatch();
 $('grab').onclick = () => mouse.capture();
-$('stop').onclick = () => (game?.online ? lobby.leave() : stopPlay());
+$('stop').onclick = () => (game?.online || TOUCH ? lobby.leave() : stopPlay());
 $('back').onclick = stopPlay;
 $('again').onclick = $('retry').onclick = () => startPlay(run);
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sound off' : 'Sound on'; };
@@ -772,6 +775,7 @@ async function start(kept) {
     orbit.autoRotate = covered && !calm.matches; // the course turns slowly behind the front page and the lobby
     orbit.autoRotateSpeed = 0.5;
     if (!play && !game) overlay.visible = !covered;
+    touch?.draw(play, !!game?.screen);
     if (play) { play.frame(still ? 0 : dt); aimHud.draw(play, stage.camera); }
     else if (!game) {
       time += dt;

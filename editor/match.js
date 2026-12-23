@@ -1,6 +1,7 @@
 // A full match in the playtest: six races from one seed, with results, a choice of upgrades between races and a podium.
 // The rules are in rules-match.js. This runs the races, shows the screens and passes on what was chosen.
 // app.js gives it a `host`: { stage, root, sound(name), startPlay(maps, options), endPlay(), quit(), capture(), release() }.
+import { said } from './touch.js';
 import { Podium } from './podium.js';
 import { DRAFT_TIME, Match, OVERTIME, RARITIES, statsFrom } from './rules-match.js';
 
@@ -375,13 +376,13 @@ export class MatchGame {
       const have = me.upgrades.filter(o => o === u).length, pips = make('span', { className: 'pips' }, ...RARITIES.map((_, r) => make('i', { className: r <= u.rarity ? 'on' : '' })));
       pips.setAttribute('aria-hidden', 'true');
       return make('button', { type: 'button', className: `card r${u.rarity}`, onclick: () => { if (this.ready) this.chosen(i); } },
-        make('kbd', { textContent: i + 1 }), icon(u), make('strong', { textContent: u.name }), make('span', { className: 'about', textContent: u.about }),
+        make('kbd', { textContent: i + 1 }), icon(u), make('strong', { textContent: u.name }), make('span', { className: 'about', textContent: said(u.about) }),
         make('span', { className: 'have', textContent: have ? `You have ${have} already` : '' }), make('span', { className: 'rarity' }, pips, RARITIES[u.rarity]));
     });
     this.timeText = make('b', { textContent: DRAFT_TIME });
     this.timeBar = make('i');
     this.pickTitle = this.title('Pick an upgrade');
-    this.hint = make('p', { className: 'aside' }, me.lastPlace > 1 && match.players.length > 1 ? `You came ${nth(me.lastPlace)}, so rarer upgrades were more likely. ` : '', 'Press 1, 2 or 3, or click one.');
+    this.hint = make('p', { className: 'aside' }, me.lastPlace > 1 && match.players.length > 1 ? `You came ${nth(me.lastPlace)}, so rarer upgrades were more likely. ` : '', said('Press 1, 2 or 3, or click one.'));
     this.below = make('div', { className: 'below' }, this.hint, this.online ? this.onlineDraft() : null, this.owned(me.upgrades));
     this.shownOffer = me.offer;
     this.show(make('section', { className: 'card-box draft' },

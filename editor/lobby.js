@@ -2,6 +2,7 @@
 // through begin(room, seed) when the host starts, and end() when the match is over or left.
 import { BUILD } from './build.js';
 import { cleanCode, peerTransport, Room } from './net.js';
+import { TOUCH } from './touch.js';
 
 const $ = id => document.getElementById(id);
 const NAME_KEY = 'footrace-name';
@@ -12,7 +13,7 @@ const make = (tag, props = {}, ...kids) => {
 };
 
 /** Builds the front page and the lobby. The test page can give a transport as window.footraceTransport. */
-export function createLobby({ begin, end, cpu }) {
+export function createLobby({ begin, end, cpu, tapped = () => {} }) {
   const transport = window.footraceTransport || peerTransport();
   const front = $('front'), lobby = $('lobby');
   let room = null, hooks = [], inMatch = false, loading = true, connecting = false;
@@ -139,6 +140,7 @@ export function createLobby({ begin, end, cpu }) {
 
   function host() {
     if (needName()) return;
+    tapped();
     enter(Room.host(transport, { name: myName(), build: BUILD }));
   }
 
@@ -146,13 +148,17 @@ export function createLobby({ begin, end, cpu }) {
     if (needName()) return;
     const clean = cleanCode(code);
     if (!clean) return note('That is not a room code. Codes have five letters.');
+    tapped();
     enter(Room.join(transport, clean, { name: myName(), build: BUILD }), { ...from, code: clean });
   }
 
   const joinLink = () => `${location.origin}${location.pathname}?join=${room.code}`;
 
+  if (TOUCH && navigator.share) $('copy-link').textContent = 'Share link';
   $('copy-link').onclick = async () => {
     const link = joinLink();
+    // A phone offers its messaging apps.
+    if (TOUCH && navigator.share) { try { await navigator.share({ title: 'Foot race', text: `Race me! Room code ${room.code}`, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try {
       await navigator.clipboard.writeText(link);
       $('lobby-note').textContent = 'Link copied. Send it to your friends.';
@@ -192,7 +198,7 @@ export function createLobby({ begin, end, cpu }) {
     $('join-form').hidden = false;
     $('code').focus();
   };
-  $('cpu-go').onclick = () => { front.hidden = true; cpu(); };
+  $('cpu-go').onclick = () => { tapped(); front.hidden = true; cpu(); };
   $('editor-go').onclick = () => { front.hidden = true; };
   $('join-form').onsubmit = e => {
     e.preventDefault();

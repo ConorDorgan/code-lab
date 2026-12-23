@@ -39,3 +39,8 @@ Platform collisions in `play.js` are simple boxes. Unity's character controller 
 - `dogs.js` and `rules-dogs.js`: the dog packs. `pickups.js` and `rules-pickups.js`: the other pick-ups and their effects.
 - `play.everyone` is everything that can be hit, dogs included. `play.targets(from)` is what can be aimed at. `play.me` is the player in the same shape.
 - `rules-rng.js`: the same random numbers as C# for the same seed.
+
+## Phones
+
+`touch.js` adds a stick, look-by-dragging and buttons when the device has no mouse. Add `?touch` to the address to try it on a computer.
+`node tools/playtest/phone.cjs` plays it with real touches on two phone sizes (add `iphone` or `small` for one).

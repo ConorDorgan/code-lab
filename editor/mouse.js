@@ -1,5 +1,7 @@
 // The mouse while playing. It's captured, so moving it always turns the view: left button uses, right button aims.
 // Where the browser won't capture it, dragging turns the view instead.
+import { TOUCH } from './touch.js';
+
 const TURN = 0.0022, DRAG = 0.0055, SETTLE = 100, RETRY = 1300; // browsers refuse to capture again for about a second after Esc
 
 export class Mouse {
@@ -24,6 +26,7 @@ export class Mouse {
 
   /** Call from a click or key press, since browsers only allow it then. */
   capture() {
+    if (TOUCH) return this.set('touch'); // nothing to capture, and nothing waits for it
     if (this.captured) return this.set('captured');
     clearTimeout(this.timer);
     this.set('asking');

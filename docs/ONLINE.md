@@ -1,6 +1,6 @@
 # Playing online in the browser
 
-A stopgap so friends can race from a link until the Unity version exists. Up to 8 players, PC only, mouse and keyboard.
+A stopgap so friends can race from a link until the Unity version exists. Up to 8 players, PCs with mouse and keyboard, and phones with touch controls.
 It's a static page (GitHub Pages) and the players' browsers talk to each other directly, so it costs nothing to run.
 
 ## How it works
