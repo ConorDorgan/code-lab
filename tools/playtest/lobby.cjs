@@ -117,6 +117,8 @@ const { channelTransport } = require('./rooms.cjs');
     throw e;
   });
   check(true, 'the joiner sees the host as a friend on the course');
+  // Nothing else may move or hit the joiner, who stands still for as long as a slow computer needs.
+  for (const p of [host, guest]) await p.evaluate(() => { const { weather, goblins } = editor.play; weather.storm = null; weather.events.tick = () => ({ marked: [], landed: [], hits: [] }); goblins.on = false; });
   const zOf = (p, id) => p.evaluate(i => editor.play.opponents.find(g => g.id === i)?.z ?? null, id);
   const z0 = await zOf(guest, 'p1');
   await host.keyboard.down('KeyW');
@@ -146,9 +148,12 @@ const { channelTransport } = require('./rooms.cjs');
   await host.screenshot({ path: `${OUT}friend.png` });
   await guest.waitForFunction(() => editor.play.health.current > 50, null, { timeout: 30000 }).catch(() => {});
   const hit0 = await guest.evaluate(() => editor.play.hitAt ?? null);
-  await host.waitForFunction(() => editor.play.opponents.find(g => g.id === 'p2')?.open, null, { timeout: 20000 });
-  await host.evaluate(() => editor.play.opponents.find(g => g.id === 'p2').hit({ x: 0, y: 6, z: 2 }, 10, 1));
-  await guest.waitForFunction(h => editor.play.hitAt !== h, hit0, { timeout: 10000 }).catch(() => {});
+  // The storm may have just put the joiner at a checkpoint, where nothing can hit them for a moment, so it gets a few tries.
+  for (let tries = 0; tries < 5; tries++) {
+    await host.waitForFunction(() => editor.play.opponents.find(g => g.id === 'p2')?.open, null, { timeout: 20000 });
+    await host.evaluate(() => editor.play.opponents.find(g => g.id === 'p2').hit({ x: 0, y: 6, z: 2 }, 10, 1));
+    if (await guest.waitForFunction(h => (editor.play.hitAt ?? null) !== h, hit0, { timeout: 4000 }).then(() => true, () => false)) break;
+  }
   const hitAt = await guest.evaluate(() => editor.play.hitAt ?? null);
   if (!(hitAt !== null && hitAt !== hit0)) console.log('DEBUG shove', JSON.stringify(await guest.evaluate(() => { const r = editor.play; return { open: r.open, falling: r.falling, done: r.done, immune: r.effects.immune, takeHit: r.effects.takeHit(), hitAt: r.hitAt, pos: [r.x, r.y, r.z], time: r.world?.time }; })), JSON.stringify(await host.evaluate(() => { const g = editor.play.opponents.find(x => x.id === 'p2'); return { open: g.open, gone: g.gone, pos: [g.x, g.y, g.z], immune: g.effects.immune, clock: g.clock, heard: g.heard }; })));
   check(hitAt !== null && hitAt !== hit0, 'a shove from the host reaches the joiner and lands on their runner');
