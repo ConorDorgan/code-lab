@@ -44,3 +44,7 @@ Platform collisions in `play.js` are simple boxes. Unity's character controller 
 
 `touch.js` adds a stick, look-by-dragging and buttons when the device has no mouse. Add `?touch` to the address to try it on a computer.
 `node tools/playtest/phone.cjs` plays it with real touches on two phone sizes (add `iphone` or `small` for one).
+
+Phones draw less: `lighten.js` thins each model and joins its parts when it loads, platforms have fewer edges, shadows are drawn every other frame,
+and `stage.adapt` in `view.js` lowers the sharpness if frames take too long. A model whose parts change colour or hide must stay out of `JOINED` in `view.js`.
+`sound.js` plays through Web Audio, since `<audio>` elements stall an iPhone. Add new sounds to its list.

@@ -1,6 +1,6 @@
 // Run with: node editor/test.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { check, GLIDE, Health, isIsland, Motor, parse, REEL, SPRING, stats, write } from './rules.js';
 import { findHook, HOOK, launch, LAUNCH, Match, RARITIES, statsFrom, upgrade, UPGRADES, useIsFree } from './rules-match.js';
 import * as W from './rules-weapons.js';
@@ -10,6 +10,7 @@ import { GoblinRules, isMoving } from './rules-goblin.js';
 import { Rng } from './rules-rng.js';
 import { aimError, pickTarget, RESCUE_AFTER, SKILLS, wantsItem } from './rules-rivals.js';
 import { RaceEvents, Storm } from './rules-storm.js';
+import { SOUNDS } from './sound.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -283,4 +284,5 @@ for (const map of maps) assert.ok(check(map).ok, `${map.id} can't be finished`);
 const exit = (x, y, z) => ({ id: 't', name: 't', difficulty: 1, pieces: [], decor: [], exit: { x, y, z } });
 for (const [e, ok] of [[[0, 0, 5], 1], [[0, 0, 5.5], 0], [[0, 1.5, 1], 1], [[0, 1.6, 1], 0], [[30, 0, 1], 0]]) assert.equal(check(exit(...e)).ok, !!ok, String(e));
 assert.throws(() => parse('section a 1 A\npiece solid 0 0'), /Line 2/);
+assert.deepEqual([...SOUNDS].sort(), readdirSync(new URL('../art/sounds', import.meta.url)).filter(f => f.endsWith('.wav')).map(f => f.slice(0, -4)).sort(), 'sound.js lists every sound');
 console.log(`OK: movement and ${listed} weapons match the game, ${maps.length} maps finishable, ${cases.length} random maps agree, ${Object.keys(PICKUPS).length} pick-ups match, 12 whole matches and ${UPGRADES.length} upgrades agree`);

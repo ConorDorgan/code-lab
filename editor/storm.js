@@ -205,6 +205,10 @@ export class Weather {
     const { camera } = play.stage, matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     // Never between the camera and the runner, or right in front of a camera that's inside it.
     const wall = Math.min(this.front, play.pos.z - 4, camera.position.z < play.pos.z ? camera.position.z - 2 : Infinity);
+    // Usually it's all behind the camera, and then there's nothing to draw.
+    const way = camera.getWorldDirection(new THREE.Vector3()), reach = (a, lo, hi) => Math.max(way[a] * (lo - camera.position[a]), way[a] * (hi - camera.position[a]));
+    clouds.visible = reach('x', -play.pos.x - 145, -play.pos.x + 145) + reach('y', play.pos.y - 45, play.pos.y + 75) + reach('z', wall - 60, wall + 15) > 0;
+    if (!clouds.visible) return;
     for (let i = 0; i < CLOUDS; i++) {
       const row = i % 5, size = 2.6 + (i * 0.618 % 1) * 2.4, deep = 4 + size * 2 + (i * 0.37 % 1) * 22, lane = (Math.floor(i / 5) - 4.5) * 24 + (row % 2) * 12;
       const place = new THREE.Vector3(-play.pos.x + lane + Math.sin(time * 0.5 + i) * 3, play.pos.y - 24 + row * 19 + Math.sin(time * 0.9 + i * 2) * 2, wall - deep);

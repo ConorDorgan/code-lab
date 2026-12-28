@@ -3,11 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HealthBar } from './healthbar.js';
 import { WEAPONS } from './rules-weapons.js';
 import { Weapon } from './weapons.js';
-import { at, runnerModel, THREE } from './view.js';
+import { TOUCH } from './touch.js';
+import { at, coloured, runnerModel, THREE } from './view.js';
 
-const NEAR = 45, FAR = 300, NAMED = 45, SHADOWS = 35; // metres from the camera
+const NEAR = TOUCH ? 34 : 45, FAR = 300, NAMED = 45, SHADOWS = TOUCH ? 16 : 35; // metres from the camera
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
-const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+const material = coloured;
 
 /** Lists of colours for the vertices of something made of several parts: [[name, count, usual colour]]. */
 function colours(parts, own) {

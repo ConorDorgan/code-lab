@@ -1,6 +1,6 @@
 // Runs the course with the game's movement, so jumps can be felt before the Unity version exists.
 import { checkpointAt, CHECKPOINT, crumbleDelay, HAZARD, hammerSwing, isIsland, slideOffset } from './rules.js';
-import { animateHazard, ARCH_SCALE, at, decor, free, model, platform, runnerModel, THREE } from './view.js';
+import { animateHazard, ARCH_SCALE, at, decor, free, model, platform, playerModel, THREE } from './view.js';
 import { ITEMS } from './items.js';
 import { Aim } from './aim.js';
 import { Shots } from './weapons.js';
@@ -22,6 +22,10 @@ const SYSTEMS = [Dogs, PickupEffects, Abilities, Shots, Weather, Goblins];
 
 const LOOPS = ['WallRunLeft', 'WallRunRight', 'Idle', 'Run', 'Fall', 'Victory', 'BellySlide', 'LedgeHang'];
 
+/** How many ticks a frame of dt seconds is meant to be, or 0 if it isn't close to a whole number. Safari rounds its times, which without this gives
+ * some frames no tick and others two, and running looks jerky. */
+const evenly = dt => { const n = Math.round(dt / TICK); return Math.abs(dt - n * TICK) < 0.003 ? n : 0; };
+
 /** The course, and the player running it. */
 export class Play extends Runner {
   /** options: { storm, seed, race }, for storm.js and goblin.js, { goblins: false } to do without him, and { rivals, skill, realRespawn }. rivals is how many, or a list of
@@ -36,7 +40,7 @@ export class Play extends Runner {
     this.look = { yaw: 0, pitch: 0.3 };
     this.build(maps);
     stage.scene.add(this.group);
-    const gltf = runnerModel();
+    const gltf = playerModel();
     this.runner = gltf.scene;
     this.group.add(this.runner);
     this.mixer = new THREE.AnimationMixer(this.runner);
@@ -130,16 +134,17 @@ export class Play extends Runner {
   press(name) { this.pressed[name] = true; }
 
   frame(dt) {
-    if (this.sync) this.catchUp();
-    else { this.left = Math.min(this.left + dt, 0.1); while (this.left >= TICK) { this.tick(); this.left -= TICK; } }
+    if (this.sync) this.catchUp(dt);
+    else { this.left = Math.min(this.left + (evenly(dt) * TICK || dt), 0.1); while (this.left >= TICK - 1e-6) { this.tick(); this.left -= TICK; } }
     this.draw(dt);
   }
 
   /** Online: the course's clock is the real time since begin, so a slow or hidden computer catches up rather than falling behind. 30 ticks a frame at most. */
-  catchUp() {
+  catchUp(dt = 0) {
     const { sync } = this;
     if (sync.began === null || this.halted) return;
-    const due = Math.floor((sync.now() - sync.began) / 1000 / TICK + 1e-6);
+    const exact = (sync.now() - sync.began) / 1000 / TICK, even = sync.ticks + evenly(dt);
+    const due = evenly(dt) && Math.abs(even - exact) < 1 ? even : Math.floor(exact + 1e-6);
     for (let n = 0; n < 30 && sync.ticks < due; n++) { sync.ticks++; this.tick(); }
   }
 
