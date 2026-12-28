@@ -30,7 +30,8 @@ export class AimHud {
     // The gap shows how far off a shot can go.
     const spread = w ? w.hipSpread + (w.aimedSpread - w.hipSpread) * aim.blend : 0;
     this.cross.classList.toggle('dot', !w);
-    this.cross.style.setProperty('--gap', `${(viewOf(spread * 2) / viewOf(camera.fov) * high / 2 + (w ? 9 - 5 * aim.blend : 0)).toFixed(1)}px`);
+    const gap = `${(viewOf(spread * 2) / viewOf(camera.fov) * high / 2 + (w ? 9 - 5 * aim.blend : 0)).toFixed(1)}px`;
+    if (gap !== this.gap) this.cross.style.setProperty('--gap', this.gap = gap);
     const target = w?.lockDegrees && play.gear[w.id].lock;
     this.lock.hidden = !target;
     if (!target) return;

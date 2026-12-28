@@ -10,6 +10,7 @@ import { MatchGame, nth } from './match.js';
 import { createLobby } from './lobby.js';
 import { MatchSync } from './online-match.js';
 import { RIVALS } from './race.js';
+import { Sounds } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -465,21 +466,11 @@ function toast(text, action, run) {
 
 // ---------- Playtest ----------
 
-const sounds = {};
+const sounds = new Sounds();
 let muted = false;
-function sound(name) {
-  if (muted) return;
-  const a = sounds[name] ||= new Audio(`sounds/${name}.wav`);
-  a.currentTime = 0;
-  a.volume = 0.5;
-  a.play().catch(() => {});
-}
+function sound(name) { if (!muted) sounds.play(name); }
 /** A sound that keeps going, such as wind. Volume 0 stops it. */
-function loop(name, volume) {
-  const a = sounds[`${name} loop`] ||= Object.assign(new Audio(`sounds/${name}.wav`), { loop: true });
-  a.volume = muted || mouse.paused || game?.screen ? 0 : volume;
-  if (a.volume > 0.01) { if (a.paused) a.play().catch(() => {}); } else if (!a.paused) a.pause();
-}
+function loop(name, volume) { sounds.loop(name, muted || mouse.paused || game?.screen ? 0 : volume); }
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let flashed = 0;
 /** Lights up the screen, at most three times a second whatever happens. */
@@ -769,6 +760,7 @@ async function start(kept) {
   stage.renderer.setAnimationLoop(now => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    if (play) stage.adapt(now);
     const still = mouse.paused || game?.frame(dt); // waiting for a click, or a screen is up
     const covered = !$('front').hidden || !$('lobby').hidden;
     if (covered !== backdropOn) backdrop(covered);

@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { join, lighten, tint } from './lighten.js';
 import { CHECKPOINT, fanScale, HAZARD, hammerScale, isIsland } from './rules.js';
 
 export { THREE };
@@ -16,7 +17,11 @@ export const fromThree = v => ({ x: -v.x, y: v.y, z: v.z });
 const COLORS = { grass: '#7ccb4b', grassDark: '#5dae3c', dirt: '#b9794a', dirtDark: '#96603b', stone: '#e8c48a', stoneDark: '#c79a5e',
   blue: '#3fa7f5', metal: '#c9d2dc', metalDark: '#6e7b8b', yellow: '#ffc93c', ice: '#a8e8ff', track: '#ff8a3d', trim: '#fff4e0', kennel: '#e2574c', wood: '#d9a066', dark: '#4a3527' };
 const materials = {};
-const paint = name => materials[name] ||= new THREE.MeshStandardMaterial({ color: COLORS[name], roughness: 0.75 });
+// Phones get the cheaper kind of lighting, which looks much the same on these matt colours.
+const matt = props => TOUCH ? new THREE.MeshLambertMaterial(props) : new THREE.MeshStandardMaterial({ roughness: 0.75, ...props });
+const paint = name => materials[name] ||= matt({ color: COLORS[name] });
+/** For anything with its colours in its vertices. */
+export const coloured = matt({ vertexColors: true });
 
 // ---------- Models ----------
 
@@ -25,6 +30,9 @@ const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', '
 // The game still works without these.
 const OPTIONAL = ['dog', 'kennel', 'banana', 'freeze_ray', 'swapper', 'energy_drink', 'giant_fist', 'first_aid_kit', 'shield_bubble', 'smoke_bomb', 'balloons',
   'air_horn', 'pistol', 'sniper', 'rope_spear', 'storm_cloud', 'lightning_bolt', 'meteor', 'goblin'];
+// Drawn as one mesh each on phones, because nothing changes the colour of their parts or hides one.
+const JOINED = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks', 'cloud', 'start_arch', 'finish_arch', 'dog', 'goblin', 'storm_cloud'];
+const CELLS = { cloud: 20, storm_cloud: 40 }; // how much detail phones keep, where it isn't the usual
 const models = {};
 
 export async function loadModels(progress) {
@@ -35,6 +43,7 @@ export async function loadModels(progress) {
     const gltf = await loader.loadAsync(`models/${name}.glb`).catch(e => { if (NAMES.includes(name)) throw e; });
     if (!gltf) return progress(++done / all.length);
     gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    if (TOUCH) lighten(gltf.scene, JOINED.includes(name), matt, CELLS[name]);
     models[name] = gltf;
     progress(++done / all.length);
   }));
@@ -46,6 +55,13 @@ const animated = name => models[name] ? { scene: cloneSkinned(models[name].scene
 export const dogModel = () => animated('dog');
 export const goblinModel = () => animated('goblin');
 export const runnerModel = () => animated('runner');
+let joined;
+/** The player's own runner. */
+export function playerModel() {
+  if (!TOUCH) return runnerModel();
+  if (!joined) join((joined = runnerModel()).scene, coloured);
+  return { scene: cloneSkinned(joined.scene), animations: joined.animations };
+}
 
 /** Gives back the graphics memory of something that's no longer shown. Anything still in use elsewhere is simply sent again. */
 export function free(object) {
@@ -67,7 +83,7 @@ function platformParts(kind, w, l, h) {
   const rnd = random(w * 100 + l), byColor = {};
   const add = (color, geo, x, y, z) => { geo.translate(x, y, z); (byColor[color] ||= []).push(geo.index ? geo.toNonIndexed() : geo); };
   const box = (sx, sy, sz, r, taper = 1) => {
-    const g = new RoundedBoxGeometry(sx, sy, sz, 3, Math.min(r, sx / 2.1, sy / 2.1, sz / 2.1)), p = g.attributes.position;
+    const g = new RoundedBoxGeometry(sx, sy, sz, TOUCH ? 1 : 3, Math.min(r, sx / 2.1, sy / 2.1, sz / 2.1)), p = g.attributes.position;
     if (taper !== 1) for (let i = 0; i < p.count; i++) {
       const k = 1 + (taper - 1) * (0.5 - p.getY(i) / sy);
       p.setX(i, p.getX(i) * k);
@@ -75,7 +91,7 @@ function platformParts(kind, w, l, h) {
     }
     return g;
   };
-  const ball = (rx, ry, rz) => new THREE.SphereGeometry(1, 12, 8).scale(rx, ry, rz);
+  const ball = (rx, ry, rz) => new THREE.SphereGeometry(1, TOUCH ? 7 : 12, TOUCH ? 4 : 8).scale(rx, ry, rz);
   if (kind === 'grass' || kind === 'dogs') {
     add('grass', box(w, 0.32, l, 0.13), 0, -0.16, 0);
     add('dirt', box(w - 0.3, 0.95, l - 0.3, 0.14, 0.86), 0, -0.7, 0);
@@ -130,10 +146,11 @@ function platformParts(kind, w, l, h) {
       add('ice', new THREE.CylinderGeometry(0.28, 0.18, 0.2, 18), s * w * 0.28, -0.6, 0);
     }
   }
-  const parts = Object.entries(byColor).map(([color, list]) => {
+  let parts = Object.entries(byColor).map(([color, list]) => {
     for (const g of list) for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
-    return [color, mergeGeometries(list)];
+    return [paint(color), mergeGeometries(list)];
   });
+  if (TOUCH) parts = [[coloured, mergeGeometries(parts.map(([{ color }, g]) => tint(g, color)))]]; // one thing to draw rather than five
   cache.set(key, parts);
   return parts;
 }
@@ -172,8 +189,8 @@ function dogYard(add, box, ball, rnd, w, l) {
 export function platform(p) {
   const group = new THREE.Group();
   const look = ['crumbling', 'sliding', 'wall', 'dogs'].includes(p.kind) ? p.kind : 'grass';
-  for (const [color, geo] of platformParts(look, p.w, p.l, p.h)) {
-    const mesh = new THREE.Mesh(geo, paint(color));
+  for (const [material, geo] of platformParts(look, p.w, p.l, p.h)) {
+    const mesh = new THREE.Mesh(geo, material);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
@@ -218,10 +235,12 @@ export function animateHazard(group, swing, dt) {
 
 // ---------- Scene ----------
 
+const SHARPNESS = [1.5, 1.25, 1]; // pixels across for each one the page counts, on phones
+
 export function createStage(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#9fd8ff');
   scene.fog = new THREE.Fog('#9fd8ff', 90, 280);
@@ -231,11 +250,28 @@ export function createStage(canvas) {
   sun.shadow.mapSize.setScalar(TOUCH ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 120 });
   sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.04;
+  sun.shadow.normalBias = TOUCH ? 0.16 : 0.04; // coarser shadows need more, or they stripe the grass
   scene.add(sun, sun.target);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1600);
+  const pace = { level: 0, from: 0, frames: 0, last: 0 };
+  let odd = false;
   const stage = {
     renderer, scene, camera,
+    /** Phones only, every frame of a race: draws shadows every other frame, and gives up some sharpness if the phone can't keep up. */
+    adapt(now) {
+      if (!TOUCH) return;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = odd = !odd;
+      if (now - pace.last > 250) Object.assign(pace, { from: now, frames: 0 }); // loading, or away from the page
+      pace.last = now;
+      pace.frames++;
+      if (now - pace.from < 2000) return;
+      const slow = (now - pace.from) / pace.frames > 21; // milliseconds
+      Object.assign(pace, { from: now, frames: 0 });
+      if (!slow || pace.level === SHARPNESS.length - 1) return;
+      pace.level++;
+      stage.resize();
+    },
     light(p) { sun.target.position.copy(p); sun.position.copy(p).add(new THREE.Vector3(56, 136, -64)); },
     /** Playing keeps shadows sharp near the runner. Editing shows the whole section. */
     wide(on) {
@@ -249,7 +285,7 @@ export function createStage(canvas) {
     resize() {
       const { clientWidth: w, clientHeight: h } = canvas.parentElement;
       if (!w || !h) return;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? SHARPNESS[pace.level] : 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
