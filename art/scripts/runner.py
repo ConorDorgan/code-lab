@@ -422,14 +422,14 @@ def idle(p, t):
 
 
 # One leg through a stride: (time, swing, knee, foot). Positive swing is forward, positive foot points the toes down.
-STRIDE = ((.00, 40, 20, -14),   # the heel lands
-          (.09, 24, 46, -4),    # sinks onto it
-          (.20, -10, 34, 6),    # the body passes over
-          (.32, -46, 14, 42),   # pushes off, leg long
-          (.46, -40, 78, 46),   # heel kicks up behind
-          (.62, 14, 112, 22),
-          (.76, 66, 104, 2),    # knee drives up and forward
-          (.89, 64, 50, -14))   # reaches for the next step
+STRIDE = ((.00, 42, 18, 0),     # the heel lands
+          (.09, 24, 36, -22),   # sinks onto it, foot flat
+          (.20, -12, 26, -36),  # the body passes over
+          (.32, -48, 12, 2),    # pushes off the toes, leg long
+          (.46, -40, 80, 24),   # heel kicks up behind
+          (.62, 14, 112, 14),
+          (.76, 68, 102, -18),  # knee drives up and forward
+          (.89, 66, 48, -20))   # reaches for the next step
 
 
 def looped(keys, t):
@@ -456,7 +456,7 @@ def run(p, t):
     bounce = -math.cos(4 * math.pi * (t - .10))          # -1 as each foot takes the weight, 1 in the air
     late = -math.cos(4 * math.pi * (t - .15))            # the head and arms follow a moment behind
     p.body("Hips", 9 - 2 * bounce, -10 * twist, 4 * math.sin(2 * math.pi * (t + .03)))
-    p.move(z=.015 + .060 * bounce)
+    p.move(z=.018 + .045 * bounce)
     p.body("Spine", 6 - 3 * bounce, 9 * twist, -3 * math.sin(2 * math.pi * (t + .03)))
     p.body("Chest", 3 - 2 * late, 13 * twist); p.body("Head", -15 + 4 * late, -10 * twist)
     for s, o in (("L", 0), ("R", .5)):

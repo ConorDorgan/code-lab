@@ -8,7 +8,6 @@ namespace FootRace
     public sealed class Runner : MonoBehaviour
     {
         private const float TurnSpeed = 16;
-        private const float ClipSpeed = 8; // metres a second the Run clip is made for
         private const float MostSquash = 0.3f, FastLanding = 18, SquashTime = 0.32f, GetUpTime = 0.5f;
         private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
 
@@ -26,6 +25,8 @@ namespace FootRace
         private int _respawns, _hits;
         private bool _wasLimp;
         private float _gettingUp;
+        private Quaternion _turned = Quaternion.identity; // before leaning
+        private readonly Gait _gait = new Gait();
         private HitFlash _flash;
         private Vector3? _size;
         private float _squash, _squashed = 1; // how much, and how far through
@@ -37,7 +38,7 @@ namespace FootRace
             _size ??= Animator.transform.localScale;
             _flash ??= new HitFlash(Animator.transform, glow);
             Cut();
-            Animator.transform.rotation = Quaternion.LookRotation(Facing());
+            Animator.transform.rotation = _turned = Quaternion.LookRotation(Facing());
         }
 
         /// <summary>Their colour in the room, or null for the usual shirt.</summary>
@@ -72,12 +73,13 @@ namespace FootRace
             var model = Animator.transform;
             var facing = Facing();
             model.position = Shown;
-            model.rotation = Quaternion.Slerp(model.rotation, Quaternion.LookRotation(facing), Mathf.Min(1, dt * TurnSpeed));
+            model.rotation = _turned = Quaternion.Slerp(_turned, Quaternion.LookRotation(facing), Mathf.Min(1, dt * TurnSpeed));
 
             var motor = _body.Motor;
             var velocity = new Vector3(motor.Velocity.X, 0, motor.Velocity.Z);
-            float pace = Mathf.Max(0.5f, velocity.magnitude / ClipSpeed);
-            Animator.SetFloat(RunSpeed, Vector3.Dot(velocity, facing) < -0.5f ? -pace : pace); // backwards when backing away
+            Animator.SetFloat(RunSpeed, Gait.Pace(velocity, facing));
+            _gait.Draw(velocity, model.forward, _body.Standing != null && motor.State == RunnerState.Normal && !_body.IsLimp, dt);
+            model.rotation *= _gait.Tip;
 
             if (_wasLimp && !_body.IsLimp) _gettingUp = GetUpTime;
             _wasLimp = _body.IsLimp;
@@ -96,6 +98,7 @@ namespace FootRace
             _wasLimp = false;
             _gettingUp = 0;
             _flash.Stop();
+            _gait.Clear();
             Cuts++;
         }
 

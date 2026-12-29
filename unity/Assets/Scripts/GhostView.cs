@@ -8,7 +8,7 @@ namespace FootRace
     /// <summary>Someone else's runner: their colour, name, animation, health, and what's in their hand.</summary>
     public sealed class GhostView
     {
-        private const float Near = 160, TurnSpeed = 16, ClipSpeed = 8, RaiseSpeed = 14;
+        private const float Near = 160, TurnSpeed = 16, RaiseSpeed = 14;
         private const float BarWide = 0.9f, BarTall = 0.13f, BarUp = 1.75f, NameUp = 2.05f, NameSize = 2.6f, NameGrows = 0.05f, NameNear = 3.5f; // closer than this the name would only be in the way
         private const string Hair = "Hair_Spiky";
         private static readonly int RunSpeed = UnityEngine.Animator.StringToHash("RunSpeed");
@@ -25,6 +25,8 @@ namespace FootRace
         private readonly Animator _animator;
         private readonly TextMeshPro _name;
         private readonly HitFlash _flash;
+        private readonly Gait _gait = new Gait();
+        private Quaternion _turned = Quaternion.identity; // before leaning
         private Vector3 _before;
         private string _playing, _arms;
         private Transform _held;
@@ -102,7 +104,7 @@ namespace FootRace
             var facing = new Vector3(Ghost.Body.Facing.X, 0, Ghost.Body.Facing.Z);
             if (facing.sqrMagnitude < 0.01f) facing = Vector3.forward;
             _body.position = Shown;
-            _body.rotation = Quaternion.Slerp(_body.rotation, Quaternion.LookRotation(facing), Mathf.Min(1, dt * TurnSpeed));
+            _body.rotation = _turned = Quaternion.Slerp(_turned, Quaternion.LookRotation(facing), Mathf.Min(1, dt * TurnSpeed));
             Animate(facing, dt);
 
             var away = Shown - camera;
@@ -120,9 +122,10 @@ namespace FootRace
             _animator.speed = Ghost.Effects.Frozen > 0 ? 0 : 1;
             var velocity = CourseView.ToUnity(Ghost.Velocity);
             velocity.y = 0;
-            float pace = Mathf.Max(0.5f, velocity.magnitude / ClipSpeed);
-            _animator.SetFloat(RunSpeed, Vector3.Dot(velocity, facing) < -0.5f ? -pace : pace);
+            _animator.SetFloat(RunSpeed, Gait.Pace(velocity, facing));
             string clip = Ghost.Animation;
+            _gait.Draw(velocity, _body.forward, clip == "Run" || clip == "Idle", dt);
+            _body.rotation *= _gait.Tip;
             if (!_animator.HasState(0, UnityEngine.Animator.StringToHash(clip))) clip = "Idle"; // the name came over the network
             if (clip != _playing) _animator.CrossFadeInFixedTime(_playing = clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
 
