@@ -8,7 +8,16 @@ For the Claude session that carries on from the browser version. Read this, then
 - The browser version is finished and playable at https://conordorgan.github.io/code-lab/, on PCs and phones, with online play by join code.
   It is the reference for how everything should look, feel and behave: when unsure, copy what `editor/` does.
 - The rules in `core/Runtime` are plain C# and tested with `dotnet test tests`. Use them as they are; don't rewrite them in Unity scripts.
-- Nothing has been tried in Unity yet. No Unity project exists.
+- The Unity project is in `unity/` (Unity 6000.7.1f1, URP), on branch `unity`. `core` compiles there without errors.
+- `Assets/Scenes/Runner.unity` has one runner on one platform, with the browser's movement, camera and keys. Rebuild it with the menu
+  **Rigger Run > Rebuild Runner Scene** (`Assets/Scripts/Editor/RunnerScene.cs`) rather than editing the scene by hand.
+
+## Connecting Claude Code to Unity
+
+1. Open `unity/` in Unity Hub. MCP for Unity should start its server by itself, on this computer only (`http://127.0.0.1:8080/mcp`).
+   If it doesn't, use Window > MCP for Unity > Start Server.
+2. Start Claude Code in `C:\dev\code-lab`, because the `UnityMCP` server is registered for that folder. `/mcp` should show it as connected.
+3. The project also has `com.unity.pipeline`, so the `unity command` line tool can drive the open editor without MCP.
 
 ## What the owner has decided
 
@@ -24,10 +33,13 @@ For the Claude session that carries on from the browser version. Read this, then
 - Which networking package to use in Unity.
 - Whether phones matter for the Unity version, or only PC.
 
-## First goal
+## Next goal
 
-One runner on one platform in Unity, driven by `RunnerMotor`, that feels as good as the browser version. Then follow the build order in
-`UNITY_SETUP.md`. Before starting, check that the Unity MCP server answers and that `core` compiles in Unity without errors.
+The first goal, one runner on one platform driven by `RunnerMotor`, is built and waiting for the owner to try it. Get their verdict on how it
+feels before moving on to step 2 of the build order in `UNITY_SETUP.md`: build a whole course.
+
+Left out of the runner so far: sounds, wall running, moving platforms, health, and knockback from other players. F plays the shove and its cooldown, but
+there is nobody to hit. `RunnerMotor` keeps its facing private, so `Runner.Face` works it out again from the same inputs.
 
 ## Known gaps in the browser version
 

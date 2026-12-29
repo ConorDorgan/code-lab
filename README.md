@@ -5,7 +5,7 @@ a new upgrade after every race.
 
 ![Mock race](art/previews/race.png)
 
-*A Blender render of the game's models, not gameplay. The Unity project hasn't been started.*
+*A Blender render of the game's models, not gameplay. The Unity version is being built in `unity/`.*
 
 - [Game design](docs/DESIGN.md)
 - [Unity setup](docs/UNITY_SETUP.md)

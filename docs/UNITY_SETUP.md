@@ -1,7 +1,7 @@
 # Picking this up in Unity
 
-Nothing in this file has been tried in Unity yet. The C# rules are compiled and tested outside
-Unity, and the models have been re-imported into Blender, but not into the Unity editor.
+The project exists in `unity/` and step 1 of the build order is done. The runner, grass platform and cloud models import correctly;
+the other models haven't been checked in Unity yet. The setup below is for a new computer: skip steps 2 to 4, which are already in the repo.
 
 ## First-time setup
 
