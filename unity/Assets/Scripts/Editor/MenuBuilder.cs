@@ -93,10 +93,12 @@ namespace FootRace.Editor
         /// <summary>Along the bottom of a screen: which keys do what.</summary>
         private static void Help(Transform screen, float up, bool backed = false)
         {
-            if (backed) Pin(Slab("Help Back", screen, Ink.With(0.85f), 18, Lean), BottomRight, new Vector2(-40, up - 10), new Vector2(520, 62));
+            // Comes in after the buttons, so it's never there without them.
+            if (backed) Pin(Slab("Help Back", screen, Ink.With(0.85f), 18, Lean), BottomRight, new Vector2(-40, up - 10), new Vector2(520, 62)).Comes(new Vector2(0, -160), 0.2f);
             var help = Keys("Help", screen, 42, Cream, "#Enter", "Choose", "#Esc", "Back", "@pad", "A / B");
             Pin(help, BottomRight, new Vector2(-52, up), new Vector2(560, 44));
             help.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
+            if (backed) help.Comes(new Vector2(0, -160), 0.2f);
         }
 
         /// <summary>What's at the top of every screen but the title.</summary>

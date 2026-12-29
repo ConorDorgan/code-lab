@@ -46,7 +46,7 @@ namespace FootRace.Editor
             camera.backgroundColor = RenderSettings.fogColor;
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 400;
-            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = false; // or the outlines round distant boxes show through the runner
             stage.Camera = camera;
             stage.Shots = new[]
             {
