@@ -3,29 +3,26 @@ using UnityEngine;
 
 namespace FootRace
 {
-    /// <summary>The player's own comfort settings, kept on this computer. They aren't match rules, so a host can't change them.</summary>
+    /// <summary>The player's own settings, kept on this computer. They aren't match rules, so a host can't change them.</summary>
     public static class Comfort
     {
-        private const string SavedShake = "Screen Shake", SavedFlashes = "Flashes";
-        private static readonly string[] Shakes = { "off", "low", "full" };
+        private static readonly string[] Shakes = { "Off", "Low", "Full" };
 
         /// <summary>0 to 1.</summary>
-        public static float Shake => PlayerPrefs.GetInt(SavedShake, 2) / 2f;
-        public static bool Flashes => PlayerPrefs.GetInt(SavedFlashes, 1) > 0;
+        public static float Shake => ShakeStep / 2f;
+        /// <summary>0, 1 or 2.</summary>
+        public static int ShakeStep { get => PlayerPrefs.GetInt("Screen Shake", 2); set => PlayerPrefs.SetInt("Screen Shake", value); }
+        public static string ShakeWords => Shakes[ShakeStep];
+        public static bool Flashes { get => PlayerPrefs.GetInt("Flashes", 1) > 0; set => PlayerPrefs.SetInt("Flashes", value ? 1 : 0); }
+        /// <summary>0 to 1.</summary>
+        public static float Volume { get => PlayerPrefs.GetInt("Volume", 80) / 100f; set => PlayerPrefs.SetInt("Volume", Mathf.RoundToInt(value * 100)); }
+        /// <summary>1 is the usual speed.</summary>
+        public static float MouseSpeed { get => PlayerPrefs.GetInt("Mouse Speed", 100) / 100f; set => PlayerPrefs.SetInt("Mouse Speed", Mathf.RoundToInt(value * 100)); }
+        public static string PlayerName { get => PlayerPrefs.GetString("Player Name", ""); set => PlayerPrefs.SetString("Player Name", value); }
 
-        /// <summary>What the shake button says, after moving on to the next setting if asked to.</summary>
-        public static string ShakeWords(bool next)
-        {
-            int now = PlayerPrefs.GetInt(SavedShake, 2);
-            if (next) PlayerPrefs.SetInt(SavedShake, now = (now + 2) % 3); // full, low, off
-            return "Shake: " + Shakes[now];
-        }
-
-        public static string FlashWords(bool next)
-        {
-            if (next) PlayerPrefs.SetInt(SavedFlashes, Flashes ? 0 : 1);
-            return Flashes ? "Flashes: on" : "Flashes: off";
-        }
+        /// <summary>The player's fastest time on a course with the usual rules, or null.</summary>
+        public static float? Best(string course) => PlayerPrefs.HasKey("Best " + course) ? PlayerPrefs.GetFloat("Best " + course) : (float?)null;
+        public static void KeepBest(string course, float seconds) => PlayerPrefs.SetFloat("Best " + course, seconds);
     }
 
     /// <summary>Shakes the picture after a knock. It only turns the camera, so aiming isn't affected.</summary>

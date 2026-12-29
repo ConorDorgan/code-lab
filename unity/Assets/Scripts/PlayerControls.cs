@@ -65,7 +65,7 @@ namespace FootRace
             var moved = mouse.delta.ReadValue();
             if (Mathf.Abs(moved.x) + Mathf.Abs(moved.y) >= Jolt) return;
             _use |= mouse.leftButton.wasPressedThisFrame;
-            _turn += new Vector2(moved.x, -moved.y) * Turn;
+            _turn += new Vector2(moved.x, -moved.y) * (Turn * Comfort.MouseSpeed);
         }
 
         // A press counts until a tick uses it, since a frame can have no tick.

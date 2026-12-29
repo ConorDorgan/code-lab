@@ -112,6 +112,8 @@ namespace FootRace.Editor
             game.Sounds = sounds;
             game.Hud = HudBuilder.Build();
             game.Menus = game.Hud.GetComponent<Menus>();
+            game.Menus.Stage = StageBuilder.Build(library);
+            game.Menus.Sounds = sounds;
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
         }
 

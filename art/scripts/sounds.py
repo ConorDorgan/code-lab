@@ -158,6 +158,11 @@ SOUNDS = {
     "shield_break": lambda: mix(env(band(.12, 1500, 8000), .001, 9), glass(.60, 16, 1300, 5200), env(sweep(600, 120, .20, "triangle"), .001, 6) * .6),
     "smoke": lambda: mix(env(noise(.20, 700), .006, 6), env(band(1.00, 900, 5000), .06, 4.5) * .45),
     "swap": lambda: mix(env(sweep(300, 1300, .42, "triangle"), .02, 1.5), env(sweep(1300, 300, .42, "triangle"), .02, 1.5) * .8, after(.38, env(sweep(1568, 1568, .22), .003, 6)) * .7),
+    "menu_move": lambda: mix(env(sweep(520, 640, .045, "triangle"), .001, 6), env(band(.02, 2500, 7000), .0005, 9) * .25) * .6,
+    "menu_press": lambda: mix(env(sweep(230, 120, .10, "triangle"), .001, 6), env(band(.05, 900, 4200), .0005, 10) * .6, after(.045, env(sweep(700, 880, .09, "triangle"), .002, 5) * .6)),
+    "menu_back": lambda: mix(env(sweep(300, 130, .12, "triangle"), .001, 5), env(band(.04, 700, 3000), .0005, 10) * .5),
+    "menu_slam": lambda: mix(env(np.tanh(2 * noise(.28, 520)), .001, 8), env(sweep(150, 48, .28, "square", .5), .001, 6) * .8, after(.02, env(band(.20, 2200, 6500), .001, 9) * .25)),
+    "menu_tally": lambda: env(sweep(1100, 1180, .035, "triangle"), .001, 5) * .6,
     "thunder": lambda: env(np.tanh(2 * noise(3.0, 230)) * (.45 + .55 * np.abs(noise(3.0, 5))) + .75 * band(3.0, 200, 900) * np.abs(noise(3.0, 9)), .25, 3),
     "lightning_strike": lambda: mix(env(noise(1.4, 9000), .0005, 30) * 1.1, chirps((.03, .07, .12), lambda i: env(band(.09, 1200, 7000), .0005, 8)) * .7,
                                     env(np.tanh(2 * noise(1.4, 420)), .01, 5) * .4),
@@ -177,11 +182,13 @@ SOUNDS = {
     "goblin_squeal": lambda: env(voice(820, 1500, .42, ((1300, 500, 1), (2600, 700, .7)), .05) * (1 + .3 * np.sin(2 * np.pi * 24 * t(.42))), .01, 1.8),
 }
 
+QUIET = {"menu_move": .45, "menu_tally": .45, "menu_press": .8, "menu_back": .8, "menu_slam": .8}  # heard often, so softer than the rest
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, make in SOUNDS.items():
         s = make()
-        s = s / np.abs(s).max() * .8
+        s = s / np.abs(s).max() * .8 * QUIET.get(name, 1)
         with wave.open(os.path.join(OUT, name + ".wav"), "wb") as f:
             f.setnchannels(1)
             f.setsampwidth(2)

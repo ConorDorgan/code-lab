@@ -49,19 +49,12 @@ namespace FootRace
             Menus.Fill(Courses, Setup, Hud.Icons, new Menus.Actions
             {
                 Begin = BeginMatch,
-                Try = id => { Match = null; Play(Index(id)); },
+                Try = id => { Match = null; Menus.Trying(id); Play(Index(id)); },
                 CarryOn = () => { Menus.Close(); Controls.Capture(true); },
                 Again = Again,
                 Next = () => { Match.Next(); Play(Index(Match.Current.Id)); },
-                Leave = () => { Match = null; _finished = false; Menus.ShowSetup(); },
-                Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup)),
-                Shake = Comfort.ShakeWords,
-                Flashes = Comfort.FlashWords,
-                Mute = () =>
-                {
-                    Sounds.ToggleMute();
-                    return Sounds.Muted;
-                }
+                Leave = () => { Match = null; _finished = false; Load(Current); Menus.ShowSetup(); },
+                Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup))
             });
             // The ` key opens the console, and the mouse has to be free to use it.
             if (DebugLogManager.Instance) DebugLogManager.Instance.OnLogWindowShown += () => Controls.Capture(false);
@@ -115,13 +108,13 @@ namespace FootRace
             _things = new RaceView(Race, View.Library, View.Root, _show);
             Runner.Follow(Race.You, View.Library.Glow);
             Hands.Follow(Race);
-            Hud.Course.text = section.Name;
-            Hud.Clear();
+            Hud.Begin(section, Match);
             Draw(1, 0);
         }
 
         private void Update()
         {
+            Camera.enabled = !Menus.Stage.IsOn; // the menus have their own
             bool playing = Controls.Playing || _finished; // the course carries on behind the finish
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;
             if (!playing)
