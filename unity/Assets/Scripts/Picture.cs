@@ -138,11 +138,11 @@ namespace FootRace
                 data.taaSettings.quality = TemporalAAQuality.High;
                 data.taaSettings.contrastAdaptiveSharpening = Stp ? 0 : s.Sharpness / 100f;
             }
-            _corners.intensity = s.Occlusion == 0 ? 0 : 0.55f;
+            _corners.intensity = s.Occlusion == 0 ? 0 : 0.85f;
             _corners.quality = s.Occlusion <= 1 ? ScreenSpaceAmbientOcclusionQuality.Low : s.Occlusion == 2 ? ScreenSpaceAmbientOcclusionQuality.Medium : ScreenSpaceAmbientOcclusionQuality.High;
-            _bloom.threshold.Override(0.95f);
+            _bloom.threshold.Override(1);
             _bloom.scatter.Override(0.55f);
-            _bloom.intensity.Override(s.Bloom ? 0.35f : 0);
+            _bloom.intensity.Override(s.Bloom ? 0.22f : 0);
             _gamma.gamma.Override(new Vector4(1, 1, 1, (s.Brightness - 100) / 100f));
         }
 

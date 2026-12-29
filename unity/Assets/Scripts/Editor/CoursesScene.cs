@@ -62,7 +62,7 @@ namespace FootRace.Editor
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = Colour("#fff0d2");
-            sun.intensity = 1.0f;
+            sun.intensity = 0.94f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.9f;
             sun.transform.rotation = Quaternion.LookRotation(-SunWay);
@@ -190,8 +190,8 @@ namespace FootRace.Editor
             Part<Bloom>(grade).intensity.Override(0);
             Part<Vignette>(grade).intensity.Override(0);
             var colours = Part<ColorAdjustments>(grade);
-            colours.saturation.Override(9);
-            colours.contrast.Override(6);
+            colours.saturation.Override(2); // any more and the grass turns neon
+            colours.contrast.Override(5);
             Finished(grade);
         }
 

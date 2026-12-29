@@ -65,20 +65,21 @@ namespace FootRace
         {
             Preset = preset;
             if (preset == Preset.Custom) return;
+            // What each part costs was measured on a laptop's Intel UHD at 1920 x 1080: see "The picture" in docs/HANDOVER.md.
+            // FSR 1 takes longer there than it saves, so the lighter presets stretch the picture the simple way.
             switch (Working)
             {
-                case Preset.Low: Set(70, Smoothing.Fxaa, 1, 0, 30, 0, false, 0); break;
-                case Preset.Medium: Set(80, Smoothing.Msaa2, 2, 1, 50, 0, false, 1); break;
-                case Preset.High: Set(100, Smoothing.Msaa4, 2, 2, 80, 2, true, 2); break;
-                default: Set(100, Smoothing.Msaa8, 3, 3, 120, 3, true, 2); break;
+                case Preset.Low: Set(80, Upscaler.Simple, Smoothing.Fxaa, 1, 0, 30, 0, false, 1); break;
+                case Preset.Medium: Set(100, Upscaler.Simple, Smoothing.Fxaa, 2, 1, 50, 0, false, 2); break;
+                case Preset.High: Set(100, Upscaler.Fsr, Smoothing.Msaa4, 2, 2, 80, 2, true, 2); break;
+                default: Set(100, Upscaler.Fsr, Smoothing.Msaa8, 3, 3, 120, 3, true, 2); break;
             }
             if (preset == Preset.Auto) Scale = Mathf.Clamp(Mathf.RoundToInt(Scale * Fewer(Working) / 10) * 10, LeastScale, 100);
         }
 
-        private void Set(int scale, Smoothing smoothing, int shadows, int softness, int reach, int occlusion, bool bloom, int distance)
+        private void Set(int scale, Upscaler upscaler, Smoothing smoothing, int shadows, int softness, int reach, int occlusion, bool bloom, int distance)
         {
-            (Scale, Smoothing, Shadows, Softness, ShadowReach, Occlusion, Bloom, Distance) = (scale, smoothing, shadows, softness, reach, occlusion, bloom, distance);
-            Upscaler = Upscaler.Fsr;
+            (Scale, Upscaler, Smoothing, Shadows, Softness, ShadowReach, Occlusion, Bloom, Distance) = (scale, upscaler, smoothing, shadows, softness, reach, occlusion, bloom, distance);
             Sharpness = 60;
         }
 
@@ -91,7 +92,7 @@ namespace FootRace
         {
             const int intel = 0x8086, amd = 0x1002, nvidia = 0x10de;
             bool Has(string word) => chip.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
-            if (maker == intel && !Has("Arc")) return Has("Iris") ? Preset.Medium : Preset.Low;
+            if (maker == intel && !Has("Arc")) return Has("HD Graphics") && !Has("UHD") ? Preset.Low : Preset.Medium; // the older ones are plain HD
             if (maker == amd && !Has("RX") && !Has("Pro W")) return Preset.Medium; // Radeon Graphics, Vega and 780M
             if (maker != intel && maker != amd && maker != nvidia) return Preset.Low;
             return memory < 2500 ? Preset.Medium : memory < 7500 ? Preset.High : Preset.Ultra;

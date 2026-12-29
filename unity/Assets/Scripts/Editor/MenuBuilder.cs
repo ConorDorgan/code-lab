@@ -397,9 +397,9 @@ namespace FootRace.Editor
         {
             var row = Row("Setting Row", store);
             row.Shade = row.gameObject.AddComponent<CanvasGroup>();
-            row.Label.rectTransform.sizeDelta = new Vector2(268, 60);
+            row.Label.rectTransform.sizeDelta = new Vector2(224, 60);
             var box = Slab("Stepper", row.transform, Ink, 14);
-            Pin(box, Right, new Vector2(-14, 0), new Vector2(404, 58));
+            Pin(box, Right, new Vector2(-14, 0), new Vector2(392, 58));
             box.GetComponent<Image>().raycastTarget = true;
             Inset(Slab("Middle", box, Deep, 11), 4, 4, 4, 4);
             foreach (bool next in new[] { false, true })
