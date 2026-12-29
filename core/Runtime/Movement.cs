@@ -121,8 +121,8 @@ namespace FootRace.Core
         /// <summary>While wall running, the direction out of the wall. Use it to pick the left or right animation.</summary>
         public Vector2 WallNormal => _wallNormal;
 
-        /// <summary>The way the runner faces on the ground plane, length 1.</summary>
-        public Vector2 Facing => _facing;
+        /// <summary>The way the runner faces on the ground plane, length 1. Aiming and shoving turn them, which the game layer does.</summary>
+        public Vector2 Facing { get => _facing; set => _facing = value; }
 
         public RunnerMotor(CharacterStats stats) { Stats = stats; }
 

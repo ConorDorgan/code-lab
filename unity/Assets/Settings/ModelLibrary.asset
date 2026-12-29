@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FootRace.ModelLibrary
   Models:
   - {fileID: 919132149155446097, guid: 1c47f6585ce26ed499a2a0b0ce2d44a2, type: 3}
+  - {fileID: 919132149155446097, guid: 62f12246f09d22a45aca1c8d15726eea, type: 3}
   - {fileID: 919132149155446097, guid: f78f06234f8d3e84c8f94bf70cd4d977, type: 3}
   - {fileID: 919132149155446097, guid: 8bc99f99dabb6fa4fb67d3a89df02e30, type: 3}
   - {fileID: 919132149155446097, guid: 2173e4e7aa8d5e24c8775d37c40db360, type: 3}
@@ -21,6 +22,22 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 96e9fb6faecd61d46980dce912975a43, type: 3}
   - {fileID: 919132149155446097, guid: b3dcea4c30a9a134f875d09dae8ec203, type: 3}
   - {fileID: 919132149155446097, guid: c5a0aa032177cff4689298dab6a40e64, type: 3}
+  - {fileID: 919132149155446097, guid: 2a213cab70ef08b45a85a5300be69c2b, type: 3}
+  - {fileID: 919132149155446097, guid: 476e4a843c88e22458f4b09b48f3ea9f, type: 3}
+  - {fileID: 919132149155446097, guid: b2647183c0f93164480e6f9491bf27be, type: 3}
+  - {fileID: 919132149155446097, guid: fb32cef5054985e42a7ec2422346d826, type: 3}
+  - {fileID: 919132149155446097, guid: d6807dcb1f583254885d961ca46cbe0d, type: 3}
+  - {fileID: 919132149155446097, guid: 1db6c18bc5982fa4ca993a53caa3ac36, type: 3}
+  - {fileID: 919132149155446097, guid: c8ad5e72427b43046be7be74cff743f4, type: 3}
+  - {fileID: 919132149155446097, guid: d2becc33184ac60428a537531dd6b59c, type: 3}
+  - {fileID: 919132149155446097, guid: 07505be41146fa04397d8b8823f8b0a7, type: 3}
+  - {fileID: 919132149155446097, guid: 87427f449d31081459f3f622b6c2e718, type: 3}
+  - {fileID: 919132149155446097, guid: 0a0af8d164e691143af95f83d9756156, type: 3}
+  - {fileID: 919132149155446097, guid: bf61f1afe027b1745845494f32ee5960, type: 3}
+  - {fileID: 919132149155446097, guid: 6bce3150ddb87c046be1e7e9f16ef2c9, type: 3}
+  - {fileID: 919132149155446097, guid: 9bbd54355e456794d9b16446f21c52da, type: 3}
+  - {fileID: 919132149155446097, guid: d5b1e70b7a1710c4cbe36303b3492946, type: 3}
+  - {fileID: 919132149155446097, guid: 1057bf9ceb4b0194892a97cc37ef6c88, type: 3}
   - {fileID: 919132149155446097, guid: 1c6733f24e494b349bb702fe6b70fac3, type: 3}
   - {fileID: 919132149155446097, guid: 5ad912bc5ad988f46bb8d969c2882179, type: 3}
   - {fileID: 919132149155446097, guid: 98774f31a959e2f4ea5a23267401e745, type: 3}
@@ -118,3 +135,9 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: bef7c41cd44eb004e87992943257728c, type: 3}
   - {fileID: 919132149155446097, guid: 887c5603f447157418bfef022de2d318, type: 3}
   Dog: {fileID: 9100000, guid: 07d70520304894246bc84bc2ed516a1b, type: 2}
+  Runner: {fileID: 9100000, guid: 06464cffe8f102a45b019112dca19b10, type: 2}
+  Solid: {fileID: 2100000, guid: 0bc90edd657fa9448baf3e697148eb71, type: 2}
+  Glow: {fileID: 2100000, guid: 19550699165630b43afa701a6bc1a574, type: 2}
+  Clear: {fileID: 2100000, guid: 975e8bf1e00c87e40b991f8e0c118260, type: 2}
+  Smoke: {fileID: 2100000, guid: df4fd5c0c8d2dd74e8591a76ddf1b4a8, type: 2}
+  Faint: {fileID: 2100000, guid: 946dda5307af30c48bbf4a199f109ceb, type: 2}

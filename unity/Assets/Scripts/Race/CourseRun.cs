@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using FootRace.Core;
 
 namespace FootRace
@@ -15,6 +16,7 @@ namespace FootRace
         public double Moved;       // how far that was this tick
         public double Stood;       // seconds since someone first stood on a crumbling one
         public double Gone;        // seconds since it fell, or 0
+        public double BoxBack;     // seconds until the pick-up box is back, or 0
 
         public Block(PlacedPlatform plan, int phase, bool finish)
         {
@@ -30,6 +32,7 @@ namespace FootRace
         public double Width => Plan.Width;
         public double Length => Plan.Length;
         public bool IsGone => Gone > 0;
+        public bool HasBox => Plan.HasItem && BoxBack <= 0;
         public double Bottom => Y - Thickness;
 
         private double Thickness
@@ -54,6 +57,7 @@ namespace FootRace
 
         public readonly List<Block> Blocks = new List<Block>();
         public double Time { get; private set; }
+        public event Action Crumbled;
 
         public CourseRun(Course course)
         {
@@ -72,10 +76,11 @@ namespace FootRace
                     block.X = x;
                 }
                 if (block.Kind == PlatformKind.Crumbling) Crumble(block, block == standing);
+                block.BoxBack = Math.Max(0, block.BoxBack - Tick);
             }
         }
 
-        private static void Crumble(Block block, bool stoodOn)
+        private void Crumble(Block block, bool stoodOn)
         {
             if (block.IsGone)
             {
@@ -85,8 +90,29 @@ namespace FootRace
             else if (block.Stood > 0 || stoodOn)
             {
                 block.Stood += Tick;
-                if (block.Stood > Hazards.CrumbleDelay(block.Plan.Length)) block.Gone = Tick;
+                if (block.Stood <= Hazards.CrumbleDelay(block.Plan.Length)) return;
+                block.Gone = Tick;
+                Crumbled?.Invoke();
             }
         }
+
+        /// <summary>The first platform or wall in the way of a step: how far along (1 for none) and which.</summary>
+        public (float Share, Block Block) Cover(Vector3 from, Vector3 step)
+        {
+            float share = 1;
+            Block first = null;
+            foreach (var b in Blocks)
+            {
+                if (b.IsGone) continue;
+                float k = WeaponRules.Cover(from, step, new Vector3((float)(b.X - b.Width / 2), (float)b.Bottom, (float)(b.Z - b.Length / 2)),
+                    new Vector3((float)(b.X + b.Width / 2), (float)b.Y, (float)(b.Z + b.Length / 2)));
+                if (k >= share) continue;
+                share = k;
+                first = b;
+            }
+            return (share, first);
+        }
+
+        public bool Clear(Vector3 from, Vector3 to) => Cover(from, to - from).Share >= 1;
     }
 }

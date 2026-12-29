@@ -8,7 +8,7 @@ namespace FootRace.Editor
     {
         public const string Runner = "Assets/models/characters/runner.fbx", Dog = "Assets/models/characters/dog.fbx";
 
-        private static readonly string[] Loops = { "Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang", "WallRunLeft", "WallRunRight", "Scared" };
+        private static readonly string[] Loops = { "Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang", "WallRunLeft", "WallRunRight", "Scared", "PistolAim", "RifleAim", "SpearAim" };
 
         /// <summary>Blender names clips "Rig|Run".</summary>
         public static string ClipName(string take) => take.Substring(take.LastIndexOf('|') + 1);
@@ -33,6 +33,6 @@ namespace FootRace.Editor
             importer.clipAnimations = clips;
         }
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
     }
 }

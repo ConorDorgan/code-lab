@@ -54,6 +54,24 @@ namespace FootRace.Editor
             Pin(clock, Vector2.one, new Vector2(-32, -32), new Vector2(180, 80));
             hud.Clock = Text("Text", clock, "0.0", 48, Ink);
 
+            Aiming(hud, race);
+
+            var item = Panel("Item", race, Color.white);
+            Pin(item, Vector2.one, new Vector2(-32, -128), new Vector2(560, 100));
+            hud.Item = item.gameObject;
+            var icon = Child("Icon", item);
+            Pin(icon, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(76, 76));
+            hud.ItemIcon = icon.gameObject.AddComponent<UnityEngine.UI.RawImage>();
+            hud.ItemIcon.raycastTarget = false;
+            hud.ItemText = Text("Text", item, "", 23, Ink);
+            hud.ItemText.alignment = TextAlignmentOptions.Left;
+            hud.ItemText.rectTransform.offsetMin = new Vector2(104, 0);
+
+            var note = Panel("Note", race, Color.white);
+            Pin(note, new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(720, 116));
+            hud.NotePanel = note.gameObject;
+            hud.NoteText = Text("Text", note, "", 25, Ink);
+
             var health = Panel("Health", race, Ink);
             Pin(health, Vector2.zero, new Vector2(32, 32), new Vector2(340, 52));
             var track = Fill("Track", health);
@@ -64,8 +82,8 @@ namespace FootRace.Editor
             hud.Health = Text("Text", health, "Health 100", 28, Color.white);
 
             var hint = Panel("Hint", race, Color.white);
-            Pin(hint, new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(1120, 92));
-            Text("Text", hint, "WASD to run, Space to jump, E to dive, F to shove. R starts again, Esc shows the courses.\nJump at an orange wall and run along it, then jump again to push off.", 23, Ink);
+            Pin(hint, new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(1120, 116));
+            Text("Text", hint, "WASD to run, Space to jump, E to dive, F to shove. R starts again, Esc shows the courses.\nJump at an orange wall and run along it, then jump again to push off.\nPurple boxes hold pick-ups: left click uses one, hold right click to aim a weapon.", 23, Ink);
             hud.Hint = hint.gameObject;
         }
 
@@ -94,6 +112,8 @@ namespace FootRace.Editor
             hud.CourseButton = MakeButton("Course Button", panel, "Course", Soft, Ink);
             Tall(hud.CourseButton, 72);
             hud.CourseButton.gameObject.SetActive(false);
+            hud.Mute = MakeButton("Mute", panel, "Sound on", Soft, Ink);
+            Pin((RectTransform)hud.Mute.transform, new Vector2(1, 0), new Vector2(-32, 32), new Vector2(220, 80));
             hud.Resume = MakeButton("Resume", panel, "Carry on", Gold, GoldInk);
             Pin((RectTransform)hud.Resume.transform, new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(360, 80));
         }
@@ -113,7 +133,123 @@ namespace FootRace.Editor
             for (int i = 0; i < row.Length; i++) Pin((RectTransform)row[i].transform, new Vector2(0.5f, 0), new Vector2((i - 1) * 316, 28), new Vector2(296, 80));
         }
 
+        private static void Aiming(Hud hud, Transform race)
+        {
+            var hurt = Picture("Hurt", race, Drawn("Edges", 128, (x, y) =>
+            {
+                float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y));
+                return Fade("#d3221a", Mathf.InverseLerp(0.6f, 1, edge));
+            }));
+            Stretch(hurt);
+            hud.Hurt = hurt.gameObject.AddComponent<CanvasGroup>();
+            hud.Hurt.alpha = 0;
+
+            // Seen from the middle, in halves of the screen's height.
+            var scope = Fill("Scope", race);
+            hud.Scope = scope.gameObject;
+            var glass = Picture("Glass", scope, Drawn("Scope", 1024, (x, y) =>
+            {
+                float away = Mathf.Sqrt(x * x + y * y);
+                if (away > 0.885f) return Fade("#0b1e30", 1);
+                if (away > 0.835f) return Fade("#14304a", Mathf.InverseLerp(0.835f, 0.84f, away));
+                return Fade("#14304a", Mathf.Min(Mathf.Abs(x), Mathf.Abs(y)) < 0.0025f ? 1 : 0);
+            }));
+            glass.anchorMin = new Vector2(0.5f, 0);
+            glass.anchorMax = new Vector2(0.5f, 1);
+            glass.offsetMin = glass.offsetMax = Vector2.zero;
+            var square = glass.gameObject.AddComponent<UnityEngine.UI.AspectRatioFitter>();
+            square.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.HeightControlsWidth;
+            square.aspectRatio = 1;
+            hud.ScopeLeft = Side("Left", scope, 0);
+            hud.ScopeRight = Side("Right", scope, 1);
+
+            hud.Cross = Child("Crosshair", race);
+            Pin(hud.Cross, Vector2.one / 2, Vector2.zero, Vector2.zero);
+            Bar("Dot", hud.Cross, 8, 8, 0);
+            hud.Ticks = new[] { Bar("Up", hud.Cross, 6, 22, 0), Bar("Down", hud.Cross, 6, 22, 0), Bar("Left", hud.Cross, 22, 6, 0), Bar("Right", hud.Cross, 22, 6, 0) };
+
+            var mark = Child("Hit Mark", race);
+            Pin(mark, Vector2.one / 2, Vector2.zero, Vector2.zero);
+            for (int i = 0; i < 4; i++)
+            {
+                float turn = 45 + 90 * i;
+                Bar("Stroke", mark, 6, 24, turn).anchoredPosition = Quaternion.Euler(0, 0, turn) * Vector2.up * 30;
+            }
+            hud.HitMark = mark.gameObject.AddComponent<CanvasGroup>();
+            hud.HitMark.alpha = 0;
+
+            hud.Lock = Picture("Lock", race, Drawn("Lock", 128, (x, y) =>
+            {
+                float across = Mathf.Abs(x), up = Mathf.Abs(y), outer = Mathf.Max(across, up), inner = Mathf.Min(across, up);
+                if (inner < 0.36f || outer < 0.76f) return Fade("#ffffff", 0);
+                return outer > 0.95f || outer < 0.8f || inner < 0.41f ? Fade("#ffffff", 1) : Fade("#ff5a36", 1);
+            }));
+            Pin(hud.Lock, Vector2.one / 2, Vector2.zero, new Vector2(80, 80));
+        }
+
+        private static RectTransform Side(string name, Transform parent, float x)
+        {
+            var side = Child(name, parent);
+            side.gameObject.AddComponent<Image>().color = Colour("#0b1e30");
+            side.GetComponent<Image>().raycastTarget = false;
+            side.anchorMin = new Vector2(x, 0);
+            side.anchorMax = new Vector2(x, 1);
+            side.pivot = new Vector2(x, 0.5f);
+            side.anchoredPosition = Vector2.zero;
+            return side;
+        }
+
+        /// <summary>A white bar with a dark edge, so it shows on anything.</summary>
+        private static RectTransform Bar(string name, Transform parent, float wide, float tall, float turn)
+        {
+            var back = Child(name, parent);
+            back.gameObject.AddComponent<Image>().color = Ink;
+            back.GetComponent<Image>().raycastTarget = false;
+            Pin(back, Vector2.one / 2, Vector2.zero, new Vector2(wide + 5, tall + 5));
+            back.localRotation = Quaternion.Euler(0, 0, turn);
+            var front = Child("White", back);
+            front.gameObject.AddComponent<Image>().raycastTarget = false;
+            Pin(front, Vector2.one / 2, Vector2.zero, new Vector2(wide, tall));
+            return back;
+        }
+
         // ---------- Pieces ----------
+
+        private static RectTransform Picture(string name, Transform parent, Texture2D texture)
+        {
+            var rect = Child(name, parent);
+            var image = rect.gameObject.AddComponent<UnityEngine.UI.RawImage>();
+            image.texture = texture;
+            image.raycastTarget = false;
+            return rect;
+        }
+
+        private static Color Fade(string hex, float alpha)
+        {
+            var c = Colour(hex);
+            c.a = alpha;
+            return c;
+        }
+
+        /// <summary>Makes a picture from a function of x and y, which go from -1 to 1.</summary>
+        private static Texture2D Drawn(string name, int size, System.Func<float, float, Color> colour)
+        {
+            string path = $"Assets/UI/{name}.png";
+            var picture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++) picture.SetPixel(x, y, colour((x + 0.5f) / size * 2 - 1, (y + 0.5f) / size * 2 - 1));
+            Directory.CreateDirectory("Assets/UI");
+            File.WriteAllBytes(path, picture.EncodeToPNG());
+            Object.DestroyImmediate(picture);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
 
         private static RectTransform Child(string name, Transform parent)
         {

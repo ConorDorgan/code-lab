@@ -7,7 +7,11 @@ namespace FootRace
     public sealed class ModelLibrary : ScriptableObject
     {
         public GameObject[] Models = new GameObject[0];
-        public RuntimeAnimatorController Dog;
+        public RuntimeAnimatorController Dog, Runner;
+        [Tooltip("Lit, plain colour, see-through, see-through but hiding what's behind it, and see-through plain colour.")]
+        public Material Solid, Glow, Clear, Smoke, Faint;
+
+        private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
 
         private Dictionary<string, GameObject> _byName;
 
@@ -27,6 +31,50 @@ namespace FootRace
             holder.localScale = Vector3.one * size;
             Instantiate(original, holder, false);
             return holder;
+        }
+
+        /// <summary>A plain ball, cube or cylinder without a collider.</summary>
+        public Renderer Shape(PrimitiveType shape, Material material, Color colour, Transform parent, Vector3 at, Vector3 size)
+        {
+            var made = GameObject.CreatePrimitive(shape);
+            DestroyImmediate(made.GetComponent<Collider>());
+            made.transform.SetParent(parent, false);
+            made.transform.localPosition = at;
+            made.transform.localScale = size;
+            var renderer = made.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            if (material != Solid) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Paint(renderer, colour);
+            return renderer;
+        }
+
+        public LineRenderer Line(Color colour, float thick, Transform parent, int points, bool loop = false)
+        {
+            var line = new GameObject("Line").AddComponent<LineRenderer>();
+            line.transform.SetParent(parent, false);
+            line.sharedMaterial = colour.a < 1 || loop ? Faint : Glow;
+            line.positionCount = points;
+            line.widthMultiplier = thick;
+            line.loop = loop;
+            line.useWorldSpace = !loop;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Paint(line, colour);
+            return line;
+        }
+
+        public static void Paint(Renderer renderer, Color colour)
+        {
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            block.SetColor(BaseColour, colour);
+            renderer.SetPropertyBlock(block);
+        }
+
+        public static Color Colour(string hex, float alpha = 1)
+        {
+            ColorUtility.TryParseHtmlString(hex, out var c);
+            c.a = alpha;
+            return c;
         }
     }
 }

@@ -1,7 +1,7 @@
 # Picking this up in Unity
 
-The project exists in `unity/` and steps 1 and 2 of the build order are done, along with the hazards from step 5. The runner, dog, platform,
-scenery and hazard models import correctly; items and the goblin haven't been checked in Unity yet. The setup below is for a new computer: skip steps 2 to 4, which are already in the repo.
+The project exists in `unity/` and steps 1 and 2 of the build order are done, along with the hazards and pick-ups from step 5 and the sounds from step 6. The runner, dog, platform,
+scenery, hazard and item models import correctly; the goblin hasn't been checked in Unity yet. The setup below is for a new computer: skip steps 2 to 4, which are already in the repo.
 
 ## First-time setup
 

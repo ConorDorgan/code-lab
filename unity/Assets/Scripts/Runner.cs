@@ -19,7 +19,7 @@ namespace FootRace
         public int Cuts { get; private set; }
 
         private RunnerBody _body;
-        private Vector3 _before, _shove;
+        private Vector3 _before;
         private int _respawns;
 
         public void Follow(RunnerBody body)
@@ -31,9 +31,6 @@ namespace FootRace
 
         /// <summary>Call before each tick.</summary>
         public void Remember() => _before = CourseView.ToUnity(_body.Position);
-
-        /// <summary>A shove goes where the camera points, whichever way the runner is going.</summary>
-        public void ShoveTowards(Vector3 way) => _shove = way;
 
         public void Draw(float part, float dt)
         {
@@ -62,7 +59,7 @@ namespace FootRace
             Cuts++;
         }
 
-        private Vector3 Facing() => _body.IsShoving && _body.Motor.State == RunnerState.Normal ? _shove : new Vector3(_body.Motor.Facing.X, 0, _body.Motor.Facing.Y);
+        private Vector3 Facing() => new Vector3(_body.Motor.Facing.X, 0, _body.Motor.Facing.Y);
 
         private string PickAnimation(RunnerMotor motor, float speed)
         {

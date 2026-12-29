@@ -78,9 +78,13 @@ namespace FootRace.Editor
                 if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == Hair);
             var animator = model.GetComponent<Animator>();
             if (!animator) animator = model.AddComponent<Animator>();
-            animator.runtimeAnimatorController = Controller(CharacterImport.Runner, "Runner");
+            var library = Library();
+            animator.runtimeAnimatorController = library.Runner;
             animator.applyRootMotion = false;
             runner.Animator = animator;
+            var hands = runner.gameObject.AddComponent<HandsView>();
+            hands.Animator = animator;
+            hands.Library = library;
 
             var eye = new GameObject("Camera") { tag = "MainCamera" };
             var camera = eye.AddComponent<Camera>();
@@ -90,18 +94,49 @@ namespace FootRace.Editor
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 400; // the fog hides everything past 380
             eye.AddComponent<AudioListener>();
-            var follow = eye.AddComponent<FollowCamera>();
-            follow.Runner = runner;
-            follow.Controls = controls;
 
             var view = new GameObject("Course View").AddComponent<CourseView>();
-            view.Library = Library();
+            view.Library = library;
+            var sounds = new GameObject("Sounds").AddComponent<Sounds>();
+            sounds.Clips = All<AudioClip>("t:AudioClip", "Assets/sounds");
             var game = new GameObject("Game").AddComponent<Game>();
             game.Controls = controls;
             game.Runner = runner;
             game.View = view;
             game.Camera = camera;
+            game.Hands = hands;
+            game.Sounds = sounds;
             game.Hud = HudBuilder.Build();
+            game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
+        }
+
+        private static T[] All<T>(string filter, string folder) where T : Object =>
+            AssetDatabase.FindAssets(filter, new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p, System.StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<T>).ToArray();
+
+        /// <summary>A plain material that's coloured while the game runs.</summary>
+        private static Material Paint(string name, string shader, bool clear, bool hides)
+        {
+            Directory.CreateDirectory("Assets/Materials");
+            string path = $"Assets/Materials/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material) AssetDatabase.CreateAsset(material = new Material(Shader.Find(shader)), path);
+            material.shader = Shader.Find(shader);
+            if (clear)
+            {
+                material.SetFloat("_Surface", 1);
+                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+                material.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_ZWrite", hides ? 1 : 0);
+                material.SetFloat("_ZWriteControl", hides ? 1 : 2);
+                material.SetFloat("_Smoothness", 0.3f);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.SetOverrideTag("RenderType", "Transparent");
+                material.renderQueue = (int)RenderQueue.Transparent;
+            }
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         /// <summary>Every model a course can use, so they're in the built game too.</summary>
@@ -113,10 +148,16 @@ namespace FootRace.Editor
                 library = ScriptableObject.CreateInstance<ModelLibrary>();
                 AssetDatabase.CreateAsset(library, LibraryPath);
             }
-            library.Models = AssetDatabase.FindAssets("t:Model", new[] { "Assets/models/platforms", "Assets/models/scenery", "Assets/models/hazards" })
-                .Select(AssetDatabase.GUIDToAssetPath).Append(CharacterImport.Dog).OrderBy(p => p, System.StringComparer.Ordinal)
+            library.Models = AssetDatabase.FindAssets("t:Model", new[] { "Assets/models/platforms", "Assets/models/scenery", "Assets/models/hazards", "Assets/models/items" })
+                .Select(AssetDatabase.GUIDToAssetPath).Append(CharacterImport.Dog).Append(CharacterImport.Runner).OrderBy(p => p, System.StringComparer.Ordinal)
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
             library.Dog = Controller(CharacterImport.Dog, "Dog");
+            library.Runner = Controller(CharacterImport.Runner, "Runner");
+            library.Solid = Paint("Solid", "Universal Render Pipeline/Lit", false, false);
+            library.Glow = Paint("Glow", "Universal Render Pipeline/Unlit", false, false);
+            library.Clear = Paint("Clear", "Universal Render Pipeline/Lit", true, false);
+            library.Faint = Paint("Faint", "Universal Render Pipeline/Unlit", true, false);
+            library.Smoke = Paint("Smoke", "Universal Render Pipeline/Lit", true, true);
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
             return library;
@@ -142,8 +183,33 @@ namespace FootRace.Editor
                 state.speedParameter = "RunSpeed";
                 state.speedParameterActive = true;
             }
+            if (model == CharacterImport.Runner) Arms(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        /// <summary>A second layer that only moves the upper body, for holding and shooting weapons.</summary>
+        private static void Arms(AnimatorController controller)
+        {
+            var root = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterImport.Runner).transform;
+            var bones = root.GetComponentsInChildren<Transform>(true).Where(t => t != root).Select(t => AnimationUtility.CalculateTransformPath(t, root)).ToArray();
+            var mask = new AvatarMask { name = HandsView.Layer, transformCount = bones.Length };
+            for (int i = 0; i < bones.Length; i++)
+            {
+                mask.SetTransformPath(i, bones[i]);
+                mask.SetTransformActive(i, bones[i].Contains("/Spine"));
+            }
+            AssetDatabase.AddObjectToAsset(mask, controller);
+            var states = new AnimatorStateMachine { name = HandsView.Layer, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(states, controller);
+            controller.AddLayer(new AnimatorControllerLayer { name = HandsView.Layer, avatarMask = mask, stateMachine = states, defaultWeight = 0 });
+            states.defaultState = states.AddState("Nothing");
+            var clips = controller.layers[0].stateMachine.states.ToDictionary(s => s.state.name, s => s.state.motion);
+            foreach (var name in WeaponCatalog.All.SelectMany(w => new[] { w.AimClip, w.ShootClip }).Distinct()) states.AddState(name).motion = clips[name];
+            var drawn = states.AddState(HandsView.BowDrawn);
+            drawn.motion = clips["BowShoot"];
+            drawn.speed = 0;
+            drawn.cycleOffset = 0;
         }
 
         private static GameObject Put(string path, string name)

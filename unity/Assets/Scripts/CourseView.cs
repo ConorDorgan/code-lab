@@ -12,19 +12,23 @@ namespace FootRace
         private const float ArchScale = CourseBuilder.CheckpointWidth / 10; // the arch model is made for a 10 m platform
         private const float BladeSpeed = 14 * Mathf.Rad2Deg;
         private const float HideArch = 10; // so the start arch doesn't block the camera
+        private const float BoxUp = 0.35f, BoxSpin = 1.5f * Mathf.Rad2Deg;
 
         public ModelLibrary Library;
 
         private sealed class Piece
         {
             public Block Block;
-            public Transform Body, Hammer, Blades;
+            public Transform Body, Hammer, Blades, Box;
         }
 
         private readonly List<Piece> _moving = new List<Piece>();
         private readonly List<DogView> _dogs = new List<DogView>();
         private Transform _root, _startArch;
         private CourseRun _run;
+
+        /// <summary>What belongs to this course and goes when the next one is shown.</summary>
+        public Transform Root => _root;
 
         public void Show(Course course, CourseRun run, DogYard yard)
         {
@@ -71,7 +75,8 @@ namespace FootRace
                     break;
             }
             if (plan.IsCheckpoint) Library.Put("checkpoint_flag", body, Vector3.left * (plan.Width / 2 - 1), 0, 2);
-            if (piece.Hammer || piece.Blades || plan.Kind == PlatformKind.Sliding || plan.Kind == PlatformKind.Crumbling) _moving.Add(piece);
+            if (plan.HasItem) piece.Box = Library.Put("item_box", body, Vector3.up * BoxUp);
+            if (piece.Box || piece.Hammer || piece.Blades || plan.Kind == PlatformKind.Sliding || plan.Kind == PlatformKind.Crumbling) _moving.Add(piece);
         }
 
         private static string ModelName(PlacedPlatform p)
@@ -110,6 +115,11 @@ namespace FootRace
             foreach (var piece in _moving)
             {
                 var b = piece.Block;
+                if (piece.Box)
+                {
+                    piece.Box.gameObject.SetActive(b.HasBox);
+                    piece.Box.Rotate(0, BoxSpin * dt, 0);
+                }
                 switch (b.Kind)
                 {
                     case PlatformKind.Sliding:

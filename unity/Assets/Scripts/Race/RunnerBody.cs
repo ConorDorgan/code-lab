@@ -9,14 +9,15 @@ namespace FootRace
     public struct Orders
     {
         public Flat Move;
-        public bool Jump, JumpHeld, Dive, Shove;
+        public bool Jump, JumpHeld, Dive, Shove, Use, Switch;
+        public bool Aim; // held down
     }
 
     /// <summary>
     /// Someone running the course: collisions, ledges, walls, hazards, health and checkpoints, around the rules in RunnerMotor.
     /// A port of editor/runner.js that gives the same result tick for tick. It has no Unity in it.
     /// </summary>
-    public sealed class RunnerBody
+    public sealed class RunnerBody : Racer
     {
         private const double Tick = CourseRun.Tick;
         private const double Radius = 0.3, Height = 1.5;
@@ -26,6 +27,8 @@ namespace FootRace
         private const double PlaytestRespawn = 0.32;           // quicker than the game's 2.5 seconds
         private const double HammerGap = 1;                    // seconds between hits
         private const double ShoveTime = 0.35;
+        private const float HardLanding = -4;                 // slower than this makes no sound
+        private const float JumpKick = 2;                     // suddenly going up this much faster is a jump
 
         public readonly RunnerMotor Motor;
         public readonly Health Health;
@@ -37,37 +40,75 @@ namespace FootRace
         public Block Checkpoint { get; private set; }
         public bool Done { get; private set; }
         public bool IsDown => _down > 0;
-        public bool IsShoving => _shoveBack > Motor.Stats.ShoveCooldown - ShoveTime;
-        /// <summary>Goes up by one at each respawn, so nothing gets smoothed across the jump.</summary>
+        public bool IsShoving => _course.Time < Body.ReadyAt - Motor.Stats.ShoveCooldown + ShoveTime;
+        public bool CanShove => _course.Time >= Body.ReadyAt && !Gone && Effects.Frozen <= 0 && Motor.CanAct;
+        public override bool Gone => Done || IsDown;
+        public override Vector3 Velocity => Motor.Velocity;
+
+        /// <summary>How much aiming slows them, and the way they're aiming if they are.</summary>
+        public float AimSpeed = 1;
+        public Flat? Sight;
+        public event Action Dropped;
+
+        /// <summary>Goes up by one at each respawn or swap, so nothing gets smoothed across the jump.</summary>
         public int Respawns { get; private set; }
 
         private readonly CourseRun _course;
         private Block _held;
-        private double _down, _safe, _shoveBack;
+        private readonly Show _show;
+        private double _down, _safe;
 
-        public RunnerBody(CourseRun course, CharacterStats stats)
+        public RunnerBody(CourseRun course, CharacterStats stats, Show show) : base("you", stats)
         {
             _course = course;
+            _show = show;
             Motor = new RunnerMotor(stats);
             Health = new Health(stats);
             Respawn(course.Blocks[0]);
         }
 
-        public Vector3 Position => new Vector3((float)X, (float)Y, (float)Z);
+        /// <summary>Turns them on the spot.</summary>
+        public void Face(Flat way)
+        {
+            Motor.Facing = way;
+            Tell();
+        }
+
+        /// <summary>Tells the rules in core where they are now.</summary>
+        private void Tell()
+        {
+            Body.Position = new Vector3((float)X, (float)Y, (float)Z);
+            Body.Facing = new Vector3(Motor.Facing.X, 0, Motor.Facing.Y);
+            Body.Grounded = Standing != null;
+        }
 
         public void Step(Orders orders)
         {
-            _shoveBack = Math.Max(0, _shoveBack - Tick);
+            Move(orders);
+            Tell();
+        }
+
+        private void Move(Orders orders)
+        {
             if (IsDown)
             {
                 _down -= Tick;
-                if (_down <= 0) Respawn(Checkpoint);
+                if (_down > 0) return;
+                Respawn(Checkpoint);
+                _show.Sound("respawn");
                 return;
             }
             if (Done) orders = default;
             Health.Tick((float)Tick);
-            Motor.SpeedFactor = Health.SpeedFactor;
-            if (orders.Shove && _shoveBack <= 0 && Motor.CanAct) _shoveBack = Motor.Stats.ShoveCooldown;
+            Motor.SpeedFactor = Health.SpeedFactor * Effects.SpeedFactor * AimSpeed;
+            if (Effects.Frozen > 0)
+            {
+                X += (Standing ?? _held)?.Moved ?? 0;
+                if (Standing != null && Standing.IsGone) Standing = null;
+                MeetHazards();
+                return;
+            }
+            if (Effects.Floating > 0) Motor.SetVelocity(new Vector3(Motor.Velocity.X, PickupRules.Lift(Motor.Velocity.Y, (float)Tick), Motor.Velocity.Z));
 
             var carrier = Standing ?? _held;
             if (carrier != null)
@@ -86,15 +127,25 @@ namespace FootRace
                 FindWall(ref input);
             }
             var before = Motor.State;
+            float rising = Motor.Velocity.Y;
             var moved = Motor.Step(input, (float)Tick);
+            if (Sight is Flat sight && Motor.State == RunnerState.Normal) Motor.Facing = sight;
+            if (Motor.State == RunnerState.Normal && before != RunnerState.Climbing && Motor.Velocity.Y > Math.Max(0, rising) + JumpKick) _show.Sound("jump");
             if (Motor.State != before)
             {
-                if (Motor.State == RunnerState.Hanging) { _held = ledge; Standing = null; }
+                if (Motor.State == RunnerState.Hanging) { _held = ledge; Standing = null; _show.Sound("ledge_grab"); }
+                if (Motor.State == RunnerState.WallRunning) _show.Sound("land");
+                if (Motor.State == RunnerState.Diving && before == RunnerState.Normal) _show.Sound("dive");
+                if (Motor.State == RunnerState.Sliding) _show.Sound("belly_slide");
                 if (Motor.State == RunnerState.Normal) _held = null;
             }
 
             if (Motor.State == RunnerState.Hanging || Motor.State == RunnerState.Climbing) Climb(moved);
-            else Collide(moved);
+            else
+            {
+                Collide(moved);
+                if (!grounded && Standing != null && rising < HardLanding && Motor.State == RunnerState.Normal) _show.Sound("land");
+            }
             MeetHazards();
             if (Y < Floor() && !IsDown) GoDown();
         }
@@ -102,13 +153,53 @@ namespace FootRace
         /// <summary>Takes health, and pushes the runner if there's a knockback. No health left means back to the checkpoint.</summary>
         public void Hurt(float amount, Vector3 knockback)
         {
-            if (Done || IsDown) return;
-            Motor.Knockback(knockback);
-            Standing = _held = null;
-            if (Health.Hurt(amount)) GoDown();
+            if (Gone || !Effects.TakeHit()) return;
+            Take(new ShoveHit { Damage = amount, Knockback = knockback });
         }
 
-        private void GoDown() => _down = Motor.Stats.RespawnTime * PlaytestRespawn;
+        public override void Take(ShoveHit hit)
+        {
+            if (Gone) return;
+            if (hit.Knockback != Vector3.Zero)
+            {
+                Motor.Knockback(hit.Knockback, hit.Stun ?? RunnerMotor.KnockbackStun);
+                Standing = _held = null;
+            }
+            if (hit.Damage <= 0) return;
+            _show.Hurt();
+            if (Health.Hurt(hit.Damage)) GoDown();
+        }
+
+        public override void Pull(Vector3 velocity)
+        {
+            Motor.Knockback(velocity);
+            _held = null;
+        }
+
+        public override void Drop() => Dropped?.Invoke();
+
+        public override void Place(Vector3 at, Vector3 velocity)
+        {
+            var facing = Motor.Facing;
+            (X, Y, Z) = (at.X, at.Y, at.Z);
+            Standing = _held = null;
+            Motor.Reset();
+            Motor.SetVelocity(velocity);
+            Motor.Facing = facing;
+            // The last checkpoint behind the new place, or someone sent back could jump off and respawn ahead again.
+            Checkpoint = _course.Blocks[0];
+            foreach (var b in _course.Blocks)
+                if (b.Plan.IsCheckpoint && !b.Finish && b.Z - b.Length / 2 <= Z && b.Z > Checkpoint.Z) Checkpoint = b;
+            _safe = HammerGap;
+            Respawns++;
+            Tell();
+        }
+
+        private void GoDown()
+        {
+            _down = Motor.Stats.RespawnTime * PlaytestRespawn;
+            _show.Sound("fall");
+        }
 
         private void Respawn(Block at)
         {
@@ -120,7 +211,11 @@ namespace FootRace
             _down = 0;
             Motor.Reset();
             Health.Reset();
+            Effects.Reset();
+            Body.ImmuneUntil = 0;
+            ShoveRules.OnRespawn(Body, _course.Time);
             Respawns++;
+            Tell();
         }
 
         /// <summary>What it was hanging from crumbled away.</summary>
@@ -182,6 +277,7 @@ namespace FootRace
             if (!floor.Plan.IsCheckpoint || floor.Z <= Checkpoint.Z || Done) return;
             Checkpoint = floor;
             Done = floor.Finish;
+            _show.Sound(Done ? "finish" : "checkpoint");
         }
 
         /// <summary>Out through the nearest side, which is short even when clipping the edge of a big island.</summary>
@@ -251,7 +347,7 @@ namespace FootRace
             _safe = Math.Max(0, _safe - Tick);
             foreach (var b in _course.Blocks)
             {
-                if (b.Kind == PlatformKind.Fan && Over(b, 0) && Y >= b.Y - 0.1 && Y < b.Y + Hazards.FanHeight * Hazards.FanScale(b.Plan.Length)
+                if (b.Kind == PlatformKind.Fan && Effects.Frozen <= 0 && Over(b, 0) && Y >= b.Y - 0.1 && Y < b.Y + Hazards.FanHeight * Hazards.FanScale(b.Plan.Length)
                     && Motor.State != RunnerState.Hanging) X += Hazards.FanSpeed * Tick;
                 if (b.Kind != PlatformKind.Hammer || _safe > 0) continue;
                 var head = Hazards.HammerHead(_course.Time, b.Phase, b.Plan.Width);
@@ -259,6 +355,7 @@ namespace FootRace
                 if (x * x + y * y + z * z >= reach * reach) continue;
                 Hurt(Hazards.HammerDamage, Hazards.HammerKnockback(_course.Time, b.Phase, b.Plan.Width));
                 _safe = HammerGap;
+                _show.Sound("shove_hit");
             }
         }
     }
