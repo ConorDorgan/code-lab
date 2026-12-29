@@ -5,7 +5,7 @@ Unity, and the models have been re-imported into Blender, but not into the Unity
 
 ## First-time setup
 
-1. Clone the repo, and install Unity Hub and a current Unity 6 LTS editor.
+1. Clone the branch named in `HANDOVER.md` (`master` is an old project), and install Unity Hub and a current Unity 6 LTS editor.
 2. In Unity Hub, create a **Universal 3D** project called `unity` inside the repo folder.
 3. Window > Package Manager > + > **Install package from disk**, and choose `core/package.json`.
 4. Copy `art/models`, `art/icons` and `art/sounds` into `unity/Assets`.
