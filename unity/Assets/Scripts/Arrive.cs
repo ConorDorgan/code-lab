@@ -33,8 +33,8 @@ namespace FootRace
         public void Restart()
         {
             Know();
-            _age = -Delay; // a delay below nothing starts it already there
-            Put(Mathf.Clamp01(_age / Lasts));
+            _age = -Delay;
+            Put(0);
         }
 
         private void OnDisable() => Put(1);

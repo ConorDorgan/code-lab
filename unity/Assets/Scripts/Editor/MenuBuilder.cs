@@ -617,7 +617,7 @@ namespace FootRace.Editor
             Pin(board, TopLeft, Vector2.zero, new Vector2(570, 700));
             menus.CardBody = board;
             menus.CardTitle = TextAt("Heading", board, "Scorecard", 42, Cream, Top, new Vector2(0, -20), new Vector2(480, 64), _heavy);
-            var tray = Inset(Tray("Tray", board), 22, 26, 22, 88);
+            var tray = Inset(Tray("Tray", board), 22, 18, 22, 86);
             menus.ScoreList = List(tray, 0, default, 6);
             menus.RowColour = Plate;
             menus.RowNow = Colour("#4a53b5");
