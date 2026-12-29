@@ -332,7 +332,7 @@ namespace FootRace.Editor
             root.GetComponent<Image>().raycastTarget = true;
             Inset(Slab("Edge", root, Darker(colour, 0.58f), round - 3, lean), Edge, Edge, Edge, Edge);
             var face = Inset(Slab("Face", root, colour, round - 3, lean), Edge, Edge + Lip, Edge, Edge);
-            var shine = Slab("Shine", face, Color.white.With(0.17f), round - 6, lean);
+            var shine = Slab("Shine", face, Color.white.With(colour.grayscale < 0.35f ? 0.07f : 0.17f), round - 6, lean);
             shine.anchorMin = new Vector2(0, 0.52f);
             Inset2(shine, 5, 0, 5, 5);
 

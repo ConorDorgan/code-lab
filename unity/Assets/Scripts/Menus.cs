@@ -104,6 +104,8 @@ namespace FootRace
             PausePlace.text = match == null ? "Trying it out" : $"Course {match.At + 1} of {match.Courses.Count}";
             var rules = _setup.CustomRules();
             PauseRulesPanel.SetActive(rules.Count > 0);
+            var panel = (RectTransform)PauseRulesPanel.transform;
+            panel.sizeDelta = new Vector2(panel.sizeDelta.x, 116 + 42 * Mathf.Min(rules.Count, 10));
             PauseRules.text = string.Join("\n", rules);
             Words(End, IsOnline ? "Leave race" : match == null ? "Back to setup" : "End match");
             PauseAgain.gameObject.SetActive(!IsOnline); // everyone else is still running

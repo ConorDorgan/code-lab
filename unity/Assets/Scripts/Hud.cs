@@ -54,7 +54,7 @@ namespace FootRace
 
         [Header("Tips")]
         public CanvasGroup Hint;
-        public CanvasGroup WallTip, BoxTip;
+        public CanvasGroup WallTip, LimpTip, BoxTip;
 
         [Header("Aiming")]
         public RectTransform Cross;
@@ -264,8 +264,10 @@ namespace FootRace
         private void DrawTips(FootRace.Race race, float dt)
         {
             bool Near(System.Func<Block, bool> which) => race.Started && race.Run.Blocks.Any(b => which(b) && b.Z - b.Length / 2 - race.You.Z is double ahead && ahead > 0 && ahead < TipAhead);
-            Tip(WallTip, "Wall Tips", () => Near(b => b.Kind == PlatformKind.Wall), dt);
-            Tip(BoxTip, "Box Tips", () => WallTip.alpha <= 0 && race.Hands.InHand == null && Near(b => b.HasBox), dt);
+            // Jumping gets a floored runner up sooner, which nobody would guess.
+            LimpTip.alpha = Mathf.MoveTowards(LimpTip.alpha, race.You.IsLimp && Hint.alpha <= 0 ? 1 : 0, dt * 6);
+            Tip(WallTip, "Wall Tips", () => !race.You.IsLimp && Near(b => b.Kind == PlatformKind.Wall), dt);
+            Tip(BoxTip, "Box Tips", () => WallTip.alpha <= 0 && !race.You.IsLimp && race.Hands.InHand == null && Near(b => b.HasBox), dt);
         }
 
         private void Tip(CanvasGroup tip, string saved, System.Func<bool> now, float dt)
@@ -279,7 +281,7 @@ namespace FootRace
                 if (shown < TipsShown) left = TipTime;
             }
             _tips[tip] = left -= dt;
-            tip.alpha = Mathf.MoveTowards(tip.alpha, left > 0 && Hint.alpha <= 0 ? 1 : 0, dt * 5);
+            tip.alpha = Mathf.MoveTowards(tip.alpha, left > 0 && Hint.alpha <= 0 && LimpTip.alpha <= 0 ? 1 : 0, dt * 5);
         }
 
         // ---------- What's in hand, and aiming ----------

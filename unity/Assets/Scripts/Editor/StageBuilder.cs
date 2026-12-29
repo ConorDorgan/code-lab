@@ -25,9 +25,9 @@ namespace FootRace.Editor
             Put("tree_round", new Vector3(11.5f, -1.6f, 9), 40, 1.5f);
             Put("tree_pine", new Vector3(7.6f, -1.6f, 10), 10, 1.3f);
             Put("rocks", new Vector3(8.2f, -1.6f, 4), 60);
-            stage.Spinning = new[] { Put("item_box", new Vector3(2.5f, 0.35f, 1.6f), 20, 1.25f) };
-            Put("checkpoint_flag", new Vector3(-2.9f, 0, 2.6f), 0, 2);
-            Put("banana", new Vector3(-1.5f, 0, -1.7f), 30, 1.2f);
+            stage.Spinning = new[] { Put("item_box", new Vector3(1.75f, 0.35f, 1.5f), 20, 1) };
+            Put("checkpoint_flag", new Vector3(3.3f, 0, 3.4f), 0, 1.6f);
+            Put("banana", new Vector3(-0.85f, 0, -0.5f), 30, 0.6f);
 
             var runner = Put("runner", new Vector3(0.1f, 0, -0.4f), 196);
             var model = runner.GetChild(0).gameObject;
