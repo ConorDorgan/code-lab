@@ -20,7 +20,14 @@ For the Claude session that carries on from the browser version. Read this, then
 - The owner wants game setup and menus to work like Super Battle Golf's. Host game opens **Match Setup**: a Courses tab (drag between two lists, order,
   random order) and a Rules tab (sliders, and pick-up chances for first and last place). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
   them, both without Unity so a host can send them to everyone. To add a rule, add a `Dial` there and use it in `Stats()` or `Rules()`.
-- `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings for both (front page and pause; kept on the computer, not
+- The menus and HUD are uGUI, laid out by code when the scene is rebuilt: `Editor/UiKit.cs` has the pieces (boards, buttons, key caps, sliders, lists),
+  `Editor/HudBuilder.cs` the race and `Editor/MenuBuilder.cs` the screens. `Menus*.cs` and `Hud.cs` make them work. Change the look in the first three only.
+  The shapes and icons are drawn by `art/scripts/ui.py`, and the look is described in DESIGN.md.
+- `Editor/StageBuilder.cs` sets the 3D scene behind the title and other menus. It has its own camera, and the race's camera is off while it's showing.
+- The course pictures in Match Setup come from **Rigger Run > Take Course Pictures (While Playing)**. Take them again after changing a course, then rebuild the scene.
+- The friends screens only know `ILobby` (`Race/Lobby.cs`). With `Menus.Lobby` not set, Race friends is greyed out. **Rigger Run > Pretend to Be Online**
+  puts in a made-up room while playing, to look at them alone. It's in the Editor folder, so it never ships.
+- `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings (the Settings screen; kept on the computer, not
   part of the match). Landings squash the runner (`Runner.Squash`). All of it is drawing only: the shake never moves the aim, and nothing slows time on a hit,
   because that would put online players out of step.
 - Crumbling platforms fall in the slabs they're modelled with: `Editor/Slabs.cs` takes the models apart when the scene is rebuilt, and `CourseView.Crumble`

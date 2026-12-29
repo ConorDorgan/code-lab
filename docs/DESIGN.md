@@ -29,6 +29,18 @@ A 3D, low-poly, silly foot race for 2–8 friends online. The name is **Rigger R
 - **Look:** Super Battle Golf is the minimum standard, characters included. The current character style is approved.
 - **Budget:** free. Models are made with Blender scripts in this repo.
 
+## How the menus and HUD look
+
+The idea is a rigging crew's kit made of toy plastic: bolted signboards, hazard tape, and thick leaning buttons that sink when pressed.
+
+- **Colours:** ink `#14172e` for edges, plate `#2b3170` for boards, cream `#fff3da` for words. Yellow is the main thing to press, green starts, orange is friends,
+  cyan is a side choice, red ends or removes.
+- **Letters:** Bungee for the logo, headings and numbers. Kanit ExtraBold Italic for buttons and names, Kanit SemiBold for the rest. Both are under the SIL Open
+  Font License, kept beside them in `unity/Assets/UI/Fonts`.
+- **Shape:** everything has a thick ink edge. Anything to press also has a darker lip under it. Buttons and race panels lean, and boards that hold lists don't.
+- **Moving:** screens slide in within about a third of a second and never make anyone wait. Whatever is selected gets a white ring and grows a little.
+- **During a race:** panels stay in the corners, and key hints go once the player has used them.
+
 ## Assumed, not yet confirmed
 
 - Upgrades stack during a match and reset for the next one.
