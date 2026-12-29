@@ -301,6 +301,7 @@ namespace FootRace.Editor
             slot.You = you.gameObject;
             slot.Signal = Icon("signal", taken, Green, Left, new Vector2(124, -22), 32);
             slot.Ping = TextAt("Ping", taken, "", 23, Green, Left, new Vector2(164, -22), new Vector2(140, 36), _body, TextAlignmentOptions.Left);
+            slot.gameObject.SetActive(false);
             return slot;
         }
 

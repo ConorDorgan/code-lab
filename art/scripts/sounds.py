@@ -6,6 +6,7 @@ import numpy as np
 
 RATE = 44100
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sounds")
+UNITY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unity", "Assets", "sounds")  # the menu sounds, which only the Unity game has
 rng = np.random.default_rng(1)
 
 
@@ -189,7 +190,7 @@ if __name__ == "__main__":
     for name, make in SOUNDS.items():
         s = make()
         s = s / np.abs(s).max() * .8 * QUIET.get(name, 1)
-        with wave.open(os.path.join(OUT, name + ".wav"), "wb") as f:
+        with wave.open(os.path.join(UNITY if name in QUIET else OUT, name + ".wav"), "wb") as f:
             f.setnchannels(1)
             f.setsampwidth(2)
             f.setframerate(RATE)
