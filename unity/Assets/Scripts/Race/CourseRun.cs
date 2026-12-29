@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using FootRace.Core;
 
@@ -64,7 +65,8 @@ namespace FootRace
             for (int i = 0; i < course.Platforms.Count; i++) Blocks.Add(new Block(course.Platforms[i], i, i == course.Platforms.Count - 1));
         }
 
-        public void Step(Block standing)
+        /// <summary>standing is what anyone is standing on.</summary>
+        public void Step(Block standing, IReadOnlyCollection<Block> others = null)
         {
             Time += Tick;
             foreach (var block in Blocks)
@@ -75,7 +77,7 @@ namespace FootRace
                     block.Moved = x - block.X;
                     block.X = x;
                 }
-                if (block.Kind == PlatformKind.Crumbling) Crumble(block, block == standing);
+                if (block.Kind == PlatformKind.Crumbling) Crumble(block, block == standing || others != null && others.Contains(block));
                 block.BoxBack = Math.Max(0, block.BoxBack - Tick);
             }
         }

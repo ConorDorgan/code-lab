@@ -14,6 +14,7 @@ namespace FootRace
         internal Block Stuck;
         internal double Until;
         internal bool Over;
+        internal bool Harmless; // someone else's: their computer says if it hit
     }
 
     /// <summary>Everything in the air, whoever fired it. A port of editor/weapons.js, with the rules from WeaponRules.</summary>
@@ -38,20 +39,31 @@ namespace FootRace
             if (weapon.LockDegrees > 0)
             {
                 Ropes.Add(new RopeSpear(owner.Body, target.Body));
+                _race.Net?.Fired(weapon, WeaponRules.Middle(owner.Body), Vector3.Zero, target);
                 return;
             }
             var shot = WeaponRules.Fire(owner.Body, weapon, aimAt, aimed, _race.Seen().Select(r => r.Body), _race.Rng, Now);
+            _race.Net?.Fired(weapon, shot.Origin, shot.Velocity);
             if (weapon.Projectile == null) _race.Show.Flash(shot.Origin);
             if (weapon.Speed > 0) Flying.Add(new Flight { Weapon = weapon, Shot = shot, At = shot.Origin, Way = shot.Velocity });
             else _race.Show.Tracer(shot.Origin, Travel(shot, shot.Origin, shot.PositionAt(Now), Now).End);
         }
 
+        /// <summary>A shot someone else fired. It's only drawn.</summary>
+        public void See(Racer owner, WeaponDef weapon, Vector3 from, Vector3 velocity)
+        {
+            var shot = new Shot { OwnerId = owner.Body.PlayerId, Weapon = weapon, Origin = from, Velocity = velocity, FiredAt = Now };
+            if (weapon.Projectile == null) _race.Show.Flash(from, false);
+            if (weapon.Speed > 0) Flying.Add(new Flight { Weapon = weapon, Shot = shot, At = from, Way = velocity, Harmless = true });
+            else _race.Show.Tracer(from, from + velocity * _race.Run.Cover(from, velocity).Share, false);
+        }
+
         /// <summary>Moves a shot from a to b: where it stopped, and what stopped it.</summary>
-        private (Vector3 End, bool Hit, Block Block) Travel(Shot shot, Vector3 a, Vector3 b, double before)
+        private (Vector3 End, bool Hit, Block Block) Travel(Shot shot, Vector3 a, Vector3 b, double before, bool harmless = false)
         {
             var step = b - a;
             var (reach, block) = _race.Run.Cover(a, step);
-            if (WeaponRules.FindHit(shot, _race.All.Where(r => !r.Gone).Select(r => r.Body), before, Now, reach) is ShoveHit hit)
+            if (!harmless && WeaponRules.FindHit(shot, _race.All.Where(r => !r.Gone).Select(r => r.Body), before, Now, reach) is ShoveHit hit)
             {
                 var target = _race.Find(hit.TargetId);
                 float share = WeaponRules.Touch(a, step, WeaponRules.Middle(target.Body), shot.Weapon.HitRadius);
@@ -76,13 +88,18 @@ namespace FootRace
         {
             var hits = ShoveRules.TryShove(owner.Body, _race.All.Where(r => !r.Gone).Select(r => r.Body), Now);
             if (hits == null) return;
+            _race.Net?.Shoved();
             _race.SoundAt("shove_whoosh", owner.Position, 25);
             foreach (var hit in hits) Land(owner.Body.PlayerId, "shove_hit", _race.Find(hit.TargetId), hit);
         }
 
         public void Step()
         {
-            foreach (var rope in Ropes) StepRope(rope);
+            foreach (var rope in Ropes)
+            {
+                StepRope(rope);
+                if (rope.Over) _race.Net?.RopeOver();
+            }
             Ropes.RemoveAll(r => r.Over);
             foreach (var f in Flying) StepFlight(f);
             Flying.RemoveAll(f => f.Over);
@@ -97,7 +114,7 @@ namespace FootRace
                 return;
             }
             var next = f.Shot.PositionAt(Now);
-            var (end, hit, block) = Travel(f.Shot, f.At, next, Now - Tick);
+            var (end, hit, block) = Travel(f.Shot, f.At, next, Now - Tick, f.Harmless);
             f.Way = next - f.At;
             f.At = end;
             if (hit) f.Over = true;

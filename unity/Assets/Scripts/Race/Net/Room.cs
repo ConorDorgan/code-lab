@@ -1,0 +1,440 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace FootRace
+{
+    /// <summary>
+    /// A room of up to eight friends. Everyone is connected to the host only, who checks each message and passes it on.
+    /// Call Step every frame. Nothing in here uses Unity.
+    /// </summary>
+    public sealed class Room : ILobby
+    {
+        public const ushort HostId = 1;
+        public const double PingGap = 2, Silence = 15, JoinWait = 15;
+        private const double RefuseWait = 0.5, ByeWait = 0.5;
+        private const int MostEachSecond = 120, Tries = 3, CodeLength = 5;
+        private const string Letters = "BCDFGHJKLMNPQRSTVWXZ"; // no vowels, so no words, and nothing that looks like a number
+        private const string Prefix = "rigger-run-";
+
+        public LobbyStatus Status { get; private set; }
+        public string Problem { get; private set; } = "";
+        public string Code { get; private set; } = "";
+        public bool IsHost { get; private set; }
+        public int MostPlayers => Message.MostPlayers;
+        public IReadOnlyList<LobbyPlayer> Players => _players;
+        public event Action Changed;
+
+        /// <summary>This computer's player.</summary>
+        public ushort Me { get; private set; }
+        /// <summary>Seconds for a message to go to the host and back. 0 for the host.</summary>
+        public double RoundTrip { get; private set; }
+
+        /// <summary>The host has started a match: the seed, the setup and who's in it.</summary>
+        public event Action<Message> Started;
+        /// <summary>Anything about the match, checked, with From set by the host.</summary>
+        public event Action<Message> Heard;
+
+        private sealed class Peer
+        {
+            public ushort Id; // 0 until they've said hello
+            public double HeardAt, SecondAt, RefusedAt = -1;
+            public int InSecond;
+            public ushort Ping;
+        }
+
+        private readonly IWire _wire;
+        private readonly Func<double> _now;
+        private readonly Func<MatchSetup> _setup;
+        private readonly string _build;
+        private readonly Func<int, int> _roll;
+        private readonly List<LobbyPlayer> _players = new List<LobbyPlayer>();
+        private readonly Dictionary<int, Peer> _peers = new Dictionary<int, Peer>(); // the host's
+        private ushort _nextId;
+        private string _name;
+        private double _since, _heardAt, _pingAt, _closeAt = -1;
+        private int _tries;
+
+        /// <summary>build is anything that has to be the same on every computer, or the courses and rules would differ.</summary>
+        public Room(IWire wire, Func<double> now, Func<MatchSetup> setup, string build, Func<int, int> roll = null)
+        {
+            _wire = wire;
+            _now = now;
+            _setup = setup;
+            _build = build.Length > Message.LongestBuild ? build.Substring(0, Message.LongestBuild) : build;
+            _roll = roll ?? new Random().Next;
+            wire.Opened += Opened;
+            wire.Failed += Failed;
+            wire.Came += peer => { if (IsHost && IsOpen) _peers[peer] = new Peer { HeardAt = _now(), SecondAt = _now() }; };
+            wire.Went += Went;
+            wire.Got += Got;
+        }
+
+        private bool IsOpen => Status == LobbyStatus.Waiting || Status == LobbyStatus.Racing;
+
+        // ---------- What the menus ask for ----------
+
+        public void Host(string name)
+        {
+            Reset();
+            IsHost = true;
+            _name = CleanName(name);
+            _tries = 0;
+            Open();
+        }
+
+        private void Open()
+        {
+            var letters = new char[CodeLength];
+            for (int i = 0; i < letters.Length; i++) letters[i] = Letters[_roll(Letters.Length)];
+            Code = new string(letters);
+            _since = _now();
+            Tell(LobbyStatus.Connecting);
+            _wire.Host(Prefix + Code.ToLowerInvariant());
+        }
+
+        public void Join(string code, string name)
+        {
+            Reset();
+            _name = CleanName(name);
+            Code = CleanCode(code);
+            if (Code == null)
+            {
+                Code = "";
+                Fail("That isn't a room code. It's five letters, like BCDFG.");
+                return;
+            }
+            _since = _now();
+            Tell(LobbyStatus.Connecting);
+            _wire.Join(Prefix + Code.ToLowerInvariant());
+        }
+
+        public void Begin()
+        {
+            if (!IsHost || Status != LobbyStatus.Waiting) return;
+            var setup = _setup();
+            if (setup.Courses.Count == 0) return;
+            var start = new Message { Type = Say.Start, From = HostId, Seed = (ulong)_roll(int.MaxValue) << 20 ^ (ulong)_roll(int.MaxValue), Setup = setup, Seats = Seats() };
+            var bytes = start.Write();
+            Message.TryRead(bytes, out start); // a copy, so changing the setup afterwards can't change the host's match only
+            foreach (var peer in Seated()) _wire.Send(peer, bytes, false);
+            Tell(LobbyStatus.Racing);
+            Started?.Invoke(start);
+        }
+
+        /// <summary>The host, once a match is over: the same friends can play again, and new ones can join.</summary>
+        public void Reopen()
+        {
+            if (!IsHost || Status != LobbyStatus.Racing) return;
+            Status = LobbyStatus.Waiting;
+            TellRoom();
+        }
+
+        public void Leave()
+        {
+            bool open = IsOpen;
+            if (open && IsHost)
+            {
+                ToAll(new Message { Type = Say.Bye, From = HostId });
+                _closeAt = _now() + ByeWait; // so it arrives
+            }
+            Forget();
+            if (_closeAt < 0) _wire.Close();
+            Tell(LobbyStatus.Offline);
+        }
+
+        // ---------- Every frame ----------
+
+        public void Step()
+        {
+            _wire.Step();
+            double now = _now();
+            if (_closeAt >= 0 && now >= _closeAt)
+            {
+                _closeAt = -1;
+                _wire.Close();
+            }
+            if (Status == LobbyStatus.Connecting && now - _since > JoinWait)
+                Fail(IsHost ? "Couldn't open a room. Check your internet connection and try again." : "The host didn't answer. Check the code and try again.");
+            if (!IsOpen) return;
+
+            bool ping = now >= _pingAt;
+            if (ping) _pingAt = now + PingGap;
+            if (IsHost)
+            {
+                foreach (var (id, peer) in _peers.Select(p => (p.Key, p.Value)).ToList())
+                {
+                    if (now - peer.HeardAt > Silence || peer.RefusedAt >= 0 && now - peer.RefusedAt > RefuseWait)
+                    {
+                        _wire.Kick(id);
+                        Went(id);
+                    }
+                    else if (ping) _wire.Send(id, new Message { Type = Say.Ping, From = HostId, Stamp = now }.Write(), false);
+                }
+                if (ping && Status == LobbyStatus.Waiting) TellRoom(); // carries everyone's ping
+            }
+            else
+            {
+                if (ping) _wire.Send(0, new Message { Type = Say.Ping, Stamp = now }.Write(), false);
+                if (now - _heardAt > Silence) Fail("Lost the connection to the host.");
+            }
+        }
+
+        // ---------- The match ----------
+
+        /// <summary>Sends something about the match. The host hears its own orders too, so every computer does the same things in the same order.</summary>
+        public void Send(Message m)
+        {
+            if (Status != LobbyStatus.Racing) return;
+            m.From = Me;
+            if (IsHost) Pass(m, m.Write());
+            else _wire.Send(0, m.Write(), m.CanBeLost);
+        }
+
+        private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End;
+        private static bool IsForOne(Say type) => type == Say.Hit || type == Say.Pull || type == Say.Place || type == Say.Effect;
+        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done;
+        private static bool IsForOthers(Say type) => type == Say.At || type == Say.Show;
+
+        /// <summary>The host: gives a message to whoever should have it.</summary>
+        private void Pass(Message m, byte[] bytes)
+        {
+            foreach (var pair in _peers)
+            {
+                ushort id = pair.Value.Id;
+                if (id == 0 || id == m.From || IsForHost(m.Type) || IsForOne(m.Type) && id != m.To) continue;
+                _wire.Send(pair.Key, bytes, m.CanBeLost);
+            }
+            bool mine = m.From == HostId;
+            if (IsOrder(m.Type) && mine || IsForHost(m.Type) || IsForOne(m.Type) && m.To == HostId && !mine || IsForOthers(m.Type) && !mine) Heard?.Invoke(m);
+        }
+
+        // ---------- What the wire tells us ----------
+
+        private void Opened()
+        {
+            if (Status != LobbyStatus.Connecting) return;
+            _heardAt = _now();
+            if (IsHost)
+            {
+                Me = HostId;
+                _players.Add(new LobbyPlayer { Id = HostId.ToString(), Name = _name, IsHost = true, IsYou = true });
+                Tell(LobbyStatus.Waiting);
+            }
+            else _wire.Send(0, new Message { Type = Say.Hello, Number = Message.Version, Build = _build, Name = _name }.Write(), false);
+        }
+
+        private void Failed(WireProblem problem)
+        {
+            if (Status == LobbyStatus.Connecting && problem == WireProblem.Taken && IsHost && ++_tries < Tries)
+            {
+                Open();
+                return;
+            }
+            if (Status != LobbyStatus.Connecting && !IsOpen) return;
+            switch (problem)
+            {
+                case WireProblem.NoRoom: Fail($"There's no room with the code {Code}. Check it with the host."); break;
+                case WireProblem.Unreachable: Fail("Couldn't reach the online service. Check your internet connection and try again."); break;
+                case WireProblem.Taken: Fail("Couldn't find a free room code. Try again."); break;
+                default: Fail(IsHost ? "The room lost its connection. Host again for a new code." : "Lost the connection to the host."); break;
+            }
+        }
+
+        private void Went(int peer)
+        {
+            if (!_peers.TryGetValue(peer, out var was)) return;
+            _peers.Remove(peer);
+            if (was.Id == 0 || !IsOpen) return;
+            bool racing = Status == LobbyStatus.Racing;
+            _players.RemoveAll(p => p.Id == was.Id.ToString());
+            if (racing)
+            {
+                var left = new Message { Type = Say.Left, From = HostId, You = was.Id };
+                ToAll(left);
+                Heard?.Invoke(left);
+                Changed?.Invoke();
+            }
+            else TellRoom();
+        }
+
+        private void Got(int peer, byte[] bytes)
+        {
+            if (!IsHost) { FromHost(bytes); return; }
+            double now = _now();
+            if (!IsOpen || !_peers.TryGetValue(peer, out var from)) return;
+            from.HeardAt = now;
+            if (now - from.SecondAt >= 1)
+            {
+                from.SecondAt = now;
+                from.InSecond = 0;
+            }
+            if (++from.InSecond > MostEachSecond || from.RefusedAt >= 0 || !Message.TryRead(bytes, out var m)) return;
+            switch (m.Type)
+            {
+                case Say.Ping:
+                    _wire.Send(peer, new Message { Type = Say.Pong, From = HostId, Stamp = m.Stamp }.Write(), false);
+                    return;
+                case Say.Pong:
+                    if (now >= m.Stamp) from.Ping = (ushort)Math.Min(9999, (now - m.Stamp) * 1000);
+                    return;
+                case Say.Hello when from.Id == 0:
+                    Greet(peer, from, m);
+                    return;
+            }
+            if (from.Id == 0 || Status != LobbyStatus.Racing || !(IsForOne(m.Type) || IsForHost(m.Type) || IsForOthers(m.Type)) || IsForOne(m.Type) && m.To == from.Id) return;
+            m.From = from.Id;
+            Pass(m, m.Write());
+        }
+
+        /// <summary>The host: someone wants to come in.</summary>
+        private void Greet(int peer, Peer from, Message hello)
+        {
+            Refusal? why = hello.Number != Message.Version || hello.Build != _build ? Refusal.Version :
+                Status == LobbyStatus.Racing ? Refusal.Started : _players.Count >= MostPlayers ? Refusal.Full : (Refusal?)null;
+            if (why is Refusal no)
+            {
+                from.RefusedAt = _now();
+                _wire.Send(peer, new Message { Type = Say.Refused, From = HostId, Why = no }.Write(), false);
+                return;
+            }
+            from.Id = ++_nextId;
+            int colour = Enumerable.Range(0, MostPlayers).First(c => _players.All(p => p.Colour != c));
+            _players.Add(new LobbyPlayer { Id = from.Id.ToString(), Name = Unique(CleanName(hello.Name)), Colour = colour });
+            TellRoom();
+        }
+
+        private void FromHost(byte[] bytes)
+        {
+            if (Status != LobbyStatus.Connecting && !IsOpen || !Message.TryRead(bytes, out var m)) return;
+            _heardAt = _now();
+            switch (m.Type)
+            {
+                case Say.Ping:
+                    _wire.Send(0, new Message { Type = Say.Pong, Stamp = m.Stamp }.Write(), false);
+                    break;
+                case Say.Pong:
+                    if (_heardAt >= m.Stamp) RoundTrip = Math.Min(2, _heardAt - m.Stamp);
+                    break;
+                case Say.Refused:
+                    if (Status != LobbyStatus.Connecting) break;
+                    Fail(m.Why == Refusal.Full ? $"That room is full. It holds {MostPlayers} players." :
+                        m.Why == Refusal.Started ? "They've already started. Try again when their match is over." :
+                        "You and the host have different versions of the game. Both need the newest one.");
+                    break;
+                case Say.Bye: Fail("The host closed the room."); break;
+                case Say.Room:
+                    if (m.Seats.All(s => s.Id != m.You)) break;
+                    Me = m.You;
+                    Seat(m.Seats);
+                    Tell(LobbyStatus.Waiting);
+                    break;
+                case Say.Start when Status == LobbyStatus.Waiting && m.Seats.Any(s => s.Id == Me):
+                    Seat(m.Seats);
+                    Tell(LobbyStatus.Racing);
+                    Started?.Invoke(m);
+                    break;
+                case Say.Left when Status == LobbyStatus.Racing:
+                    _players.RemoveAll(p => p.Id == m.You.ToString());
+                    Heard?.Invoke(m);
+                    Changed?.Invoke();
+                    break;
+                default:
+                    if (Status != LobbyStatus.Racing || m.From == Me && !IsOrder(m.Type)) break;
+                    bool order = IsOrder(m.Type) && m.From == HostId;
+                    if (order || IsForOthers(m.Type) || IsForOne(m.Type) && m.To == Me) Heard?.Invoke(m);
+                    break;
+            }
+        }
+
+        // ---------- Pieces ----------
+
+        private void Seat(List<Seat> seats)
+        {
+            _players.Clear();
+            foreach (var s in seats)
+                _players.Add(new LobbyPlayer { Id = s.Id.ToString(), Name = CleanName(s.Name), Colour = s.Colour, IsHost = s.Id == HostId, IsYou = s.Id == Me, PingMs = s.Ping });
+        }
+
+        private List<Seat> Seats() => _players.Select(p => new Seat { Id = ushort.Parse(p.Id), Name = p.Name, Colour = (byte)p.Colour, Ping = (ushort)p.PingMs }).ToList();
+
+        private IEnumerable<int> Seated() => _peers.Where(p => p.Value.Id != 0).Select(p => p.Key).ToList();
+
+        private void ToAll(Message m)
+        {
+            var bytes = m.Write();
+            foreach (int peer in Seated()) _wire.Send(peer, bytes, false);
+        }
+
+        private void TellRoom()
+        {
+            foreach (var peer in _peers.Values)
+                if (_players.Find(p => p.Id == peer.Id.ToString()) is LobbyPlayer player) player.PingMs = peer.Ping;
+            var seats = Seats();
+            foreach (int peer in Seated()) _wire.Send(peer, new Message { Type = Say.Room, From = HostId, Seats = seats, You = _peers[peer].Id }.Write(), false);
+            Changed?.Invoke();
+        }
+
+        private void Tell(LobbyStatus status)
+        {
+            Status = status;
+            Changed?.Invoke();
+        }
+
+        private void Fail(string problem)
+        {
+            Forget();
+            _closeAt = -1;
+            _wire.Close();
+            Problem = problem;
+            Tell(LobbyStatus.Failed);
+        }
+
+        /// <summary>Before hosting or joining: whatever was open is closed at once.</summary>
+        private void Reset()
+        {
+            Forget();
+            Problem = "";
+            Code = "";
+            _closeAt = -1;
+            _wire.Close();
+        }
+
+        private void Forget()
+        {
+            IsHost = false;
+            Me = 0;
+            RoundTrip = 0;
+            _nextId = HostId;
+            _pingAt = 0;
+            _players.Clear();
+            _peers.Clear();
+        }
+
+        /// <summary>Spaces, dashes and small letters are fine. Null if it isn't a code.</summary>
+        public static string CleanCode(string typed)
+        {
+            string code = new string((typed ?? "").ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
+            return code.Length == CodeLength && code.All(c => Letters.IndexOf(c) >= 0) ? code : null;
+        }
+
+        /// <summary>At most 16 letters, on one line, and never markup: names go into text that would obey it.</summary>
+        public static string CleanName(string typed)
+        {
+            string name = new string((typed ?? "").Where(c => !char.IsControl(c) && !char.IsSurrogate(c) && c != '<' && c != '>').ToArray()).Trim();
+            if (name.Length > Message.LongestName) name = name.Substring(0, Message.LongestName).TrimEnd();
+            return name.Length > 0 ? name : "Player";
+        }
+
+        private string Unique(string name)
+        {
+            string now = name;
+            for (int n = 2; _players.Any(p => p.Name == now); n++)
+            {
+                string end = " " + n;
+                now = name.Substring(0, Math.Min(name.Length, Message.LongestName - end.Length)).TrimEnd() + end;
+            }
+            return now;
+        }
+    }
+}

@@ -108,11 +108,11 @@ namespace FootRace
             return t => ModelLibrary.Paint(line, ModelLibrary.Colour("#a8f0ff", 1 - t));
         });
 
-        public override void Tracer(Point from, Point to) => Pass("Tracer", Vector3.zero, 0.3f, made =>
+        public override void Tracer(Point from, Point to, bool yours = true) => Pass("Tracer", Vector3.zero, 0.3f, made =>
         {
-            Vector3 start = _hands.Barrel ?? CourseView.ToUnity(from), end = CourseView.ToUnity(to);
+            Vector3 start = yours && _hands.Barrel is Vector3 barrel ? barrel : CourseView.ToUnity(from), end = CourseView.ToUnity(to);
             // From the scope the line would fill the view, so start it a little way out.
-            if (_hud.Scoped) start = Vector3.Lerp(start, end, 0.15f) + Vector3.down * 0.05f;
+            if (yours && _hud.Scoped) start = Vector3.Lerp(start, end, 0.15f) + Vector3.down * 0.05f;
             var line = Between(start, end, ModelLibrary.Colour("#ffc93c"), 0.05f, made);
             return t => line.widthMultiplier = 0.05f * (1 - t);
         });
@@ -125,7 +125,7 @@ namespace FootRace
             return line;
         }
 
-        public override void Flash(Point at) => Pass("Flash", _hands.Barrel ?? CourseView.ToUnity(at), 0.07f, made =>
+        public override void Flash(Point at, bool yours = true) => Pass("Flash", yours && _hands.Barrel is Vector3 barrel ? barrel : CourseView.ToUnity(at), 0.07f, made =>
         {
             var star = _library.Shape(PrimitiveType.Cube, _library.Glow, ModelLibrary.Colour("#ffc93c"), made, Vector3.zero, Vector3.one * 0.2f).transform;
             star.localRotation = UnityEngine.Random.rotation;

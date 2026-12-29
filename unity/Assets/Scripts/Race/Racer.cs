@@ -23,6 +23,8 @@ namespace FootRace
         public abstract void Take(ShoveHit hit);
         /// <summary>Called every tick while a rope drags them.</summary>
         public virtual void Pull(Vector3 velocity) { }
+        /// <summary>Caught by the freeze ray. The rules have already frozen them, unless their own computer has to.</summary>
+        public virtual void Chill() { }
         /// <summary>For the swapper.</summary>
         public virtual void Place(Vector3 at, Vector3 velocity) { }
         /// <summary>Loses what's in hand.</summary>
