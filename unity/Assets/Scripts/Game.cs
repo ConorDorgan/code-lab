@@ -61,7 +61,12 @@ namespace FootRace
                 Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup))
             });
             // The ` key opens the console, and the mouse has to be free to use it.
-            if (DebugLogManager.Instance) DebugLogManager.Instance.OnLogWindowShown += () => Controls.Capture(false);
+            if (DebugLogManager.Instance)
+            {
+                DebugLogManager.Instance.OnLogWindowShown += () => Controls.Capture(false);
+                // Or the arrow keys wander off the menus into its hidden buttons.
+                foreach (var s in DebugLogManager.Instance.GetComponentsInChildren<UnityEngine.UI.Selectable>(true)) s.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+            }
             Online = new Online(this, sections);
             Menus.Lobby = Online.Room;
             Load(0); // something to look at behind the menu

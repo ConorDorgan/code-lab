@@ -72,6 +72,74 @@ namespace FootRace
             Refresh();
         }
 
+        // ---------- Keys and gamepads ----------
+
+        /// <summary>
+        /// Says where each direction goes from everything here. Left to itself, Unity misses the switches between sliders and the buttons inside cards.
+        /// </summary>
+        private void Wire()
+        {
+            if (!EventSystemReady) return;
+            var cards = Waiting.GetComponentsInChildren<CourseRow>();
+            var playing = Playing.GetComponentsInChildren<CourseRow>();
+            bool rules = RulesPage.activeSelf;
+            var (ruleParts, itemParts) = (Parts(_rules.Select(r => r.Row)), Parts(_items.Select(r => r.Row)));
+            CourseRow card = cards.FirstOrDefault(), first = playing.FirstOrDefault(), last = playing.LastOrDefault();
+
+            if (rules)
+            {
+                Go(CoursesTab, right: Any(RulesTab), down: Any(Reset, ruleParts[0]));
+                Go(RulesTab, left: Any(CoursesTab), down: Any(LastPlace));
+                Go(Reset, up: Any(CoursesTab), right: Any(FirstPlace), down: ruleParts[0]);
+                Go(FirstPlace, up: Any(CoursesTab), left: Any(Reset, ruleParts[0]), right: Any(LastPlace), down: itemParts[0]);
+                Go(LastPlace, up: Any(RulesTab), left: Any(FirstPlace), down: itemParts[0]);
+                Column(ruleParts, Any(Reset, CoursesTab), Leave);
+                Column(itemParts, Any(FirstPlace), Any(Begin, Leave));
+                Go(Leave, up: ruleParts[ruleParts.Count - 1], right: Any(Begin));
+                Go(Begin, up: itemParts[itemParts.Count - 1], left: Leave);
+                return;
+            }
+            Go(CoursesTab, right: Any(RulesTab), down: Any(AddAll, RandomOrder));
+            Go(RulesTab, left: Any(CoursesTab), down: Any(RandomOrder));
+            Go(AddAll, up: Any(CoursesTab), right: Any(RandomOrder), down: Any(card?.Move, Leave));
+            Go(RandomOrder, up: Any(CoursesTab), left: Any(AddAll, card?.Move), right: Any(RemoveAll), down: Any(first?.Try, first?.Move, Begin, Leave));
+            Go(RemoveAll, up: Any(RulesTab), left: Any(RandomOrder), down: Any(first?.Move, Leave));
+            for (int i = 0; i < cards.Length; i++)
+            {
+                Go(cards[i].Move, up: i < CardsAcross ? Any(AddAll, CoursesTab) : cards[i - CardsAcross].Move, down: i + CardsAcross < cards.Length ? cards[i + CardsAcross].Move : Leave,
+                    left: i % CardsAcross > 0 ? Any(cards[i - 1].Try, cards[i - 1].Move) : null, right: Any(cards[i].Try, Next(i)));
+                Go(cards[i].Try, up: i < CardsAcross ? Any(AddAll, CoursesTab) : cards[i - CardsAcross].Try, down: i + CardsAcross < cards.Length ? cards[i + CardsAcross].Try : Leave,
+                    left: cards[i].Move, right: Next(i));
+            }
+            UnityEngine.UI.Selectable Next(int i) => (i + 1) % CardsAcross > 0 && i + 1 < cards.Length ? cards[i + 1].Move : Any(first?.Try, first?.Move, RandomOrder);
+            for (int i = 0; i < playing.Length; i++)
+            {
+                CourseRow row = playing[i], above = i > 0 ? playing[i - 1] : null, below = i + 1 < playing.Length ? playing[i + 1] : null;
+                Go(row.Try, up: Any(above?.Try, RandomOrder), down: Any(below?.Try, Begin), left: Any(card?.Move), right: Any(row.Sooner, row.Move));
+                Go(row.Sooner, up: Any(above?.Sooner, above?.Move, RandomOrder), down: Any(below?.Sooner, Begin), left: Any(row.Try, card?.Move), right: row.Move);
+                Go(row.Move, up: Any(above?.Move, RemoveAll), down: Any(below?.Move, Begin), left: Any(row.Sooner, row.Try, card?.Move));
+            }
+            Go(Leave, up: Any(cards.LastOrDefault()?.Move, first?.Move, CoursesTab), right: Any(Begin));
+            Go(Begin, up: Any(last?.Move, RandomOrder), left: Leave);
+        }
+
+        private const int CardsAcross = 3; // as MenuBuilder lays them out
+        private static bool EventSystemReady => UnityEngine.EventSystems.EventSystem.current;
+
+        private static List<UnityEngine.UI.Selectable> Parts(IEnumerable<SettingRow> rows) =>
+            rows.Select(r => r.Slider.gameObject.activeSelf ? (UnityEngine.UI.Selectable)r.Slider : r.Switch).ToList();
+
+        private static void Column(List<UnityEngine.UI.Selectable> parts, UnityEngine.UI.Selectable above, UnityEngine.UI.Selectable below)
+        {
+            for (int i = 0; i < parts.Count; i++) Go(parts[i], i > 0 ? parts[i - 1] : above, i + 1 < parts.Count ? parts[i + 1] : below);
+        }
+
+        /// <summary>The first of these that's there and can be pressed.</summary>
+        private static UnityEngine.UI.Selectable Any(params UnityEngine.UI.Selectable[] choices) => choices.FirstOrDefault(c => c && c.gameObject.activeSelf && c.interactable);
+
+        private static void Go(UnityEngine.UI.Selectable from, UnityEngine.UI.Selectable up = null, UnityEngine.UI.Selectable down = null, UnityEngine.UI.Selectable left = null, UnityEngine.UI.Selectable right = null) =>
+            from.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };
+
         /// <summary>Match Setup with the title behind it, so Back always leads somewhere.</summary>
         public void ShowSetup()
         {
@@ -91,12 +159,17 @@ namespace FootRace
             RulesPage.SetActive(rules);
             Light(CoursesTab, !rules);
             Light(RulesTab, rules);
+            if (_rows.Count > 0) Wire();
         }
 
         private void Light(Button button, bool on)
         {
-            button.targetGraphic.color = on ? TabOn : TabOff;
-            foreach (var text in button.GetComponentsInChildren<TMP_Text>(true)) text.color = on ? TabInkOn : TabInkOff;
+            var (face, ink) = on ? (TabOn, TabInkOn) : (TabOff, TabInkOff);
+            button.targetGraphic.color = face;
+            button.transform.Find("Edge").GetComponent<UnityEngine.UI.Image>().color = new Color(face.r * 0.58f, face.g * 0.58f, face.b * 0.58f);
+            foreach (Transform part in button.targetGraphic.transform)
+                if (part.name != "Shine" && part.TryGetComponent(out UnityEngine.UI.Image icon)) icon.color = ink;
+            foreach (var text in button.GetComponentsInChildren<TMP_Text>(true)) text.color = ink;
         }
 
         private void Change(Action change, bool courses = true)
@@ -123,6 +196,7 @@ namespace FootRace
             RemoveAll.interactable = count > 0;
             AddAll.interactable = count < _library.Count;
             Summary.text = count == 0 ? "Pick at least one course to race on." : $"{count} {(count == 1 ? "course" : "courses")}{(_setup.RandomOrder ? ", shuffled" : "")}  •  {(_setup.HasCustomRules ? "Your own rules" : "Usual rules")}";
+            Wire();
         }
 
         // ---------- Courses ----------

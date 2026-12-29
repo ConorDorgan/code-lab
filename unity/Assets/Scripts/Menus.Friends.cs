@@ -137,8 +137,7 @@ namespace FootRace
             ChangeSetup.gameObject.SetActive(host);
             HostWait.gameObject.SetActive(!host);
             RoomNote.text = players < 2 ? "Send the code to your friends" : $"{players} of {_lobby.MostPlayers} runners in";
-            RoomSetup.gameObject.SetActive(host);
-            RoomSetup.text = Summary.text;
+            RoomSetup.text = host ? Summary.text : "The host picks the courses and rules";
             if (!UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject) UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(First(LobbyScreen));
         }
 

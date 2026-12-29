@@ -332,7 +332,7 @@ namespace FootRace.Editor
             root.GetComponent<Image>().raycastTarget = true;
             Inset(Slab("Edge", root, Darker(colour, 0.58f), round - 3, lean), Edge, Edge, Edge, Edge);
             var face = Inset(Slab("Face", root, colour, round - 3, lean), Edge, Edge + Lip, Edge, Edge);
-            var shine = Slab("Shine", face, Color.white.With(0.17f), round - 6, lean);
+            var shine = Slab("Shine", face, Color.white.With(colour.grayscale < 0.35f ? 0.07f : 0.17f), round - 6, lean);
             shine.anchorMin = new Vector2(0, 0.52f);
             Inset2(shine, 5, 0, 5, 5);
 
@@ -344,7 +344,7 @@ namespace FootRace.Editor
             if (words.Length > 0)
             {
                 var text = Text("Words", face, words, letters, ink, _heavy, icon == null ? TextAlignmentOptions.Center : TextAlignmentOptions.Left).Fit(18);
-                Inset(text.rectTransform, icon == null ? 14 : size.y * 0.32f + Mathf.Min(size.y * 0.52f, 60) + 18, 0, 14, 0);
+                Inset(text.rectTransform, icon == null ? Mathf.Min(14, size.x * 0.08f) : size.y * 0.32f + Mathf.Min(size.y * 0.52f, 60) + 18, 0, Mathf.Min(14, size.x * 0.08f), 0);
             }
             var button = root.gameObject.AddComponent<Button>();
             button.targetGraphic = face.GetComponent<Image>();

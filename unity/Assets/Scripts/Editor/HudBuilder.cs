@@ -237,7 +237,7 @@ namespace FootRace.Editor
             var tip = Child(name, race);
             Pin(tip, Bottom, new Vector2(0, up), new Vector2(wide, 74));
             Slab("Edge", tip, Ink.With(0.88f), 20, Lean);
-            Stretch(Keys("Keys", tip, 44, Cream, parts));
+            Stretch(Keys("Keys", tip, 40, Cream, parts));
             var group = tip.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0;
             return group;
@@ -245,8 +245,9 @@ namespace FootRace.Editor
 
         private static void Tips(Hud hud, Transform race)
         {
-            hud.Hint = Tip("Controls", race, 40, 960, "#W", "#A", "#S", "#D", "Run", "#Space", "Jump", "#E", "Dive", "#F", "Shove");
+            hud.Hint = Tip("Controls", race, 40, 850, "#W", "#A", "#S", "#D", "Run", "#Space", "Jump", "#E", "Dive", "#F", "Shove");
             hud.WallTip = Tip("Wall Tip", race, 150, 860, "#Space", "Jump at the wall to run along it, and again to leap off");
+            hud.LimpTip = Tip("Limp Tip", race, 150, 420, "#Space", "Get up sooner");
             hud.BoxTip = Tip("Box Tip", race, 150, 640, "@box", "Run through a box to get a pick-up");
         }
 

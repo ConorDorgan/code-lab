@@ -43,9 +43,9 @@ namespace FootRace.Editor
         private static RectTransform Lettering(string name, Transform parent, string words, float size, Color face, Color side)
         {
             var whole = Child(name, parent);
-            foreach (var (layer, colour, down) in new[] { ("Base", Ink, 0.115f), ("Side 3", side, 0.09f), ("Side 2", side, 0.06f), ("Side 1", side, 0.03f), ("Face", face, 0f) })
+            foreach (var (layer, colour, down) in new[] { ("Base 2", Ink, 0.085f), ("Base 1", Ink, 0f), ("Side 4", side, 0.085f), ("Side 3", side, 0.065f), ("Side 2", side, 0.045f), ("Side 1", side, 0.025f), ("Face", face, 0f) })
             {
-                var text = Text(layer, whole, words, size, colour, _sign, TextAlignmentOptions.Left, true);
+                var text = Text(layer, whole, words, size, colour, _sign, TextAlignmentOptions.Left, colour == Ink);
                 Inset(text.rectTransform, 0, -down * size, 0, down * size);
             }
             return whole;
@@ -71,9 +71,6 @@ namespace FootRace.Editor
             Pin(run, TopLeft, new Vector2(172, -150), new Vector2(760, 270));
             var rigger = Lettering("Rigger", sway, "RIGGER", 186, Yellow, Colour("#c96a00"));
             Pin(rigger, TopLeft, new Vector2(4, 0), new Vector2(900, 220));
-            var strap = Tape("Strap", sway, 34);
-            Pin(strap, TopLeft, new Vector2(10, -262), new Vector2(150, 34));
-            strap.localRotation = Quaternion.Euler(0, 0, -7);
 
             Button Item(string name, string words, string icon, Color colour, Color ink, float up, Vector2 size, float letters, float delay)
             {
@@ -90,14 +87,15 @@ namespace FootRace.Editor
             menus.FriendsNote = TextAt("Friends Note", menus.Friends.transform, "Not ready yet", 26, Cream, Right, new Vector2(230, 0), new Vector2(210, 60), _heavy, TextAlignmentOptions.Left, true);
             menus.FriendsNote.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
 
-            Help(front);
+            Help(front, 30, true);
         }
 
         /// <summary>Along the bottom of a screen: which keys do what.</summary>
-        private static void Help(Transform screen, float up = 26)
+        private static void Help(Transform screen, float up, bool backed = false)
         {
-            var help = Keys("Help", screen, 36, Cream, "#Enter", "Choose", "#Esc", "Back", "@pad", "A / B");
-            Pin(help, BottomRight, new Vector2(-44, up), new Vector2(560, 44));
+            if (backed) Pin(Slab("Help Back", screen, Ink.With(0.85f), 18, Lean), BottomRight, new Vector2(-40, up - 10), new Vector2(520, 62));
+            var help = Keys("Help", screen, 42, Cream, "#Enter", "Choose", "#Esc", "Back", "@pad", "A / B");
+            Pin(help, BottomRight, new Vector2(-52, up), new Vector2(560, 44));
             help.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
         }
 
@@ -227,8 +225,8 @@ namespace FootRace.Editor
             row.Label = Text("Name", face, "", 27, Cream, _heavy, TextAlignmentOptions.Left).Fit(18);
             Inset(row.Label.rectTransform, 14, 34, 62, 0);
             row.Label.rectTransform.anchorMax = BottomRight;
-            row.Label.rectTransform.sizeDelta = new Vector2(-76, 40);
-            row.Label.rectTransform.anchoredPosition = new Vector2(-24, 54);
+            row.Label.rectTransform.sizeDelta = new Vector2(-124, 40);
+            row.Label.rectTransform.anchoredPosition = new Vector2(-48, 54);
             row.Stars = Stars(face, BottomLeft, new Vector2(12, 7), 28);
             row.StarOff = Deep;
             row.Hardness = TextAt("Hardness", face, "", 23, Cream, BottomLeft, new Vector2(100, 4), new Vector2(130, 34), _heavy, TextAlignmentOptions.Left);
@@ -262,15 +260,15 @@ namespace FootRace.Editor
             Pin(number, Left, new Vector2(10, 0), new Vector2(54, 70));
             row.Place = Text("Place", number, "1", 32, Ink, _sign).Fit(18);
             var picture = Raw("Picture", body, "Rays", Color.white);
-            Pin(picture.rectTransform, Left, new Vector2(74, 0), new Vector2(126, 72));
+            Pin(picture.rectTransform, Left, new Vector2(72, 0), new Vector2(112, 72));
             row.Picture = picture;
-            row.Label = TextAt("Name", body, "", 29, Cream, Left, new Vector2(214, 15), new Vector2(222, 40), _heavy, TextAlignmentOptions.Left).Fit(18);
-            row.Stars = Stars(body, Left, new Vector2(212, -21), 26);
+            row.Label = TextAt("Name", body, "", 29, Cream, Left, new Vector2(198, 15), new Vector2(194, 40), _heavy, TextAlignmentOptions.Left).Fit(18);
+            row.Stars = Stars(body, Left, new Vector2(196, -21), 26);
             row.StarOff = Deep;
-            row.Try = Button("Try", body, "Try", Cream, Ink, Right, new Vector2(-150, 0), new Vector2(78, 60), 23, null, 0, 12);
-            row.Sooner = Button("Sooner", body, "", Cyan, Ink, Right, new Vector2(-80, 0), new Vector2(62, 60), 23, "back", 0, 12);
+            row.Try = Button("Try", body, "Try", Cream, Ink, Right, new Vector2(-124, 0), new Vector2(66, 60), 23, null, 0, 12);
+            row.Sooner = Button("Sooner", body, "", Cyan, Ink, Right, new Vector2(-66, 0), new Vector2(54, 60), 23, "back", 0, 12);
             row.Sooner.transform.Find("Face/back").localRotation = Quaternion.Euler(0, 0, -90);
-            row.Move = Button("Move", body, "", Red, Cream, Right, new Vector2(-10, 0), new Vector2(62, 60), 23, "cross", 0, 12);
+            row.Move = Button("Move", body, "", Red, Cream, Right, new Vector2(-8, 0), new Vector2(54, 60), 23, "cross", 0, 12);
             row.gameObject.SetActive(false);
             return row;
         }
@@ -391,12 +389,12 @@ namespace FootRace.Editor
         {
             var page = Fill("Courses", body);
             menus.CoursesPage = page.gameObject;
-            var all = Column("All Courses", page, 0, 1130, "Course yard", out _);
+            var all = Column("All Courses", page, 0, 1085, "Course yard", out _);
             menus.AddAll = Button("Add All", all, "Add all", Cyan, Ink, TopRight, new Vector2(-46, -14), new Vector2(160, 62), 26);
             TextAt("Tip", all, "Press a course to add it, or drag it across", 25, Muted, TopRight, new Vector2(-230, -22), new Vector2(560, 50), _body, TextAlignmentOptions.Right);
-            menus.Waiting = List(Inset(Tray("Tray", all), 24, 26, 24, 88), 3, new Vector2(336, 262), 8);
+            menus.Waiting = List(Inset(Tray("Tray", all), 24, 26, 24, 88), 3, new Vector2(321, 262), 8);
 
-            var playing = Column("Running Order", page, 1160, 640, "", out var title);
+            var playing = Column("Running Order", page, 1112, 688, "", out var title);
             menus.PlayingTitle = title;
             title.rectTransform.sizeDelta = new Vector2(330, 60);
             menus.RandomOrder = Button("Random Order", playing, "Shuffle", Plate, Cream, TopRight, new Vector2(-112, -14), new Vector2(178, 62), 25, "dice");
@@ -469,7 +467,9 @@ namespace FootRace.Editor
             var working = Child("Working", body);
             Pin(working, Bottom, Vector2.zero, new Vector2(620, 74));
             Slab("Edge", working, Ink, 16, Lean);
-            Icon("gear", working, Yellow, Left, new Vector2(30, 0), 52).gameObject.AddComponent<Drift>().Spin = -160;
+            var gear = Icon("gear", working, Yellow, Left, new Vector2(56, 0), 52);
+            gear.rectTransform.pivot = Middle;
+            gear.gameObject.AddComponent<Drift>().Spin = -160;
             menus.WorkingText = Text("Words", working, "", 32, Cream, _heavy);
             menus.Working = working.gameObject;
 
@@ -571,13 +571,13 @@ namespace FootRace.Editor
             menus.End = Item("End", "End match", "leave", Red, Cream, 714, new Vector2(400, 96), 0.16f);
 
             var rules = Board("Rules", pause);
-            Pin(rules, BottomRight, new Vector2(-60, 100), new Vector2(480, 420));
+            Pin(rules, BottomRight, new Vector2(-50, 116), new Vector2(480, 420));
             rules.Comes(new Vector2(600, 0), 0.06f);
             TextAt("Heading", rules, "House rules", 36, Yellow, Top, new Vector2(0, -22), new Vector2(420, 56), _heavy);
             menus.PauseRules = Text("Words", rules, "", 28, Cream, _body).Fit(18);
             Inset(menus.PauseRules.rectTransform, 30, 26, 30, 84);
             menus.PauseRulesPanel = rules.gameObject;
-            Help(pause);
+            Help(pause, 30, true);
         }
 
         private static void Finish(Menus menus, Transform root)
