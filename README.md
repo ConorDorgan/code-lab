@@ -1,4 +1,4 @@
-# Foot race game (untitled)
+# Rigger Run
 
 An online 3D parkour foot race to play with friends. Shove people off ledges, grab pick-ups, and choose
 a new upgrade after every race.

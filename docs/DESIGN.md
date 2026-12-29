@@ -1,6 +1,6 @@
 # Game design
 
-A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
+A 3D, low-poly, silly foot race for 2–8 friends online. The name is **Rigger Run**.
 
 ## Decided
 
@@ -40,7 +40,6 @@ A 3D, low-poly, silly foot race for 2–8 friends online. Working title only.
 
 ## Still open
 
-- The game's name.
 
 ## Networking plan
 

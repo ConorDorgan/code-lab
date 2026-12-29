@@ -62,8 +62,17 @@ const check = (ok, text) => { console.log(ok ? 'ok  ' : 'FAIL', text); if (!ok) 
       check(await p.evaluate(() => editor.play.aim.held), `${name}: Aim stays up after a tap`);
       const had = await p.evaluate(() => editor.play.item?.uses);
       await p.waitForTimeout(600);
-      await p.touchscreen.tap(...await mid('.tap.use'));
-      await p.waitForTimeout(200);
+      // Nobody can shoot while stunned, falling or climbing, and a rival may have just bumped into this one.
+      const state = () => p.evaluate(() => { const q = editor.play; return { able: q.motor.state === 'Normal' && !(q.motor.stun > 0) && !q.falling && !q.effects.frozen, state: q.motor.state, stun: q.motor.stun, falling: q.falling, item: q.item, race: q.race?.waiting }; });
+      let was;
+      for (let tries = 0; tries < 3; tries++) {
+        await p.waitForFunction(() => { const q = editor.play; return q.motor.state === 'Normal' && !(q.motor.stun > 0) && !q.falling && !q.effects.frozen; }, null, { timeout: 8000 }).catch(() => {});
+        was = await state();
+        await p.touchscreen.tap(...await mid('.tap.use'));
+        await p.waitForTimeout(200);
+        if (await p.evaluate(n => editor.play.item?.uses < n || !editor.play.item, had)) break;
+        console.log('     not yet:', JSON.stringify([was, await state()]));
+      }
       check(await p.evaluate(n => editor.play.item?.uses < n || !editor.play.item, had), `${name}: Use shoots`);
     } else check(false, `${name}: Aim shows with a pistol`);
     // Everyone to the finish.

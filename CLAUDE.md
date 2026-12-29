@@ -1,4 +1,4 @@
-# Foot race game
+# Rigger Run
 
 Online 3D parkour foot race for friends. Read `docs/DESIGN.md` for what is decided, assumed and open,
 and `docs/UNITY_SETUP.md` before any Unity work.

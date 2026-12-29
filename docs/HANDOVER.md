@@ -12,6 +12,7 @@ For the Claude session that carries on from the browser version. Read this, then
 
 ## What the owner has decided
 
+- The game is called **Rigger Run**. Use it for the Unity product name and anything players see. Code keeps its `FootRace` names.
 - Super Battle Golf is the lowest acceptable standard for how it looks. The character style is approved: keep it.
 - Assets are made for free with Blender scripts. Don't use Meshy.
 - Didn't finish means no points. Everyone has 45 seconds to finish after the winner. The storm's 5-second penalty stays.
@@ -20,7 +21,7 @@ For the Claude session that carries on from the browser version. Read this, then
 
 ## Not decided
 
-- The game's name, and which networking package to use in Unity.
+- Which networking package to use in Unity.
 - Whether phones matter for the Unity version, or only PC.
 
 ## First goal
