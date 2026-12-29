@@ -5,20 +5,18 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using Image = UnityEngine.UI.Image;
-using Button = UnityEngine.UI.Button;
+using RawImage = UnityEngine.UI.RawImage;
 
 namespace FootRace.Editor
 {
-    /// <summary>Makes the clock, health bar and everything else shown in a race, in the browser version's colours.</summary>
+    /// <summary>Lays out what's shown during a race. Hud.cs makes it work, MenuBuilder has the screens and UiKit the pieces.</summary>
     public static partial class HudBuilder
     {
-        private const string RoundedPath = "Assets/UI/Rounded.png";
-        private static readonly Color Ink = Colour("#14304a"), Gold = Colour("#ffc93c"), GoldInk = Colour("#3b2a00"), Green = Colour("#4fbf5b"), Soft = Colour("#e8f3fb");
-
-        private static Color Colour(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
+        private const float Side = 40; // clear of the edges, which some televisions cut off
 
         public static Hud Build()
         {
+            Fonts();
             var events = new GameObject("Event System");
             events.AddComponent<EventSystem>();
             events.AddComponent<InputSystemUIInputModule>();
@@ -29,9 +27,11 @@ namespace FootRace.Editor
             var scaler = root.AddComponent<UnityEngine.UI.CanvasScaler>();
             scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand; // never less room than this, whatever the screen's shape
             root.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             var hud = root.AddComponent<Hud>();
+            hud.Difficulties = Levels;
+            hud.StarOff = Ink.With(0.35f);
 
             Race(hud, root.transform);
             Menus(root);
@@ -39,55 +39,272 @@ namespace FootRace.Editor
             return hud;
         }
 
+        private static Color[] Levels => new[] { Green, Yellow, Colour("#ff5a4d") };
+
         private static void Race(Hud hud, Transform root)
         {
             var race = Fill("Race", root);
             hud.Race = race.gameObject;
-
-            var name = Panel("Course", race, Color.white);
-            Pin(name, new Vector2(0, 1), new Vector2(32, -32), new Vector2(380, 68));
-            hud.Course = Text("Text", name, "", 34, Ink);
-
-            var clock = Panel("Clock", race, Color.white);
-            Pin(clock, Vector2.one, new Vector2(-32, -32), new Vector2(180, 80));
-            hud.Clock = Text("Text", clock, "0.0", 48, Ink);
-
             Aiming(hud, race);
+            var panels = Fill("Panels", race);
+            hud.Panels = panels.gameObject.AddComponent<CanvasGroup>();
 
-            var item = Panel("Item", race, Color.white);
-            Pin(item, Vector2.one, new Vector2(-32, -128), new Vector2(560, 100));
+            Heading(hud, panels);
+            Progress(hud, panels);
+            Vitals(hud, panels);
+            InHand(hud, panels);
+            Tips(hud, panels);
+            Messages(hud, panels);
+        }
+
+        private static void Heading(Hud hud, Transform race)
+        {
+            var name = Child("Course", race);
+            Pin(name, TopLeft, new Vector2(Side + 6, -34), new Vector2(500, 60));
+            var place = Pin(Tag("Place", name, "1/5", 32, Yellow, Ink, out var number), Left, Vector2.zero, new Vector2(104, 58));
+            hud.Place = number;
+            hud.Course = TextAt("Name", name, "", 38, Cream, Left, new Vector2(122, 0), new Vector2(480, 60), _heavy, TextAlignmentOptions.Left, true);
+            place.SetAsLastSibling();
+
+            var clock = Child("Clock", race);
+            Pin(clock, TopRight, new Vector2(-Side, -28), new Vector2(270, 84));
+            Slab("Edge", clock, Ink, 16, Lean);
+            Inset(Slab("Plate", clock, Plate, 12, Lean), 5, 5, 5, 5);
+            Icon("clock", clock, Yellow, Left, new Vector2(20, 0), 46);
+            hud.Clock = Text("Time", clock, "0.0", 46, Cream, _sign, TextAlignmentOptions.Right);
+            Inset(hud.Clock.rectTransform, 70, 0, 26, 0);
+        }
+
+        /// <summary>How far along everyone is, with a flag at each checkpoint.</summary>
+        private static void Progress(Hud hud, Transform race)
+        {
+            var bar = Child("Progress", race);
+            Pin(bar, Top, new Vector2(0, -52), new Vector2(640, 26));
+            Slab("Edge", bar, Ink, 13);
+            var track = Fill("Track", bar, 5);
+            hud.Track = track;
+            Slab("Groove", track, Plate, 8);
+            hud.TrackDone = Slab("Done", track, Yellow, 8);
+            hud.FlagWaiting = Muted;
+            hud.FlagPassed = Green;
+
+            var flag = Icon("flag", track, Muted, Left, Vector2.zero, 30);
+            hud.Flag = flag.rectTransform;
+            hud.Flag.pivot = new Vector2(0.2f, 0);
+            hud.Flag.anchoredPosition = new Vector2(0, 4);
+            Outline(flag);
+            flag.gameObject.SetActive(false);
+            var finish = Child("Finish", track);
+            Pin(finish, Right, new Vector2(30, 0), new Vector2(46, 46));
+            finish.pivot = Middle;
+            Slab("Edge", finish, Ink, 14);
+            Inset(Slab("Face", finish, Orange, 10), 4, 4, 4, 4);
+            Icon("crown", finish, Cream, Middle, Vector2.zero, 28);
+
+            RectTransform Mark(string called, float size, Color colour)
+            {
+                var mark = Child(called, track);
+                Pin(mark, Left, Vector2.zero, Vector2.one * size);
+                mark.pivot = Middle;
+                var disc = Fill("Colour", mark).gameObject.AddComponent<Image>(); // ShowOthers colours this
+                disc.sprite = Picture("Disc");
+                disc.color = colour;
+                disc.raycastTarget = false;
+                Outline(disc);
+                return mark;
+            }
+            hud.Other = Mark("Friend", 24, Cyan);
+            hud.Other.gameObject.SetActive(false);
+            hud.You = Mark("You", 34, Cream);
+            Icon("play", hud.You, Red, Middle, new Vector2(1, 0), 20);
+        }
+
+        private static void Outline(Image image)
+        {
+            var edge = image.gameObject.AddComponent<UnityEngine.UI.Outline>();
+            edge.effectColor = Ink;
+            edge.effectDistance = Vector2.one * 3;
+        }
+
+        private static void Vitals(Hud hud, Transform race)
+        {
+            var health = Child("Health", race);
+            Pin(health, BottomLeft, new Vector2(Side + 10, 36), new Vector2(470, 74));
+            var bar = Slab("Edge", health, Ink, 14, Lean);
+            Inset(bar, 46, 10, 0, 10);
+            var track = Slab("Track", bar, Deep, 9, Lean);
+            Inset(track, 6, 6, 6, 6);
+            var room = Fill("Room", track);
+            hud.HealthLost = Slab("Lost", room, Color.white, 9, Lean);
+            hud.HealthBar = Slab("Left", room, Green, 9, Lean);
+            hud.HealthColour = hud.HealthBar.GetComponent<Image>();
+            hud.HealthColours = new Gradient
+            {
+                mode = GradientMode.Fixed,
+                colorKeys = new[] { new GradientColorKey(Red, 0.3f), new GradientColorKey(Orange, 0.55f), new GradientColorKey(Green, 1) },
+                alphaKeys = new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) }
+            };
+            var shine = Slab("Shine", room, Color.white.With(0.2f), 6, Lean);
+            shine.anchorMin = new Vector2(0, 0.55f);
+            Inset2(shine, 4, 0, 4, 4);
+            for (int i = 1; i < 4; i++) // a mark at each quarter
+            {
+                var notch = Child("Notch", room);
+                notch.anchorMin = new Vector2(i / 4f, 0);
+                notch.anchorMax = new Vector2(i / 4f, 1);
+                notch.sizeDelta = new Vector2(4, 0);
+                var look = notch.gameObject.AddComponent<Image>();
+                look.color = Ink.With(0.55f);
+                look.raycastTarget = false;
+                notch.gameObject.AddComponent<Slant>().Lean = Lean;
+            }
+            hud.Health = Text("Number", bar, "100", 32, Cream, _heavy, TextAlignmentOptions.Right, true);
+            Inset(hud.Health.rectTransform, 0, 0, 22, 0);
+
+            var heart = Child("Heart", health);
+            Pin(heart, Left, new Vector2(42, 0), Vector2.one * 92);
+            heart.pivot = Middle;
+            hud.Heart = heart;
+            Icon("heart", heart, Ink, Middle, new Vector2(0, -3), 100);
+            Icon("heart", heart, Red, Middle, Vector2.zero, 78);
+        }
+
+        private static void InHand(Hud hud, Transform race)
+        {
+            var item = Child("Item", race);
+            Pin(item, BottomRight, new Vector2(-Side, 36), new Vector2(470, 150));
             hud.Item = item.gameObject;
-            var icon = Child("Icon", item);
-            Pin(icon, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(76, 76));
-            hud.ItemIcon = icon.gameObject.AddComponent<UnityEngine.UI.RawImage>();
-            hud.ItemIcon.raycastTarget = false;
-            hud.ItemText = Text("Text", item, "", 23, Ink);
-            hud.ItemText.alignment = TextAlignmentOptions.Left;
-            hud.ItemText.rectTransform.offsetMin = new Vector2(104, 0);
+            var plate = Slab("Edge", item, Ink, 18, Lean);
+            Inset(plate, 0, 0, 74, 16);
+            Inset(Slab("Plate", plate, Plate, 13, Lean), 5, 5, 5, 5);
+            hud.ItemName = Text("Name", plate, "", 32, Yellow, _heavy, TextAlignmentOptions.Left).Fit(20);
+            Inset(hud.ItemName.rectTransform, 34, 66, 84, 8);
+            var keys = Keys("Keys", plate, 38, Cream, "@mouse_left", "Shoot", "@mouse_right", "Aim");
+            Inset(keys, 24, 14, 80, 74);
+            keys.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            hud.UseWord = keys.GetChild(1).GetComponent<TMP_Text>();
+            // Aiming is one thing to show or hide, so it gets its own holder.
+            var aim = Child("Aiming", keys);
+            var layout = aim.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            layout.spacing = 7;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            var second = keys.GetChild(2);
+            hud.AimWord = keys.GetChild(3).GetComponent<TMP_Text>();
+            second.SetParent(aim, false);
+            hud.AimWord.transform.SetParent(aim, false);
+            hud.AimHint = aim.gameObject;
 
-            var note = Panel("Note", race, Color.white);
-            Pin(note, new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(720, 116));
-            hud.NotePanel = note.gameObject;
-            hud.NoteText = Text("Text", note, "", 25, Ink);
+            var crate = Child("Crate", item);
+            Pin(crate, Right, new Vector2(-78, 6), Vector2.one * 156);
+            crate.pivot = Middle;
+            crate.localRotation = Quaternion.Euler(0, 0, 5);
+            hud.ItemCrate = crate;
+            Slab("Edge", crate, Ink, 26);
+            Inset(Slab("Side", crate, Darker(Yellow, 0.6f), 20), 6, 6, 6, 6);
+            var front = Inset(Slab("Face", crate, Yellow, 20), 6, 16, 6, 6);
+            Inset(Slab("Paper", front, Cream, 14), 10, 10, 10, 10);
+            var icon = Fill("Icon", front, 6).gameObject.AddComponent<RawImage>();
+            icon.raycastTarget = false;
+            hud.ItemIcon = icon;
+            var uses = Child("Uses", crate);
+            Pin(uses, TopRight, new Vector2(16, 14), new Vector2(68, 60));
+            Slab("Edge", uses, Ink, 18);
+            Inset(Slab("Face", uses, Orange, 13), 5, 5, 5, 5);
+            hud.Uses = Text("Number", uses, "8", 32, Cream, _sign);
+            hud.UsesBadge = uses.gameObject;
 
-            var health = Panel("Health", race, Ink);
-            Pin(health, Vector2.zero, new Vector2(32, 32), new Vector2(340, 52));
-            var track = Fill("Track", health);
-            track.offsetMin = Vector2.one * 6;
-            track.offsetMax = Vector2.one * -6;
-            hud.HealthBar = Panel("Bar", track, Green);
-            Stretch(hud.HealthBar);
-            hud.Health = Text("Text", health, "Health 100", 28, Color.white);
+            var pocket = Child("Pocket", item);
+            Pin(pocket, TopLeft, new Vector2(30, 74), new Vector2(330, 78));
+            hud.PocketHint = pocket.gameObject;
+            Pin(KeyCap(pocket, "Q", 44), Left, Vector2.zero, Vector2.one * 44);
+            hud.Pockets = new RawImage[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var spare = Child("Spare", pocket);
+                Pin(spare, Left, new Vector2(58 + i * 84, 0), Vector2.one * 74);
+                Slab("Edge", spare, Ink, 16);
+                Inset(Slab("Face", spare, Cream, 12), 4, 4, 4, 4);
+                var look = Fill("Icon", spare, 6).gameObject.AddComponent<RawImage>();
+                look.raycastTarget = false;
+                hud.Pockets[i] = look;
+            }
+        }
 
-            var hint = Panel("Hint", race, Color.white);
-            Pin(hint, new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(1120, 116));
-            Text("Text", hint, "WASD to run, Space to jump, E to dive, F to shove. R starts again, Esc shows the menu.\nJump at an orange wall and run along it, then jump again to push off.\nPurple boxes hold pick-ups: left click uses one, hold right click to aim a weapon.", 23, Ink);
-            hud.Hint = hint.gameObject;
+        private static CanvasGroup Tip(string name, Transform race, float up, float wide, params string[] parts)
+        {
+            var tip = Child(name, race);
+            Pin(tip, Bottom, new Vector2(0, up), new Vector2(wide, 74));
+            Slab("Edge", tip, Ink.With(0.88f), 20, Lean);
+            Stretch(Keys("Keys", tip, 44, Cream, parts));
+            var group = tip.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0;
+            return group;
+        }
+
+        private static void Tips(Hud hud, Transform race)
+        {
+            hud.Hint = Tip("Controls", race, 40, 960, "#W", "#A", "#S", "#D", "Run", "#Space", "Jump", "#E", "Dive", "#F", "Shove");
+            hud.WallTip = Tip("Wall Tip", race, 150, 860, "#Space", "Jump at the wall to run along it, and again to leap off");
+            hud.BoxTip = Tip("Box Tip", race, 150, 640, "@box", "Run through a box to get a pick-up");
+        }
+
+        private static void Messages(Hud hud, Transform race)
+        {
+            var note = Child("Note", race);
+            Pin(note, Top, new Vector2(0, -116), new Vector2(760, 130));
+            hud.NoteMove = note;
+            hud.NotePanel = note.gameObject.AddComponent<CanvasGroup>();
+            var text = Child("Says", note);
+            Pin(text, Top, new Vector2(0, -58), new Vector2(720, 60));
+            Slab("Edge", text, Ink, 14, Lean);
+            hud.NoteText = Text("Words", text, "", 26, Cream).Fit(18);
+            Inset(hud.NoteText.rectTransform, 26, 4, 26, 12);
+            var title = Tag("Title", note, "", 38, Yellow, Ink, out var words);
+            Pin(title, Top, Vector2.zero, new Vector2(430, 68));
+            hud.NoteTitle = words.Fit(24);
+
+            var intro = Child("Intro", race);
+            Pin(intro, Left, new Vector2(-30, 130), new Vector2(980, 230));
+            hud.IntroMove = intro;
+            hud.Intro = intro.gameObject.AddComponent<CanvasGroup>();
+            Inset(Slab("Shadow", intro, Ink, 20, Lean), 0, 40, 0, 40);
+            var tape = Tape("Tape", intro, 26);
+            tape.anchorMin = Vector2.zero;
+            tape.anchorMax = BottomRight;
+            tape.pivot = Bottom;
+            tape.sizeDelta = new Vector2(-60, 26);
+            tape.anchoredPosition = new Vector2(-16, 30);
+            Pin(Tag("Place", intro, "", 34, Orange, Cream, out var place), TopLeft, new Vector2(80, -10), new Vector2(330, 62));
+            hud.IntroPlace = place;
+            hud.IntroName = TextAt("Name", intro, "", 78, Yellow, Left, new Vector2(80, 4), new Vector2(860, 110), _sign, TextAlignmentOptions.Left).Fit(40);
+            hud.IntroStars = Stars(intro, TopRight, new Vector2(-54, -16), 46);
+
+            var call = Child("Callout", race);
+            Pin(call, Top, new Vector2(0, -230), new Vector2(1000, 120));
+            call.pivot = Middle;
+            hud.Callout = call.gameObject.AddComponent<CanvasGroup>();
+            hud.CalloutText = Text("Words", call, "", 72, Green, _sign, TextAlignmentOptions.Center, true);
+            hud.Callout.alpha = hud.NotePanel.alpha = hud.Intro.alpha = 0;
+        }
+
+        /// <summary>Three stars for how hard a course is, from the right-hand end.</summary>
+        private static Image[] Stars(Transform parent, Vector2 corner, Vector2 at, float size)
+        {
+            var stars = new Image[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float from = corner.x > 0.5f ? i - 2 : i;
+                Icon("star", parent, Ink, corner, at + new Vector2(from * size * 0.92f, 0), size);
+                stars[i] = Icon("star", parent, Color.white, corner, at + new Vector2(from * size * 0.92f + (corner.x > 0.5f ? -1 : 1) * size * 0.12f, -size * (corner.y > 0.75f ? 0.1f : corner.y < 0.25f ? -0.14f : -0.02f)), size * 0.76f);
+            }
+            return stars;
         }
 
         private static void Aiming(Hud hud, Transform race)
         {
-            var hurt = Picture("Hurt", race, Drawn("Edges", 128, (x, y) =>
+            var hurt = Seen("Hurt", race, Drawn("Edges", 128, (x, y) =>
             {
                 float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y));
                 return Fade("#d3221a", Mathf.InverseLerp(0.6f, 1, edge));
@@ -96,15 +313,19 @@ namespace FootRace.Editor
             hud.Hurt = hurt.gameObject.AddComponent<CanvasGroup>();
             hud.Hurt.alpha = 0;
 
-            // Seen from the middle, in halves of the screen's height.
+            // Seen from the middle, in halves of the screen's height. A yellow ring with marks round it, like a site level.
             var scope = Fill("Scope", race);
             hud.Scope = scope.gameObject;
-            var glass = Picture("Glass", scope, Drawn("Scope", 1024, (x, y) =>
+            var glass = Seen("Glass", scope, Drawn("Scope", 1024, (x, y) =>
             {
-                float away = Mathf.Sqrt(x * x + y * y);
-                if (away > 0.885f) return Fade("#0b1e30", 1);
-                if (away > 0.835f) return Fade("#14304a", Mathf.InverseLerp(0.835f, 0.84f, away));
-                return Fade("#14304a", Mathf.Min(Mathf.Abs(x), Mathf.Abs(y)) < 0.0025f ? 1 : 0);
+                float away = Mathf.Sqrt(x * x + y * y), turn = Mathf.Repeat(Mathf.Atan2(y, x) * Mathf.Rad2Deg + 2, 30), near = Mathf.Min(Mathf.Abs(x), Mathf.Abs(y)), along = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y));
+                if (away > 0.9f) return Fade("#14172e", 1);
+                if (away > 0.872f) return Fade("#ffd11f", Mathf.InverseLerp(0.9f, 0.897f, away));
+                if (away > 0.85f) return Fade("#14172e", Mathf.InverseLerp(0.85f, 0.854f, away));
+                if (away > 0.79f && turn < 1.2f + 2) return Fade("#14172e", turn > 0.8f ? 1 : 0);
+                bool notch = near < 0.018f && along > 0.05f && Mathf.Repeat(along + 0.004f, 0.1f) < 0.007f;
+                if (notch || along > 0.05f && near < (along > 0.3f ? 0.006f : 0.0022f)) return Fade("#14172e", 1);
+                return away < 0.009f ? Fade("#f23d3d", 1) : Fade("#14172e", 0);
             }));
             glass.anchorMin = new Vector2(0.5f, 0);
             glass.anchorMax = new Vector2(0.5f, 1);
@@ -112,37 +333,41 @@ namespace FootRace.Editor
             var square = glass.gameObject.AddComponent<UnityEngine.UI.AspectRatioFitter>();
             square.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.HeightControlsWidth;
             square.aspectRatio = 1;
-            hud.ScopeLeft = Side("Left", scope, 0);
-            hud.ScopeRight = Side("Right", scope, 1);
+            hud.ScopeLeft = Blank("Left", scope, 0);
+            hud.ScopeRight = Blank("Right", scope, 1);
 
             hud.Cross = Child("Crosshair", race);
             Pin(hud.Cross, Vector2.one / 2, Vector2.zero, Vector2.zero);
-            Bar("Dot", hud.Cross, 8, 8, 0);
-            hud.Ticks = new[] { Bar("Up", hud.Cross, 6, 22, 0), Bar("Down", hud.Cross, 6, 22, 0), Bar("Left", hud.Cross, 22, 6, 0), Bar("Right", hud.Cross, 22, 6, 0) };
+            Bar("Dot", hud.Cross, 10, 10, 0);
+            hud.Ticks = new[] { Bar("Up", hud.Cross, 7, 22, 0), Bar("Down", hud.Cross, 7, 22, 0), Bar("Left", hud.Cross, 22, 7, 0), Bar("Right", hud.Cross, 22, 7, 0) };
 
             var mark = Child("Hit Mark", race);
             Pin(mark, Vector2.one / 2, Vector2.zero, Vector2.zero);
             for (int i = 0; i < 4; i++)
             {
                 float turn = 45 + 90 * i;
-                Bar("Stroke", mark, 6, 24, turn).anchoredPosition = Quaternion.Euler(0, 0, turn) * Vector2.up * 30;
+                var stroke = Bar("Stroke", mark, 8, 26, turn);
+                stroke.anchoredPosition = Quaternion.Euler(0, 0, turn) * Vector2.up * 34;
+                stroke.GetChild(0).GetComponent<Image>().color = Yellow;
             }
             hud.HitMark = mark.gameObject.AddComponent<CanvasGroup>();
             hud.HitMark.alpha = 0;
 
-            hud.Lock = Picture("Lock", race, Drawn("Lock", 128, (x, y) =>
+            // Four hooks round whoever is locked on to.
+            hud.Lock = Seen("Lock", race, Drawn("Lock", 256, (x, y) =>
             {
-                float across = Mathf.Abs(x), up = Mathf.Abs(y), outer = Mathf.Max(across, up), inner = Mathf.Min(across, up);
-                if (inner < 0.36f || outer < 0.76f) return Fade("#ffffff", 0);
-                return outer > 0.95f || outer < 0.8f || inner < 0.41f ? Fade("#ffffff", 1) : Fade("#ff5a36", 1);
+                float away = Mathf.Sqrt(x * x + y * y), turn = Mathf.Repeat(Mathf.Atan2(y, x) * Mathf.Rad2Deg, 90);
+                bool edge = turn > 18 && turn < 72 && away > 0.7f && away < 0.98f;
+                if (!edge) return Fade("#ff5a36", 0);
+                return turn > 22 && turn < 68 && away > 0.76f && away < 0.92f ? Fade("#ff6b1a", 1) : Fade("#14172e", 1);
             }));
             Pin(hud.Lock, Vector2.one / 2, Vector2.zero, new Vector2(80, 80));
         }
 
-        private static RectTransform Side(string name, Transform parent, float x)
+        private static RectTransform Blank(string name, Transform parent, float x)
         {
             var side = Child(name, parent);
-            side.gameObject.AddComponent<Image>().color = Colour("#0b1e30");
+            side.gameObject.AddComponent<Image>().color = Ink;
             side.GetComponent<Image>().raycastTarget = false;
             side.anchorMin = new Vector2(x, 0);
             side.anchorMax = new Vector2(x, 1);
@@ -151,46 +376,38 @@ namespace FootRace.Editor
             return side;
         }
 
-        /// <summary>A white bar with a dark edge, so it shows on anything.</summary>
+        /// <summary>A white bar with round ends and a dark edge, so it shows on anything.</summary>
         private static RectTransform Bar(string name, Transform parent, float wide, float tall, float turn)
         {
-            var back = Child(name, parent);
-            back.gameObject.AddComponent<Image>().color = Ink;
-            back.GetComponent<Image>().raycastTarget = false;
-            Pin(back, Vector2.one / 2, Vector2.zero, new Vector2(wide + 5, tall + 5));
+            float round = Mathf.Min(wide, tall) / 2;
+            var back = Slab(name, parent, Ink, round + 3);
+            Pin(back, Vector2.one / 2, Vector2.zero, new Vector2(wide + 7, tall + 7));
             back.localRotation = Quaternion.Euler(0, 0, turn);
-            var front = Child("White", back);
-            front.gameObject.AddComponent<Image>().raycastTarget = false;
-            Pin(front, Vector2.one / 2, Vector2.zero, new Vector2(wide, tall));
+            Pin(Slab("White", back, Color.white, round), Vector2.one / 2, Vector2.zero, new Vector2(wide, tall));
             return back;
         }
 
-        // ---------- Pieces ----------
-
-        private static RectTransform Picture(string name, Transform parent, Texture2D texture)
+        private static RectTransform Seen(string name, Transform parent, Texture2D texture)
         {
             var rect = Child(name, parent);
-            var image = rect.gameObject.AddComponent<UnityEngine.UI.RawImage>();
+            var image = rect.gameObject.AddComponent<RawImage>();
             image.texture = texture;
             image.raycastTarget = false;
             return rect;
         }
 
-        private static Color Fade(string hex, float alpha)
-        {
-            var c = Colour(hex);
-            c.a = alpha;
-            return c;
-        }
+        private static Color Fade(string hex, float alpha) => Colour(hex).With(alpha);
+
+        private static void Stretch(RectTransform rect) => Inset(rect, 0, 0, 0, 0);
 
         /// <summary>Makes a picture from a function of x and y, which go from -1 to 1.</summary>
         private static Texture2D Drawn(string name, int size, System.Func<float, float, Color> colour)
         {
-            string path = $"Assets/UI/{name}.png";
+            string path = $"{Folder}{name}.png";
             var picture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++) picture.SetPixel(x, y, colour((x + 0.5f) / size * 2 - 1, (y + 0.5f) / size * 2 - 1));
-            Directory.CreateDirectory("Assets/UI");
+            Directory.CreateDirectory(Folder);
             File.WriteAllBytes(path, picture.EncodeToPNG());
             Object.DestroyImmediate(picture);
             AssetDatabase.ImportAsset(path);
@@ -201,105 +418,6 @@ namespace FootRace.Editor
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        }
-
-        private static RectTransform Child(string name, Transform parent)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            return rect;
-        }
-
-        private static RectTransform Fill(string name, Transform parent)
-        {
-            var rect = Child(name, parent);
-            Stretch(rect);
-            return rect;
-        }
-
-        private static void Stretch(RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-        }
-
-        private static void Pin(RectTransform rect, Vector2 corner, Vector2 at, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = corner;
-            rect.anchoredPosition = at;
-            rect.sizeDelta = size;
-        }
-
-        private static void Tall(Component c, float height)
-        {
-            var element = c.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-            element.minHeight = element.preferredHeight = height;
-        }
-
-        private static RectTransform Panel(string name, Transform parent, Color colour)
-        {
-            var rect = Child(name, parent);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.sprite = Rounded();
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 2;
-            image.color = colour;
-            image.raycastTarget = false;
-            return rect;
-        }
-
-        private static TextMeshProUGUI Text(string name, Transform parent, string words, float size, Color colour)
-        {
-            var text = Fill(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
-            text.text = words;
-            text.fontSize = size;
-            text.fontStyle = FontStyles.Bold;
-            text.color = colour;
-            text.alignment = TextAlignmentOptions.Center;
-            text.raycastTarget = false;
-            return text;
-        }
-
-        private static Button MakeButton(string name, Transform parent, string words, Color colour, Color ink)
-        {
-            var rect = Panel(name, parent, colour);
-            var image = rect.GetComponent<Image>();
-            image.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            var colours = button.colors;
-            colours.highlightedColor = colours.selectedColor = new Color(0.88f, 0.88f, 0.88f);
-            colours.pressedColor = new Color(0.75f, 0.75f, 0.75f);
-            button.colors = colours;
-            Text("Text", rect, words, 32, ink);
-            return button;
-        }
-
-        /// <summary>A white rounded square that stretches to any size.</summary>
-        private static Sprite Rounded()
-        {
-            var made = AssetDatabase.LoadAssetAtPath<Sprite>(RoundedPath);
-            if (made) return made;
-            const int size = 96, radius = 40;
-            var picture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = Mathf.Max(0, Mathf.Abs(x + 0.5f - size / 2f) - (size / 2f - radius)), dy = Mathf.Max(0, Mathf.Abs(y + 0.5f - size / 2f) - (size / 2f - radius));
-                    picture.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(radius + 0.5f - Mathf.Sqrt(dx * dx + dy * dy))));
-                }
-            Directory.CreateDirectory(Path.GetDirectoryName(RoundedPath));
-            File.WriteAllBytes(RoundedPath, picture.EncodeToPNG());
-            Object.DestroyImmediate(picture);
-            AssetDatabase.ImportAsset(RoundedPath);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(RoundedPath);
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spriteBorder = Vector4.one * 44;
-            importer.mipmapEnabled = false;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Sprite>(RoundedPath);
         }
     }
 }

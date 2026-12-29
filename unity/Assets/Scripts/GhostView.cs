@@ -9,7 +9,7 @@ namespace FootRace
     public sealed class GhostView
     {
         private const float Near = 160, TurnSpeed = 16, ClipSpeed = 8, RaiseSpeed = 14;
-        private const float BarWide = 0.9f, BarTall = 0.13f, BarUp = 1.75f, NameUp = 2.05f, NameSize = 2.6f, NameGrows = 0.05f;
+        private const float BarWide = 0.9f, BarTall = 0.13f, BarUp = 1.75f, NameUp = 2.05f, NameSize = 2.6f, NameGrows = 0.05f, NameNear = 3.5f; // closer than this the name would only be in the way
         private const string Hair = "Hair_Spiky";
         private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
 
@@ -72,6 +72,7 @@ namespace FootRace
             _name.rectTransform.sizeDelta = new Vector2(6, 0.5f);
             _name.rectTransform.pivot = new Vector2(0.5f, 0);
             _name.color = Color.Lerp(colour, Color.white, 0.6f);
+            _name.fontMaterial.EnableKeyword("OUTLINE_ON");
             _name.outlineWidth = 0.25f;
             _name.outlineColor = ModelLibrary.Colour("#14304a");
         }
@@ -84,7 +85,7 @@ namespace FootRace
             Shown = Vector3.Distance(_before, now) > 2 ? now : Vector3.Lerp(_before, now, part); // cuts when they're put somewhere
             bool near = !Ghost.HasLeft && Mathf.Abs(Shown.z - camera.z) < Near;
             if (_body.gameObject.activeSelf != near) _body.gameObject.SetActive(near);
-            _name.gameObject.SetActive(near);
+            _name.gameObject.SetActive(near && Vector3.Distance(Shown, camera) > NameNear);
             float health = Mathf.Max(0.001f, Ghost.Health.Current / Ghost.Health.Most);
             _bar.gameObject.SetActive(near && health < 1);
             if (!near) return;

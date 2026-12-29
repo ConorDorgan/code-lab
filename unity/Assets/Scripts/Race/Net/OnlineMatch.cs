@@ -38,6 +38,8 @@ namespace FootRace
         public SectionDef Course => Courses[Math.Max(0, Race)];
         public bool IsLast => Race == Courses.Count - 1;
         public Entrant You => Players.First(p => p.IsYou);
+        /// <summary>Their time on this course, or null if they're still running.</summary>
+        public float? TimeOf(Entrant who) => _times.TryGetValue(who.Id, out float t) ? t : (float?)null;
         /// <summary>Everyone still here.</summary>
         public IEnumerable<Entrant> Present => Players.Where(p => !p.HasLeft);
         /// <summary>Best first.</summary>

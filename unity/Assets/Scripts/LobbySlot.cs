@@ -1,0 +1,37 @@
+using TMPro;
+using UnityEngine;
+
+namespace FootRace
+{
+    /// <summary>Someone's place in a room, or an empty one.</summary>
+    public sealed class LobbySlot : MonoBehaviour
+    {
+        public GameObject Taken, Empty, Host, You;
+        public TMP_Text Name, Ping;
+        public UnityEngine.UI.Image Colour, Signal;
+
+        public void Show(LobbyPlayer player)
+        {
+            Taken.SetActive(player != null);
+            Empty.SetActive(player == null);
+            if (player == null) return;
+            Name.text = player.Name;
+            Colour.color = RunnerColours.Get(player.Colour);
+            Host.SetActive(player.IsHost);
+            You.SetActive(player.IsYou);
+            bool shown = !player.IsYou && player.PingMs > 0;
+            Ping.text = shown ? $"{player.PingMs} ms" : "";
+            Signal.gameObject.SetActive(shown);
+            Signal.color = Ping.color = ColorUtility.TryParseHtmlString(player.PingMs < 120 ? "#3ecf5a" : player.PingMs < 250 ? "#ffd11f" : "#ff5a4d", out var c) ? c : Color.white;
+        }
+    }
+
+    /// <summary>How someone did in a race. Seconds is null if they didn't finish.</summary>
+    public sealed class Standing
+    {
+        public string Name;
+        public int Colour;
+        public float? Seconds;
+        public bool IsYou;
+    }
+}

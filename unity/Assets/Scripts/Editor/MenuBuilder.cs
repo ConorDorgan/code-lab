@@ -1,303 +1,630 @@
+using System.Linq;
 using TMPro;
+using UnityEditor;
 using UnityEngine;
 using Button = UnityEngine.UI.Button;
 using Image = UnityEngine.UI.Image;
+using RawImage = UnityEngine.UI.RawImage;
 
 namespace FootRace.Editor
 {
-    /// <summary>Lays out the front page, Match Setup, pause and finish. Menus.cs makes them work.</summary>
+    /// <summary>Lays out the title, settings, Match Setup, friends, room, pause and finish. Menus.cs makes them work.</summary>
     public static partial class HudBuilder
     {
-        private static readonly Color Tray = Colour("#d5e6f3"), Orange = Colour("#d9540b");
-        private static readonly Vector2 Top = new Vector2(0.5f, 1), Bottom = new Vector2(0.5f, 0), TopLeft = new Vector2(0, 1), Middle = Vector2.one / 2;
-
         private static void Menus(GameObject root)
         {
             var menus = root.AddComponent<Menus>();
-            menus.TabOn = Gold;
-            menus.TabOff = Soft;
+            menus.TabOn = Yellow;
+            menus.TabOff = Plate;
+            menus.TabInkOn = Ink;
+            menus.TabInkOff = Cream;
+            menus.Difficulties = Levels;
+            var curtain = Fill("Curtain", root.transform);
+            var dark = curtain.gameObject.AddComponent<Image>();
+            dark.color = Ink.With(0.62f);
+            dark.raycastTarget = false;
+            menus.Curtain = curtain.gameObject.AddComponent<CanvasGroup>();
+            menus.Curtain.blocksRaycasts = false;
+
+            Rows(menus, root.transform);
             Front(menus, root.transform);
+            SettingsPage(menus, root.transform);
             Setup(menus, root.transform);
+            FriendsPage(menus, root.transform);
+            Room(menus, root.transform);
             Pause(menus, root.transform);
             Finish(menus, root.transform);
-            menus.Setup.SetActive(false);
-            menus.Pause.SetActive(false);
-            menus.Finish.SetActive(false);
+            foreach (var screen in new[] { menus.SettingsScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish }) screen.SetActive(false);
+        }
+
+        // ---------- Title ----------
+
+        /// <summary>Big letters with a coloured side and a dark edge, like cut-out plastic.</summary>
+        private static RectTransform Lettering(string name, Transform parent, string words, float size, Color face, Color side)
+        {
+            var whole = Child(name, parent);
+            foreach (var (layer, colour, down) in new[] { ("Base", Ink, 0.115f), ("Side 3", side, 0.09f), ("Side 2", side, 0.06f), ("Side 1", side, 0.03f), ("Face", face, 0f) })
+            {
+                var text = Text(layer, whole, words, size, colour, _sign, TextAlignmentOptions.Left, true);
+                Inset(text.rectTransform, 0, -down * size, 0, down * size);
+            }
+            return whole;
         }
 
         private static void Front(Menus menus, Transform root)
         {
-            var front = Fill("Front", root);
+            var front = Fill("Title", root);
             menus.Front = front.gameObject;
-            var panel = Panel("Panel", front, Color.white);
-            Pin(panel, Middle, Vector2.zero, new Vector2(640, 790));
-            Pin(Text("Title", panel, "Rigger Run", 84, Ink).rectTransform, Top, new Vector2(0, -44), new Vector2(600, 110));
-            menus.Host = Button("Host", panel, "Host game", Gold, GoldInk, Top, new Vector2(0, -190), new Vector2(460, 100), 40);
-            var join = Button("Join", panel, "Join game", Soft, Ink, Top, new Vector2(0, -310), new Vector2(460, 100), 40);
-            join.interactable = false;
-            Pin(Text("Note", panel, "Playing online with friends isn’t built yet.", 24, Ink).rectTransform, Top, new Vector2(0, -416), new Vector2(600, 40));
-            var sound = Button("Sound", panel, "Sound on", Soft, Ink, Top, new Vector2(0, -480), new Vector2(460, 76), 32);
-            menus.Quit = Button("Quit", panel, "Quit", Soft, Ink, Top, new Vector2(0, -664), new Vector2(460, 76), 32);
-            menus.Mutes = new[] { sound };
-            menus.Shakes = new[] { Button("Shake", panel, "", Soft, Ink, Top, new Vector2(-117, -572), new Vector2(226, 76), 28) };
-            menus.Flashes = new[] { Button("Flashes", panel, "", Soft, Ink, Top, new Vector2(117, -572), new Vector2(226, 76), 28) };
+            var shade = Raw("Shade", front, "Fade", Ink.With(0.72f)).rectTransform;
+            shade.anchorMax = new Vector2(0, 1);
+            shade.sizeDelta = new Vector2(1050, 0);
+            shade.pivot = Left;
+            shade.anchoredPosition = Vector2.zero;
+
+            var logo = Child("Logo", front);
+            Pin(logo, TopLeft, new Vector2(84, -46), new Vector2(980, 400));
+            logo.Comes(new Vector2(-900, 0), 0, 1, 6);
+            var sway = Fill("Sway", logo);
+            sway.localRotation = Quaternion.Euler(0, 0, 4);
+            sway.gameObject.AddComponent<Drift>().Rock = 0.7f;
+            var run = Lettering("Run", sway, "RUN", 252, Orange, Colour("#a4310a"));
+            Pin(run, TopLeft, new Vector2(172, -150), new Vector2(760, 270));
+            var rigger = Lettering("Rigger", sway, "RIGGER", 186, Yellow, Colour("#c96a00"));
+            Pin(rigger, TopLeft, new Vector2(4, 0), new Vector2(900, 220));
+            var strap = Tape("Strap", sway, 34);
+            Pin(strap, TopLeft, new Vector2(10, -262), new Vector2(150, 34));
+            strap.localRotation = Quaternion.Euler(0, 0, -7);
+
+            Button Item(string name, string words, string icon, Color colour, Color ink, float up, Vector2 size, float letters, float delay)
+            {
+                var button = Button(name, front, words, colour, ink, BottomLeft, new Vector2(104, up), size, letters, icon);
+                button.GetComponent<RectTransform>().pivot = Left; // grows to the right
+                button.GetComponent<RectTransform>().anchoredPosition += Vector2.up * size.y / 2;
+                button.Comes(new Vector2(-760, 0), delay);
+                return button;
+            }
+            menus.Solo = Item("Solo", "Play solo", "play", Yellow, Ink, 412, new Vector2(560, 124), 54, 0.05f);
+            menus.Friends = Item("Friends", "Race friends", "friends", Orange, Cream, 288, new Vector2(520, 104), 46, 0.1f);
+            menus.Settings = Item("Settings", "Settings", "gear", Cyan, Ink, 178, new Vector2(400, 90), 38, 0.15f);
+            menus.Quit = Item("Quit", "Quit", "leave", Cream, Ink, 74, new Vector2(300, 84), 36, 0.2f);
+            menus.FriendsNote = TextAt("Friends Note", menus.Friends.transform, "Not ready yet", 26, Cream, Right, new Vector2(230, 0), new Vector2(210, 60), _heavy, TextAlignmentOptions.Left, true);
+            menus.FriendsNote.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+
+            Help(front);
         }
+
+        /// <summary>Along the bottom of a screen: which keys do what.</summary>
+        private static void Help(Transform screen, float up = 26)
+        {
+            var help = Keys("Help", screen, 36, Cream, "#Enter", "Choose", "#Esc", "Back", "@pad", "A / B");
+            Pin(help, BottomRight, new Vector2(-44, up), new Vector2(560, 44));
+            help.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
+        }
+
+        /// <summary>What's at the top of every screen but the title.</summary>
+        private static TextMeshProUGUI Banner(Transform screen, string words, out RectTransform bar)
+        {
+            bar = Child("Banner", screen);
+            bar.anchorMin = TopLeft;
+            bar.anchorMax = TopRight;
+            bar.pivot = Top;
+            bar.sizeDelta = new Vector2(0, 118);
+            bar.anchoredPosition = Vector2.zero;
+            var back = bar.gameObject.AddComponent<Image>();
+            back.color = Ink;
+            back.raycastTarget = false;
+            Tiled("Grip", bar, "Weave", 46, 0.04f);
+            var tape = Tape("Tape", bar, 22, true);
+            tape.anchorMin = Vector2.zero;
+            tape.anchorMax = BottomRight;
+            tape.pivot = Top;
+            tape.sizeDelta = new Vector2(0, 22);
+            tape.anchoredPosition = new Vector2(0, 2);
+            bar.Comes(new Vector2(0, 160)).Bouncy(false);
+            var title = TextAt("Title", bar, words, 62, Yellow, Left, new Vector2(60, 0), new Vector2(900, 100), _sign, TextAlignmentOptions.Left);
+            return title;
+        }
+
+        private static void Bouncy(this Component c, bool on) => c.GetComponent<Arrive>().Bounce = on;
+
+        /// <summary>Along the bottom of a screen, for the buttons that leave it.</summary>
+        private static RectTransform Foot(Transform screen)
+        {
+            var foot = Child("Foot", screen);
+            foot.anchorMin = Vector2.zero;
+            foot.anchorMax = BottomRight;
+            foot.pivot = Bottom;
+            foot.sizeDelta = new Vector2(0, 126);
+            foot.anchoredPosition = Vector2.zero;
+            var back = foot.gameObject.AddComponent<Image>();
+            back.color = Ink;
+            back.raycastTarget = false;
+            foot.Comes(new Vector2(0, -160)).Bouncy(false);
+            return foot;
+        }
+
+        /// <summary>The middle of a screen, kept to a sensible width on very wide ones.</summary>
+        private static RectTransform Body(Transform screen, float wide = 1800)
+        {
+            var body = Child("Body", screen);
+            body.anchorMin = Bottom;
+            body.anchorMax = Top;
+            body.offsetMin = new Vector2(-wide / 2, 150);
+            body.offsetMax = new Vector2(wide / 2, -164);
+            return body;
+        }
+
+        // ---------- Rows ----------
+
+        /// <summary>What Menus copies for each thing in a list.</summary>
+        private static void Rows(Menus menus, Transform root)
+        {
+            var store = Child("Row Originals", root);
+            menus.RuleRow = Row("Rule Row", store);
+            menus.ItemRow = Row("Pick-up Row", store);
+            menus.CourseCard = CourseCard(store);
+            menus.CourseRow = PlayingRow(store);
+            menus.Slot = SlotRow(store);
+            menus.ScoreRow = ScoreLine(store);
+            menus.Pictures = AssetDatabase.IsValidFolder("Assets/UI/Courses") ? AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/UI/Courses" })
+                .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p, System.StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<Texture2D>).ToArray() : new Texture2D[0];
+        }
+
+        private static SettingRow Row(string name, Transform store)
+        {
+            var body = Slab(name, store, Ink, 14);
+            Pin(body, Middle, Vector2.zero, new Vector2(820, 76));
+            Tall(body, 76);
+            Inset(Slab("Face", body, Plate, 11), 3, 3, 3, 3);
+            var row = body.gameObject.AddComponent<SettingRow>();
+            row.Usual = Cream;
+            row.Changed = Yellow;
+            row.On = Green;
+            row.Off = Colour("#565d95");
+            var icon = Child("Icon", body);
+            Pin(icon, Left, new Vector2(14, 0), Vector2.one * 58);
+            row.Icon = icon.gameObject.AddComponent<RawImage>();
+            row.Icon.raycastTarget = false;
+            row.Label = TextAt("Name", body, "", 30, Cream, Left, new Vector2(84, 0), new Vector2(330, 60), _body, TextAlignmentOptions.Left).Fit(20);
+            var frame = Frame(body, 20, 0, 5);
+            row.Slider = Slider(body, frame);
+            Pin((RectTransform)row.Slider.transform, Right, new Vector2(-138, 0), new Vector2(270, 56));
+
+            var back = Slab("Switch", body, Ink, 22);
+            Pin(back, Right, new Vector2(-138, 0), new Vector2(112, 52));
+            back.GetComponent<Image>().raycastTarget = true;
+            var colour = Inset(Slab("Colour", back, Green, 18), 5, 5, 5, 5);
+            var knob = Child("Knob", back);
+            Pin(knob, Middle, new Vector2(26, 0), new Vector2(52, 46));
+            Slab("Edge", knob, Ink, 18);
+            Inset(Slab("Side", knob, Colour("#c9b58c"), 14), 4, 4, 4, 4);
+            Inset(Slab("Face", knob, Cream, 14), 4, 9, 4, 4);
+            row.Knob = knob;
+            row.SwitchBack = colour.GetComponent<Image>();
+            row.Switch = back.gameObject.AddComponent<Button>();
+            row.Switch.transition = UnityEngine.UI.Selectable.Transition.None;
+            row.Switch.targetGraphic = back.GetComponent<Image>();
+            Feel(back, null, frame, 1);
+
+            row.Value = TextAt("Value", body, "", 30, Cream, Right, new Vector2(-24, 0), new Vector2(104, 50), _heavy, TextAlignmentOptions.Right).Fit(20);
+            var mark = Slab("Changed", body, Yellow, 4);
+            Pin(mark, Left, new Vector2(3, 0), new Vector2(8, 44));
+            row.Mark = mark.gameObject;
+            row.gameObject.SetActive(false);
+            return row;
+        }
+
+        private static CourseRow CourseCard(Transform store)
+        {
+            var body = Slab("Course Card", store, Ink, 18);
+            Pin(body, Middle, Vector2.zero, new Vector2(336, 262));
+            body.GetComponent<Image>().raycastTarget = true; // to press it or drag it by
+            var row = body.gameObject.AddComponent<CourseRow>();
+            var face = Inset(Slab("Face", body, Plate, 14), 4, 10, 4, 4);
+            var picture = Raw("Picture", face, "Rays", Color.white);
+            Inset(picture.rectTransform, 6, 78, 6, 6);
+            row.Picture = picture;
+            row.Label = Text("Name", face, "", 27, Cream, _heavy, TextAlignmentOptions.Left).Fit(18);
+            Inset(row.Label.rectTransform, 14, 34, 62, 0);
+            row.Label.rectTransform.anchorMax = BottomRight;
+            row.Label.rectTransform.sizeDelta = new Vector2(-76, 40);
+            row.Label.rectTransform.anchoredPosition = new Vector2(-24, 54);
+            row.Stars = Stars(face, BottomLeft, new Vector2(12, 7), 28);
+            row.StarOff = Deep;
+            row.Hardness = TextAt("Hardness", face, "", 23, Cream, BottomLeft, new Vector2(100, 4), new Vector2(130, 34), _heavy, TextAlignmentOptions.Left);
+            row.Try = Button("Try", face, "Try it", Cream, Ink, BottomRight, new Vector2(-6, 6), new Vector2(100, 58), 23, null, 0, 12);
+            row.Move = body.gameObject.AddComponent<Button>();
+            row.Move.transition = UnityEngine.UI.Selectable.Transition.None;
+            row.Move.targetGraphic = body.GetComponent<Image>();
+            var frame = Frame(body, 24, 0, 6);
+            var feel = Feel(body, face, frame, 1.03f);
+            feel.Depth = 5;
+            var add = Child("Add", frame.transform);
+            Pin(add, TopRight, new Vector2(2, 2), new Vector2(66, 66));
+            Slab("Edge", add, Ink, 20);
+            Inset(Slab("Face", add, Green, 15), 5, 5, 5, 5);
+            Icon("plus", add, Cream, Middle, Vector2.zero, 38);
+            row.Group = body.gameObject.AddComponent<CanvasGroup>();
+            row.gameObject.SetActive(false);
+            return row;
+        }
+
+        private static CourseRow PlayingRow(Transform store)
+        {
+            var body = Slab("Playing Row", store, Ink, 16);
+            Pin(body, Middle, Vector2.zero, new Vector2(620, 92));
+            Tall(body, 92);
+            body.GetComponent<Image>().raycastTarget = true;
+            Inset(Slab("Face", body, Plate, 12), 4, 4, 4, 4);
+            var row = body.gameObject.AddComponent<CourseRow>();
+            row.Group = body.gameObject.AddComponent<CanvasGroup>();
+            var number = Slab("Number", body, Yellow, 10);
+            Pin(number, Left, new Vector2(10, 0), new Vector2(54, 70));
+            row.Place = Text("Place", number, "1", 32, Ink, _sign).Fit(18);
+            var picture = Raw("Picture", body, "Rays", Color.white);
+            Pin(picture.rectTransform, Left, new Vector2(74, 0), new Vector2(126, 72));
+            row.Picture = picture;
+            row.Label = TextAt("Name", body, "", 29, Cream, Left, new Vector2(214, 15), new Vector2(222, 40), _heavy, TextAlignmentOptions.Left).Fit(18);
+            row.Stars = Stars(body, Left, new Vector2(212, -21), 26);
+            row.StarOff = Deep;
+            row.Try = Button("Try", body, "Try", Cream, Ink, Right, new Vector2(-150, 0), new Vector2(78, 60), 23, null, 0, 12);
+            row.Sooner = Button("Sooner", body, "", Cyan, Ink, Right, new Vector2(-80, 0), new Vector2(62, 60), 23, "back", 0, 12);
+            row.Sooner.transform.Find("Face/back").localRotation = Quaternion.Euler(0, 0, -90);
+            row.Move = Button("Move", body, "", Red, Cream, Right, new Vector2(-10, 0), new Vector2(62, 60), 23, "cross", 0, 12);
+            row.gameObject.SetActive(false);
+            return row;
+        }
+
+        private static LobbySlot SlotRow(Transform store)
+        {
+            var body = Child("Slot", store);
+            Pin(body, Middle, Vector2.zero, new Vector2(500, 126));
+            var slot = body.gameObject.AddComponent<LobbySlot>();
+            var empty = Slab("Empty", body, Deep, 18);
+            Inset(Slab("Inside", empty, Ink.With(0.55f), 14), 4, 4, 4, 4);
+            Icon("plus", empty, Muted.With(0.5f), Left, new Vector2(34, 0), 46);
+            TextAt("Words", empty, "Open spot", 28, Muted, Left, new Vector2(112, 0), new Vector2(320, 50), _body, TextAlignmentOptions.Left);
+            slot.Empty = empty.gameObject;
+
+            var taken = Slab("Taken", body, Ink, 18);
+            Inset(Slab("Face", taken, Plate, 14), 4, 10, 4, 4);
+            slot.Taken = taken.gameObject;
+            var shirt = Slab("Shirt", taken, Red, 14);
+            Pin(shirt, Left, new Vector2(12, 3), new Vector2(92, 92));
+            slot.Colour = shirt.GetComponent<Image>();
+            Icon("friends", shirt, Ink.With(0.8f), Middle, Vector2.zero, 62);
+            slot.Name = TextAt("Name", taken, "", 34, Cream, Left, new Vector2(122, 22), new Vector2(290, 46), _heavy, TextAlignmentOptions.Left).Fit(20);
+            var crown = Icon("crown", taken, Yellow, TopRight, new Vector2(-20, -14), 46);
+            slot.Host = crown.gameObject;
+            var you = Tag("You", taken, "You", 22, Cyan, Ink, out _);
+            Pin(you, Left, new Vector2(124, -22), new Vector2(86, 38));
+            slot.You = you.gameObject;
+            slot.Signal = Icon("signal", taken, Green, Left, new Vector2(124, -22), 32);
+            slot.Ping = TextAt("Ping", taken, "", 23, Green, Left, new Vector2(164, -22), new Vector2(140, 36), _body, TextAlignmentOptions.Left);
+            slot.gameObject.SetActive(false);
+            return slot;
+        }
+
+        private static ScoreRow ScoreLine(Transform store)
+        {
+            var holder = Child("Score Line", store);
+            Tall(holder, 52);
+            var body = Slab("Slide", holder, Plate, 10, Lean);
+            var row = holder.gameObject.AddComponent<ScoreRow>();
+            row.Arrive = body.Comes(new Vector2(700, 0)).GetComponent<Arrive>();
+            row.Back = body.GetComponent<Image>();
+            var badge = Slab("Badge", body, Yellow, 9, Lean);
+            Pin(badge, Left, new Vector2(6, 0), new Vector2(52, 42));
+            row.Badge = badge.GetComponent<Image>();
+            row.Place = Text("Place", badge, "", 25, Ink, _sign);
+            row.Name = Text("Name", body, "", 27, Cream, _body, TextAlignmentOptions.Left).Fit(18);
+            Inset(row.Name.rectTransform, 76, 0, 150, 0);
+            row.Time = Text("Time", body, "", 27, Yellow, _heavy, TextAlignmentOptions.Right).Fit(18);
+            Inset(row.Time.rectTransform, 300, 0, 22, 0);
+            row.gameObject.SetActive(false);
+            return row;
+        }
+
+        // ---------- Settings ----------
+
+        private static void SettingsPage(Menus menus, Transform root)
+        {
+            var screen = Fill("Settings", root);
+            menus.SettingsScreen = screen.gameObject;
+            Banner(screen, "SETTINGS", out _);
+            var board = Board("Board", screen);
+            Pin(board, Middle, new Vector2(0, 0), new Vector2(980, 530));
+            board.Comes(new Vector2(0, -500), 0.03f);
+            var list = Child("Rows", board);
+            Inset(list, 44, 40, 44, 44);
+            var layout = list.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            layout.spacing = 13;
+            layout.childControlHeight = layout.childControlWidth = true;
+            layout.childForceExpandHeight = false;
+            menus.SettingsList = list;
+            menus.VolumeIcon = Picture("Icons/sound").texture;
+            menus.MouseIcon = Picture("Icons/pointer").texture;
+            menus.ShakeIcon = Picture("Icons/shake").texture;
+            menus.FlashIcon = Picture("Icons/flash").texture;
+            menus.ScreenIcon = Picture("Icons/screen").texture;
+            var foot = Foot(screen);
+            menus.SettingsBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(240, 86), 36, "back");
+            Help(foot, 40);
+        }
+
+        // ---------- Match Setup ----------
 
         private static void Setup(Menus menus, Transform root)
         {
             var setup = Fill("Match Setup", root);
             menus.Setup = setup.gameObject;
-            var panel = Panel("Panel", setup, Color.white);
-            Pin(panel, Middle, Vector2.zero, new Vector2(1500, 880));
-            var title = Text("Title", panel, "Match Setup", 56, Ink);
-            title.alignment = TextAlignmentOptions.Left;
-            Pin(title.rectTransform, TopLeft, new Vector2(40, -24), new Vector2(500, 80));
-            menus.CoursesTab = Button("Courses Tab", panel, "Courses", Soft, Ink, Vector2.one, new Vector2(-280, -28), new Vector2(230, 72), 34);
-            menus.RulesTab = Button("Rules Tab", panel, "Rules", Soft, Ink, Vector2.one, new Vector2(-40, -28), new Vector2(230, 72), 34);
+            Banner(setup, "MATCH SETUP", out var bar);
+            menus.RulesTab = Button("Rules Tab", bar, "Rules", Plate, Cream, Right, new Vector2(-60, 0), new Vector2(230, 82), 34, "sliders");
+            menus.CoursesTab = Button("Courses Tab", bar, "Courses", Yellow, Ink, Right, new Vector2(-310, 0), new Vector2(260, 82), 34, "flag");
 
-            Courses(menus, panel);
-            Rules(menus, panel);
+            var body = Body(setup);
+            Courses(menus, body);
+            Rules(menus, body);
 
-            menus.Leave = Button("Leave", panel, "Back", Soft, Ink, Vector2.zero, new Vector2(40, 28), new Vector2(200, 80), 32);
-            menus.Summary = Text("Summary", panel, "", 25, Ink);
-            Pin(menus.Summary.rectTransform, Bottom, new Vector2(-50, 28), new Vector2(860, 80));
-            menus.Begin = Button("Begin", panel, "Start match", Gold, GoldInk, new Vector2(1, 0), new Vector2(-40, 28), new Vector2(300, 80), 36);
+            var foot = Foot(setup);
+            menus.Leave = Button("Leave", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
+            menus.Summary = Text("Summary", foot, "", 30, Cream, _body);
+            Inset(menus.Summary.rectTransform, 320, 0, 470, 0);
+            menus.Begin = Button("Begin", foot, "Start match", Green, Ink, Right, new Vector2(-60, 0), new Vector2(380, 94), 42, "play");
         }
 
-        private static RectTransform Page(string name, Transform panel)
+        /// <summary>A board filling part of a page, with a heading.</summary>
+        private static RectTransform Column(string name, Transform page, float from, float wide, string heading, out TextMeshProUGUI title)
         {
-            var page = Fill(name, panel);
-            page.offsetMin = new Vector2(40, 124);
-            page.offsetMax = new Vector2(-40, -116);
-            return page;
+            var board = Board(name, page, true);
+            board.anchorMin = Vector2.zero;
+            board.anchorMax = TopLeft;
+            board.pivot = Left;
+            board.offsetMin = new Vector2(from, 0);
+            board.offsetMax = new Vector2(from + wide, 0);
+            title = TextAt("Heading", board, heading, 38, Cream, TopLeft, new Vector2(46, -16), new Vector2(480, 60), _heavy, TextAlignmentOptions.Left);
+            board.Comes(new Vector2(from > 0 ? 500 : -500, 0), 0.03f);
+            return board;
         }
 
-        private static void Courses(Menus menus, Transform panel)
+        private static void Courses(Menus menus, Transform body)
         {
-            var page = Page("Courses", panel);
+            var page = Fill("Courses", body);
             menus.CoursesPage = page.gameObject;
-            Heading("Not playing", page, 0);
-            menus.PlayingTitle = Heading("Playing", page, 720);
-            menus.AddAll = Button("Add All", page, "Add all", Soft, Ink, TopLeft, new Vector2(550, 0), new Vector2(150, 50), 25);
-            menus.RandomOrder = Button("Random Order", page, "Random order: off", Soft, Ink, TopLeft, new Vector2(975, 0), new Vector2(265, 50), 25);
-            menus.RemoveAll = Button("Remove All", page, "Remove all", Soft, Ink, TopLeft, new Vector2(1250, 0), new Vector2(170, 50), 25);
-            menus.Waiting = List("Not Playing List", page, 0, 60);
-            menus.Playing = List("Playing List", page, 720, 60);
-            menus.Difficulties = new[] { Green, Gold, Colour("#e23b32") };
+            var all = Column("All Courses", page, 0, 1130, "Course yard", out _);
+            menus.AddAll = Button("Add All", all, "Add all", Cyan, Ink, TopRight, new Vector2(-46, -14), new Vector2(160, 62), 26);
+            TextAt("Tip", all, "Press a course to add it, or drag it across", 25, Muted, TopRight, new Vector2(-230, -22), new Vector2(560, 50), _body, TextAlignmentOptions.Right);
+            menus.Waiting = List(Inset(Tray("Tray", all), 24, 26, 24, 88), 3, new Vector2(336, 262), 8);
 
-            menus.Gap = Child("Gap", page);
-            Tall(menus.Gap, 58);
-            menus.Gap.gameObject.AddComponent<Image>().color = new Color(1, 0.79f, 0.24f, 0.55f);
-            menus.Gap.GetComponent<Image>().raycastTarget = false;
+            var playing = Column("Running Order", page, 1160, 640, "", out var title);
+            menus.PlayingTitle = title;
+            title.rectTransform.sizeDelta = new Vector2(330, 60);
+            menus.RandomOrder = Button("Random Order", playing, "Shuffle", Plate, Cream, TopRight, new Vector2(-112, -14), new Vector2(178, 62), 25, "dice");
+            menus.RemoveAll = Button("Remove All", playing, "", Red, Cream, TopRight, new Vector2(-34, -14), new Vector2(66, 62), 25, "cross", 0);
+            var tray = Inset(Tray("Tray", playing), 24, 26, 24, 88);
+            menus.Playing = List(tray, 0, default, 8);
+            var empty = Text("Empty", tray, "Nothing here yet.\nAdd a course to race on.", 28, Muted, _body);
+            menus.PlayingEmpty = empty.gameObject;
+
+            menus.Gap = Slab("Gap", page, Yellow.With(0.5f), 16);
+            Tall(menus.Gap, 92);
             menus.Gap.gameObject.SetActive(false);
-
-            var body = Panel("Course Row", page, Color.white);
-            body.GetComponent<Image>().raycastTarget = true; // to drag it by
-            body.sizeDelta = new Vector2(660, 58);
-            Tall(body, 58);
-            var row = body.gameObject.AddComponent<CourseRow>();
-            row.Group = body.gameObject.AddComponent<CanvasGroup>();
-            var tag = Panel("Difficulty", body, Green);
-            Pin(tag, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(22, 34));
-            row.Tag = tag.GetComponent<Image>();
-            row.Label = Label("Name", body, 50, 380, 28);
-            row.Try = Button("Try", body, "Try it", Soft, Ink, new Vector2(1, 0.5f), new Vector2(-146, 0), new Vector2(100, 44), 23);
-            row.Move = Button("Move", body, "Add", Gold, GoldInk, new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(128, 44), 23);
-            row.gameObject.SetActive(false);
-            menus.CourseRow = row;
         }
 
-        private static void Rules(Menus menus, Transform panel)
+        private static void Rules(Menus menus, Transform body)
         {
-            var page = Page("Rules", panel);
+            var page = Fill("Rules", body);
             menus.RulesPage = page.gameObject;
-            Heading("Rules", page, 0);
-            menus.Reset = Button("Reset", page, "Reset to usual", Soft, Ink, TopLeft, new Vector2(480, 0), new Vector2(220, 50), 25);
-            Heading("Pick-up chances", page, 720);
-            menus.FirstPlace = Button("First Place", page, "In first place", Soft, Ink, TopLeft, new Vector2(1010, 0), new Vector2(200, 50), 25);
-            menus.LastPlace = Button("Last Place", page, "In last place", Soft, Ink, TopLeft, new Vector2(1220, 0), new Vector2(200, 50), 25);
-            menus.RuleList = List("Rule List", page, 0, 60);
-            menus.ItemList = List("Pick-up List", page, 720, 60);
-            menus.RuleRow = Row("Rule Row", page, false);
-            menus.ItemRow = Row("Pick-up Row", page, true);
+            var rules = Column("Rules Board", page, 0, 885, "House rules", out _);
+            menus.Reset = Button("Reset", rules, "Reset to usual", Cyan, Ink, TopRight, new Vector2(-46, -14), new Vector2(250, 62), 26);
+            menus.RuleList = List(Inset(Tray("Tray", rules), 24, 26, 24, 88), 0, default, 8);
+
+            var items = Column("Pick-ups Board", page, 915, 885, "Pick-ups", out _);
+            menus.LastPlace = Button("Last Place", items, "In last place", Plate, Cream, TopRight, new Vector2(-46, -14), new Vector2(230, 62), 26);
+            menus.FirstPlace = Button("First Place", items, "In first place", Yellow, Ink, TopRight, new Vector2(-288, -14), new Vector2(230, 62), 26);
+            menus.ItemList = List(Inset(Tray("Tray", items), 24, 26, 24, 88), 0, default, 8);
             page.gameObject.SetActive(false);
         }
 
-        private static SettingRow Row(string name, Transform page, bool icon)
+        // ---------- Friends ----------
+
+        private static void FriendsPage(Menus menus, Transform root)
         {
-            var body = Panel(name, page, Color.white);
-            body.sizeDelta = new Vector2(660, 58);
-            Tall(body, 58);
-            var row = body.gameObject.AddComponent<SettingRow>();
-            row.Usual = Ink;
-            row.Changed = Orange;
-            if (icon)
-            {
-                var picture = Child("Icon", body);
-                Pin(picture, new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(46, 46));
-                row.Icon = picture.gameObject.AddComponent<UnityEngine.UI.RawImage>();
-                row.Icon.raycastTarget = false;
-            }
-            row.Label = Label("Name", body, icon ? 68 : 18, icon ? 220 : 290, 25);
-            row.Slider = Slider(body);
-            row.Switch = Button("Switch", body, "On", Soft, Ink, new Vector2(1, 0.5f), new Vector2(-14, 0), new Vector2(110, 44), 25);
-            row.Value = Text("Value", body, "", 25, Ink);
-            Pin(row.Value.rectTransform, new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(106, 44));
-            row.gameObject.SetActive(false);
-            return row;
+            var screen = Fill("Race Friends", root);
+            menus.FriendsScreen = screen.gameObject;
+            Banner(screen, "RACE FRIENDS", out _);
+            var body = Body(screen, 1500);
+
+            var name = Board("Name Board", body);
+            Pin(name, Top, new Vector2(0, -10), new Vector2(1500, 150));
+            name.Comes(new Vector2(0, 400), 0.02f);
+            Icon("friends", name, Yellow, Left, new Vector2(56, 0), 78);
+            TextAt("Heading", name, "Your name", 42, Cream, Left, new Vector2(166, 0), new Vector2(330, 60), _heavy, TextAlignmentOptions.Left);
+            menus.NameBox = Box("Name", name, "What should friends call you?", Right, new Vector2(-60, 0), new Vector2(900, 88), 40, _body, TextAlignmentOptions.Left);
+
+            var host = Board("Host Board", body);
+            Pin(host, Bottom, new Vector2(-385, 90), new Vector2(730, 430));
+            host.Comes(new Vector2(-900, 0), 0.06f);
+            TextAt("Heading", host, "Start a room", 46, Yellow, Top, new Vector2(0, -36), new Vector2(660, 70), _heavy);
+            TextAt("Words", host, "You choose the courses and the rules.\nFriends join with a code.", 29, Cream, Top, new Vector2(0, -122), new Vector2(660, 100), _body);
+            menus.HostRoom = Button("Host Room", host, "Host a room", Orange, Cream, Bottom, new Vector2(0, 50), new Vector2(480, 116), 46, "crown");
+
+            var join = Board("Join Board", body);
+            Pin(join, Bottom, new Vector2(385, 90), new Vector2(730, 430));
+            join.Comes(new Vector2(900, 0), 0.06f);
+            TextAt("Heading", join, "Join a friend", 46, Yellow, Top, new Vector2(0, -36), new Vector2(660, 70), _heavy);
+            menus.CodeBox = Box("Code", join, "CODE", Top, new Vector2(0, -122), new Vector2(520, 116), 72, _sign, TextAlignmentOptions.Center);
+            menus.CodeBox.textComponent.characterSpacing = 14;
+            menus.JoinRoom = Button("Join Room", join, "Join", Cyan, Ink, Bottom, new Vector2(0, 50), new Vector2(480, 116), 46, "forward");
+
+            var trouble = Child("Trouble", body);
+            Pin(trouble, Bottom, Vector2.zero, new Vector2(1200, 70));
+            Slab("Edge", trouble, Red, 16, Lean);
+            Icon("warning", trouble, Cream, Left, new Vector2(26, 0), 50);
+            menus.TroubleText = Text("Words", trouble, "", 29, Cream, _body).Fit(20);
+            Inset(menus.TroubleText.rectTransform, 90, 0, 30, 0);
+            menus.Trouble = trouble.gameObject;
+            trouble.Comes(new Vector2(0, -60));
+
+            var working = Child("Working", body);
+            Pin(working, Bottom, Vector2.zero, new Vector2(620, 74));
+            Slab("Edge", working, Ink, 16, Lean);
+            Icon("gear", working, Yellow, Left, new Vector2(30, 0), 52).gameObject.AddComponent<Drift>().Spin = -160;
+            menus.WorkingText = Text("Words", working, "", 32, Cream, _heavy);
+            menus.Working = working.gameObject;
+
+            var foot = Foot(screen);
+            menus.FriendsBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(240, 86), 36, "back");
+            Help(foot, 40);
         }
 
-        private static UnityEngine.UI.Slider Slider(Transform parent)
+        private static void Room(Menus menus, Transform root)
         {
-            var rect = Child("Slider", parent);
-            Pin(rect, new Vector2(1, 0.5f), new Vector2(-128, 0), new Vector2(220, 40));
-            var slider = rect.gameObject.AddComponent<UnityEngine.UI.Slider>();
-            var track = Panel("Track", rect, Tray);
-            track.anchorMin = new Vector2(0, 0.5f);
-            track.anchorMax = new Vector2(1, 0.5f);
-            track.sizeDelta = new Vector2(0, 16);
-            track.GetComponent<Image>().raycastTarget = true;
-            track.GetComponent<Image>().pixelsPerUnitMultiplier = 6;
-            var fill = Panel("Fill", track, Gold);
-            fill.sizeDelta = Vector2.zero;
-            fill.GetComponent<Image>().pixelsPerUnitMultiplier = 6;
-            var run = Fill("Handle Area", rect);
-            run.offsetMin = new Vector2(14, 0);
-            run.offsetMax = new Vector2(-14, 0);
-            var handle = Panel("Handle", run, Ink);
-            handle.sizeDelta = new Vector2(28, -6);
-            var image = handle.GetComponent<Image>();
-            image.raycastTarget = true;
-            image.pixelsPerUnitMultiplier = 3;
-            slider.fillRect = fill;
-            slider.handleRect = handle;
-            slider.targetGraphic = image;
-            var still = slider.navigation;
-            still.mode = UnityEngine.UI.Navigation.Mode.None;
-            slider.navigation = still;
-            return slider;
+            var screen = Fill("Room", root);
+            menus.LobbyScreen = screen.gameObject;
+            Banner(screen, "THE CREW", out _);
+            var body = Body(screen);
+
+            var sign = Board("Code Board", body);
+            sign.anchorMin = Vector2.zero;
+            sign.anchorMax = TopLeft;
+            sign.pivot = Left;
+            sign.offsetMin = Vector2.zero;
+            sign.offsetMax = new Vector2(660, 0);
+            sign.Comes(new Vector2(-800, 0), 0.03f);
+            TextAt("Heading", sign, "Room code", 42, Cream, Top, new Vector2(0, -34), new Vector2(600, 60), _heavy);
+            var plate = Slab("Code Plate", sign, Ink, 24);
+            Pin(plate, Top, new Vector2(0, -110), new Vector2(580, 190));
+            var paper = Inset(Slab("Face", plate, Yellow, 18), 7, 14, 7, 7);
+            menus.Code = Text("Code", paper, "", 118, Ink, _sign).Fit(60);
+            menus.Code.characterSpacing = 6;
+            Inset(menus.Code.rectTransform, 20, 0, 20, 0);
+            menus.CopyCode = Button("Copy Code", sign, "Copy code", Cyan, Ink, Top, new Vector2(0, -326), new Vector2(400, 96), 38, "copy");
+            menus.RoomNote = TextAt("Note", sign, "", 29, Muted, Top, new Vector2(0, -436), new Vector2(600, 50), _body);
+            menus.ChangeSetup = Button("Change Setup", sign, "Courses and rules", Plate, Cream, Bottom, new Vector2(0, 98), new Vector2(500, 96), 36, "sliders");
+            menus.RoomSetup = TextAt("Setup", sign, "", 27, Cream, Bottom, new Vector2(0, 36), new Vector2(600, 46), _body).Fit(18);
+
+            var crew = Column("Crew Board", body, 690, 1110, "Runners", out _);
+            var slots = Child("Slots", crew);
+            Inset(slots, 36, 34, 36, 96);
+            var grid = slots.gameObject.AddComponent<UnityEngine.UI.GridLayoutGroup>();
+            grid.cellSize = new Vector2(510, 142);
+            grid.spacing = new Vector2(16, 12);
+            grid.constraint = UnityEngine.UI.GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 2;
+            menus.SlotList = slots;
+
+            var foot = Foot(screen);
+            menus.LeaveRoom = Button("Leave Room", foot, "Leave", Cream, Ink, Left, new Vector2(60, 0), new Vector2(240, 86), 36, "leave");
+            menus.Ready = Button("Start Race", foot, "Start race", Green, Ink, Right, new Vector2(-60, 0), new Vector2(380, 94), 42, "play");
+            menus.HostWait = TextAt("Waiting", foot, "Waiting for the host to start", 34, Yellow, Right, new Vector2(-60, 0), new Vector2(700, 80), _heavy, TextAlignmentOptions.Right);
         }
 
-        /// <summary>A list that scrolls when it's too long. Returns where its rows go.</summary>
-        private static RectTransform List(string name, Transform page, float x, float down)
-        {
-            var tray = Panel(name, page, Tray);
-            tray.anchorMin = new Vector2(0, 0);
-            tray.anchorMax = new Vector2(0, 1);
-            tray.pivot = TopLeft;
-            tray.offsetMin = new Vector2(x, 0);
-            tray.offsetMax = new Vector2(x + 700, -down);
-            tray.GetComponent<Image>().raycastTarget = true; // for the wheel
-            var view = Fill("View", tray);
-            view.offsetMin = new Vector2(10, 10);
-            view.offsetMax = new Vector2(-30, -10);
-            view.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
-            var rows = Child("Rows", view);
-            rows.anchorMin = new Vector2(0, 1);
-            rows.anchorMax = Vector2.one;
-            rows.pivot = Top;
-            rows.sizeDelta = Vector2.zero;
-            var layout = rows.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            layout.spacing = 6;
-            layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandHeight = false;
-            rows.gameObject.AddComponent<UnityEngine.UI.ContentSizeFitter>().verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
-
-            var track = Child("Scrollbar", tray);
-            track.anchorMin = new Vector2(1, 0);
-            track.anchorMax = Vector2.one;
-            track.pivot = new Vector2(1, 0.5f);
-            track.sizeDelta = new Vector2(14, -24);
-            track.anchoredPosition = new Vector2(-8, 0);
-            var handle = Panel("Handle", track, Ink);
-            handle.sizeDelta = Vector2.zero;
-            handle.GetComponent<Image>().raycastTarget = true;
-            handle.GetComponent<Image>().pixelsPerUnitMultiplier = 6;
-            var bar = track.gameObject.AddComponent<UnityEngine.UI.Scrollbar>();
-            bar.handleRect = handle;
-            bar.targetGraphic = handle.GetComponent<Image>();
-            bar.direction = UnityEngine.UI.Scrollbar.Direction.BottomToTop;
-
-            var scroll = tray.gameObject.AddComponent<UnityEngine.UI.ScrollRect>();
-            scroll.viewport = view;
-            scroll.content = rows;
-            scroll.horizontal = false;
-            scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 40;
-            scroll.verticalScrollbar = bar;
-            scroll.verticalScrollbarVisibility = UnityEngine.UI.ScrollRect.ScrollbarVisibility.AutoHide;
-            return rows;
-        }
+        // ---------- Pause and finish ----------
 
         private static void Pause(Menus menus, Transform root)
         {
             var pause = Fill("Pause", root);
             menus.Pause = pause.gameObject;
-            var panel = Panel("Panel", pause, Color.white);
-            Pin(panel, Middle, Vector2.zero, new Vector2(1100, 736));
-            menus.PauseTitle = Text("Title", panel, "", 46, Ink);
-            Pin(menus.PauseTitle.rectTransform, Top, new Vector2(0, -32), new Vector2(1040, 80));
-            menus.CarryOn = Button("Carry On", panel, "Carry on", Gold, GoldInk, TopLeft, new Vector2(48, -148), new Vector2(420, 92), 36);
-            menus.PauseAgain = Button("Again", panel, "Start course again", Soft, Ink, TopLeft, new Vector2(48, -260), new Vector2(420, 92), 32);
-            menus.End = Button("End", panel, "End match", Soft, Ink, TopLeft, new Vector2(48, -372), new Vector2(420, 92), 32);
-            var sound = Button("Sound", panel, "Sound on", Soft, Ink, TopLeft, new Vector2(48, -484), new Vector2(420, 92), 32);
-            menus.Mutes = new[] { menus.Mutes[0], sound };
-            menus.Shakes = new[] { menus.Shakes[0], Button("Shake", panel, "", Soft, Ink, TopLeft, new Vector2(48, -596), new Vector2(204, 92), 26) };
-            menus.Flashes = new[] { menus.Flashes[0], Button("Flashes", panel, "", Soft, Ink, TopLeft, new Vector2(264, -596), new Vector2(204, 92), 26) };
-            var rules = Panel("Rules", panel, Soft);
-            Pin(rules, Vector2.one, new Vector2(-48, -148), new Vector2(540, 540));
-            menus.PauseRules = Text("Text", rules, "", 26, Ink);
+            var side = Child("Side", pause);
+            side.anchorMin = Vector2.zero;
+            side.anchorMax = TopLeft;
+            side.pivot = Left;
+            side.sizeDelta = new Vector2(860, 140);
+            side.anchoredPosition = new Vector2(-150, 0);
+            side.Comes(new Vector2(-900, 0));
+            var panel = Fill("Panel", side).gameObject.AddComponent<Image>();
+            panel.color = Ink.With(0.95f);
+            panel.gameObject.AddComponent<Slant>().Lean = 0.09f;
+            var tape = Child("Tape", side);
+            tape.anchorMin = BottomRight;
+            tape.anchorMax = Vector2.one;
+            tape.pivot = Middle;
+            tape.sizeDelta = new Vector2(26, 0);
+            tape.anchoredPosition = Vector2.zero;
+            // Leans about its own middle, the same as the panel does.
+            tape.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan(0.09f) * Mathf.Rad2Deg);
+            tape.sizeDelta = new Vector2(26, 40);
+            var stripes = Tiled("Stripes", tape, "Tape", 42, 1);
+            Inset((RectTransform)stripes.transform, 0, 0, 0, 0);
+
+            var column = Child("Column", side);
+            Inset(column, 240, 70, 0, 70);
+            var title = Lettering("Paused", column, "PAUSED", 104, Yellow, Colour("#c96a00"));
+            Pin(title, TopLeft, new Vector2(0, -44), new Vector2(620, 130));
+            Pin(Tag("Place", column, "", 28, Orange, Cream, out var place), TopLeft, new Vector2(6, -200), new Vector2(300, 52));
+            menus.PausePlace = place;
+            menus.PauseTitle = TextAt("Course", column, "", 48, Cream, TopLeft, new Vector2(6, -262), new Vector2(560, 64), _heavy, TextAlignmentOptions.Left).Fit(26);
+
+            Button Item(string name, string words, string icon, Color colour, Color ink, float down, Vector2 size, float delay)
+            {
+                var button = Button(name, column, words, colour, ink, TopLeft, new Vector2(0, -down), size, 40, icon);
+                var rect = (RectTransform)button.transform;
+                rect.pivot = Left;
+                rect.anchoredPosition += Vector2.down * size.y / 2;
+                button.Comes(new Vector2(-700, 0), delay);
+                return button;
+            }
+            menus.CarryOn = Item("Carry On", "Carry on", "play", Yellow, Ink, 362, new Vector2(500, 112), 0.04f);
+            menus.PauseAgain = Item("Again", "Start again", "flag", Cyan, Ink, 490, new Vector2(450, 96), 0.08f);
+            menus.PauseSettings = Item("Settings", "Settings", "gear", Cream, Ink, 602, new Vector2(400, 96), 0.12f);
+            menus.End = Item("End", "End match", "leave", Red, Cream, 714, new Vector2(400, 96), 0.16f);
+
+            var rules = Board("Rules", pause);
+            Pin(rules, BottomRight, new Vector2(-60, 100), new Vector2(480, 420));
+            rules.Comes(new Vector2(600, 0), 0.06f);
+            TextAt("Heading", rules, "House rules", 36, Yellow, Top, new Vector2(0, -22), new Vector2(420, 56), _heavy);
+            menus.PauseRules = Text("Words", rules, "", 28, Cream, _body).Fit(18);
+            Inset(menus.PauseRules.rectTransform, 30, 26, 30, 84);
+            menus.PauseRulesPanel = rules.gameObject;
+            Help(pause);
         }
 
         private static void Finish(Menus menus, Transform root)
         {
             var finish = Fill("Finish", root);
             menus.Finish = finish.gameObject;
-            var panel = Panel("Panel", finish, Color.white);
-            Pin(panel, Top, new Vector2(0, -60), new Vector2(720, 230)); // clear of the runner's victory dance
-            menus.Result = Text("Result", panel, "", 46, Ink);
-            Pin(menus.Result.rectTransform, Top, new Vector2(0, -24), new Vector2(690, 76));
-            menus.Back = Button("Back", panel, "Match Setup", Soft, Ink, Vector2.zero, new Vector2(36, 28), new Vector2(310, 80), 32);
-            menus.Next = Button("Next", panel, "Next course", Gold, GoldInk, new Vector2(1, 0), new Vector2(-36, 28), new Vector2(310, 80), 32);
-            menus.Again = Button("Again", panel, "Run it again", Gold, GoldInk, new Vector2(1, 0), new Vector2(-36, 28), new Vector2(310, 80), 32);
+            var rays = Raw("Rays", finish, "Rays", Yellow.With(0.34f));
+            Pin(rays.rectTransform, Top, new Vector2(0, 760), new Vector2(1900, 1900));
+            rays.rectTransform.pivot = Middle;
+            rays.rectTransform.anchoredPosition = new Vector2(0, -190);
+            rays.gameObject.AddComponent<Drift>().Spin = 7;
 
-            var card = Panel("Scorecard", finish, Color.white);
-            Pin(card, TopLeft, new Vector2(32, -60), new Vector2(480, 660));
-            menus.Scorecard = card.gameObject;
-            Pin(Text("Title", card, "Scorecard", 38, Ink).rectTransform, Top, new Vector2(0, -18), new Vector2(440, 56));
-            menus.Scores = Text("Scores", card, "", 26, Ink);
-            menus.Scores.alignment = TextAlignmentOptions.TopLeft;
-            menus.Scores.rectTransform.offsetMin = new Vector2(32, 16);
-            menus.Scores.rectTransform.offsetMax = new Vector2(-16, -86);
-        }
+            menus.Result = TextAt("Result", finish, "", 118, Yellow, Top, new Vector2(0, -40), new Vector2(1500, 150), _sign, TextAlignmentOptions.Center, true).Fit(60);
+            menus.Result.Comes(Vector2.zero, 0, 2.2f, -8);
+            var time = Child("Time", finish);
+            Pin(time, Top, new Vector2(0, -204), new Vector2(430, 112));
+            Slab("Edge", time, Ink, 22, Lean);
+            Inset(Slab("Face", time, Plate, 17, Lean), 6, 6, 6, 6);
+            Icon("clock", time, Yellow, Left, new Vector2(34, 0), 62);
+            menus.ResultTime = Text("Words", time, "", 66, Cream, _sign, TextAlignmentOptions.Right).Fit(36);
+            Inset(menus.ResultTime.rectTransform, 110, 0, 40, 0);
+            time.Comes(new Vector2(0, 0), 0.08f, 0.3f);
+            menus.Best = TextAt("Best", finish, "", 32, Cream, Top, new Vector2(0, -326), new Vector2(700, 50), _heavy, TextAlignmentOptions.Center, true);
+            var badge = Tag("New Best", finish, "New best!", 36, Green, Ink, out _);
+            Pin(badge, Top, new Vector2(300, -186), new Vector2(230, 66));
+            badge.localRotation = Quaternion.Euler(0, 0, -9);
+            badge.Comes(Vector2.zero, 0, 2.4f, 20);
+            menus.BestBadge = badge.gameObject;
 
-        // ---------- Pieces ----------
+            var card = Child("Card", finish);
+            Pin(card, Left, new Vector2(56, -20), new Vector2(570, 700));
+            card.Comes(new Vector2(-760, 0), 0.12f);
+            menus.Card = card.gameObject;
+            var board = Board("Board", card);
+            Pin(board, TopLeft, Vector2.zero, new Vector2(570, 700));
+            menus.CardBody = board;
+            menus.CardTitle = TextAt("Heading", board, "Scorecard", 42, Cream, Top, new Vector2(0, -20), new Vector2(480, 64), _heavy);
+            var tray = Inset(Tray("Tray", board), 22, 26, 22, 88);
+            menus.ScoreList = List(tray, 0, default, 6);
+            menus.RowColour = Plate;
+            menus.RowNow = Colour("#4a53b5");
+            menus.BadgeColour = Yellow;
 
-        private static TMP_Text Heading(string words, Transform page, float x)
-        {
-            var text = Label(words, page, x + 6, 440, 32);
-            Pin(text.rectTransform, TopLeft, new Vector2(x + 6, 0), new Vector2(440, 50));
-            text.text = words;
-            return text;
-        }
-
-        private static TMP_Text Label(string name, Transform parent, float x, float wide, float size)
-        {
-            var text = Text(name, parent, "", size, Ink);
-            text.alignment = TextAlignmentOptions.Left;
-            Pin(text.rectTransform, new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(wide, 50));
-            return text;
-        }
-
-        private static Button Button(string name, Transform parent, string words, Color colour, Color ink, Vector2 corner, Vector2 at, Vector2 size, float letters)
-        {
-            var button = MakeButton(name, parent, words, colour, ink);
-            Pin((RectTransform)button.transform, corner, at, size);
-            button.GetComponentInChildren<TMP_Text>().fontSize = letters;
-            var fade = button.colors;
-            fade.disabledColor = new Color(0.8f, 0.8f, 0.8f, 0.5f);
-            button.colors = fade;
-            return button;
+            menus.Next = Button("Next", finish, "Next course", Green, Ink, BottomRight, new Vector2(-60, 60), new Vector2(430, 112), 44, "forward");
+            menus.Again = Button("Again", finish, "Run it again", Yellow, Ink, BottomRight, new Vector2(-60, 60), new Vector2(430, 112), 44, "flag");
+            menus.Back = Button("Back", finish, "Match setup", Cream, Ink, BottomRight, new Vector2(-520, 66), new Vector2(360, 96), 36, "back");
+            foreach (var b in new[] { menus.Next, menus.Again, menus.Back }) b.Comes(new Vector2(0, -260), 0.2f);
         }
     }
 }

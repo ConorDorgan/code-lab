@@ -53,23 +53,17 @@ namespace FootRace
             Menus.Fill(Courses, Setup, Hud.Icons, new Menus.Actions
             {
                 Begin = BeginMatch,
-                Try = id => { Match = null; Play(Index(id)); },
+                Try = id => { Match = null; Menus.Trying(id); Play(Index(id)); },
                 CarryOn = () => { Menus.Close(); Controls.Capture(true); },
                 Again = Again,
-                Next = () => { Match.Next(); Play(Index(Match.Current.Id)); },
-                Leave = () => { Match = null; _finished = false; Menus.ShowSetup(); },
-                Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup)),
-                Shake = Comfort.ShakeWords,
-                Flashes = Comfort.FlashWords,
-                Mute = () =>
-                {
-                    Sounds.ToggleMute();
-                    return Sounds.Muted;
-                }
+                Next = () => { if (Online.IsOn) { Online.ToRoom(); return; } Match.Next(); Play(Index(Match.Current.Id)); },
+                Leave = () => { Match = null; _finished = false; Load(Current); Menus.ShowSetup(); },
+                Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup))
             });
             // The ` key opens the console, and the mouse has to be free to use it.
             if (DebugLogManager.Instance) DebugLogManager.Instance.OnLogWindowShown += () => Controls.Capture(false);
             Online = new Online(this, sections);
+            Menus.Lobby = Online.Room;
             Load(0); // something to look at behind the menu
             Menus.ShowFront();
         }
@@ -122,8 +116,7 @@ namespace FootRace
             _things = new RaceView(Race, View.Library, View.Root, _show);
             Runner.Follow(Race.You, View.Library.Glow);
             Hands.Follow(Race);
-            Hud.Course.text = section.Name;
-            Hud.Clear();
+            Hud.Begin(section, Match);
             Draw(1, 0);
         }
 
@@ -133,23 +126,25 @@ namespace FootRace
         {
             Match = null;
             Load(Index(match.Course.Id), match.Setup, net, seed);
+            Hud.Begin(match.Course, match.Race + 1, match.Courses.Count);
             Menus.Close();
             Controls.Capture(true);
         }
 
-        /// <summary>isOver is false while others are still running.</summary>
-        public void ShowResults(OnlineMatch match, bool isOver)
+        /// <summary>What to show when this player finishes, when someone else does after that, and when the race is over.</summary>
+        public void ShowResults(OnlineMatch match)
         {
+            bool isNew = !_finished || match.Now != OnlineMatch.Phase.Racing;
             _finished = true;
             Controls.Capture(false);
-            Menus.ShowFinish(Race.Clock, null);
+            Menus.ShowFriendsFinish(match, Race.You.Done ? Race.Clock : (float?)null, isNew);
         }
 
         public void BackToRoom()
         {
             _finished = false;
             Load(Current);
-            Menus.ShowFront();
+            Menus.ShowLobby();
         }
 
         /// <summary>This player left, or the room closed.</summary>
@@ -158,7 +153,7 @@ namespace FootRace
             _finished = false;
             Controls.Capture(false);
             Load(Current);
-            Menus.ShowFront();
+            Menus.ShowFriends();
         }
 
         /// <summary>The race goes on whatever this player is doing. Their runner just stands still behind a menu.</summary>
@@ -166,16 +161,19 @@ namespace FootRace
         {
             Controls.TakeRestart();
             Hud.Race.SetActive(Controls.Playing);
-            if (!Controls.Playing && !_finished && !Menus.IsOpen) Menus.ShowPause(Courses[Current].Name, null);
+            if (!Controls.Playing && !_finished && !Menus.IsOpen) Menus.ShowPause(Courses[Current].Name, null, Online.Match);
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
             Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
             Draw(Online.Run(() => Controls.Playing ? ReadControls() : default), Time.deltaTime);
+            if (Online.IsOn) Menus.FinishNote(Online.Waiting);
+            Hud.ShowOthers(Race.Ghosts.Where(g => !g.HasLeft).Select(g => (RunnerColours.Get(g.Colour), (double)g.Position.Z)).ToList());
         }
 
         private void Update()
         {
             Online.Step();
+            Camera.enabled = !Menus.Stage.IsOn; // the menus have their own
             if (Online.IsOn) { UpdateOnline(); return; }
             bool playing = Controls.Playing || _finished; // the course carries on behind the finish
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;

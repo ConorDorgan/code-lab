@@ -52,8 +52,16 @@ namespace FootRace
             var match = Match = new OnlineMatch(Room, start, _game.Courses, () => Now);
             match.CourseStarts += Load;
             match.Goes += late => { _started = Now - late; };
-            match.Finished += (who, place) => { if (!who.IsYou) _game.Hud.Note($"{who.Name} finished", Place(place)); };
-            match.PlayerLeft += who => _game.Hud.Note($"{who.Name} left", "");
+            match.Finished += (who, place) =>
+            {
+                if (_sentDone) _game.ShowResults(match);
+                else _game.Hud.Note($"{who.Name} finished", $"{Place(place)} place");
+            };
+            match.PlayerLeft += who =>
+            {
+                if (match.Now == OnlineMatch.Phase.Racing && _sentDone) _game.ShowResults(match);
+                else _game.Hud.Note($"{who.Name} left", "");
+            };
             match.RaceOver += Over;
             match.Progress = id => Share(id == Room.Me ? _game.Race.You.Position.Z : _game.Race.Ghosts.Find(g => g.Id == id)?.Position.Z ?? 0);
             match.Begin();
@@ -87,7 +95,7 @@ namespace FootRace
             _race = null;
             _started = -1;
             if (Match.Now == OnlineMatch.Phase.Over) _roomAt = Now + RoomAfter;
-            _game.ShowResults(Match, true);
+            _game.ShowResults(Match);
         }
 
         /// <summary>Back to racing alone. Nothing happens if there was no match.</summary>
@@ -112,10 +120,20 @@ namespace FootRace
         {
             Room.Step();
             Match?.Step();
-            if (_roomAt < 0 || Now < _roomAt) return;
+            if (_roomAt >= 0 && Now >= _roomAt) ToRoom();
+        }
+
+        /// <summary>Once the match is over, before it happens by itself.</summary>
+        public void ToRoom()
+        {
+            if (!IsOn || Match.Now != OnlineMatch.Phase.Over) return;
             Clear();
             _game.BackToRoom();
         }
+
+        /// <summary>What happens next, for someone who has finished.</summary>
+        public string Waiting => Match.Now == OnlineMatch.Phase.Results ? $"Next course in {Mathf.CeilToInt((float)Match.NextIn)}" :
+            Match.Now == OnlineMatch.Phase.Racing && Match.TimeLeft is double left ? $"{Mathf.CeilToInt((float)left)} seconds left for the others" : "";
 
         /// <summary>Runs the ticks that are due and says where this player is. Returns how far it is to the next tick, 0 to 1.</summary>
         public float Run(Func<Orders> orders)
@@ -129,7 +147,7 @@ namespace FootRace
             {
                 _sentDone = true;
                 Match.FinishedHere(_game.Race.Clock);
-                _game.ShowResults(Match, false);
+                _game.ShowResults(Match);
             }
             return Mathf.Clamp01((float)(due - _ran));
         }
@@ -142,20 +160,20 @@ namespace FootRace
             {
                 if (n == _count) return;
                 _count = n;
-                _game.Hud.Note(n.ToString(), "");
+                _game.Hud.Call(n.ToString());
                 _game.Sounds.Play("countdown");
             }
             else if (_count > 0)
             {
                 _count = 0;
-                _game.Hud.Note("Go!", "");
+                _game.Hud.Call("Go!");
                 _game.Sounds.Play("go");
             }
             else if (Match.TimeLeft is double left && !_sentDone && left <= 10 && Mathf.CeilToInt((float)left) != -_count)
             {
                 _count = -Mathf.CeilToInt((float)left);
                 if (_count == 0) return;
-                _game.Hud.Note((-_count).ToString(), "seconds left");
+                _game.Hud.Call((-_count).ToString());
                 _game.Sounds.Play("countdown");
             }
         }
