@@ -15,7 +15,8 @@ For the Claude session that carries on from the browser version. Read this, then
 ## Connecting Claude Code to Unity
 
 1. Open `unity/` in Unity Hub. MCP for Unity should start its server by itself, on this computer only (`http://127.0.0.1:8080/mcp`).
-   If it doesn't, use Window > MCP for Unity > Start Server.
+   If it doesn't, use Window > MCP for Unity > Start Server. "'uvx' is not recognized" in `unity/Library/MCPForUnity/Logs` means the uvx path
+   needs setting in that window's advanced settings. It's already set on the owner's PC.
 2. Start Claude Code in `C:\dev\code-lab`, because the `UnityMCP` server is registered for that folder. `/mcp` should show it as connected.
 3. The project also has `com.unity.pipeline`, so the `unity command` line tool can drive the open editor without MCP.
 
