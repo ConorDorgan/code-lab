@@ -12,7 +12,7 @@ namespace FootRace
     public sealed class Ghost : Racer
     {
         private const double Delay = 0.1;          // drawn this far behind, so there's nearly always a later position to head for
-        private const double Extrapolate = 0.25, Silent = 5, PullGap = 0.05;
+        private const double Extrapolate = 0.25, Silent = 5, PullGap = 0.05, HitGap = 1;
         private const float Snap = 8;              // further than this between two positions is a respawn or a swap
         private const double Drift = 0.02;         // seconds a second that the guess at their clock can slip back
         private const int Kept = 30;
@@ -50,7 +50,7 @@ namespace FootRace
         private Vector3 _velocity;
         private uint _last;
         private bool _heard;
-        private double _clock, _heardAt, _pulledAt = double.NegativeInfinity;
+        private double _clock, _heardAt, _pulledAt = double.NegativeInfinity, _hitAt = double.NegativeInfinity;
         private double _behind; // their clock to ours
 
         public Ghost(ushort id, string name, int colour, CharacterStats stats, CourseRun run, Vector3 at, Action<Message> send) : base("p" + id, stats)
@@ -83,6 +83,7 @@ namespace FootRace
             Animation = m.Animation;
             if (Item?.Id != (m.Item.Length > 0 ? m.Item : null)) Item = Find(m.Item);
             float now = m.Health * Health.Most;
+            if (now < Health.Current - 0.5f && _clock - _hitAt > HitGap) Hits++; // someone else hit them
             if (now < Health.Current) Health.Hurt(Health.Current - now);
             else if (Health.IsGone && now > 0) { Health.Reset(); Health.Hurt(Health.Most - now); }
             else Health.Heal(now - Health.Current);
@@ -164,6 +165,7 @@ namespace FootRace
 
         public override void Take(ShoveHit hit)
         {
+            _hitAt = _clock;
             Hits++; // flash at once: waiting for them to agree would feel slow
             _send(new Message { Type = Say.Hit, To = Id, V = Message.WithinPush(hit.Knockback), Damage = hit.Damage, Stun = hit.Stun ?? -1, Safe = (float)Math.Clamp(Body.ImmuneUntil - Now, 0, 5) });
         }

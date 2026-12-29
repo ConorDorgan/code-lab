@@ -6,7 +6,7 @@ using FootRace.Core;
 namespace FootRace
 {
     /// <summary>How someone is doing in an online match.</summary>
-    public sealed class Standing
+    public sealed class Entrant
     {
         public ushort Id;
         public string Name;
@@ -30,18 +30,18 @@ namespace FootRace
 
         public readonly IReadOnlyList<SectionDef> Courses;
         public readonly MatchSetup Setup;
-        public readonly IReadOnlyList<Standing> Players;
+        public readonly IReadOnlyList<Entrant> Players;
         public readonly ulong Seed;
 
         public Phase Now { get; private set; }
         public int Race { get; private set; } = -1;
         public SectionDef Course => Courses[Math.Max(0, Race)];
         public bool IsLast => Race == Courses.Count - 1;
-        public Standing You => Players.First(p => p.IsYou);
+        public Entrant You => Players.First(p => p.IsYou);
         /// <summary>Everyone still here.</summary>
-        public IEnumerable<Standing> Present => Players.Where(p => !p.HasLeft);
+        public IEnumerable<Entrant> Present => Players.Where(p => !p.HasLeft);
         /// <summary>Best first.</summary>
-        public IEnumerable<Standing> Table => Players.OrderByDescending(p => p.Points).ThenBy(p => p.HasLeft).ThenBy(p => p.Times.Sum(t => t ?? 1000)).ThenBy(p => p.Id);
+        public IEnumerable<Entrant> Table => Players.OrderByDescending(p => p.Points).ThenBy(p => p.HasLeft).ThenBy(p => p.Times.Sum(t => t ?? 1000)).ThenBy(p => p.Id);
 
         /// <summary>Seconds until the race is stopped, once someone has finished. Null before that.</summary>
         public double? TimeLeft => Now == Phase.Racing && _firstAt is double at ? Math.Max(0, at + Overtime - _now()) : (double?)null;
@@ -53,10 +53,10 @@ namespace FootRace
         /// <summary>The countdown starts. It really started this many seconds ago, on the host's computer.</summary>
         public event Action<double> Goes;
         /// <summary>Someone finished, and in which place.</summary>
-        public event Action<Standing, int> Finished;
+        public event Action<Entrant, int> Finished;
         /// <summary>The race is over and the points are in.</summary>
         public event Action RaceOver;
-        public event Action<Standing> PlayerLeft;
+        public event Action<Entrant> PlayerLeft;
 
         /// <summary>How far along the course someone is, 0 to 1. The host uses it to place whoever didn't finish.</summary>
         public Func<ushort, float> Progress = id => 0;
@@ -77,7 +77,7 @@ namespace FootRace
             Setup.Tidy(library);
             Seed = start.Seed;
             Courses = new MatchRun(Setup, library, new Rng(Seed)).Courses;
-            Players = start.Seats.Select(s => new Standing { Id = s.Id, Name = Room.CleanName(s.Name), Colour = s.Colour, IsYou = s.Id == room.Me }).ToList();
+            Players = start.Seats.Select(s => new Entrant { Id = s.Id, Name = Room.CleanName(s.Name), Colour = s.Colour, IsYou = s.Id == room.Me }).ToList();
             room.Heard += Hear;
         }
 
@@ -163,7 +163,7 @@ namespace FootRace
                 case Say.Done when _room.IsHost && Now == Phase.Racing && !_sentEnd && !_times.ContainsKey(m.From) && Present.Any(p => p.Id == m.From):
                     _room.Send(new Message { Type = Say.Finish, Race = m.Race, You = m.From, Time = m.Time });
                     break;
-                case Say.Finish when Now == Phase.Racing && !_times.ContainsKey(m.You) && Players.FirstOrDefault(p => p.Id == m.You) is Standing who:
+                case Say.Finish when Now == Phase.Racing && !_times.ContainsKey(m.You) && Players.FirstOrDefault(p => p.Id == m.You) is Entrant who:
                     _times[m.You] = m.Time;
                     _firstAt ??= _now();
                     Finished?.Invoke(who, _times.Values.Count(t => t < m.Time) + 1);
@@ -176,7 +176,7 @@ namespace FootRace
 
         private void Score(List<Seat> progress)
         {
-            float Reached(Standing p) => progress.FirstOrDefault(s => s.Id == p.Id).Progress;
+            float Reached(Entrant p) => progress.FirstOrDefault(s => s.Id == p.Id).Progress;
             var order = Players.OrderBy(p => _times.TryGetValue(p.Id, out float t) ? t : float.MaxValue).ThenBy(p => p.HasLeft).ThenByDescending(Reached).ThenBy(p => p.Id).ToList();
             for (int i = 0; i < order.Count; i++)
             {

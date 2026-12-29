@@ -1,0 +1,163 @@
+using System;
+using System.Linq;
+using System.Text;
+using FootRace.Core;
+using UnityEngine;
+
+namespace FootRace
+{
+    /// <summary>
+    /// Racing friends: keeps the room going, and has Game load and run each course when the match says so. The race never waits for one player,
+    /// so it runs by the clock and goes on behind the pause menu.
+    /// </summary>
+    public sealed class Online
+    {
+        private const float Tick = (float)CourseRun.Tick;
+        private const int MostTicks = 30; // in a frame, to catch up after a stutter
+        private const float RoomAfter = 10;
+
+        public readonly Room Room;
+        public OnlineMatch Match { get; private set; }
+        /// <summary>A course with friends is loaded, whether or not it has started.</summary>
+        public bool IsOn => Match != null;
+
+        private readonly Game _game;
+        private OnlineRace _race;
+        private double _started = -1, _roomAt = -1;
+        private long _ran;
+        private bool _sentDone;
+        private int _count;
+
+        private static double Now => Time.realtimeSinceStartupAsDouble;
+
+        public Online(Game game, string sections)
+        {
+            _game = game;
+            Room = new Room(new PurrWire(), () => Now, () => game.Setup, Build(sections));
+            Room.Started += Begin;
+            Room.Changed += () => { if (Room.Status == LobbyStatus.Failed || Room.Status == LobbyStatus.Offline) Stop(); };
+        }
+
+        /// <summary>Friends need the same game and courses. Raise the version in the player settings whenever the rules change.</summary>
+        private static string Build(string sections)
+        {
+            uint hash = 2166136261;
+            foreach (byte b in Encoding.UTF8.GetBytes(sections.Replace("\r", ""))) hash = (hash ^ b) * 16777619;
+            return $"{Application.version}-{hash:x8}";
+        }
+
+        private void Begin(Message start)
+        {
+            Clear();
+            var match = Match = new OnlineMatch(Room, start, _game.Courses, () => Now);
+            match.CourseStarts += Load;
+            match.Goes += late => { _started = Now - late; };
+            match.Finished += (who, place) => { if (!who.IsYou) _game.Hud.Note($"{who.Name} finished", Place(place)); };
+            match.PlayerLeft += who => _game.Hud.Note($"{who.Name} left", "");
+            match.RaceOver += Over;
+            match.Progress = id => Share(id == Room.Me ? _game.Race.You.Position.Z : _game.Race.Ghosts.Find(g => g.Id == id)?.Position.Z ?? 0);
+            match.Begin();
+        }
+
+        private float Share(float z)
+        {
+            var blocks = _game.Race.Run.Blocks;
+            double from = blocks[0].Z, to = blocks[blocks.Count - 1].Z;
+            return Mathf.Clamp01((float)((z - from) / Math.Max(1, to - from)));
+        }
+
+        public static string Place(int n) => n + (n == 1 ? "st" : n == 2 ? "nd" : n == 3 ? "rd" : "th");
+
+        private void Load()
+        {
+            _race?.Dispose();
+            _race = new OnlineRace(Room, Match);
+            _started = _roomAt = -1;
+            _ran = 0;
+            _count = 0;
+            _sentDone = false;
+            _game.PlayOnline(Match, _race, Match.Seed + (ulong)Match.Race * 8 + Room.Me);
+            _game.Hud.Note("Waiting for everyone", "");
+            Match.Loaded();
+        }
+
+        private void Over()
+        {
+            _race?.Dispose();
+            _race = null;
+            _started = -1;
+            if (Match.Now == OnlineMatch.Phase.Over) _roomAt = Now + RoomAfter;
+            _game.ShowResults(Match, true);
+        }
+
+        /// <summary>Back to racing alone. Nothing happens if there was no match.</summary>
+        private void Stop()
+        {
+            if (!IsOn) return;
+            Clear();
+            _game.OnlineOver();
+        }
+
+        private void Clear()
+        {
+            _race?.Dispose();
+            Match?.Dispose();
+            _race = null;
+            Match = null;
+            _started = _roomAt = -1;
+        }
+
+        /// <summary>Every frame, whether or not anyone is racing.</summary>
+        public void Step()
+        {
+            Room.Step();
+            Match?.Step();
+            if (_roomAt < 0 || Now < _roomAt) return;
+            Clear();
+            _game.BackToRoom();
+        }
+
+        /// <summary>Runs the ticks that are due and says where this player is. Returns how far it is to the next tick, 0 to 1.</summary>
+        public float Run(Func<Orders> orders)
+        {
+            if (_race == null || _started < 0) return 1;
+            double due = (Now - _started) / Tick;
+            for (int n = 0; n < MostTicks && _ran + 1 <= due; n++, _ran++) _game.Step(orders());
+            _race.Flush(_game.Runner.Playing);
+            Count();
+            if (_game.Race.You.Done && !_sentDone)
+            {
+                _sentDone = true;
+                Match.FinishedHere(_game.Race.Clock);
+                _game.ShowResults(Match, false);
+            }
+            return Mathf.Clamp01((float)(due - _ran));
+        }
+
+        /// <summary>3, 2, 1, Go! Then the last seconds, once someone has finished.</summary>
+        private void Count()
+        {
+            int n = Mathf.CeilToInt((float)_game.Race.StartsIn);
+            if (n > 0)
+            {
+                if (n == _count) return;
+                _count = n;
+                _game.Hud.Note(n.ToString(), "");
+                _game.Sounds.Play("countdown");
+            }
+            else if (_count > 0)
+            {
+                _count = 0;
+                _game.Hud.Note("Go!", "");
+                _game.Sounds.Play("go");
+            }
+            else if (Match.TimeLeft is double left && !_sentDone && left <= 10 && Mathf.CeilToInt((float)left) != -_count)
+            {
+                _count = -Mathf.CeilToInt((float)left);
+                if (_count == 0) return;
+                _game.Hud.Note((-_count).ToString(), "seconds left");
+                _game.Sounds.Play("countdown");
+            }
+        }
+    }
+}

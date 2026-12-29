@@ -36,6 +36,9 @@ namespace FootRace
         /// <summary>What's shaking the camera.</summary>
         public Shake Shake { get; } = new Shake();
 
+        /// <summary>Racing friends.</summary>
+        public Online Online { get; private set; }
+
         private RaceShow _show;
         private RaceView _things;
         private bool _finished;
@@ -44,7 +47,8 @@ namespace FootRace
 
         private void Start()
         {
-            Courses = SectionText.Parse(Resources.Load<TextAsset>("sections").text);
+            string sections = Resources.Load<TextAsset>("sections").text;
+            Courses = SectionText.Parse(sections);
             Setup = Saved();
             Menus.Fill(Courses, Setup, Hud.Icons, new Menus.Actions
             {
@@ -65,6 +69,7 @@ namespace FootRace
             });
             // The ` key opens the console, and the mouse has to be free to use it.
             if (DebugLogManager.Instance) DebugLogManager.Instance.OnLogWindowShown += () => Controls.Capture(false);
+            Online = new Online(this, sections);
             Load(0); // something to look at behind the menu
             Menus.ShowFront();
         }
@@ -101,14 +106,16 @@ namespace FootRace
             Controls.Capture(true);
         }
 
-        public void Load(int index)
+        public void Load(int index) => Load(index, Setup, null, (ulong)DateTime.Now.Ticks);
+
+        private void Load(int index, MatchSetup setup, OnlineRace net, ulong seed)
         {
             Current = index;
             var section = Courses[index];
             var course = CourseBuilder.Build(1, 1, 1, new[] { section });
             _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake);
             Shake.Clear();
-            Race = new Race(course, Setup.Stats(), _show, (ulong)DateTime.Now.Ticks, Setup.Rules());
+            Race = new Race(course, setup.Stats(), _show, seed, setup.Rules(), net);
             _finished = false;
             _left = 0;
             View.Show(course, Race.Run, Race.Dogs);
@@ -120,8 +127,56 @@ namespace FootRace
             Draw(1, 0);
         }
 
+        // ---------- With friends ----------
+
+        public void PlayOnline(OnlineMatch match, OnlineRace net, ulong seed)
+        {
+            Match = null;
+            Load(Index(match.Course.Id), match.Setup, net, seed);
+            Menus.Close();
+            Controls.Capture(true);
+        }
+
+        /// <summary>isOver is false while others are still running.</summary>
+        public void ShowResults(OnlineMatch match, bool isOver)
+        {
+            _finished = true;
+            Controls.Capture(false);
+            Menus.ShowFinish(Race.Clock, null);
+        }
+
+        public void BackToRoom()
+        {
+            _finished = false;
+            Load(Current);
+            Menus.ShowFront();
+        }
+
+        /// <summary>This player left, or the room closed.</summary>
+        public void OnlineOver()
+        {
+            _finished = false;
+            Controls.Capture(false);
+            Load(Current);
+            Menus.ShowFront();
+        }
+
+        /// <summary>The race goes on whatever this player is doing. Their runner just stands still behind a menu.</summary>
+        private void UpdateOnline()
+        {
+            Controls.TakeRestart();
+            Hud.Race.SetActive(Controls.Playing);
+            if (!Controls.Playing && !_finished && !Menus.IsOpen) Menus.ShowPause(Courses[Current].Name, null);
+            var turn = Controls.TakeTurn();
+            Race.Aim.Turn(turn.x, turn.y);
+            Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
+            Draw(Online.Run(() => Controls.Playing ? ReadControls() : default), Time.deltaTime);
+        }
+
         private void Update()
         {
+            Online.Step();
+            if (Online.IsOn) { UpdateOnline(); return; }
             bool playing = Controls.Playing || _finished; // the course carries on behind the finish
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;
             if (!playing)
@@ -189,6 +244,7 @@ namespace FootRace
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
+            _things.Late();
         }
     }
 }

@@ -29,7 +29,7 @@ namespace FootRace
         private readonly Room _room;
         private readonly OnlineMatch _match;
         private readonly byte _number;
-        private readonly List<Standing> _players;
+        private readonly List<Entrant> _players;
         private Race _race;
         private List<Ghost> _ghosts;
         private long _ticks, _sentAt = -TicksBetween;
@@ -130,7 +130,7 @@ namespace FootRace
 
         private Racer Who(ushort id) => id == _room.Me ? _race.You : (Racer)_ghosts.Find(g => g.Id == id);
 
-        private void Left(Standing who) => _ghosts?.Find(g => g.Id == who.Id)?.Leave();
+        private void Left(Entrant who) => _ghosts?.Find(g => g.Id == who.Id)?.Leave();
 
         private void Hear(Message m)
         {
