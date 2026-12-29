@@ -23,6 +23,8 @@ namespace FootRace
         private readonly List<GhostView> _ghosts;
         private readonly List<Worn> _worn;
         private readonly Dictionary<OnlineRace.Rope, LineRenderer> _theirRopes = new Dictionary<OnlineRace.Rope, LineRenderer>();
+        private readonly Tumbles _tumbles;
+        private float _part;
         private readonly Dictionary<object, Transform> _things = new Dictionary<object, Transform>();
         private readonly Dictionary<RopeSpear, LineRenderer> _ropes = new Dictionary<RopeSpear, LineRenderer>();
         private readonly Dictionary<double, Cloud> _clouds = new Dictionary<double, Cloud>();
@@ -43,6 +45,9 @@ namespace FootRace
             _dummies = race.Dummies.Select(d => new DummyView(d, library, parent)).ToList();
             _ghosts = race.Ghosts.Select(g => new GhostView(g, library, parent)).ToList();
             _worn = race.Others.Prepend(race.You).Select(r => new Worn(r, library, parent, show)).ToList();
+            _tumbles = Tumbles.On(parent, race.Run, library);
+            foreach (var d in _dummies) _tumbles.Add(d.Dummy, d.Animator);
+            foreach (var g in _ghosts) _tumbles.Add(g.Ghost, g.Animator);
         }
 
         public void Remember()
@@ -51,15 +56,23 @@ namespace FootRace
             foreach (var g in _ghosts) g.Remember();
         }
 
+        /// <summary>The player's own runner, which outlives the race.</summary>
+        public void Add(Racer racer, Animator animator) => _tumbles.Add(racer, animator);
+
+        /// <summary>After each tick.</summary>
+        public void Step() => _tumbles.Step();
+
         /// <summary>After the animators have run.</summary>
         public void Late()
         {
+            _tumbles.Late(_part, Time.deltaTime);
             foreach (var g in _ghosts) g.Late();
         }
 
         /// <summary>runner is where the player is drawn.</summary>
         public void Draw(float part, float dt, Vector3 runner, Vector3 camera, Vector3? barrel)
         {
+            _part = part;
             foreach (var d in _dummies) d.Draw(part, dt, camera, _race.Hands.Lock);
             foreach (var g in _ghosts) g.Draw(part, dt, camera, _race.Hands.Lock);
             for (int i = 0; i < _worn.Count; i++) _worn[i].Draw(i == 0 ? runner : i <= _dummies.Count ? _dummies[i - 1].Shown : _ghosts[i - 1 - _dummies.Count].Shown, dt);
@@ -238,6 +251,9 @@ namespace FootRace
 
         public Vector3 Shown { get; private set; }
 
+        public Dummy Dummy => _dummy;
+        public Animator Animator => _animator;
+
         private readonly Dummy _dummy;
         private readonly Transform _body, _bar, _left;
         private readonly Renderer _colour;
@@ -290,10 +306,10 @@ namespace FootRace
                 _body.gameObject.SetActive(near);
                 _down = false; // the animator starts from Idle again
             }
-            if (near && _down != _dummy.IsDown)
+            if (near && _down != _dummy.IsLimp)
             {
-                _down = _dummy.IsDown;
-                _animator.CrossFadeInFixedTime(_down ? "Stumble" : "Idle", 0.05f, 0, 0);
+                _down = _dummy.IsLimp;
+                _animator.CrossFadeInFixedTime(_down ? "Fall" : "Idle", 0.05f, 0, 0);
             }
 
             float health = Mathf.Max(0.001f, _dummy.Health.Current / _dummy.Health.Most);

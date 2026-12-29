@@ -11,12 +11,13 @@ namespace FootRace
         private const float Near = 160, TurnSpeed = 16, ClipSpeed = 8, RaiseSpeed = 14;
         private const float BarWide = 0.9f, BarTall = 0.13f, BarUp = 1.75f, NameUp = 2.05f, NameSize = 2.6f, NameGrows = 0.05f, NameNear = 3.5f; // closer than this the name would only be in the way
         private const string Hair = "Hair_Spiky";
-        private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
+        private static readonly int RunSpeed = UnityEngine.Animator.StringToHash("RunSpeed");
 
         public Vector3 Shown { get; private set; }
         /// <summary>Where the rope they throw starts.</summary>
         public Vector3 Hand => _right.position;
         public readonly Ghost Ghost;
+        public Animator Animator => _animator;
 
         private readonly ModelLibrary _library;
         private readonly Transform _body, _bar, _left, _right, _leftHand;
@@ -117,13 +118,13 @@ namespace FootRace
             velocity.y = 0;
             float pace = Mathf.Max(0.5f, velocity.magnitude / ClipSpeed);
             _animator.SetFloat(RunSpeed, Vector3.Dot(velocity, facing) < -0.5f ? -pace : pace);
-            string clip = Ghost.IsLimp ? "Stumble" : Ghost.Animation;
-            if (!_animator.HasState(0, Animator.StringToHash(clip))) clip = "Idle"; // the name came over the network
+            string clip = Ghost.Animation;
+            if (!_animator.HasState(0, UnityEngine.Animator.StringToHash(clip))) clip = "Idle"; // the name came over the network
             if (clip != _playing) _animator.CrossFadeInFixedTime(_playing = clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
 
             if (_holding != Ghost.Item) Hold(Ghost.Item);
             bool upright = clip == "Run" || clip == "Idle" || clip == "Jump" || clip == "Fall" || clip.StartsWith("WallRun");
-            bool raise = _weapon != null && upright && (Ghost.IsAiming || !HandsView.IsDrawn(_weapon));
+            bool raise = _weapon != null && upright && !Ghost.IsLimp && (Ghost.IsAiming || !HandsView.IsDrawn(_weapon));
             _raised += ((raise ? 1 : 0) - _raised) * Mathf.Min(1, dt * RaiseSpeed);
             _animator.SetLayerWeight(HandsView.Arms, _raised);
             if (_weapon == null || _raised < 0.01f) { _arms = null; return; }

@@ -91,7 +91,7 @@ namespace FootRace
         }
 
         /// <summary>Says where this player is, at most once a frame, so catching up after a stutter doesn't flood the others. animation is what's playing.</summary>
-        public void Flush(string animation, bool limp = false)
+        public void Flush(string animation)
         {
             if (_ticks - _sentAt < TicksBetween) return;
             _sentAt = _ticks;
@@ -104,7 +104,7 @@ namespace FootRace
                 Facing = (float)Math.Atan2(you.Body.Facing.X, you.Body.Facing.Z), Animation = animation ?? "Idle", Health = you.Health.Current / you.Health.Most, Item = _race.Hands.InHand?.Item.Id ?? "",
                 Looks = If(_race.Run.Time < you.Body.ImmuneUntil, Looks.Safe) | If(you.Gone, Looks.Gone) | If(you.Body.Grounded, Looks.Grounded) | If(e.Frozen > 0, Looks.Frozen) |
                     If(e.Shielded > 0, Looks.Shielded) | If(e.Covered > 0, Looks.Covered) | If(e.Floating > 0, Looks.Floating) | If(e.Boosted > 0, Looks.Boosted) |
-                    If(limp, Looks.Limp) | If(_race.Aim.Active, Looks.Aiming)
+                    If(you.IsLimp, Looks.Limp) | If(_race.Aim.Active, Looks.Aiming)
             });
         }
 

@@ -205,6 +205,8 @@ namespace FootRace.Online.Tests
             LookAt(a, b.Race.You.Position + Vector3.UnitY);
             Once(party, a, () => new Orders { Shove = true });
             party.Run(0.4);
+            Assert.True(b.Race.You.IsLimp);
+            Assert.True(a.Ghost(b).IsLimp); // so they tumble on both computers
             Assert.True(b.Race.You.Position.Z > was.Z + 1);
             Assert.InRange(b.Race.You.Health.Current, 90, 99);
             Assert.Equal(b.Race.You.Health.Current / b.Race.You.Health.Most, a.Ghost(b).Health.Current / a.Ghost(b).Health.Most, 2);

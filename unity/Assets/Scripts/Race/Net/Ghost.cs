@@ -29,7 +29,7 @@ namespace FootRace
         /// <summary>The pick-up in their hand, or null.</summary>
         public ItemDef Item { get; private set; }
         /// <summary>Knocked off their feet.</summary>
-        public bool IsLimp => (Looks & Looks.Limp) != 0;
+        public override bool IsLimp => !HasLeft && (Looks & Looks.Limp) != 0;
         public bool IsAiming => (Looks & Looks.Aiming) != 0;
         /// <summary>The platform they're standing on.</summary>
         public Block Standing { get; private set; }
