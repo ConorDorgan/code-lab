@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using FootRace.Core;
+
+namespace FootRace
+{
+    /// <summary>A platform while the course is being run: where it has slid to, or how far it has crumbled.</summary>
+    public sealed class Block
+    {
+        public readonly PlacedPlatform Plan;
+        public readonly int Phase;
+        public readonly bool Finish;
+
+        public double X;           // sliding platforms move
+        public double Moved;       // how far that was this tick
+        public double Stood;       // seconds since someone first stood on a crumbling one
+        public double Gone;        // seconds since it fell, or 0
+
+        public Block(PlacedPlatform plan, int phase, bool finish)
+        {
+            Plan = plan;
+            Phase = phase;
+            Finish = finish;
+            X = plan.Top.X;
+        }
+
+        public PlatformKind Kind => Plan.Kind;
+        public double Y => Plan.Top.Y;
+        public double Z => Plan.Top.Z;
+        public double Width => Plan.Width;
+        public double Length => Plan.Length;
+        public bool IsGone => Gone > 0;
+        public double Bottom => Y - Thickness;
+
+        private double Thickness
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case PlatformKind.Wall: return Plan.Height;
+                    case PlatformKind.Crumbling: return 0.6;
+                    case PlatformKind.Sliding: return 0.5;
+                    default: return 1.4;
+                }
+            }
+        }
+    }
+
+    /// <summary>The course's clock and moving parts, as in editor/play.js. It has no Unity in it, so it can be checked against recordings.</summary>
+    public sealed class CourseRun
+    {
+        public const double Tick = 1.0 / 60;
+
+        public readonly List<Block> Blocks = new List<Block>();
+        public double Time { get; private set; }
+
+        public CourseRun(Course course)
+        {
+            for (int i = 0; i < course.Platforms.Count; i++) Blocks.Add(new Block(course.Platforms[i], i, i == course.Platforms.Count - 1));
+        }
+
+        public void Step(Block standing)
+        {
+            Time += Tick;
+            foreach (var block in Blocks)
+            {
+                if (block.Kind == PlatformKind.Sliding)
+                {
+                    double x = block.Plan.Top.X + Hazards.SlideOffset(Time, block.Phase, block.Plan.Width);
+                    block.Moved = x - block.X;
+                    block.X = x;
+                }
+                if (block.Kind == PlatformKind.Crumbling) Crumble(block, block == standing);
+            }
+        }
+
+        private static void Crumble(Block block, bool stoodOn)
+        {
+            if (block.IsGone)
+            {
+                block.Gone += Tick;
+                if (block.Gone > Hazards.CrumbleReturn) block.Gone = block.Stood = 0;
+            }
+            else if (block.Stood > 0 || stoodOn)
+            {
+                block.Stood += Tick;
+                if (block.Stood > Hazards.CrumbleDelay(block.Plan.Length)) block.Gone = Tick;
+            }
+        }
+    }
+}

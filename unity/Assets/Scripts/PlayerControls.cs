@@ -5,17 +5,18 @@ namespace FootRace
 {
     /// <summary>
     /// The player's mouse and keyboard, with the same keys and mouse speed as the browser version (editor/app.js and editor/mouse.js).
-    /// The game waits while the mouse is free: Esc frees it and a click takes it back.
+    /// The game waits while the mouse is free: Esc frees it, and Game takes it back from a menu button.
     /// </summary>
     [DefaultExecutionOrder(-10)]
     public sealed class PlayerControls : MonoBehaviour
     {
         private const float Turn = 0.0022f; // radians per pixel
+        private const float StartPitch = 0.3f;
         private const float LowestPitch = -0.6f, HighestPitch = 1.2f;
         private const float Settle = 0.1f, Jolt = 600; // the mouse can jump just after it's captured
 
         public float Yaw { get; private set; }
-        public float Pitch { get; private set; } = 0.3f;
+        public float Pitch { get; private set; } = StartPitch;
         public bool Playing { get; private set; }
 
         /// <summary>Right and forward, relative to the camera.</summary>
@@ -28,9 +29,15 @@ namespace FootRace
         /// <summary>Where the camera points, along the ground.</summary>
         public Vector3 Ahead => new Vector3(Mathf.Sin(Yaw), 0, Mathf.Cos(Yaw));
 
-        private void Start() => Capture(true);
         private void OnDisable() => Capture(false);
         private void OnApplicationFocus(bool focused) { if (!focused) Capture(false); }
+
+        /// <summary>Looks along the course again.</summary>
+        public void LookAhead()
+        {
+            Yaw = 0;
+            Pitch = StartPitch;
+        }
 
         public void Capture(bool on)
         {
@@ -47,11 +54,7 @@ namespace FootRace
         {
             var keys = Keyboard.current;
             var mouse = Mouse.current;
-            if (!Playing)
-            {
-                if (mouse != null && mouse.leftButton.wasPressedThisFrame) Capture(true);
-                return;
-            }
+            if (!Playing) return;
             if (keys != null)
             {
                 if (keys.escapeKey.wasPressedThisFrame) { Capture(false); return; }

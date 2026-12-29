@@ -9,25 +9,21 @@ using UnityEngine.Rendering;
 
 namespace FootRace.Editor
 {
-    /// <summary>Builds the scene with one runner on one platform. The light, fog and clouds copy editor/view.js.</summary>
-    public static class RunnerScene
+    /// <summary>Builds the scene that every course is played in. The light, fog and clouds copy editor/view.js.</summary>
+    public static class CoursesScene
     {
-        private const string ScenePath = "Assets/Scenes/Runner.unity";
-        private const string ControllerPath = "Assets/Animations/Runner.controller";
-        private const string PlatformModel = "Assets/models/platforms/grass_30x30.fbx";
+        private const string ScenePath = "Assets/Scenes/Courses.unity";
+        private const string LibraryPath = "Assets/Settings/ModelLibrary.asset";
         private const string CloudModel = "Assets/models/scenery/cloud.fbx";
         private const string Hair = "Hair_Spiky";
-        private const float PlatformSize = 30;
-        private const int IgnoreRaycast = 2; // the runner's ground check skips its own layer
 
-        [MenuItem("Rigger Run/Rebuild Runner Scene")]
+        [MenuItem("Rigger Run/Rebuild Courses Scene")]
         public static void Build()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Light();
-            var platform = Platform();
             Clouds();
-            Player(platform);
+            Player();
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
@@ -57,24 +53,12 @@ namespace FootRace.Editor
             RenderSettings.sun = sun;
         }
 
-        private static Platform Platform()
-        {
-            var model = Put(PlatformModel, "Platform");
-            var platform = model.AddComponent<Platform>();
-            platform.Kind = PlatformKind.Solid;
-            platform.Width = platform.Length = PlatformSize;
-            var box = model.AddComponent<BoxCollider>();
-            box.size = new Vector3(PlatformSize, 1.2f, PlatformSize);
-            box.center = new Vector3(0, -0.6f, 0);
-            return platform;
-        }
-
         private static void Clouds()
         {
             var clouds = new GameObject("Clouds").transform;
             var random = new System.Random(77);
             float Next() => (float)random.NextDouble();
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 40; i++)
             {
                 var cloud = Put(CloudModel, "Cloud");
                 cloud.transform.SetParent(clouds);
@@ -84,24 +68,19 @@ namespace FootRace.Editor
             }
         }
 
-        private static void Player(Platform platform)
+        private static void Player()
         {
-            var root = new GameObject("Runner") { layer = IgnoreRaycast };
-            root.AddComponent<CharacterController>();
-            var controls = root.AddComponent<PlayerControls>();
-            var runner = root.AddComponent<Runner>();
+            var controls = new GameObject("Controls").AddComponent<PlayerControls>();
+            var runner = new GameObject("Runner").AddComponent<Runner>();
 
-            var model = Put(RunnerImport.Model, "Runner Model");
+            var model = Put(CharacterImport.Runner, "Runner Model");
             foreach (var part in model.GetComponentsInChildren<Transform>(true))
                 if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == Hair);
             var animator = model.GetComponent<Animator>();
             if (!animator) animator = model.AddComponent<Animator>();
-            animator.runtimeAnimatorController = Controller();
+            animator.runtimeAnimatorController = Controller(CharacterImport.Runner, "Runner");
             animator.applyRootMotion = false;
-
-            runner.Controls = controls;
             runner.Animator = animator;
-            runner.Spawn = platform;
 
             var eye = new GameObject("Camera") { tag = "MainCamera" };
             var camera = eye.AddComponent<Camera>();
@@ -109,27 +88,56 @@ namespace FootRace.Editor
             camera.backgroundColor = RenderSettings.fogColor;
             camera.fieldOfView = 60;
             camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 1600;
+            camera.farClipPlane = 400; // the fog hides everything past 380
             eye.AddComponent<AudioListener>();
             var follow = eye.AddComponent<FollowCamera>();
             follow.Runner = runner;
             follow.Controls = controls;
+
+            var view = new GameObject("Course View").AddComponent<CourseView>();
+            view.Library = Library();
+            var game = new GameObject("Game").AddComponent<Game>();
+            game.Controls = controls;
+            game.Runner = runner;
+            game.View = view;
+            game.Camera = camera;
+            game.Hud = HudBuilder.Build();
         }
 
-        /// <summary>One state for each clip. Runner.cs chooses between them.</summary>
-        private static AnimatorController Controller()
+        /// <summary>Every model a course can use, so they're in the built game too.</summary>
+        private static ModelLibrary Library()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(ControllerPath));
-            AssetDatabase.DeleteAsset(ControllerPath);
-            var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            var library = AssetDatabase.LoadAssetAtPath<ModelLibrary>(LibraryPath);
+            if (!library)
+            {
+                library = ScriptableObject.CreateInstance<ModelLibrary>();
+                AssetDatabase.CreateAsset(library, LibraryPath);
+            }
+            library.Models = AssetDatabase.FindAssets("t:Model", new[] { "Assets/models/platforms", "Assets/models/scenery", "Assets/models/hazards" })
+                .Select(AssetDatabase.GUIDToAssetPath).Append(CharacterImport.Dog).OrderBy(p => p, System.StringComparer.Ordinal)
+                .Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
+            library.Dog = Controller(CharacterImport.Dog, "Dog");
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+            return library;
+        }
+
+        /// <summary>One state for each clip. Runner.cs and DogView.cs choose between them.</summary>
+        private static AnimatorController Controller(string model, string name)
+        {
+            Directory.CreateDirectory("Assets/Animations");
+            string path = $"Assets/Animations/{name}.controller";
+            AssetDatabase.DeleteAsset(path);
+            var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
             controller.AddParameter(new AnimatorControllerParameter { name = "RunSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1 });
             var states = controller.layers[0].stateMachine;
-            foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(RunnerImport.Model).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).OrderBy(c => c.name))
+            foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(model).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).OrderBy(c => c.name))
             {
                 var state = states.AddState(clip.name);
                 state.motion = clip;
                 state.writeDefaultValues = true;
                 if (clip.name == "Idle") states.defaultState = state;
+                if (clip.name == "Lunge") state.speed = clip.length / (float)(DogPack.CrouchTime + DogPack.LungeTime);
                 if (clip.name != "Run") continue;
                 state.speedParameter = "RunSpeed";
                 state.speedParameterActive = true;

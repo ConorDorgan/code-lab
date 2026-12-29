@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using FootRace.Core;
+using UnityEngine;
+
+namespace FootRace
+{
+    /// <summary>Draws a course and its moving parts. Everything is where editor/view.js puts it, but three.js has +x on the other side.</summary>
+    public sealed class CourseView : MonoBehaviour
+    {
+        private const float ArchScale = CourseBuilder.CheckpointWidth / 10; // the arch model is made for a 10 m platform
+        private const float BladeSpeed = 14 * Mathf.Rad2Deg;
+        private const float HideArch = 10; // so the start arch doesn't block the camera
+
+        public ModelLibrary Library;
+
+        private sealed class Piece
+        {
+            public Block Block;
+            public Transform Body, Hammer, Blades;
+        }
+
+        private readonly List<Piece> _moving = new List<Piece>();
+        private readonly List<DogView> _dogs = new List<DogView>();
+        private Transform _root, _startArch;
+        private CourseRun _run;
+
+        public void Show(Course course, CourseRun run, DogYard yard)
+        {
+            if (_root) Destroy(_root.gameObject);
+            _moving.Clear();
+            _dogs.Clear();
+            _run = run;
+            _root = new GameObject("Course").transform;
+            _root.SetParent(transform, false);
+            foreach (var block in run.Blocks) Add(block);
+            foreach (var d in course.Decor) Library.Put(d.Model, _root, ToUnity(d.Position), d.Turn, d.Scale);
+            _startArch = Library.Put("start_arch", _root, ToUnity(course.Platforms[0].Top), 0, ArchScale);
+            Library.Put("finish_arch", _root, ToUnity(course.Platforms[course.Platforms.Count - 1].Top), 0, ArchScale);
+            foreach (var pack in yard.Packs)
+                foreach (var dog in pack.Dogs) _dogs.Add(new DogView(dog, Library, _root));
+        }
+
+        private void Add(Block block)
+        {
+            var plan = block.Plan;
+            var body = new GameObject(plan.Kind.ToString()).transform;
+            body.SetParent(_root, false);
+            body.localPosition = ToUnity(plan.Top);
+            Library.Put(ModelName(plan), body, Vector3.zero);
+            var piece = new Piece { Block = block, Body = body };
+            switch (plan.Kind)
+            {
+                case PlatformKind.Hammer:
+                {
+                    float size = Hazards.HammerScale(plan.Width);
+                    Library.Put("hammer_frame", body, Vector3.zero, 0, size);
+                    piece.Hammer = Library.Put("hammer", body, Vector3.up * (Hazards.HammerPivotHeight * size), 0, size);
+                    break;
+                }
+                case PlatformKind.Fan:
+                {
+                    float size = Hazards.FanScale(plan.Length), x = -(plan.Width / 2 + 0.7f * size); // on the left, blowing right
+                    Library.Put("fan_body", body, new Vector3(x, -0.2f, 0), 90, size);
+                    piece.Blades = Library.Put("fan_blades", body, new Vector3(x, 1.25f * size - 0.2f, 0), 90, size);
+                    break;
+                }
+                case PlatformKind.Dogs:
+                    Kennels(body, plan.Width, plan.Length);
+                    break;
+            }
+            if (plan.IsCheckpoint) Library.Put("checkpoint_flag", body, Vector3.left * (plan.Width / 2 - 1), 0, 2);
+            if (piece.Hammer || piece.Blades || plan.Kind == PlatformKind.Sliding || plan.Kind == PlatformKind.Crumbling) _moving.Add(piece);
+        }
+
+        private static string ModelName(PlacedPlatform p)
+        {
+            string size = FormattableString.Invariant($"{p.Width}x{p.Length}");
+            switch (p.Kind)
+            {
+                case PlatformKind.Wall: return $"wall_{size}x{p.Height.ToString(CultureInfo.InvariantCulture)}";
+                case PlatformKind.Crumbling: return "crumbling_" + size;
+                case PlatformKind.Sliding: return "sliding_" + size;
+                case PlatformKind.Dogs: return "dogs_" + size;
+                default: return "grass_" + size;
+            }
+        }
+
+        /// <summary>Kennels down both sides, with their doors facing in. Like the browser's, they don't block runners.</summary>
+        private void Kennels(Transform body, float width, float length)
+        {
+            if (width < 12 || length < 10) return;
+            int count = Mathf.Max(1, Mathf.FloorToInt(length / 12));
+            foreach (int side in new[] { -1, 1 })
+                for (int i = 0; i < count; i++)
+                    Library.Put("kennel", body, new Vector3(side * (width / 2 - 1.5f), 0, ((i + 0.5f) / count - 0.5f) * (length - 6) - side), -90 * side);
+        }
+
+        /// <summary>Call before each tick, so dogs can be drawn between where they were and where they are.</summary>
+        public void Remember()
+        {
+            foreach (var dog in _dogs) dog.Remember();
+        }
+
+        /// <summary>part is how far it is from the last tick to the next, 0 to 1.</summary>
+        public void Draw(float part, float dt, Vector3 camera)
+        {
+            double now = _run.Time - CourseRun.Tick * (1 - part);
+            foreach (var piece in _moving)
+            {
+                var b = piece.Block;
+                switch (b.Kind)
+                {
+                    case PlatformKind.Sliding:
+                        piece.Body.localPosition = new Vector3((float)(b.X - b.Moved * (1 - part)), b.Plan.Top.Y, b.Plan.Top.Z);
+                        break;
+                    case PlatformKind.Crumbling:
+                        float fallen = Mathf.Max(0, (float)(b.Gone - CourseRun.Tick)), shake = b.IsGone || b.Stood <= 0 ? 0 : Mathf.Sin((float)b.Stood * 70) * 0.03f;
+                        piece.Body.localPosition = ToUnity(b.Plan.Top) + Vector3.up * (shake - 12 * fallen * fallen);
+                        piece.Body.gameObject.SetActive(b.Gone < 1.2);
+                        break;
+                    case PlatformKind.Hammer:
+                        piece.Hammer.localRotation = Quaternion.Euler(0, 0, (float)Hazards.HammerSwing(now, b.Phase, b.Plan.Width) * Mathf.Rad2Deg);
+                        break;
+                    case PlatformKind.Fan:
+                        piece.Blades.Rotate(0, 0, BladeSpeed * dt, Space.Self);
+                        break;
+                }
+            }
+            foreach (var dog in _dogs) dog.Draw(part, dt);
+            _startArch.gameObject.SetActive(Mathf.Abs(camera.z - _startArch.position.z) > HideArch);
+        }
+
+        public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+    }
+}

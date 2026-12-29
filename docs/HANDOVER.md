@@ -9,8 +9,13 @@ For the Claude session that carries on from the browser version. Read this, then
   It is the reference for how everything should look, feel and behave: when unsure, copy what `editor/` does.
 - The rules in `core/Runtime` are plain C# and tested with `dotnet test tests`. Use them as they are; don't rewrite them in Unity scripts.
 - The Unity project is in `unity/` (Unity 6000.7.1f1, URP), on branch `unity`. `core` compiles there without errors.
-- `Assets/Scenes/Runner.unity` has one runner on one platform, with the browser's movement, camera and keys. Rebuild it with the menu
-  **Rigger Run > Rebuild Runner Scene** (`Assets/Scripts/Editor/RunnerScene.cs`) rather than editing the scene by hand.
+- `Assets/Scenes/Courses.unity` plays all 15 courses from `sections.txt`, picked from a menu, with checkpoints, falling, health, hammers, fans,
+  sliding and crumbling platforms, wall running, dogs and a finish. A map changed or added in the editor shows up by itself, as long as every
+  platform size has a model. Rebuild the scene with **Rigger Run > Rebuild Courses Scene** (`Assets/Scripts/Editor/CoursesScene.cs` and
+  `HudBuilder.cs`) rather than editing it by hand. Do that after adding models too, since it fills in `Assets/Settings/ModelLibrary.asset`.
+- `RunnerBody.cs`, `CourseRun.cs` and `DogYard.cs` are ports of `editor/runner.js`, `play.js` and `dogs.js` without any Unity in them. They use the
+  browser's own box collisions, not a CharacterController, so the two versions give the same run for the same key presses. `Runner`,
+  `CourseView` and `DogView` only draw. Keep it that way: a host can then run the same code.
 
 ## Connecting Claude Code to Unity
 
@@ -36,11 +41,14 @@ For the Claude session that carries on from the browser version. Read this, then
 
 ## Next goal
 
-The first goal, one runner on one platform driven by `RunnerMotor`, is built and waiting for the owner to try it. Get their verdict on how it
-feels before moving on to step 2 of the build order in `UNITY_SETUP.md`: build a whole course.
+Steps 1 and 2 of the build order in `UNITY_SETUP.md` are built, and so are step 5's hazards. Get the owner's verdict on the camera (7 m back, the
+browser's is 10) and how the courses feel, then go on to step 3: two players online with shoves. The networking package needs choosing first.
 
-Left out of the runner so far: sounds, wall running, moving platforms, health, and knockback from other players. F plays the shove and its cooldown, but
-there is nobody to hit. `RunnerMotor` keeps its facing private, so `Runner.Face` works it out again from the same inputs.
+Left out so far: sounds, pick-up boxes (they aren't shown, because there's nothing to pick up yet), upgrades, rivals, the goblin and storms. F plays the
+shove and its cooldown, but there is nobody to hit.
+
+To check movement after a change, record the inputs of the bot in `tools/playtest/sim.mjs` and play them through `RunnerBody`. Without dogs every
+course stayed within 0.1 mm of the browser. With dogs it drifts by rounding, because C# gives them 32-bit positions.
 
 ## Known gaps in the browser version
 

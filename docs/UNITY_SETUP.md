@@ -1,7 +1,7 @@
 # Picking this up in Unity
 
-The project exists in `unity/` and step 1 of the build order is done. The runner, grass platform and cloud models import correctly;
-the other models haven't been checked in Unity yet. The setup below is for a new computer: skip steps 2 to 4, which are already in the repo.
+The project exists in `unity/` and steps 1 and 2 of the build order are done, along with the hazards from step 5. The runner, dog, platform,
+scenery and hazard models import correctly; items and the goblin haven't been checked in Unity yet. The setup below is for a new computer: skip steps 2 to 4, which are already in the repo.
 
 ## First-time setup
 
@@ -38,7 +38,7 @@ the other models haven't been checked in Unity yet. The setup below is for a new
 
 ## Build order
 
-1. One runner on one flat platform: hook `RunnerMotor` to a CharacterController until moving feels great.
+1. One runner on one flat platform: hook up `RunnerMotor` until moving feels great. Done, with the browser's own collisions (`RunnerBody.cs`).
 2. Build a course: read `Resources/sections.txt` with `SectionText.Parse`, pass it to `CourseBuilder.Build`, then add falling, checkpoints and a finish. `editor/play.js` is a working example.
 3. Two players online with shoves. Do this early, because networking affects everything after it.
 4. The match loop: scores and the pick-1-of-3 screen, driven by `Match`.
