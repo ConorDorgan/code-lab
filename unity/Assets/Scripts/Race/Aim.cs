@@ -59,7 +59,7 @@ namespace FootRace
             var inHand = _race.Hands.Weapon;
             // Keep the sights up for a moment after the last shot, to see where it went.
             _linger = inHand != null ? LingerTime : Math.Max(0, _linger - Tick);
-            bool want = held && _linger > 0 && !you.Gone && you.Motor.State == RunnerState.Normal && (inHand ?? Weapon) != null;
+            bool want = held && _linger > 0 && !you.Gone && you.Motor.State == RunnerState.Normal && !you.IsLimp && (inHand ?? Weapon) != null;
             if (want && inHand != null) Weapon = inHand;
             if (want != Active) Settle(want);
             Active = want;
