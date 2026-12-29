@@ -14,13 +14,16 @@ namespace FootRace
         private const float HideArch = 10; // so the start arch doesn't block the camera
         private const float BoxOutlined = 30; // further off, the outlines would be clutter
         private const float BoxUp = 0.35f, BoxSpin = 1.5f * Mathf.Rad2Deg;
+        private const float FallTime = 1.2f, Fall = 12, LastSlab = 0.15f; // seconds, half of gravity, and how long some slabs hang on
 
         public ModelLibrary Library;
 
         private sealed class Piece
         {
             public Block Block;
-            public Transform Body, Hammer, Blades, Box;
+            public Transform Body, Whole, Hammer, Blades, Box;
+            public Transform[] Slabs; // once it has crumbled
+            public Vector3[] Places;
             public bool Outlined;
         }
 
@@ -54,8 +57,7 @@ namespace FootRace
             var body = new GameObject(plan.Kind.ToString()).transform;
             body.SetParent(_root, false);
             body.localPosition = ToUnity(plan.Top);
-            Library.Put(ModelName(plan), body, Vector3.zero);
-            var piece = new Piece { Block = block, Body = body };
+            var piece = new Piece { Block = block, Body = body, Whole = Library.Put(ModelName(plan), body, Vector3.zero) };
             switch (plan.Kind)
             {
                 case PlatformKind.Hammer:
@@ -130,9 +132,10 @@ namespace FootRace
                         piece.Body.localPosition = new Vector3((float)(b.X - b.Moved * (1 - part)), b.Plan.Top.Y, b.Plan.Top.Z);
                         break;
                     case PlatformKind.Crumbling:
-                        float fallen = Mathf.Max(0, (float)(b.Gone - CourseRun.Tick)), shake = b.IsGone || b.Stood <= 0 ? 0 : Mathf.Sin((float)b.Stood * 70) * 0.03f;
-                        piece.Body.localPosition = ToUnity(b.Plan.Top) + Vector3.up * (shake - 12 * fallen * fallen);
-                        piece.Body.gameObject.SetActive(b.Gone < 1.2);
+                        float shake = b.IsGone || b.Stood <= 0 ? 0 : Mathf.Sin((float)b.Stood * 70) * 0.03f;
+                        piece.Body.localPosition = ToUnity(b.Plan.Top) + Vector3.up * shake;
+                        piece.Whole.gameObject.SetActive(!b.IsGone);
+                        if (b.IsGone || piece.Slabs != null) Crumble(piece, (float)(b.Gone - CourseRun.Tick * (1 - part)));
                         break;
                     case PlatformKind.Hammer:
                         piece.Hammer.localRotation = Quaternion.Euler(0, 0, (float)Hazards.HammerSwing(now, b.Phase, b.Plan.Width) * Mathf.Rad2Deg);
@@ -144,6 +147,27 @@ namespace FootRace
             }
             foreach (var dog in _dogs) dog.Draw(part, dt);
             _startArch.gameObject.SetActive(Mathf.Abs(camera.z - _startArch.position.z) > HideArch);
+        }
+
+        /// <summary>Each slab lets go at its own moment, then drops, drifts outwards and turns. It only goes by the time, so everyone sees the same.</summary>
+        private void Crumble(Piece piece, float time)
+        {
+            if (piece.Slabs == null)
+            {
+                piece.Slabs = Library.PutPieces(ModelName(piece.Block.Plan), piece.Body);
+                piece.Places = Array.ConvertAll(piece.Slabs, s => s.localPosition);
+            }
+            bool falling = piece.Block.IsGone && time < FallTime;
+            for (int i = 0; i < piece.Slabs.Length; i++)
+            {
+                var slab = piece.Slabs[i];
+                if (slab.gameObject.activeSelf != falling) slab.gameObject.SetActive(falling);
+                if (!falling) continue;
+                float luck = Mathf.Repeat(i * 0.618f, 1), t = Mathf.Max(0, time - luck * LastSlab);
+                var away = new Vector3(piece.Places[i].x, 0, piece.Places[i].z).normalized;
+                slab.localPosition = piece.Places[i] + away * (t * (0.6f + luck)) + Vector3.down * (Fall * t * t);
+                slab.localRotation = Quaternion.AngleAxis(t * (60 + 110 * luck), new Vector3(away.z, (luck - 0.5f) * 0.6f, -away.x));
+            }
         }
 
         public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);

@@ -214,6 +214,7 @@ namespace FootRace.Editor
             library.Models = AssetDatabase.FindAssets("t:Model", new[] { "Assets/models/platforms", "Assets/models/scenery", "Assets/models/hazards", "Assets/models/items" })
                 .Select(AssetDatabase.GUIDToAssetPath).Append(CharacterImport.Dog).Append(CharacterImport.Runner).OrderBy(p => p, System.StringComparer.Ordinal)
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
+            library.Slabs = Slabs.Make(library.Models);
             library.Dog = Controller(CharacterImport.Dog, "Dog");
             library.Runner = Controller(CharacterImport.Runner, "Runner");
             library.Solid = Paint("Solid", "Universal Render Pipeline/Lit", false, false);

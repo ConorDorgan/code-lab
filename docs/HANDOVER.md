@@ -23,6 +23,8 @@ For the Claude session that carries on from the browser version. Read this, then
 - `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings for both (front page and pause; kept on the computer, not
   part of the match). Landings squash the runner (`Runner.Squash`). All of it is drawing only: the shake never moves the aim, and nothing slows time on a hit,
   because that would put online players out of step.
+- Crumbling platforms fall in the slabs they're modelled with: `Editor/Slabs.cs` takes the models apart when the scene is rebuilt, and `CourseView.Crumble`
+  drops the pieces. The Unity Mesh Fracture package was tried for this and left out, because it gives every piece one colour and cuts at random.
 - One thing was added to `core` for this: `RunnerMotor.Facing` can now be set, because aiming and shoving turn the runner.
 
 ## Connecting Claude Code to Unity

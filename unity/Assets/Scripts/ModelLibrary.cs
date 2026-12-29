@@ -7,9 +7,26 @@ namespace FootRace
     public sealed class ModelLibrary : ScriptableObject
     {
         public GameObject[] Models = new GameObject[0];
+        [Tooltip("The crumbling platforms again, in pieces.")]
+        public Broken[] Slabs = new Broken[0];
         public RuntimeAnimatorController Dog, Runner;
         [Tooltip("Lit, plain colour, see-through, see-through but hiding what's behind it, and see-through plain colour.")]
         public Material Solid, Glow, Clear, Smoke, Faint;
+
+        [System.Serializable]
+        public sealed class Broken
+        {
+            public string Model;
+            public Piece[] Pieces;
+        }
+
+        [System.Serializable]
+        public sealed class Piece
+        {
+            public Mesh Shape;
+            public Vector3 Middle;
+            public Material Colour;
+        }
 
         private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
 
@@ -31,6 +48,21 @@ namespace FootRace
             holder.localScale = Vector3.one * size;
             Instantiate(original, holder, false);
             return holder;
+        }
+
+        /// <summary>A model that comes apart, in its pieces. They start where they are in the whole one.</summary>
+        public Transform[] PutPieces(string model, Transform parent)
+        {
+            var broken = System.Array.Find(Slabs, s => s.Model == model) ?? throw new KeyNotFoundException($"There are no pieces of {model}. Rebuild the courses scene if it's new.");
+            return System.Array.ConvertAll(broken.Pieces, p =>
+            {
+                var made = new GameObject(p.Shape.name, typeof(MeshFilter), typeof(MeshRenderer)).transform;
+                made.SetParent(parent, false);
+                made.localPosition = p.Middle;
+                made.GetComponent<MeshFilter>().sharedMesh = p.Shape;
+                made.GetComponent<MeshRenderer>().sharedMaterial = p.Colour;
+                return made;
+            });
         }
 
         /// <summary>A plain ball, cube or cylinder without a collider.</summary>
