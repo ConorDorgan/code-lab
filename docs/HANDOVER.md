@@ -15,7 +15,7 @@ For the Claude session that carries on from the browser version. Read this, then
   `HudBuilder.cs` and `MenuBuilder.cs`) rather than editing it by hand. Do that after adding models too, since it fills in `Assets/Settings/ModelLibrary.asset`.
 - Everything in `Assets/Scripts/Race` is a port of the browser's game without any Unity in it: `RunnerBody` (`editor/runner.js`), `CourseRun` and
   `Race` (`play.js`), `DogYard` (`dogs.js`), `Pickups`, `Shots` (`weapons.js`), `Aim` and `Dummy` (`opponents.js`). They use the
-  browser's own box collisions, not a CharacterController, so the two versions give the same run for the same key presses. The scripts
+  browser's own box collisions, not a CharacterController. How runners move is new, though: see Movement below. The scripts
   outside that folder only draw and play sounds: `Race` tells them what happened through `Show`. Keep it that way: a host can then run the same code.
 - The owner wants game setup and menus to work like Super Battle Golf's. Host game opens **Match Setup**: a Courses tab (drag between two lists, order,
   random order) and a Rules tab (sliders, and pick-up chances for first and last place). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
@@ -59,8 +59,20 @@ computers**, which is the next thing to try. The owner also has to link a PurrNe
 Left out so far: upgrades, rivals, the goblin and storms. The runners in blue at each checkpoint are dummies to practise on, as in the browser.
 `Hands` already has pockets and the Q key, but nobody has a second slot until upgrades are in.
 
-To check movement after a change, record the inputs of the bot in `tools/playtest/sim.mjs` and play them through `Race`. Without dogs every
-course stayed within 0.1 mm of the browser, with the same sounds on the same ticks. With dogs it drifts by rounding, because C# gives them 32-bit positions.
+## Movement and tumbling
+
+Unity runners no longer move like the browser's. The owner asked for it to be redone, without changing `core`.
+
+- `Race/Mover.cs` replaces core's `RunnerMotor`, with the same jump, dive, ledge and wall reach or a little more, since core's checker decides which gaps
+  are allowed. It has speeding up, braking and skids, smooth turns, coyote time, early jump presses, short and long jumps, momentum from sliding
+  platforms, vaulting low ledges, heavy landings, and wall runs that rise, hold and kick off. The ground is all flat boxes, so it has nothing for slopes.
+- `Race/LimpRules.cs`: a push of 5 m/s or more knocks someone limp for 0.65 to 1.5 s, by how hard it was, and never over 1.9 s of hits in a row. Pressing jump on the
+  ground gets them up sooner. For 1.5 s after getting up, hits only stagger them. Weaker pushes, like a pistol's, always do.
+  Someone limp is still only a position, a velocity and `IsLimp`, so that's all online play has to send.
+- `Tumble/` draws it. `Jolt.cs` calls Jolt Physics, `LimpBody.cs` is a body of 11 jointed parts, and `Tumbles.cs` takes over the bones after the
+  animator and blends them back. It changes nothing in the race. Windows only for now: another platform needs its own `joltc` library.
+- `dotnet test race-tests` tests all of this without Unity, with a bot that finishes all 15 courses. After changing a course, run
+  `node race-tests/routes.mjs` first, which works out the bot's route.
 
 ## Packages from GitHub
 
@@ -75,6 +87,9 @@ All are pinned in `unity/Packages/manifest.json`.
 - **Outline**: `Outlines.Set` gives a model an outline. Pick-up boxes within 30 m are gold, and whoever the rope spear is locked on to is red. It needs post
   effects on, so `Settings/Outlines.asset` turns off the Unity template's effects that would change the game's colours.
 - **In-game Debug Console**: the ` key opens it and frees the mouse. A small button appears after an error.
+
+Not a package, but also from GitHub: **Jolt Physics 5.7.0**, as `joltc.dll` in `Assets/Plugins/Jolt`, with its licences and where it came from.
+The ready-made Unity packages for it were unfinished or came from unknown authors, so the official C library is called directly.
 
 ## Known gaps in the browser version
 

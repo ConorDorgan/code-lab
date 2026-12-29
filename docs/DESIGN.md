@@ -49,7 +49,7 @@ Built in Unity, as described in [ONLINE_UNITY.md](ONLINE_UNITY.md).
 - Whoever is hit decides if it counted, with their own shield. Chosen by default because the browser does it this way; the plan was for the host to
   decide. The owner can still choose, and it's easy to change.
 - Pick-up boxes and dogs are each player's own for now.
-- Each player moves their own runner with `RunnerMotor`, so movement feels instant. This trusts players not to cheat,
+- Each player moves their own runner with `Mover` (Unity) or `RunnerMotor` (browser), so movement feels instant. This trusts players not to cheat,
   which is fine among friends.
 - Everyone builds the course locally from the seed, so the layout never needs sending.
 - Send positions about 20 times a second and smooth between them. This keeps relay traffic low.

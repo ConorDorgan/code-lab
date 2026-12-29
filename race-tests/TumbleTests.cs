@@ -84,6 +84,22 @@ namespace FootRace.Tests
         }
 
         [Fact]
+        public void FrozenBodiesHangInTheAir()
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            using var world = new JoltWorld(25);
+            using var body = new LimpBody(world, new LimpBody.Skeleton(Rest), Rest, Vector3.UnitY * 5, Vector3.UnitX * 11, 0);
+            for (int i = 0; i < 10; i++) { body.Follow(Vector3.UnitY, Vector3.Zero, true, Tick); world.Step(Tick); body.Read(); }
+            var at = body.Bone(2, 1).Position;
+            for (int i = 0; i < 60; i++) { body.Hold(); world.Step(Tick); }
+            Assert.Equal(at, body.Bone(2, 1).Position);
+            body.Follow(Vector3.UnitY, Vector3.Zero, true, Tick);
+            world.Step(Tick);
+            body.Read();
+            Assert.True((at - body.Bone(2, 1).Position).Length() < 0.1f); // carries on from there
+        }
+
+        [Fact]
         public void BodiesComeAndGoWithoutLeaving()
         {
             if (!OperatingSystem.IsWindows()) return;
