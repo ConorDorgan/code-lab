@@ -1,0 +1,37 @@
+using System;
+using System.Collections.Generic;
+
+namespace FootRace
+{
+    public enum LobbyStatus { Offline, Connecting, Waiting, Racing, Failed }
+
+    public sealed class LobbyPlayer
+    {
+        public string Id, Name;
+        /// <summary>Which of the runner colours they have, from 0.</summary>
+        public int Colour;
+        public bool IsHost, IsYou;
+        public int PingMs;
+    }
+
+    /// <summary>A room of friends before and during a match. The menus show it, and the online code makes it work.</summary>
+    public interface ILobby
+    {
+        LobbyStatus Status { get; }
+        /// <summary>What went wrong, in words for the player, when Status is Failed.</summary>
+        string Problem { get; }
+        /// <summary>What friends type to join.</summary>
+        string Code { get; }
+        bool IsHost { get; }
+        int MostPlayers { get; }
+        IReadOnlyList<LobbyPlayer> Players { get; }
+        /// <summary>Any of the above is different.</summary>
+        event Action Changed;
+
+        void Host(string name);
+        void Join(string code, string name);
+        /// <summary>The host starts the match with the setup they chose.</summary>
+        void Begin();
+        void Leave();
+    }
+}
