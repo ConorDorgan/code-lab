@@ -112,6 +112,24 @@ namespace FootRace
             Load(index, Setup, null, (ulong)DateTime.Now.Ticks);
         }
 
+        /// <summary>Plays instead of the player, and carries on whatever they do. Only for measuring: see Bench.</summary>
+        internal Func<Orders> Driver;
+
+        internal void PlayAgain(string course, ulong seed)
+        {
+            Match = null;
+            Runner.Wear(null);
+            Load(Index(course), MatchSetup.Usual(Courses), null, seed);
+            Menus.Close();
+        }
+
+        /// <summary>Plays with friends over this instead of the internet, or over the internet again if it's null.</summary>
+        internal void PlayOver(IWire wire)
+        {
+            Online = new Online(this, Resources.Load<TextAsset>("sections").text, wire);
+            Menus.Lobby = Online.Room;
+        }
+
         private void Load(int index, MatchSetup setup, OnlineRace net, ulong seed)
         {
             Current = index;
@@ -172,12 +190,12 @@ namespace FootRace
         private void UpdateOnline()
         {
             Controls.TakeRestart();
-            Hud.Race.SetActive(Controls.Playing);
-            if (!Controls.Playing && !_finished && !Menus.IsOpen) Menus.ShowPause(Courses[Current].Name, null, Online.Match);
+            Hud.Race.SetActive(Controls.Playing || Driver != null);
+            if (!Controls.Playing && !_finished && !Menus.IsOpen && Driver == null) Menus.ShowPause(Courses[Current].Name, null, Online.Match);
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
             Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
-            Draw(Online.Run(() => Controls.Playing ? ReadControls() : default), Time.deltaTime);
+            Draw(Online.Run(() => Driver != null ? Driver() : Controls.Playing ? ReadControls() : default), Time.deltaTime);
             if (Online.IsOn) Menus.FinishNote(Online.Waiting);
             Hud.ShowOthers(Race.Ghosts.Where(g => !g.HasLeft).Select(g => (RunnerColours.Get(g.Colour), (double)g.Position.Z)).ToList());
         }
@@ -187,7 +205,7 @@ namespace FootRace
             Online.Step();
             Camera.enabled = !Menus.Stage.IsOn; // the menus have their own
             if (Online.IsOn) { UpdateOnline(); return; }
-            bool playing = Controls.Playing || _finished; // the course carries on behind the finish
+            bool playing = Controls.Playing || _finished || Driver != null; // the course carries on behind the finish
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;
             if (!playing)
             {
@@ -200,9 +218,9 @@ namespace FootRace
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
             _left = Mathf.Min(_left + Time.deltaTime, LongestFrame);
-            for (; _left >= Tick; _left -= Tick) Step(ReadControls());
+            for (; _left >= Tick; _left -= Tick) Step(Driver != null ? Driver() : ReadControls());
             Draw(_left / Tick, Time.deltaTime);
-            if (!Race.You.Done || _finished) return;
+            if (!Race.You.Done || _finished || Driver != null) return;
             _finished = true;
             Controls.Capture(false);
             Match?.Finish(Race.Clock);
