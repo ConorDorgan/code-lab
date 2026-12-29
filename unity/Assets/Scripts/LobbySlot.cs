@@ -25,13 +25,4 @@ namespace FootRace
             Signal.color = Ping.color = ColorUtility.TryParseHtmlString(player.PingMs < 120 ? "#3ecf5a" : player.PingMs < 250 ? "#ffd11f" : "#ff5a4d", out var c) ? c : Color.white;
         }
     }
-
-    /// <summary>How someone did in a race. Seconds is null if they didn't finish.</summary>
-    public sealed class Standing
-    {
-        public string Name;
-        public int Colour;
-        public float? Seconds;
-        public bool IsYou;
-    }
 }

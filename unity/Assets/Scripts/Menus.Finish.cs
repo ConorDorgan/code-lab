@@ -32,8 +32,8 @@ namespace FootRace
             Back.onClick.AddListener(LeaveRace);
         }
 
-        /// <summary>standings is everyone's result, best first, when racing friends. Otherwise the card lists the match's courses.</summary>
-        public void ShowFinish(float seconds, MatchRun match, IReadOnlyList<Standing> standings = null)
+        /// <summary>Racing alone. The card lists the match's courses.</summary>
+        public void ShowFinish(float seconds, MatchRun match)
         {
             bool over = match != null && match.IsOver;
             Result.text = over && match.Courses.Count > 1 ? "Match complete!" : "Finished!";
@@ -50,13 +50,10 @@ namespace FootRace
 
             foreach (var row in _scores) Destroy(row.gameObject);
             _scores.Clear();
-            if (standings != null)
-                for (int i = 0; i < standings.Count; i++)
-                    Score(i + 1, standings[i].Name, standings[i].Seconds is float s ? Clock(s) : "Still running", standings[i].IsYou, RunnerColours.Get(standings[i].Colour));
-            else if (match != null)
+            if (match != null)
                 for (int i = 0; i < match.Courses.Count; i++)
                     Score(i + 1, match.Courses[i].Name, i < match.Times.Count ? Clock(match.Times[i]) : "", i == match.At, BadgeColour);
-            CardTitle.text = standings != null ? "Results" : "Scorecard";
+            CardTitle.text = "Scorecard";
             Card.SetActive(_scores.Count > 0);
             CardBody.sizeDelta = new Vector2(CardBody.sizeDelta.x, Mathf.Min(900, 150 + _scores.Count * 58));
 
@@ -70,7 +67,7 @@ namespace FootRace
             MenuButton.Heard("menu_slam");
         }
 
-        /// <summary>The same with friends. isNew is false when someone else has just finished, which only changes the card.</summary>
+        /// <summary>Racing friends: everyone's times while some are still running, then the points. isNew is false when someone else has just finished, which only changes the card.</summary>
         public void ShowFriendsFinish(OnlineMatch match, float? seconds, bool isNew)
         {
             bool racing = match.Now == OnlineMatch.Phase.Racing, over = match.Now == OnlineMatch.Phase.Over;
