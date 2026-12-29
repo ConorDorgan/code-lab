@@ -158,7 +158,7 @@ export function createLobby({ begin, end, cpu, tapped = () => {} }) {
   $('copy-link').onclick = async () => {
     const link = joinLink();
     // A phone offers its messaging apps.
-    if (TOUCH && navigator.share) { try { await navigator.share({ title: 'Foot race', text: `Race me! Room code ${room.code}`, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    if (TOUCH && navigator.share) { try { await navigator.share({ title: 'Rigger Run', text: `Race me! Room code ${room.code}`, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try {
       await navigator.clipboard.writeText(link);
       $('lobby-note').textContent = 'Link copied. Send it to your friends.';
