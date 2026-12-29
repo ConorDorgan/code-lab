@@ -295,6 +295,25 @@ namespace FootRace.Online.Tests
         }
 
         [Fact]
+        public void SwappingWithSomeoneLimpPutsBothInTheRightPlace()
+        {
+            var (party, a, b) = Pair(4);
+            b.Race.You.Take(new ShoveHit { TargetId = "you", Knockback = new Vector3(0, 6, 8), Damage = 5 });
+            party.Run(0.25);
+            Assert.True(b.Race.You.IsLimp && a.Ghost(b).IsLimp);
+            var mine = a.Race.You.Position;
+            a.Race.Hands.Give(Item("swap"));
+            LookAt(a, WeaponRules.Middle(a.Ghost(b).Body));
+            Once(party, a, () => new Orders { Use = true });
+            party.Run(0.4);
+            Assert.InRange(Vector3.Distance(a.Race.You.Position, mine), 2, 12);
+            Assert.True(Vector3.Distance(b.Race.You.Position, mine) < 1.5f, $"{b.Race.You.Position} should be by {mine}");
+            party.Run(2);
+            Assert.False(b.Race.You.IsLimp || a.Ghost(b).IsLimp);
+            Assert.InRange(Vector3.Distance(a.Ghost(b).Position, b.Race.You.Position), 0, 0.1f);
+        }
+
+        [Fact]
         public void ARopeSpearDragsThemIn()
         {
             var (party, a, b) = Pair(9);
@@ -308,7 +327,14 @@ namespace FootRace.Online.Tests
             a.Plays = _ => { bool now = !thrown; thrown = true; return new Orders { Aim = true, Use = now }; };
             party.Run(0.25);
             Assert.Single(b.Race.Net.Ropes);
-            party.Run(2.5);
+            bool limp = false, seen = false;
+            for (int i = 0; i < 150; i++)
+            {
+                party.Run(1 / 60.0);
+                limp |= b.Race.You.IsLimp;
+                seen |= a.Ghost(b).IsLimp;
+            }
+            Assert.True(limp && seen); // dragged along on both computers
             Assert.InRange(Vector3.Distance(a.Race.You.Position, b.Race.You.Position), 0, 4.5f);
             Assert.Empty(b.Race.Net.Ropes);
         }
