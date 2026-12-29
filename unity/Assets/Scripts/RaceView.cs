@@ -43,7 +43,7 @@ namespace FootRace
             _parent = parent;
             _show = show;
             _dummies = race.Dummies.Select(d => new DummyView(d, library, parent)).ToList();
-            _ghosts = race.Ghosts.Select(g => new GhostView(g, library, parent)).ToList();
+            _ghosts = race.Ghosts.Select(g => new GhostView(g, library, parent, show.Label)).ToList();
             _worn = race.Others.Prepend(race.You).Select(r => new Worn(r, library, parent, show)).ToList();
             _tumbles = Tumbles.On(parent, race.Run, library);
             foreach (var d in _dummies) _tumbles.Add(d.Dummy, d.Animator);

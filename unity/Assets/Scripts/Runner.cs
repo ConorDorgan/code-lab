@@ -1,3 +1,4 @@
+using System.Linq;
 using FootRace.Core;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ namespace FootRace
         public int Cuts { get; private set; }
 
         private RunnerBody _body;
+        private Color? _usual;
         private Vector3 _before;
         private int _respawns, _hits;
         private bool _wasLimp;
@@ -36,6 +38,14 @@ namespace FootRace
             _flash ??= new HitFlash(Animator.transform, glow);
             Cut();
             Animator.transform.rotation = Quaternion.LookRotation(Facing());
+        }
+
+        /// <summary>Their colour in the room, or null for the usual shirt.</summary>
+        public void Wear(Color? shirt)
+        {
+            _flash?.Stop(); // it puts back the materials it knows
+            _usual ??= Animator.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).First(m => m.name.StartsWith("Shirt")).color;
+            GhostView.Dress(Animator.transform, shirt ?? _usual.Value);
         }
 
         /// <summary>Call before each tick.</summary>

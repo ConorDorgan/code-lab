@@ -40,6 +40,9 @@ namespace FootRace
         }
 
         public override void Sound(string name) => _sounds.Play(name);
+        /// <summary>Words in the game's lettering, for others to match.</summary>
+        public TMPro.TMP_Text Label => _hud.Course;
+
         public override void Note(string title, string text = "") => _hud.Note(title, text);
 
         public override void Hurt(float amount, bool gone)

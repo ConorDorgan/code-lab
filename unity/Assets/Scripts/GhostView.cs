@@ -34,7 +34,7 @@ namespace FootRace
         private bool _outlined;
         private int _hits;
 
-        public GhostView(Ghost ghost, ModelLibrary library, Transform parent)
+        public GhostView(Ghost ghost, ModelLibrary library, Transform parent, TMP_Text label)
         {
             Ghost = ghost;
             _library = library;
@@ -44,9 +44,7 @@ namespace FootRace
             foreach (var part in model.GetComponentsInChildren<Transform>(true))
                 if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == Hair);
             var colour = RunnerColours.Get(ghost.Colour);
-            foreach (var part in model.GetComponentsInChildren<Renderer>())
-                foreach (var m in part.materials)
-                    if (m.name.StartsWith("Shirt")) m.color = colour;
+            Dress(model.transform, colour);
             if (!model.TryGetComponent(out _animator)) _animator = model.AddComponent<Animator>();
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;
@@ -67,15 +65,21 @@ namespace FootRace
             _name.richText = false; // someone else chose it
             _name.text = ghost.Name;
             _name.fontSize = NameSize;
-            _name.fontStyle = FontStyles.Bold;
+            _name.font = label.font;
+            _name.fontSharedMaterial = label.fontSharedMaterial; // with a dark edge, to be read against anything
             _name.alignment = TextAlignmentOptions.Bottom;
             _name.textWrappingMode = TextWrappingModes.NoWrap;
             _name.rectTransform.sizeDelta = new Vector2(6, 0.5f);
             _name.rectTransform.pivot = new Vector2(0.5f, 0);
             _name.color = Color.Lerp(colour, Color.white, 0.6f);
-            _name.fontMaterial.EnableKeyword("OUTLINE_ON");
-            _name.outlineWidth = 0.25f;
-            _name.outlineColor = ModelLibrary.Colour("#14304a");
+        }
+
+        /// <summary>Someone's own shirt colour.</summary>
+        public static void Dress(Transform model, Color shirt)
+        {
+            foreach (var part in model.GetComponentsInChildren<Renderer>())
+                foreach (var m in part.materials)
+                    if (m.name.StartsWith("Shirt")) m.color = shirt;
         }
 
         public void Remember() => _before = CourseView.ToUnity(Ghost.Position);

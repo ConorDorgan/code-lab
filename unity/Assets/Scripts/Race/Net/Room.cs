@@ -50,6 +50,7 @@ namespace FootRace
         private readonly Func<int, int> _roll;
         private readonly List<LobbyPlayer> _players = new List<LobbyPlayer>();
         private readonly Dictionary<int, Peer> _peers = new Dictionary<int, Peer>(); // the host's
+        private readonly List<double> _trips = new List<double>();
         private ushort _nextId;
         private string _name;
         private double _since, _heardAt, _pingAt, _closeAt = -1;
@@ -314,7 +315,11 @@ namespace FootRace
                     _wire.Send(0, new Message { Type = Say.Pong, Stamp = m.Stamp }.Write(), false);
                     break;
                 case Say.Pong:
-                    if (_heardAt >= m.Stamp) RoundTrip = Math.Min(2, _heardAt - m.Stamp);
+                    if (_heardAt >= m.Stamp) {
+                        _trips.Add(Math.Min(2, _heardAt - m.Stamp));
+                        if (_trips.Count > 5) _trips.RemoveAt(0);
+                        RoundTrip = _trips.Min(); // the others were held up by slow frames
+                    }
                     break;
                 case Say.Refused:
                     if (Status != LobbyStatus.Connecting) break;
@@ -405,6 +410,7 @@ namespace FootRace
             IsHost = false;
             Me = 0;
             RoundTrip = 0;
+            _trips.Clear();
             _nextId = HostId;
             _pingAt = 0;
             _players.Clear();

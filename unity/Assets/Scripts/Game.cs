@@ -105,7 +105,11 @@ namespace FootRace
             Controls.Capture(true);
         }
 
-        public void Load(int index) => Load(index, Setup, null, (ulong)DateTime.Now.Ticks);
+        public void Load(int index)
+        {
+            Runner.Wear(null);
+            Load(index, Setup, null, (ulong)DateTime.Now.Ticks);
+        }
 
         private void Load(int index, MatchSetup setup, OnlineRace net, ulong seed)
         {
@@ -131,6 +135,7 @@ namespace FootRace
         public void PlayOnline(OnlineMatch match, OnlineRace net, ulong seed)
         {
             Match = null;
+            Runner.Wear(RunnerColours.Get(match.You.Colour));
             Load(Index(match.Course.Id), match.Setup, net, seed);
             Hud.Begin(match.Course, match.Race + 1, match.Courses.Count);
             Menus.Close();
