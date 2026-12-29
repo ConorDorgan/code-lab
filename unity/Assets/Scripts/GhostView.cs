@@ -71,7 +71,9 @@ namespace FootRace
             _name.textWrappingMode = TextWrappingModes.NoWrap;
             _name.rectTransform.sizeDelta = new Vector2(6, 0.5f);
             _name.rectTransform.pivot = new Vector2(0.5f, 0);
-            _name.color = Color.Lerp(colour, Color.white, 0.45f);
+            _name.color = Color.Lerp(colour, Color.white, 0.6f);
+            _name.outlineWidth = 0.25f;
+            _name.outlineColor = ModelLibrary.Colour("#14304a");
         }
 
         public void Remember() => _before = CourseView.ToUnity(Ghost.Position);

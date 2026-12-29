@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using PurrNet;
 using PurrNet.Transports;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace FootRace
 {
@@ -19,18 +20,48 @@ namespace FootRace
 
         private readonly Queue<Action> _news = new Queue<Action>(); // told once PurrNet has finished its own work, since it may lead to closing it
         private PurrTransport _link;
-        private bool _hosting, _open;
+        private bool _hosting, _open, _tried;
+        private WireProblem? _problem;
 
         public void Host(string room)
         {
             Make(room, true);
             _link.Listen(0);
+            _tried = true;
         }
 
         public void Join(string room)
         {
             Make(room, false);
-            _link.Connect("", 0);
+            Ask(room);
+        }
+
+        /// <summary>
+        /// Asks the relay if there's such a room before joining it, the way PurrNet does. PurrNet asks ten times over ten seconds, then only logs an error,
+        /// so a wrong code and no internet would look the same.
+        /// </summary>
+        private void Ask(string room)
+        {
+            var link = _link;
+            var question = UnityWebRequest.Get(link.masterServer.TrimEnd('/') + "/join");
+            question.SetRequestHeader("name", room);
+            question.SetRequestHeader("Cache-Control", "no-cache");
+            if (link.hasProjectKey) question.SetRequestHeader("project_key", link.projectKey.Trim());
+            question.timeout = 10;
+            question.SendWebRequest().completed += _ =>
+            {
+                var result = question.result;
+                string answer = question.downloadHandler?.text ?? "";
+                question.Dispose();
+                if (link != _link) return; // they gave up
+                if (result == UnityWebRequest.Result.ConnectionError) _problem = WireProblem.Unreachable;
+                else if (result != UnityWebRequest.Result.Success && answer.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0) _problem = WireProblem.NoRoom;
+                else
+                {
+                    link.Connect("", 0);
+                    _tried = true;
+                }
+            };
         }
 
         private void Make(string room, bool hosting)
@@ -71,7 +102,8 @@ namespace FootRace
 
         public void Close()
         {
-            _open = false;
+            _open = _tried = false;
+            _problem = null;
             _news.Clear();
             if (!_link) return;
             var link = _link;
@@ -94,9 +126,9 @@ namespace FootRace
                 Opened?.Invoke();
             }
             while (_news.Count > 0) _news.Dequeue()();
-            if (!_link || state != ConnectionState.Disconnected) return;
-            // PurrNet logs what went wrong but doesn't say. A room that isn't there is by far the likeliest while there's internet.
-            var why = _open ? WireProblem.Lost : Application.internetReachability == NetworkReachability.NotReachable ? WireProblem.Unreachable : _hosting ? WireProblem.Taken : WireProblem.NoRoom;
+            if (!_link || _problem == null && !(_tried && state == ConnectionState.Disconnected)) return;
+            // PurrNet logs what went wrong with hosting but doesn't say. Room, which tries another code, gives up after a few.
+            var why = _problem ?? (_open ? WireProblem.Lost : _hosting && Application.internetReachability != NetworkReachability.NotReachable ? WireProblem.Taken : WireProblem.Unreachable);
             Close();
             Failed?.Invoke(why);
         }
