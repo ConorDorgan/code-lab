@@ -12,6 +12,8 @@ namespace FootRace
         public Banana Rule;
         internal Block On;
         internal float Fall;
+        /// <summary>Online, which player's it is and their number for it.</summary>
+        internal ushort Owner, Number;
     }
 
     /// <summary>What every pick-up except the weapons does. A port of editor/pickups.js, with the rules from PickupRules.</summary>
@@ -44,12 +46,18 @@ namespace FootRace
                 case "giant_fist": return Punch();
                 case "first_aid_kit": return Heal();
                 case "air_horn": return Honk();
-                case "energy_drink": You.Effects.Boost(); return Heard("drink");
-                case "shield_bubble": You.Effects.Shield(); return Heard("shield_up");
-                case "balloons": You.Effects.Float(); return Heard("balloon_up");
-                case "smoke_bomb": Clouds.Add(new SmokeCloud { Position = You.Position, MadeAt = Now }); return Heard("smoke");
+                case "energy_drink": You.Effects.Boost(); return Used(id, "drink");
+                case "shield_bubble": You.Effects.Shield(); return Used(id, "shield_up");
+                case "balloons": You.Effects.Float(); return Used(id, "balloon_up");
+                case "smoke_bomb": Clouds.Add(new SmokeCloud { Position = You.Position, MadeAt = Now }); return Used(id, "smoke");
                 default: throw new ArgumentException($"There's no pick-up called {id}.");
             }
+        }
+
+        private bool Used(string id, string sound, Racer target = null)
+        {
+            _race.Net?.Used(id, target);
+            return Heard(sound);
         }
 
         private bool Heard(string sound)
@@ -67,24 +75,28 @@ namespace FootRace
         private bool Banana()
         {
             var spot = You.Position - You.Body.Facing * PickupRules.BananaBehind + Vector3.UnitY * KnockSpot;
-            Peels.Add(new Peel { Rule = new Banana { OwnerId = You.Body.PlayerId, Position = spot, DroppedAt = Now } });
+            var peel = new Peel { Rule = new Banana { OwnerId = You.Body.PlayerId, Position = spot, DroppedAt = Now } };
+            Peels.Add(peel);
+            _race.Net?.Dropped(peel);
             return Heard("shove_whoosh");
         }
 
         private bool Freeze()
         {
             Vector3 from = You.Position + Vector3.UnitY * BowRules.ShootHeight, way = Vector3.Normalize(_race.Aim.Point() - from);
-            var target = PickupRules.Freeze(You.Body, way, _race.Dummies.Where(d => !d.Gone).Select(d => d.Body), Now, (a, b) => !Hides(a, b) && _race.Run.Clear(a, b));
+            var target = PickupRules.Freeze(You.Body, way, _race.Others.Where(d => !d.Gone).Select(d => d.Body), Now, (a, b) => !Hides(a, b) && _race.Run.Clear(a, b));
             _race.Show.Beam(from, target != null ? WeaponRules.Middle(target) : from + way * PickupRules.FreezeRange);
-            return Heard("freeze");
+            var caught = target == null ? null : _race.Find(target.PlayerId);
+            if (caught != null && caught.Effects.Frozen > 0) caught.Chill();
+            return Used("freeze_ray", "freeze", caught);
         }
 
         private bool Swap()
         {
-            var body = PickupRules.SwapTarget(You.Body, _race.Dummies.Where(d => !d.Gone).Select(d => d.Body), Now);
+            var body = PickupRules.SwapTarget(You.Body, _race.Others.Where(d => !d.Gone).Select(d => d.Body), Now);
             if (body == null)
                 return You.Body.Grounded ? Kept("Nobody to swap with", "The next runner ahead has to be within 150 metres.") : Kept("Land first", "You can’t swap in mid-air.");
-            Racer target = _race.Dummies.First(d => d.Body == body);
+            Racer target = _race.Others.First(d => d.Body == body);
             Vector3 yours = You.Velocity, theirs = target.Velocity;
             _race.Show.Sound("swap");
             if (!PickupRules.Swap(You.Body, body, Now))
@@ -92,6 +104,7 @@ namespace FootRace
                 _race.Show.Note("Their shield blocked it");
                 return true;
             }
+            _race.Net?.Used("swap", target);
             _race.Show.Puff(You.Position, "#b48cff");
             _race.Show.Puff(target.Position, "#b48cff");
             You.Place(You.Position, theirs);
@@ -104,6 +117,7 @@ namespace FootRace
             You.Face(_race.Looking); // turn to where you're looking first
             var hits = PickupRules.Punch(You.Body, _race.Everyone.Where(r => !r.Gone).Select(r => r.Body), Now);
             if (hits.Count == 0) return Kept("Nobody in reach", "Get within 4.5 metres.");
+            _race.Net?.Used("giant_fist");
             _race.Show.Fist(You.Position, You.Body.Facing);
             _race.Show.Sound("shove_whoosh");
             _race.Show.Sound("shove_hit");
@@ -115,12 +129,12 @@ namespace FootRace
         {
             if (!PickupRules.Heal(You.Health)) return Kept("You’re not hurt", "Keep the kit until you are.");
             _race.Show.Puff(You.Position, "#6be27a");
-            return Heard("heal");
+            return Used("first_aid_kit", "heal");
         }
 
         private bool Honk()
         {
-            var hits = PickupRules.Honk(You.Body, _race.Dummies.Where(d => !d.Gone).Select(d => d.Body), Now);
+            var hits = PickupRules.Honk(You.Body, _race.Others.Where(d => !d.Gone).Select(d => d.Body), Now);
             if (hits.Count == 0) return Kept("Nobody can hear you", "Get within 12 metres.");
             _race.Show.Ring(You.Position);
             foreach (var hit in hits)
@@ -129,7 +143,7 @@ namespace FootRace
                 target.Take(hit);
                 target.Drop();
             }
-            return Heard("air_horn");
+            return Used("air_horn", "air_horn");
         }
 
         public void Step()
@@ -162,10 +176,12 @@ namespace FootRace
                 }
             }
             peel.Rule.Position = at;
+            // Online, everyone's own computer says when they slip.
             var victim = _race.Dummies.Prepend<Racer>(You).FirstOrDefault(r => !r.Gone && peel.Rule.Trips(r.Body, Now));
             if (victim != null)
             {
                 _race.SoundAt("banana_slip", at);
+                _race.Net?.Slipped(peel);
                 if (PickupRules.Slip(victim.Body, victim.Velocity, Now) is ShoveHit hit) victim.Take(hit);
             }
             return victim != null || peel.Fall > LongestFall || Now > peel.Rule.DroppedAt + PickupRules.BananaTime;

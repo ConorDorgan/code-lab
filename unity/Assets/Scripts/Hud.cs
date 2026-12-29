@@ -86,12 +86,15 @@ namespace FootRace
         }
 
         /// <summary>A new course: its name comes in, and messages from the last one go.</summary>
-        public void Begin(SectionDef course, MatchRun match)
+        public void Begin(SectionDef course, MatchRun match) => Begin(course, match == null ? 0 : match.At + 1, match?.Courses.Count ?? 0);
+
+        /// <summary>number is 0 for a course on its own.</summary>
+        public void Begin(SectionDef course, int number, int count)
         {
             Course.text = IntroName.text = course.Name;
-            Place.text = match == null ? "" : $"{match.At + 1}/{match.Courses.Count}";
-            Place.transform.parent.gameObject.SetActive(match != null);
-            IntroPlace.text = match == null ? "Trying it out" : match.IsLast && match.Courses.Count > 1 ? "Last course" : $"Course {match.At + 1} of {match.Courses.Count}";
+            Place.text = number == 0 ? "" : $"{number}/{count}";
+            Place.transform.parent.gameObject.SetActive(number > 0);
+            IntroPlace.text = number == 0 ? "Trying it out" : number == count && count > 1 ? "Last course" : $"Course {number} of {count}";
             int hard = Mathf.Clamp(course.Difficulty, 1, 3);
             for (int i = 0; i < IntroStars.Length; i++) IntroStars[i].color = i < hard ? Difficulties[hard - 1] : StarOff;
             _introAge = 0;

@@ -19,8 +19,8 @@ namespace FootRace
 
         public virtual void Puff(Vector3 feet, string colour, float size = 1) { }
         public virtual void Beam(Vector3 from, Vector3 to) { }
-        public virtual void Tracer(Vector3 from, Vector3 to) { }
-        public virtual void Flash(Vector3 at) { }
+        public virtual void Tracer(Vector3 from, Vector3 to, bool yours = true) { }
+        public virtual void Flash(Vector3 at, bool yours = true) { }
         public virtual void Dust(Vector3 at) { }
         public virtual void Fist(Vector3 feet, Vector3 way) { }
         public virtual void Ring(Vector3 feet) { }

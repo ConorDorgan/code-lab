@@ -66,8 +66,11 @@ namespace FootRace
             LobbyChanged();
         }
 
-        private void ShowFriends()
+        /// <summary>Hosting and joining, with why the last room closed if it wasn't this player's doing.</summary>
+        public void ShowFriends()
         {
+            _open.Clear();
+            _open.Add(Front);
             Open(FriendsScreen);
             LobbyChanged();
         }
@@ -98,12 +101,12 @@ namespace FootRace
         private void LobbyChanged()
         {
             var status = _lobby?.Status ?? LobbyStatus.Offline;
-            bool online = _lobby != null, named = Comfort.PlayerName.Length > 0, busy = status == LobbyStatus.Connecting;
+            bool online = _lobby != null, busy = status == LobbyStatus.Connecting;
             Friends.interactable = online;
             FriendsNote.gameObject.SetActive(!online);
             NameBox.interactable = online && !busy;
             CodeBox.interactable = online && !busy;
-            HostRoom.interactable = online && named && !busy;
+            HostRoom.interactable = online && !busy; // without a name they're "Player"
             JoinRoom.interactable = HostRoom.interactable && CodeBox.text.Length == CodeLength;
             Working.SetActive(busy);
             WorkingText.text = _lobby != null && _lobby.IsHost ? "Opening a room" : "Looking for the room";

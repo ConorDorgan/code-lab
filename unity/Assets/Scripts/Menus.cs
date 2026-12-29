@@ -98,11 +98,11 @@ namespace FootRace
         public void ShowFront() => StartWith(Front);
 
         /// <summary>match is null when trying a course on its own.</summary>
-        public void ShowPause(string course, MatchRun match)
+        public void ShowPause(string course, MatchRun match, OnlineMatch friends = null)
         {
             PauseTitle.text = course;
-            PausePlace.text = match == null ? "Trying it out" : $"Course {match.At + 1} of {match.Courses.Count}";
-            var rules = _setup.CustomRules();
+            PausePlace.text = friends != null ? $"Course {friends.Race + 1} of {friends.Courses.Count}. The race goes on!" : match == null ? "Trying it out" : $"Course {match.At + 1} of {match.Courses.Count}";
+            var rules = (friends?.Setup ?? _setup).CustomRules();
             PauseRulesPanel.SetActive(rules.Count > 0);
             var panel = (RectTransform)PauseRulesPanel.transform;
             panel.sizeDelta = new Vector2(panel.sizeDelta.x, 116 + 42 * Mathf.Min(rules.Count, 10));
@@ -230,8 +230,8 @@ namespace FootRace
 
         private void LeaveRace()
         {
-            if (IsOnline) Lobby.Leave();
-            _do.Leave();
+            if (IsOnline) Lobby.Leave(); // which ends the race and comes back here
+            else _do.Leave();
         }
     }
 }

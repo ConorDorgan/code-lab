@@ -36,6 +36,9 @@ namespace FootRace
         /// <summary>What's shaking the camera.</summary>
         public Shake Shake { get; } = new Shake();
 
+        /// <summary>Racing friends.</summary>
+        public Online Online { get; private set; }
+
         private RaceShow _show;
         private RaceView _things;
         private bool _finished;
@@ -44,7 +47,8 @@ namespace FootRace
 
         private void Start()
         {
-            Courses = SectionText.Parse(Resources.Load<TextAsset>("sections").text);
+            string sections = Resources.Load<TextAsset>("sections").text;
+            Courses = SectionText.Parse(sections);
             Setup = Saved();
             Menus.Fill(Courses, Setup, Hud.Icons, new Menus.Actions
             {
@@ -52,7 +56,7 @@ namespace FootRace
                 Try = id => { Match = null; Menus.Trying(id); Play(Index(id)); },
                 CarryOn = () => { Menus.Close(); Controls.Capture(true); },
                 Again = Again,
-                Next = () => { Match.Next(); Play(Index(Match.Current.Id)); },
+                Next = () => { if (Online.IsOn) { Online.ToRoom(); return; } Match.Next(); Play(Index(Match.Current.Id)); },
                 Leave = () => { Match = null; _finished = false; Load(Current); Menus.ShowSetup(); },
                 Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup))
             });
@@ -63,6 +67,8 @@ namespace FootRace
                 // Or the arrow keys wander off the menus into its hidden buttons.
                 foreach (var s in DebugLogManager.Instance.GetComponentsInChildren<UnityEngine.UI.Selectable>(true)) s.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
             }
+            Online = new Online(this, sections);
+            Menus.Lobby = Online.Room;
             Load(0); // something to look at behind the menu
             Menus.ShowFront();
         }
@@ -101,12 +107,18 @@ namespace FootRace
 
         public void Load(int index)
         {
+            Runner.Wear(null);
+            Load(index, Setup, null, (ulong)DateTime.Now.Ticks);
+        }
+
+        private void Load(int index, MatchSetup setup, OnlineRace net, ulong seed)
+        {
             Current = index;
             var section = Courses[index];
             var course = CourseBuilder.Build(1, 1, 1, new[] { section });
             _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake);
             Shake.Clear();
-            Race = new Race(course, Setup.Stats(), _show, (ulong)DateTime.Now.Ticks, Setup.Rules());
+            Race = new Race(course, setup.Stats(), _show, seed, setup.Rules(), net);
             _finished = false;
             _left = 0;
             View.Show(course, Race.Run, Race.Dogs);
@@ -118,9 +130,62 @@ namespace FootRace
             Draw(1, 0);
         }
 
+        // ---------- With friends ----------
+
+        public void PlayOnline(OnlineMatch match, OnlineRace net, ulong seed)
+        {
+            Match = null;
+            Runner.Wear(RunnerColours.Get(match.You.Colour));
+            Load(Index(match.Course.Id), match.Setup, net, seed);
+            Hud.Begin(match.Course, match.Race + 1, match.Courses.Count);
+            Menus.Close();
+            Controls.Capture(true);
+        }
+
+        /// <summary>What to show when this player finishes, when someone else does after that, and when the race is over.</summary>
+        public void ShowResults(OnlineMatch match)
+        {
+            bool isNew = !_finished || match.Now != OnlineMatch.Phase.Racing;
+            _finished = true;
+            Controls.Capture(false);
+            Menus.ShowFriendsFinish(match, Race.You.Done ? Race.Clock : (float?)null, isNew);
+        }
+
+        public void BackToRoom()
+        {
+            _finished = false;
+            Load(Current);
+            Menus.ShowLobby();
+        }
+
+        /// <summary>This player left, or the room closed.</summary>
+        public void OnlineOver()
+        {
+            _finished = false;
+            Controls.Capture(false);
+            Load(Current);
+            Menus.ShowFriends();
+        }
+
+        /// <summary>The race goes on whatever this player is doing. Their runner just stands still behind a menu.</summary>
+        private void UpdateOnline()
+        {
+            Controls.TakeRestart();
+            Hud.Race.SetActive(Controls.Playing);
+            if (!Controls.Playing && !_finished && !Menus.IsOpen) Menus.ShowPause(Courses[Current].Name, null, Online.Match);
+            var turn = Controls.TakeTurn();
+            Race.Aim.Turn(turn.x, turn.y);
+            Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
+            Draw(Online.Run(() => Controls.Playing ? ReadControls() : default), Time.deltaTime);
+            if (Online.IsOn) Menus.FinishNote(Online.Waiting);
+            Hud.ShowOthers(Race.Ghosts.Where(g => !g.HasLeft).Select(g => (RunnerColours.Get(g.Colour), (double)g.Position.Z)).ToList());
+        }
+
         private void Update()
         {
+            Online.Step();
             Camera.enabled = !Menus.Stage.IsOn; // the menus have their own
+            if (Online.IsOn) { UpdateOnline(); return; }
             bool playing = Controls.Playing || _finished; // the course carries on behind the finish
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;
             if (!playing)

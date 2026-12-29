@@ -15,7 +15,7 @@ namespace FootRace
         /// <summary>A clip that shoots is held here while aiming, where the string is drawn back.</summary>
         public const float DrawnAt = 0.4f;
 
-        private const int Arms = 1;
+        internal const int Arms = 1;
         private const float RaiseSpeed = 14, Grip = 0.09f, LeanShare = 0.8f, PickupSize = 0.6f;
 
         public Animator Animator;
@@ -60,14 +60,16 @@ namespace FootRace
             _renderers = Animator.GetComponentsInChildren<Renderer>(true);
             foreach (var item in ItemCatalog.All.Where(i => !_weapons.ContainsKey(i.Id)))
             {
-                var model = Library.Put(item.Id == "swap" ? "swapper" : item.Id, transform, Vector3.zero, 0, Size(item.Id));
+                var model = Library.Put(ModelOf(item.Id), transform, Vector3.zero, 0, Size(item.Id));
                 model.gameObject.SetActive(false);
                 _pickups[item.Id] = model;
             }
         }
 
+        internal static string ModelOf(string item) => item == "swap" ? "swapper" : item;
+
         /// <summary>The models are made big, so most are shrunk to fit a hand.</summary>
-        private static float Size(string id)
+        internal static float Size(string id)
         {
             switch (id)
             {
@@ -81,19 +83,25 @@ namespace FootRace
         /// <summary>Poses the runner aiming, then hangs the weapon on their hand so it points forwards in that pose.</summary>
         private void Hang(WeaponDef w, Transform hand)
         {
-            Animator.SetLayerWeight(Arms, 1);
-            Animator.Play(AimState(w), Arms, IsDrawn(w) ? DrawnAt : 0);
-            Animator.Update(0);
-            var model = Library.Put(w.Model, null, hand.position + hand.up * Grip);
-            model.rotation = Animator.transform.rotation;
+            var model = Hang(Animator, Library, w, hand);
             float tip = model.GetComponentsInChildren<Renderer>().Max(r => r.bounds.max.z) - model.position.z;
-            model.SetParent(hand, true);
             model.gameObject.SetActive(false);
             _weapons[w.Id] = new Held { Model = model, Tip = tip };
         }
 
-        private static bool IsDrawn(WeaponDef w) => w.AimClip == w.ShootClip;
-        private static string AimState(WeaponDef w) => IsDrawn(w) ? BowDrawn : w.AimClip;
+        internal static Transform Hang(Animator animator, ModelLibrary library, WeaponDef w, Transform hand)
+        {
+            animator.SetLayerWeight(Arms, 1);
+            animator.Play(AimState(w), Arms, IsDrawn(w) ? DrawnAt : 0);
+            animator.Update(0);
+            var model = library.Put(w.Model, null, hand.position + hand.up * Grip);
+            model.rotation = animator.transform.rotation;
+            model.SetParent(hand, true);
+            return model;
+        }
+
+        internal static bool IsDrawn(WeaponDef w) => w.AimClip == w.ShootClip;
+        internal static string AimState(WeaponDef w) => IsDrawn(w) ? BowDrawn : w.AimClip;
 
         public void Follow(Race race)
         {
