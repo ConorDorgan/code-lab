@@ -34,7 +34,7 @@ namespace FootRace.Editor
             Room(menus, root.transform);
             Pause(menus, root.transform);
             Finish(menus, root.transform);
-            foreach (var screen in new[] { menus.SettingsScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish }) screen.SetActive(false);
+            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish }) screen.SetActive(false);
         }
 
         // ---------- Title ----------
@@ -162,6 +162,7 @@ namespace FootRace.Editor
             var store = Child("Row Originals", root);
             menus.RuleRow = Row("Rule Row", store);
             menus.ItemRow = Row("Pick-up Row", store);
+            menus.SettingOriginal = SettingLine(store);
             menus.CourseCard = CourseCard(store);
             menus.CourseRow = PlayingRow(store);
             menus.Slot = SlotRow(store);
@@ -327,29 +328,93 @@ namespace FootRace.Editor
 
         // ---------- Settings ----------
 
+        /// <summary>Pages of rows on the left, with the scene in view on the right and a card there that explains whatever's selected.</summary>
         private static void SettingsPage(Menus menus, Transform root)
         {
             var screen = Fill("Settings", root);
             menus.SettingsScreen = screen.gameObject;
-            Banner(screen, "SETTINGS", out _);
+            Banner(screen, "SETTINGS", out var bar);
+            float right = -60;
+            Button Tab(string words, string icon, float wide)
+            {
+                var tab = Button(words + " Tab", bar, words, Plate, Cream, Right, new Vector2(right, 0), new Vector2(wide, 82), 32, icon);
+                right -= wide + 18;
+                return tab;
+            }
+            var controls = Tab("Controls", "pointer", 250);
+            var sound = Tab("Sound", "sound", 210);
+            var graphics = Tab("Graphics", "star", 252);
+            var display = Tab("Screen", "screen", 222);
+            menus.SettingsTabs = new[] { display, graphics, sound, controls };
+            Pin(Keys("Tab Keys", bar, 40, Cream, "#Q", "#E"), Right, new Vector2(right - 6, 0), new Vector2(100, 44));
+
             var board = Board("Board", screen);
-            Pin(board, Middle, new Vector2(0, 0), new Vector2(980, 530));
-            board.Comes(new Vector2(0, -500), 0.03f);
-            var list = Child("Rows", board);
-            Inset(list, 44, 40, 44, 44);
-            var layout = list.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            layout.spacing = 13;
-            layout.childControlHeight = layout.childControlWidth = true;
-            layout.childForceExpandHeight = false;
-            menus.SettingsList = list;
-            menus.VolumeIcon = Picture("Icons/sound").texture;
-            menus.MouseIcon = Picture("Icons/pointer").texture;
-            menus.ShakeIcon = Picture("Icons/shake").texture;
-            menus.FlashIcon = Picture("Icons/flash").texture;
-            menus.ScreenIcon = Picture("Icons/screen").texture;
+            board.anchorMin = Vector2.zero;
+            board.anchorMax = TopLeft;
+            board.pivot = Left;
+            board.offsetMin = new Vector2(48, 152);
+            board.offsetMax = new Vector2(48 + 850, -164);
+            board.Comes(new Vector2(-900, 0), 0.03f);
+            menus.SettingsList = List(Inset(Tray("Tray", board), 24, 26, 24, 26), 0, default, 8);
+
+            var card = Board("About", screen);
+            Pin(card, BottomRight, new Vector2(-60, 152), new Vector2(720, 236));
+            card.Comes(new Vector2(800, 0), 0.06f);
+            menus.AboutName = TextAt("Name", card, "", 36, Yellow, TopLeft, new Vector2(40, -20), new Vector2(330, 50), _heavy, TextAlignmentOptions.Left).Fit(24);
+            menus.AboutCost = TextAt("Cost", card, "", 26, Cyan, TopRight, new Vector2(-40, -22), new Vector2(320, 46), _body, TextAlignmentOptions.Right);
+            menus.AboutWords = Text("Words", card, "", 27, Cream, _body, TextAlignmentOptions.TopLeft).Fit(20);
+            menus.AboutWords.textWrappingMode = TextWrappingModes.Normal;
+            Inset(menus.AboutWords.rectTransform, 40, 24, 40, 78);
+
+            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "box", "flag", "sound", "pointer", "shake" }.Select(n => Picture("Icons/" + n).texture).ToArray();
             var foot = Foot(screen);
-            menus.SettingsBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(240, 86), 36, "back");
+            menus.SettingsBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
+            menus.SettingsReset = Button("Reset", foot, "Reset page", Cyan, Ink, Left, new Vector2(306, 0), new Vector2(240, 86), 32);
+            menus.SettingsApply = Button("Apply", foot, "Apply", Green, Ink, Left, new Vector2(572, 0), new Vector2(300, 94), 40, "tick");
             Help(foot, 40);
+
+            var ask = Fill("Keep Screen", root);
+            menus.KeepScreen = ask.gameObject;
+            var sign = Board("Board", ask);
+            Pin(sign, Middle, Vector2.zero, new Vector2(900, 400));
+            sign.Comes(new Vector2(0, -500));
+            TextAt("Title", sign, "KEEP THESE SETTINGS?", 50, Yellow, Top, new Vector2(0, -48), new Vector2(820, 70), _sign).Fit(30);
+            menus.KeepWords = TextAt("Words", sign, "", 34, Cream, Top, new Vector2(0, -138), new Vector2(820, 60), _body);
+            menus.PutBack = Button("Put Back", sign, "Put back", Cream, Ink, Bottom, new Vector2(-200, 48), new Vector2(340, 100), 40, "back");
+            menus.Keep = Button("Keep", sign, "Keep", Green, Ink, Bottom, new Vector2(200, 48), new Vector2(340, 100), 40, "tick");
+            Go(menus.PutBack, menus.Keep);
+        }
+
+        /// <summary>Two buttons side by side.</summary>
+        private static void Go(Button left, Button right)
+        {
+            left.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.Explicit, selectOnRight = right };
+            right.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.Explicit, selectOnLeft = left };
+        }
+
+        /// <summary>A row for Settings: the usual kind, with a stepper as well for choosing one of a few.</summary>
+        private static SettingRow SettingLine(Transform store)
+        {
+            var row = Row("Setting Row", store);
+            row.Shade = row.gameObject.AddComponent<CanvasGroup>();
+            row.Label.rectTransform.sizeDelta = new Vector2(268, 60);
+            var box = Slab("Stepper", row.transform, Ink, 14);
+            Pin(box, Right, new Vector2(-14, 0), new Vector2(404, 58));
+            box.GetComponent<Image>().raycastTarget = true;
+            Inset(Slab("Middle", box, Deep, 11), 4, 4, 4, 4);
+            foreach (bool next in new[] { false, true })
+            {
+                var arrow = Slab(next ? "Next" : "Previous", box, Cream, 10);
+                Pin(arrow, next ? Right : Left, new Vector2(next ? -6 : 6, 0), new Vector2(50, 46));
+                Icon(next ? "forward" : "back", arrow, Ink, Middle, Vector2.zero, 30);
+            }
+            row.Choice = Text("Choice", box, "", 28, Cream, _heavy).Fit(18);
+            Inset(row.Choice.rectTransform, 62, 0, 62, 0);
+            row.Stepper = box.gameObject.AddComponent<Stepper>();
+            row.Stepper.transition = UnityEngine.UI.Selectable.Transition.None;
+            row.Stepper.targetGraphic = box.GetComponent<Image>();
+            Feel(box, null, row.Slider.GetComponent<MenuButton>().Frame, 1, "");
+            return row;
         }
 
         // ---------- Match Setup ----------

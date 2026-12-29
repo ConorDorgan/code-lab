@@ -14,8 +14,11 @@ namespace FootRace
         public static int ShakeStep { get => PlayerPrefs.GetInt("Screen Shake", 2); set => PlayerPrefs.SetInt("Screen Shake", value); }
         public static string ShakeWords => Shakes[ShakeStep];
         public static bool Flashes { get => PlayerPrefs.GetInt("Flashes", 1) > 0; set => PlayerPrefs.SetInt("Flashes", value ? 1 : 0); }
+        public const float UsualVolume = 0.8f;
+        /// <summary>Whether sounds carry on while another program is being used.</summary>
+        public static bool SoundAway { get => PlayerPrefs.GetInt("Sound Away", 0) > 0; set => PlayerPrefs.SetInt("Sound Away", value ? 1 : 0); }
         /// <summary>0 to 1.</summary>
-        public static float Volume { get => PlayerPrefs.GetInt("Volume", 80) / 100f; set => PlayerPrefs.SetInt("Volume", Mathf.RoundToInt(value * 100)); }
+        public static float Volume { get => PlayerPrefs.GetInt("Volume", (int)(UsualVolume * 100)) / 100f; set => PlayerPrefs.SetInt("Volume", Mathf.RoundToInt(value * 100)); }
         /// <summary>1 is the usual speed.</summary>
         public static float MouseSpeed { get => PlayerPrefs.GetInt("Mouse Speed", 100) / 100f; set => PlayerPrefs.SetInt("Mouse Speed", Mathf.RoundToInt(value * 100)); }
         public static string PlayerName { get => PlayerPrefs.GetString("Player Name", ""); set => PlayerPrefs.SetString("Player Name", value); }

@@ -10,7 +10,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace FootRace.Editor
 {
-    /// <summary>Builds the scene that every course is played in. The light, fog and clouds copy editor/view.js.</summary>
+    /// <summary>Builds the scene that every course is played in. The clouds copy editor/view.js.</summary>
     public static class CoursesScene
     {
         private const string ScenePath = "Assets/Scenes/Courses.unity";
@@ -33,27 +33,64 @@ namespace FootRace.Editor
 
         private static Color Colour(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
+        private static readonly Vector3 SunWay = new Vector3(-56, 136, -64).normalized;
+
         private static void Light()
         {
-            var sky = Colour("#9fd8ff");
-            RenderSettings.skybox = null;
+            Color horizon = Colour("#c9ecff"), top = Colour("#2f9df2");
+            var sky = Paint("Sky", "Rigger Run/Sky", false, false);
+            sky.SetColor("_Horizon", horizon);
+            sky.SetColor("_Top", top);
+            sky.SetColor("_Below", Colour("#8fd2fb"));
+            sky.SetColor("_Sun", Colour("#fff0c4"));
+            sky.SetVector("_SunWay", SunWay);
+            sky.SetFloat("_Fall", 2.6f);
+            RenderSettings.skybox = sky;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = sky;
+            RenderSettings.fogColor = horizon;
             RenderSettings.fogStartDistance = 130;
             RenderSettings.fogEndDistance = 380;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Colour("#e4f5ff") * 0.67f;
-            RenderSettings.ambientEquatorColor = Colour("#bad2bd") * 0.67f;
-            RenderSettings.ambientGroundColor = Colour("#8fae7a") * 0.67f;
+            RenderSettings.ambientSkyColor = Colour("#dcefff") * 0.74f;
+            RenderSettings.ambientEquatorColor = Colour("#c6d6d8") * 0.7f;
+            RenderSettings.ambientGroundColor = Colour("#a9b890") * 0.66f;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = Reflection(horizon, top, Colour("#7fae5e"));
+            RenderSettings.reflectionIntensity = 0.6f;
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = Colour("#fff2dc");
-            sun.intensity = 0.83f; // three.js divides its lights by pi
+            sun.color = Colour("#fff0d2");
+            sun.intensity = 1.0f;
             sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.LookRotation(-new Vector3(-56, 136, -64));
+            sun.shadowStrength = 0.9f;
+            sun.transform.rotation = Quaternion.LookRotation(-SunWay);
+            sun.gameObject.AddComponent<UniversalAdditionalLightData>();
             RenderSettings.sun = sun;
+        }
+
+        /// <summary>What shiny things reflect: the sky above and grass below, already blurred.</summary>
+        private static Cubemap Reflection(Color horizon, Color top, Color ground)
+        {
+            const string path = "Assets/Settings/SkyReflection.asset";
+            const int size = 16;
+            var made = AssetDatabase.LoadAssetAtPath<Cubemap>(path);
+            if (!made) AssetDatabase.CreateAsset(made = new Cubemap(size, TextureFormat.RGBA32, true), path);
+            foreach (var (face, forward, up) in new[] { (CubemapFace.PositiveX, Vector3.right, Vector3.up), (CubemapFace.NegativeX, Vector3.left, Vector3.up), (CubemapFace.PositiveY, Vector3.up, Vector3.back),
+                (CubemapFace.NegativeY, Vector3.down, Vector3.forward), (CubemapFace.PositiveZ, Vector3.forward, Vector3.up), (CubemapFace.NegativeZ, Vector3.back, Vector3.up) })
+            {
+                var across = Vector3.Cross(up, forward);
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float high = (forward + across * ((x + 0.5f) / size * 2 - 1) - up * ((y + 0.5f) / size * 2 - 1)).normalized.y;
+                        made.SetPixel(face, x, y, high > 0 ? Color.Lerp(horizon, top, Mathf.Sqrt(high)) : Color.Lerp(horizon, ground, Mathf.Clamp01(-high * 3)));
+                    }
+            }
+            made.Apply(true);
+            EditorUtility.SetDirty(made);
+            return made;
         }
 
         private static void Clouds()
@@ -91,11 +128,12 @@ namespace FootRace.Editor
 
             var eye = new GameObject("Camera") { tag = "MainCamera" };
             var camera = eye.AddComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = RenderSettings.fogColor;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.fieldOfView = 60;
             camera.nearClipPlane = 0.1f;
-            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true; // the outlines need it
+            var data = camera.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true; // the outlines need it
+            data.volumeLayerMask = 1 | 1 << OutlineLayer;
             camera.farClipPlane = 400; // the fog hides everything past 380
             eye.AddComponent<AudioListener>();
 
@@ -115,9 +153,16 @@ namespace FootRace.Editor
             game.Menus.Stage = StageBuilder.Build(library);
             game.Menus.Sounds = sounds;
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
+
+            var picture = new GameObject("Picture").AddComponent<Picture>();
+            picture.Cameras = new[] { camera, game.Menus.Stage.Camera };
+            picture.Sun = RenderSettings.sun;
         }
 
-        /// <summary>The outline package's part in each renderer, and the colours it uses.</summary>
+        /// <summary>The title camera doesn't look at this layer, or the outlines round distant boxes would show through its runner.</summary>
+        private const int OutlineLayer = 4;
+
+        /// <summary>The outline package's part in each renderer with the colours it uses, and the grading of the whole picture.</summary>
         private static void OutlineLook()
         {
             foreach (var path in new[] { "Assets/Settings/PC_Renderer.asset", "Assets/Settings/Mobile_Renderer.asset" })
@@ -132,34 +177,47 @@ namespace FootRace.Editor
                 EditorUtility.SetDirty(renderer);
             }
 
-            const string profilePath = "Assets/Settings/Outlines.asset";
-            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
-            if (!profile) AssetDatabase.CreateAsset(profile = ScriptableObject.CreateInstance<VolumeProfile>(), profilePath);
-            if (!profile.TryGet(out OutlineVolumeComponent look))
-            {
-                look = profile.Add<OutlineVolumeComponent>();
-                AssetDatabase.AddObjectToAsset(look, profile);
-            }
+            var lines = Effects("Outlines", OutlineLayer);
+            var look = Part<OutlineVolumeComponent>(lines);
             look.borderSize.Override(4);
             look.color1.Override(Colour("#ffc93c"));
             look.color2.Override(Colour("#e23b32"));
-            // Unity's template comes with effects that would change every colour in the game.
-            Without<Tonemapping>(profile).mode.Override(TonemappingMode.None);
-            Without<Bloom>(profile).intensity.Override(0);
-            Without<Vignette>(profile).intensity.Override(0);
-            foreach (var part in profile.components) EditorUtility.SetDirty(part);
-            EditorUtility.SetDirty(profile);
-            AssetDatabase.SaveAssets();
-            var volume = new GameObject("Outlines").AddComponent<Volume>();
-            volume.sharedProfile = profile;
+            Finished(lines);
+
+            // Unity's template comes with effects that would dull every colour in the game. Picture.cs adds what the player asks for on top.
+            var grade = Effects("Look", 0);
+            Part<Tonemapping>(grade).mode.Override(TonemappingMode.None);
+            Part<Bloom>(grade).intensity.Override(0);
+            Part<Vignette>(grade).intensity.Override(0);
+            var colours = Part<ColorAdjustments>(grade);
+            colours.saturation.Override(9);
+            colours.contrast.Override(6);
+            Finished(grade);
         }
 
-        private static T Without<T>(VolumeProfile profile) where T : VolumeComponent
+        private static VolumeProfile Effects(string name, int layer)
+        {
+            string path = $"Assets/Settings/{name}.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (!profile) AssetDatabase.CreateAsset(profile = ScriptableObject.CreateInstance<VolumeProfile>(), path);
+            var volume = new GameObject(name) { layer = layer }.AddComponent<Volume>();
+            volume.sharedProfile = profile;
+            return profile;
+        }
+
+        private static T Part<T>(VolumeProfile profile) where T : VolumeComponent
         {
             if (profile.TryGet(out T effect)) return effect;
             effect = profile.Add<T>();
             AssetDatabase.AddObjectToAsset(effect, profile);
             return effect;
+        }
+
+        private static void Finished(VolumeProfile profile)
+        {
+            foreach (var part in profile.components) EditorUtility.SetDirty(part);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>The ` key shows what went wrong. A small button also appears after an error.</summary>

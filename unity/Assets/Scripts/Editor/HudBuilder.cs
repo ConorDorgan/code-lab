@@ -35,8 +35,20 @@ namespace FootRace.Editor
 
             Race(hud, root.transform);
             Menus(root);
+            Counter(root.transform);
             hud.Race.SetActive(false);
             return hud;
+        }
+
+        private static void Counter(Transform root)
+        {
+            var corner = Fill("Frame Counter", root);
+            var counter = corner.gameObject.AddComponent<FrameCounter>();
+            var plate = Slab("Plate", corner, Ink.With(0.8f), 10);
+            Pin(plate, TopRight, new Vector2(-8, -4), new Vector2(104, 34));
+            counter.Words = Text("Words", plate, "", 22, Cream, _body);
+            counter.Plate = plate.gameObject;
+            plate.gameObject.SetActive(false);
         }
 
         private static Color[] Levels => new[] { Green, Yellow, Colour("#ff5a4d") };
