@@ -16,6 +16,8 @@ namespace FootRace
         /// <summary>Out of the race for the moment, not just safe from hits.</summary>
         public abstract bool Gone { get; }
         public virtual Vector3 Velocity => Vector3.Zero;
+        /// <summary>Off their feet and tumbling.</summary>
+        public virtual bool IsLimp => false;
         /// <summary>Goes up by one at each hit, so it can be drawn.</summary>
         public int Hits { get; protected set; }
 
@@ -32,12 +34,13 @@ namespace FootRace
     /// <summary>Someone to practise on: stands on an island, gets knocked away, then comes back. A port of editor/opponents.js.</summary>
     public sealed class Dummy : Racer
     {
-        private const float Tick = (float)CourseRun.Tick, AwayTime = 3, Friction = 0.88f, LastPush = 8;
+        private const float Tick = (float)CourseRun.Tick, AwayTime = 3, LyingTime = 1.5f, LastPush = 8;
 
         public readonly Health Health = new Health();
         public bool IsDown => _time > 0;
         public override bool Gone => Health.IsGone;
         public override Vector3 Velocity => _velocity ?? Vector3.Zero;
+        public override bool IsLimp => _velocity != null && _time > AwayTime - LyingTime;
 
         private readonly Block _island;
         private readonly Vector3 _home;
@@ -103,7 +106,9 @@ namespace FootRace
             if (over && was >= _home.Y && at.Y <= _home.Y)
             {
                 at.Y = _home.Y;
-                v = new Vector3(v.X * Friction, 0, v.Z * Friction);
+                v = LimpRules.OffGround(v);
+                float speed = (float)Math.Sqrt(v.X * v.X + v.Z * v.Z), slower = Math.Max(0, speed - LimpRules.Drag * Tick);
+                if (v.Y <= 0) v = speed <= 0 ? Vector3.Zero : v * (slower / speed);
             }
             _pulled = false;
             _velocity = v;

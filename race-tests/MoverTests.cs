@@ -1,0 +1,292 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using FootRace.Core;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace FootRace.Tests
+{
+    public class MoverTests
+    {
+        private const float Tick = 1 / 60f;
+        private static readonly Vector2 North = Vector2.UnitY;
+
+        private readonly ITestOutputHelper _say;
+        public MoverTests(ITestOutputHelper say) => _say = say;
+
+        private static CharacterStats Stats(params (Stat, float)[] more) =>
+            CharacterStats.From(new[] { new UpgradeDef("test", "", "", Rarity.Common, 1, Ability.None, more) });
+
+        /// <summary>Flat ground at a height of 0, with a drop after `edge` metres.</summary>
+        private sealed class Field
+        {
+            public readonly Mover Motor;
+            public Vector3 At;
+            public bool Grounded = true;
+            public float Edge = float.MaxValue, Ground;
+            public Vector3 Carried;
+
+            public Field(CharacterStats stats = null)
+            {
+                Motor = new Mover(stats ?? Stats());
+                Step(default); // standing
+            }
+
+            public void Step(Vector2 move, bool press = false, bool held = false, bool dive = false)
+            {
+                At += Motor.Step(new RunnerInput { Move = move, JumpPressed = press, JumpHeld = held, DivePressed = dive, Grounded = Grounded }, Tick, Carried);
+                float floor = At.Z > Edge ? Ground : 0;
+                Grounded = Motor.Velocity.Y <= 0 && At.Y <= floor && At.Y > floor - 0.6f;
+                if (Grounded) At.Y = floor;
+            }
+
+            public float Speed => new Vector2(Motor.Velocity.X, Motor.Velocity.Z).Length();
+            public int Until(Func<bool> done, Vector2 move, bool held = false, int most = 600)
+            {
+                int n = 0;
+                while (!done() && n < most) { Step(move, false, held); n++; }
+                return n;
+            }
+        }
+
+        [Fact]
+        public void RunningBuildsUpAndStopsShort()
+        {
+            var f = new Field();
+            int up = f.Until(() => f.Speed >= 7.9f, North);
+            float from = f.At.Z;
+            int down = f.Until(() => f.Speed <= 0.01f, Vector2.Zero);
+            _say.WriteLine($"full speed in {up * Tick:0.00} s, stops in {down * Tick:0.00} s and {f.At.Z - from:0.00} m");
+            Assert.InRange(up, 8, 20);
+            Assert.InRange(f.At.Z - from, 0.4f, 1.1f);
+        }
+
+        [Fact]
+        public void TurningKeepsSpeedButTurningBackSkids()
+        {
+            var f = new Field();
+            f.Until(() => f.Speed >= 7.9f, North);
+            float slowest = 9;
+            for (int i = 0; i < 20; i++) { f.Step(Vector2.UnitX); slowest = Math.Min(slowest, f.Speed); }
+            Assert.True(slowest > 7, $"slowed to {slowest}");
+            Assert.True(f.Motor.Velocity.X > 7.9f);
+            slowest = 9;
+            for (int i = 0; i < 20; i++) { f.Step(-Vector2.UnitX); slowest = Math.Min(slowest, f.Speed); }
+            Assert.True(slowest < 1.5f);
+        }
+
+        [Fact]
+        public void HoldingJumpGoesHigherAndReachesWhatTheCoursesNeed()
+        {
+            float Height(bool held)
+            {
+                var f = new Field();
+                f.Step(Vector2.Zero, true, true);
+                float top = 0;
+                for (int i = 0; i < 120; i++) { f.Step(Vector2.Zero, false, held); top = Math.Max(top, f.At.Y); }
+                return top;
+            }
+            _say.WriteLine($"held {Height(true):0.00} m, tapped {Height(false):0.00} m");
+            Assert.InRange(Height(true), 1.78f, 2f);
+            Assert.InRange(Height(false), 0.6f, 1f);
+            // The checker allows 85% of core's jump.
+            foreach (float rise in new[] { 1.5f, 1, 0, -2, -5, -10, -20 })
+            {
+                var f = new Field { Edge = 20, Ground = rise };
+                f.Until(() => f.At.Z >= 19.85f, North);
+                f.Step(North, true, true);
+                float start = f.At.Z;
+                bool above = false;
+                for (int i = 0; i < 400 && !(above && f.At.Y <= rise); i++) { f.Edge = 0; f.Ground = -999; f.Step(North, false, true); above |= f.At.Y > rise; }
+                float reach = f.At.Z - start, need = JumpMath.MaxGap(Stats(), rise) * SectionValidator.SafetyMargin;
+                _say.WriteLine($"rise {rise}: {reach:0.0} m, courses need up to {need:0.0}");
+                Assert.True(reach > need * 1.08f, $"rise {rise}: {reach} against {need}");
+            }
+        }
+
+        [Fact]
+        public void JumpStillWorksJustAfterAnEdgeAndJustBeforeLanding()
+        {
+            var f = new Field { Edge = 3, Ground = -50 };
+            f.Until(() => !f.Grounded, North);
+            for (int i = 0; i < 5; i++) f.Step(North);
+            f.Step(North, true, true);
+            Assert.True(f.Motor.Velocity.Y > 8);
+
+            f = new Field();
+            f.Step(default, true, true);
+            f.Until(() => f.Motor.Velocity.Y < 0 && f.At.Y < 0.9f, default, true);
+            f.Step(default, true, true);
+            f.Until(() => f.Motor.Velocity.Y > 8, default, true, 12);
+            Assert.True(f.Motor.Velocity.Y > 8);
+        }
+
+        [Fact]
+        public void FastPlatformsThrowRunners()
+        {
+            var f = new Field { Carried = Vector3.UnitX * 4 };
+            f.Step(default);
+            f.Step(default, true, true);
+            Assert.InRange(f.Motor.Velocity.X, 3.5f, 4);
+        }
+
+        [Fact]
+        public void HostsSlidersAndUpgradesCount()
+        {
+            var f = new Field(Stats((Stat.MoveSpeed, 0.5f), (Stat.JumpHeight, 1f)));
+            f.Until(() => f.Speed >= 11.95f, North);
+            Assert.InRange(f.Speed, 11.9f, 12.1f);
+            float top = 0;
+            f.Step(North, true, true);
+            for (int i = 0; i < 120; i++) { f.Step(North, false, true); top = Math.Max(top, f.At.Y); }
+            Assert.InRange(top, 3.55f, 3.8f);
+            f = new Field(Stats((Stat.AirJumps, 1)));
+            f.Step(default, true, true);
+            for (int i = 0; i < 30; i++) f.Step(default, false, true);
+            f.Step(default, true, true);
+            Assert.True(f.Motor.Velocity.Y > 8, "double jump");
+        }
+
+        [Fact]
+        public void DivingOverAndOverIsSlowerThanRunning()
+        {
+            var run = new Field();
+            var dive = new Field();
+            for (int i = 0; i < 600; i++)
+            {
+                run.Step(North);
+                dive.Step(North, true, false, true);
+            }
+            _say.WriteLine($"ran {run.At.Z:0} m, dived {dive.At.Z:0} m");
+            Assert.True(dive.At.Z < run.At.Z);
+        }
+
+        [Fact]
+        public void BigDropsStagger()
+        {
+            var f = new Field { Edge = 3, Ground = -14 };
+            f.Until(() => !f.Grounded, North);
+            f.Until(() => f.Grounded, North);
+            for (int i = 0; i < 6; i++) f.Step(North);
+            Assert.True(f.Speed < 6.5f, $"{f.Speed}");
+            f.Until(() => false, North, false, 40);
+            Assert.True(f.Speed > 7.9f);
+        }
+    }
+
+    public class LimpTests
+    {
+        private static CharacterStats Usual => CharacterStats.From(Array.Empty<UpgradeDef>());
+        private static readonly Vector3 Shove = new Vector3(11, 5, 0);
+
+        private static Race New(string course = "meadow_mile")
+        {
+            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Library.First(s => s.Id == course) }), Usual, new Show(), 3);
+            Go(race, 130); // past the start's immunity
+            return race;
+        }
+
+        private static void Go(Race race, int ticks, Orders orders = default) { for (int i = 0; i < ticks; i++) race.Step(orders); }
+        private static int Limp(Race race, Orders orders = default)
+        {
+            int n = 0;
+            while (race.You.IsLimp && n < 600) { race.Step(orders); n++; }
+            return n;
+        }
+
+        [Fact]
+        public void AShoveKnocksThemOverForAMoment()
+        {
+            var race = New();
+            race.You.Take(new ShoveHit { Knockback = Shove, Damage = 5 });
+            Assert.True(race.You.IsLimp && !race.You.CanShove && !race.You.Motor.CanAct);
+            int ticks = Limp(race);
+            Assert.InRange(ticks / 60f, 0.8f, 1.3f);
+            Assert.InRange(race.You.X, 3, 8);
+            Go(race, 30, new Orders { Move = Vector2.UnitY });
+            Assert.True(race.You.Velocity.Z > 6, "back in control");
+        }
+
+        [Fact]
+        public void SmallHitsOnlyStagger()
+        {
+            var race = New();
+            race.You.Take(new ShoveHit { Knockback = new Vector3(4, 0, 0), Damage = 12 });
+            Assert.False(race.You.IsLimp);
+            Assert.True(race.You.Motor.IsStunned);
+        }
+
+        [Fact]
+        public void NobodyIsKeptDown()
+        {
+            var race = New();
+            int down = 0;
+            for (int i = 0; i < 180; i++)
+            {
+                if (i % 12 == 0) race.You.Take(new ShoveHit { Knockback = new Vector3(6, 5, 0) });
+                race.Step(default);
+                if (race.You.IsLimp) down++; else break;
+            }
+            Assert.InRange(down / 60f, 1, 3);
+            race.You.Take(new ShoveHit { Knockback = Shove, Damage = 1 });
+            Assert.False(race.You.IsLimp); // not again straight away
+            Go(race, 110);
+            race.You.Take(new ShoveHit { Knockback = Shove, Damage = 1 });
+            Assert.True(race.You.IsLimp);
+        }
+
+        [Fact]
+        public void StrugglingGetsThemUpSooner()
+        {
+            Race calm = New(), keen = New();
+            calm.You.Take(new ShoveHit { Knockback = Shove, Stun = 1.4f });
+            keen.You.Take(new ShoveHit { Knockback = Shove, Stun = 1.4f });
+            Assert.True(Limp(keen, new Orders { Jump = true }) < Limp(calm) - 10);
+        }
+
+        [Fact]
+        public void FallingOffLimpStillCounts()
+        {
+            var race = New();
+            race.You.Take(new ShoveHit { Knockback = new Vector3(60, 5, 0) });
+            for (int i = 0; i < 400 && !race.You.IsDown; i++) race.Step(default);
+            Assert.True(race.You.IsDown);
+            for (int i = 0; i < 400 && race.You.IsDown; i++) race.Step(default);
+            Assert.False(race.You.IsLimp);
+            Assert.Equal(race.You.Checkpoint.Z, race.You.Z, 3);
+        }
+
+        [Fact]
+        public void SwappedOrRespawnedMeansBackOnTheirFeet()
+        {
+            var race = New();
+            race.You.Take(new ShoveHit { Knockback = Shove });
+            race.You.Place(new Vector3(0, 0, 20), Vector3.Zero);
+            Assert.False(race.You.IsLimp);
+        }
+
+        [Fact]
+        public void ALimpRunnerPassesACheckpoint()
+        {
+            var race = New();
+            var gate = race.Run.Blocks.Skip(1).First(b => b.Plan.IsCheckpoint);
+            race.You.Place(new Vector3((float)gate.X, (float)gate.Y + 1, (float)gate.Z), default);
+            race.You.Take(new ShoveHit { Knockback = Vector3.UnitY * 6 });
+            Assert.True(race.You.IsLimp);
+            Go(race, 90);
+            Assert.Same(gate, race.You.Checkpoint);
+        }
+
+        [Fact]
+        public void DummiesTumbleAndComeBack()
+        {
+            var race = New();
+            var dummy = race.Dummies[0];
+            dummy.Take(new ShoveHit { Knockback = Shove, Damage = 5 });
+            Assert.True(dummy.IsLimp);
+            Go(race, 200);
+            Assert.False(dummy.IsLimp || dummy.IsDown);
+        }
+    }
+}

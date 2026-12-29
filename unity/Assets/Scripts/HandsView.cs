@@ -147,7 +147,7 @@ namespace FootRace
             if (_race == null) return;
             var way = _race.Aim.View(_race.You.Position).Way;
             float lean = -Mathf.Asin(Mathf.Clamp(way.Y, -1, 1)) * Mathf.Rad2Deg * LeanShare * _race.Aim.Blend;
-            if (lean != 0) _chest.rotation = Quaternion.AngleAxis(lean, Animator.transform.right) * _chest.rotation;
+            if (lean != 0 && !_race.You.IsLimp) _chest.rotation = Quaternion.AngleAxis(lean, Animator.transform.right) * _chest.rotation;
             foreach (var model in _pickups.Values)
                 if (model.gameObject.activeSelf) model.SetPositionAndRotation(_right.position, Animator.transform.rotation);
         }

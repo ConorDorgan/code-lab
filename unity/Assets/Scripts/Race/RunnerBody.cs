@@ -14,8 +14,8 @@ namespace FootRace
     }
 
     /// <summary>
-    /// Someone running the course: collisions, ledges, walls, hazards, health and checkpoints, around the rules in RunnerMotor.
-    /// A port of editor/runner.js that gives the same result tick for tick. It has no Unity in it.
+    /// Someone running the course: collisions, ledges, walls, hazards, health and checkpoints, around how they move, which is in Mover.
+    /// It began as a port of editor/runner.js. It has no Unity in it.
     /// </summary>
     public sealed class RunnerBody : Racer
     {
@@ -30,7 +30,7 @@ namespace FootRace
         private const float HardLanding = -4;                 // slower than this makes no sound
         private const float JumpKick = 2;                     // suddenly going up this much faster is a jump
 
-        public readonly RunnerMotor Motor;
+        public readonly Mover Motor;
         public readonly Health Health;
 
         public double X { get; private set; }
@@ -44,6 +44,7 @@ namespace FootRace
         public bool CanShove => _course.Time >= Body.ReadyAt && !Gone && Effects.Frozen <= 0 && Motor.CanAct;
         public override bool Gone => Done || IsDown;
         public override Vector3 Velocity => Motor.Velocity;
+        public override bool IsLimp => Motor.IsLimp;
 
         /// <summary>How much aiming slows them, and the way they're aiming if they are.</summary>
         public float AimSpeed = 1;
@@ -56,13 +57,14 @@ namespace FootRace
         private readonly CourseRun _course;
         private Block _held;
         private readonly Show _show;
-        private double _down, _safe;
+        private double _down, _safe, _steadyUntil, _wallTop;
+        private float _limpFor;
 
         public RunnerBody(CourseRun course, CharacterStats stats, Show show) : base("you", stats)
         {
             _course = course;
             _show = show;
-            Motor = new RunnerMotor(stats);
+            Motor = new Mover(stats);
             Health = new Health(stats);
             Respawn(course.Blocks[0]);
         }
@@ -128,8 +130,25 @@ namespace FootRace
             }
             var before = Motor.State;
             float rising = Motor.Velocity.Y;
-            var moved = Motor.Step(input, (float)Tick);
-            if (Sight is Flat sight && Motor.State == RunnerState.Normal) Motor.Facing = sight;
+            bool limp = Motor.IsLimp;
+            if (limp)
+            {
+                _limpFor += (float)Tick;
+                if (orders.Jump && grounded && _limpFor > LimpRules.StruggleAfter) Motor.Recover(LimpRules.Struggle);
+            }
+            var moved = Motor.Step(input, (float)Tick, new Vector3((float)((Standing?.Moved ?? 0) / Tick), 0, 0));
+            if (Motor.State == RunnerState.WallRunning && moved.Y > 0 && Y + moved.Y > _wallTop)
+            {
+                // Along the top edge, rather than up and off it.
+                moved.Y = (float)Math.Max(0, _wallTop - Y);
+                Motor.SetVelocity(new Vector3(Motor.Velocity.X, 0, Motor.Velocity.Z));
+            }
+            if (limp && !Motor.IsLimp)
+            {
+                _limpFor = 0;
+                _steadyUntil = _course.Time + LimpRules.SteadyTime;
+            }
+            if (!Motor.IsLimp && Sight is Flat sight && Motor.State == RunnerState.Normal) Motor.Facing = sight;
             if (Motor.State == RunnerState.Normal && before != RunnerState.Climbing && Motor.Velocity.Y > Math.Max(0, rising) + JumpKick) _show.Sound("jump");
             if (Motor.State != before)
             {
@@ -144,7 +163,13 @@ namespace FootRace
             else
             {
                 Collide(moved);
-                if (!grounded && Standing != null && rising < HardLanding && Motor.State == RunnerState.Normal)
+                if (!grounded && Standing != null && rising < HardLanding && Motor.IsLimp)
+                {
+                    _show.Sound("land");
+                    Motor.SetVelocity(LimpRules.OffGround(Motor.Velocity));
+                    if (Motor.Velocity.Y > 0) Standing = null;
+                }
+                else if (!grounded && Standing != null && rising < HardLanding && Motor.State == RunnerState.Normal)
                 {
                     _show.Sound("land");
                     _show.Landed(-rising);
@@ -167,7 +192,7 @@ namespace FootRace
             Hits++;
             if (hit.Knockback != Vector3.Zero)
             {
-                Motor.Knockback(hit.Knockback, hit.Stun ?? RunnerMotor.KnockbackStun);
+                Knock(hit);
                 Standing = _held = null;
             }
             if (hit.Damage <= 0) return;
@@ -176,9 +201,19 @@ namespace FootRace
             if (gone) GoDown();
         }
 
+        /// <summary>A real knock takes them off their feet, but not again just after they've got up.</summary>
+        private void Knock(ShoveHit hit)
+        {
+            var push = hit.Knockback;
+            bool steady = !Motor.IsLimp && _course.Time < _steadyUntil;
+            if (steady || (!Motor.IsLimp && push.Length() < LimpRules.LeastKnock)) Motor.Knockback(steady ? push * LimpRules.SteadyShare : push, Math.Min(RunnerMotor.KnockbackStun, hit.Stun ?? 1));
+            else if (_limpFor < LimpRules.MostAtOnce) Motor.GoLimp(push, Math.Min(LimpRules.TimeFor(push, hit.Stun), LimpRules.MostAtOnce - _limpFor));
+        }
+
+        /// <summary>A rope drags them along the ground.</summary>
         public override void Pull(Vector3 velocity)
         {
-            Motor.Knockback(velocity);
+            Motor.GoLimp(velocity, RunnerMotor.KnockbackStun);
             _held = null;
         }
 
@@ -190,6 +225,7 @@ namespace FootRace
             (X, Y, Z) = (at.X, at.Y, at.Z);
             Standing = _held = null;
             Motor.Reset();
+            _limpFor = 0;
             Motor.SetVelocity(velocity);
             Motor.Facing = facing;
             // The last checkpoint behind the new place, or someone sent back could jump off and respawn ahead again.
@@ -216,6 +252,8 @@ namespace FootRace
             _held = null;
             _down = 0;
             Motor.Reset();
+            _limpFor = 0;
+            _steadyUntil = 0;
             Health.Reset();
             Effects.Reset();
             Body.ImmuneUntil = 0;
@@ -294,15 +332,16 @@ namespace FootRace
                 if (b.IsGone || b.Y - Y <= step || Y + Height <= b.Bottom || !Over(b, Radius)) continue;
                 double deepX = b.Width / 2 + Radius - Math.Abs(X - b.X), deepZ = b.Length / 2 + Radius - Math.Abs(Z - b.Z);
                 var v = Motor.Velocity;
+                float back = Motor.IsLimp ? -LimpRules.WallBounce : 0;
                 if (deepX < deepZ)
                 {
                     X += (X < b.X ? -1 : 1) * (deepX + 0.0001);
-                    v.X = 0;
+                    v.X *= (X < b.X) == (v.X > 0) ? back : 1; // only if it was going in
                 }
                 else
                 {
                     Z += (Z < b.Z ? -1 : 1) * (deepZ + 0.0001);
-                    v.Z = 0;
+                    v.Z *= (Z < b.Z) == (v.Z > 0) ? back : 1;
                 }
                 Motor.SetVelocity(v);
             }
@@ -335,6 +374,7 @@ namespace FootRace
 
         private void FindWall(ref RunnerInput input)
         {
+            _wallTop = double.PositiveInfinity;
             foreach (var b in _course.Blocks)
             {
                 if (b.Kind != PlatformKind.Wall) continue;
@@ -342,6 +382,7 @@ namespace FootRace
                 if (alongZ ? Math.Abs(Z - b.Z) > b.Length / 2 : Math.Abs(X - b.X) > b.Width / 2) continue;
                 double across = alongZ ? X - b.X : Z - b.Z, distance = Math.Abs(across) - (alongZ ? b.Width : b.Length) / 2;
                 if (distance < 0 || !WallRules.CanRun((float)distance, (float)(b.Y - Y), (float)(Y - b.Bottom))) continue;
+                _wallTop = b.Y - WallRules.BelowTop;
                 input.WallInReach = true;
                 input.WallNormal = alongZ ? new Flat(Math.Sign(across), 0) : new Flat(0, Math.Sign(across));
                 return;
