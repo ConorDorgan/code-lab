@@ -158,7 +158,7 @@ namespace FootRace
 
         private GameObject First(GameObject screen)
         {
-            Button first = screen == Front ? Solo : screen == Setup ? (Begin.interactable ? Begin : AddAll) : screen == Pause ? CarryOn : screen == Finish ? (Next.gameObject.activeSelf ? Next : Again.gameObject.activeSelf ? Again : Back)
+            Button first = screen == Front ? Solo : screen == Setup ? (Begin.interactable ? Begin : CoursesPage.activeSelf ? AddAll : RulesTab) : screen == Pause ? CarryOn : screen == Finish ? (Next.gameObject.activeSelf ? Next : Again.gameObject.activeSelf ? Again : Back)
                 : screen == LobbyScreen ? (Ready.gameObject.activeSelf && Ready.interactable ? Ready : CopyCode) : null;
             if (screen == SettingsScreen) return _settings[0].Row.Slider.gameObject;
             if (screen == FriendsScreen) return NameBox.text.Length == 0 ? NameBox.gameObject : HostRoom.interactable ? HostRoom.gameObject : FriendsBack.gameObject;
@@ -180,8 +180,9 @@ namespace FootRace
             var typing = chosen ? chosen.GetComponent<TMP_InputField>() : null;
             var module = events.currentInputModule as InputSystemUIInputModule;
             if (!module || Time.unscaledTime - _openedAt < Settle) return;
-            // Clicking on nothing takes the selection away, and then keys and gamepads would be stuck.
-            if ((!chosen || !chosen.activeInHierarchy) && module.move && module.move.action.WasPressedThisFrame()) events.SetSelectedGameObject(First(Top));
+            // Clicking on nothing, or a button that then goes grey, takes the selection away, and keys and gamepads would be stuck.
+            var part = chosen ? chosen.GetComponent<UnityEngine.UI.Selectable>() : null;
+            if (!chosen || !chosen.activeInHierarchy || part && !part.IsInteractable()) events.SetSelectedGameObject(First(Top));
             if (typing && typing.isFocused || !module.cancel || !module.cancel.action.WasPressedThisFrame()) return;
             MenuButton.Heard("menu_back");
             GoBack();

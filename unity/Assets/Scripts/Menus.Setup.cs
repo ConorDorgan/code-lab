@@ -67,9 +67,23 @@ namespace FootRace
                 row.Set(item.Name, 0, MatchSetup.MostWeight, 1, false, icons.FirstOrDefault(i => i.name == item.Id), v => Change(() => _setup.SetWeight(item, _last, v), false));
                 _items.Add((row, item));
             }
+            Chain(_items.Select(r => r.Row), FirstPlace);
             Tab(false);
             ListCourses();
             Refresh();
+        }
+
+        /// <summary>Up and down go through the rows in order. Left to itself, Unity skips from one slider to the next and misses the switches.</summary>
+        private void Chain(IEnumerable<SettingRow> rows, Button above)
+        {
+            var parts = rows.Select(r => r.Slider.gameObject.activeSelf ? (UnityEngine.UI.Selectable)r.Slider : r.Switch).ToList();
+            for (int i = 0; i < parts.Count; i++)
+                parts[i].navigation = new UnityEngine.UI.Navigation
+                {
+                    mode = UnityEngine.UI.Navigation.Mode.Explicit,
+                    selectOnUp = i > 0 ? parts[i - 1] : above.interactable ? above : RulesTab,
+                    selectOnDown = i + 1 < parts.Count ? parts[i + 1] : Begin
+                };
         }
 
         /// <summary>Match Setup with the title behind it, so Back always leads somewhere.</summary>
@@ -116,6 +130,7 @@ namespace FootRace
             Light(RandomOrder, _setup.RandomOrder);
             Words(RandomOrder, _setup.RandomOrder ? "Shuffled" : "Shuffle");
             Reset.interactable = _setup.HasCustomRules;
+            if (_rules.Count > 0) Chain(_rules.Select(r => r.Row), Reset);
             int count = _setup.Courses.Count;
             PlayingTitle.text = count == 0 ? "Running order" : $"Running order <color=#ffd11f>{count}</color>";
             PlayingEmpty.SetActive(count == 0);

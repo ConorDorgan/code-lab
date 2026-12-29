@@ -225,8 +225,8 @@ namespace FootRace.Editor
             row.Label = Text("Name", face, "", 27, Cream, _heavy, TextAlignmentOptions.Left).Fit(18);
             Inset(row.Label.rectTransform, 14, 34, 62, 0);
             row.Label.rectTransform.anchorMax = BottomRight;
-            row.Label.rectTransform.sizeDelta = new Vector2(-76, 40);
-            row.Label.rectTransform.anchoredPosition = new Vector2(-24, 54);
+            row.Label.rectTransform.sizeDelta = new Vector2(-124, 40);
+            row.Label.rectTransform.anchoredPosition = new Vector2(-48, 54);
             row.Stars = Stars(face, BottomLeft, new Vector2(12, 7), 28);
             row.StarOff = Deep;
             row.Hardness = TextAt("Hardness", face, "", 23, Cream, BottomLeft, new Vector2(100, 4), new Vector2(130, 34), _heavy, TextAlignmentOptions.Left);
