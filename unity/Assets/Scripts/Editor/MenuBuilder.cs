@@ -587,7 +587,7 @@ namespace FootRace.Editor
             var finish = Fill("Finish", root);
             menus.Finish = finish.gameObject;
             var rays = Raw("Rays", finish, "Rays", Colour("#fff1a8").With(0.5f));
-            Pin(rays.rectTransform, Top, new Vector2(0, 760), new Vector2(1250, 1250));
+            Pin(rays.rectTransform, Top, new Vector2(0, 760), new Vector2(800, 800));
             rays.rectTransform.pivot = Middle;
             rays.rectTransform.anchoredPosition = new Vector2(0, -190);
             rays.gameObject.AddComponent<Drift>().Spin = 7;
