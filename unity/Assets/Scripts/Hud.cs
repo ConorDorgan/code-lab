@@ -1,20 +1,16 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using FootRace.Core;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace FootRace
 {
-    /// <summary>The clock, health, what's in hand, crosshair, messages, course list and finish. The layout is made by Editor/HudBuilder.cs.</summary>
+    /// <summary>The clock, health, what's in hand, crosshair and messages. Menus has the screens around a race. The layout is made by Editor/HudBuilder.cs.</summary>
     public sealed class Hud : MonoBehaviour
     {
-        public GameObject Race, Menu, Finish, Hint;
-        public TMP_Text Course, Clock, Health, Result;
+        public GameObject Race, Hint;
+        public TMP_Text Course, Clock, Health;
         public RectTransform HealthBar;
-        public UnityEngine.UI.Button Resume, Again, Next, Back, Mute, CourseButton;
 
         [Header("What's in hand")]
         public GameObject Item;
@@ -38,49 +34,9 @@ namespace FootRace
         /// <summary>Is the view through a scope?</summary>
         public bool Scoped { get; private set; }
 
-        public Transform[] Columns = new Transform[0]; // easy, medium, hard
-
         private int _tenths = -1, _health = -1;
         private float _noteLeft, _flashed = -1, _markLeft, _markTime = 1;
         private string _item;
-
-        public void Fill(IReadOnlyList<SectionDef> courses, Action<int> play, Action resume, Action again, Action next, Func<bool> mute)
-        {
-            for (int i = 0; i < courses.Count; i++)
-            {
-                int index = i;
-                var button = Instantiate(CourseButton, Columns[Mathf.Clamp(courses[i].Difficulty, 1, Columns.Length) - 1]);
-                button.name = courses[i].Id;
-                button.GetComponentInChildren<TMP_Text>().text = courses[i].Name;
-                button.onClick.AddListener(() => play(index));
-                button.gameObject.SetActive(true);
-            }
-            Resume.onClick.AddListener(() => resume());
-            Again.onClick.AddListener(() => again());
-            Next.onClick.AddListener(() => next());
-            Mute.onClick.AddListener(() => Mute.GetComponentInChildren<TMP_Text>().text = mute() ? "Sound off" : "Sound on");
-            Back.onClick.AddListener(() => { Only(Menu); Resume.gameObject.SetActive(false); });
-        }
-
-        public void ShowCourse(string title, bool last)
-        {
-            Course.text = title;
-            Next.GetComponentInChildren<TMP_Text>().text = last ? "First course" : "Next course";
-        }
-
-        public void ShowMenu(bool canResume)
-        {
-            Only(Menu);
-            Resume.gameObject.SetActive(canResume);
-        }
-
-        public void ShowRace() => Only(Race);
-
-        public void ShowFinish(float seconds)
-        {
-            Result.text = $"Finished in {Seconds(seconds)} seconds";
-            Only(Finish);
-        }
 
         public void Show(float seconds, float health, float most, bool hint)
         {
@@ -185,13 +141,6 @@ namespace FootRace
 
         private static float Half(float degrees) => Mathf.Tan(degrees * Mathf.PI / 360);
 
-        private static string Seconds(float s) => s.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-
-        private void Only(GameObject shown)
-        {
-            if (shown.activeSelf) return;
-            foreach (var screen in new[] { Race, Menu, Finish }) screen.SetActive(screen == shown);
-            if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null); // or Space presses the last button again
-        }
+        public static string Seconds(float s) => s.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
     }
 }

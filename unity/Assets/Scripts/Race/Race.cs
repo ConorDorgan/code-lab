@@ -13,7 +13,6 @@ namespace FootRace
     /// </summary>
     public sealed class Race
     {
-        private const double BoxGap = 5; // seconds until a box is back
         private const double BoxReach = 1;
 
         public readonly Course Course;
@@ -27,6 +26,7 @@ namespace FootRace
         public readonly Shots Shots;
         public readonly Show Show;
         public readonly Rng Rng;
+        public readonly RaceRules Rules;
 
         /// <summary>Everyone else who can be hit, and with the player.</summary>
         public readonly List<Racer> Everyone, All;
@@ -35,16 +35,19 @@ namespace FootRace
         public float Clock { get; private set; }
         public bool Started { get; private set; }
 
-        public Race(Course course, CharacterStats stats, Show show, ulong seed)
+        public Race(Course course, CharacterStats stats, Show show, ulong seed, RaceRules rules = null)
         {
+            Rules = rules ?? new RaceRules();
             Course = course;
             Show = show;
             Rng = new Rng(seed);
             Run = new CourseRun(course);
             Run.Crumbled += () => Show.Sound("platform_crumble");
+            if (!Rules.Boxes)
+                foreach (var b in Run.Blocks) b.BoxBack = double.PositiveInfinity;
             You = new RunnerBody(Run, stats, show);
-            Dogs = new DogYard(Run);
-            Dummies = Run.Blocks.Skip(1).Where(b => b.Plan.IsCheckpoint).Select((b, i) => new Dummy($"dummy {i}", b)).ToList();
+            Dogs = new DogYard(Run, Rules.Dogs);
+            Dummies = Run.Blocks.Skip(1).Where(b => b.Plan.IsCheckpoint && Rules.Dummies).Select((b, i) => new Dummy($"dummy {i}", b)).ToList();
             Everyone = Dummies.Concat<Racer>(Dogs.Bodies).ToList();
             All = Everyone.Prepend(You).ToList();
             Hands = new Hands(this);
@@ -101,14 +104,17 @@ namespace FootRace
 
         private void OpenBoxes()
         {
+            int place = Dummies.Count(d => d.Position.Z > You.Z) + 1, racers = Dummies.Count + 1;
             foreach (var b in Run.Blocks)
             {
                 if (!b.HasBox) continue;
                 double x = You.X - b.X, y = You.Y - b.Y, z = You.Z - b.Z;
                 if (x * x + y * y + z * z >= BoxReach * BoxReach) continue;
-                b.BoxBack = BoxGap;
+                // The host can leave nothing to give, or only a kit that a healthy runner couldn't use.
+                if (!Rules.Items.Any(i => ItemBox.WeightFor(i, place, racers, You.Health.Current) > 0)) continue;
+                b.BoxBack = Rules.BoxGap;
                 Show.Sound("pickup");
-                Hands.Give(ItemBox.Roll(Rng, Dummies.Count(d => d.Position.Z > You.Z) + 1, Dummies.Count + 1, You.Health.Current));
+                Hands.Give(ItemBox.Roll(Rng, place, racers, You.Health.Current, Rules.Items));
             }
         }
     }

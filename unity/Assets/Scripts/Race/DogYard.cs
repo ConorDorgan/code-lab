@@ -16,9 +16,9 @@ namespace FootRace
 
         private double _quiet;
 
-        public DogYard(CourseRun course)
+        public DogYard(CourseRun course, bool dogs = true)
         {
-            Packs = course.Blocks.Where(b => b.Kind == PlatformKind.Dogs)
+            Packs = course.Blocks.Where(b => dogs && b.Kind == PlatformKind.Dogs)
                 .Select(b => new DogPack(b.Plan.Top, b.Plan.Width, b.Plan.Length, new Rng((ulong)b.Phase))).ToList();
             foreach (var pack in Packs)
                 for (int i = 0; i < pack.Dogs.Count; i++) Bodies.Add(new DogBody($"dog {Bodies.Count}", pack, i));

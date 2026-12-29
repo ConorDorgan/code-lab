@@ -9,14 +9,17 @@ For the Claude session that carries on from the browser version. Read this, then
   It is the reference for how everything should look, feel and behave: when unsure, copy what `editor/` does.
 - The rules in `core/Runtime` are plain C# and tested with `dotnet test tests`. Use them as they are; don't rewrite them in Unity scripts.
 - The Unity project is in `unity/` (Unity 6000.7.1f1, URP), on branch `unity`. `core` compiles there without errors.
-- `Assets/Scenes/Courses.unity` plays all 15 courses from `sections.txt`, picked from a menu, with checkpoints, falling, health, hammers, fans,
+- `Assets/Scenes/Courses.unity` plays all 15 courses from `sections.txt`, picked in Match Setup, with checkpoints, falling, health, hammers, fans,
   sliding and crumbling platforms, wall running, dogs, pick-ups, weapons, sounds and a finish. A map changed or added in the editor shows up by itself, as long as every
-  platform size has a model. Rebuild the scene with **Rigger Run > Rebuild Courses Scene** (`Assets/Scripts/Editor/CoursesScene.cs` and
-  `HudBuilder.cs`) rather than editing it by hand. Do that after adding models too, since it fills in `Assets/Settings/ModelLibrary.asset`.
+  platform size has a model. Rebuild the scene with **Rigger Run > Rebuild Courses Scene** (`Assets/Scripts/Editor/CoursesScene.cs`,
+  `HudBuilder.cs` and `MenuBuilder.cs`) rather than editing it by hand. Do that after adding models too, since it fills in `Assets/Settings/ModelLibrary.asset`.
 - Everything in `Assets/Scripts/Race` is a port of the browser's game without any Unity in it: `RunnerBody` (`editor/runner.js`), `CourseRun` and
   `Race` (`play.js`), `DogYard` (`dogs.js`), `Pickups`, `Shots` (`weapons.js`), `Aim` and `Dummy` (`opponents.js`). They use the
   browser's own box collisions, not a CharacterController, so the two versions give the same run for the same key presses. The scripts
   outside that folder only draw and play sounds: `Race` tells them what happened through `Show`. Keep it that way: a host can then run the same code.
+- The owner wants game setup and menus to work like Super Battle Golf's. Host game opens **Match Setup**: a Courses tab (drag between two lists, order,
+  random order) and a Rules tab (sliders, and pick-up chances for first and last place). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
+  them, both without Unity so a host can send them to everyone. To add a rule, add a `Dial` there and use it in `Stats()` or `Rules()`.
 - One thing was added to `core` for this: `RunnerMotor.Facing` can now be set, because aiming and shoving turn the runner.
 
 ## Connecting Claude Code to Unity
@@ -44,7 +47,8 @@ For the Claude session that carries on from the browser version. Read this, then
 ## Next goal
 
 Steps 1 and 2 of the build order in `UNITY_SETUP.md` are built, and so are step 5's hazards and pick-ups and step 6's sounds. Get the owner's verdict on the camera (7 m back, the
-browser's is 10) and how the courses and weapons feel, then go on to step 3: two players online with shoves. The networking package needs choosing first.
+browser's is 10) and how the courses and weapons feel, then go on to step 3: two players online with shoves. Join game is greyed out until then; Match Setup will also need the room
+code, who can join and the number of players. The networking package needs choosing first.
 
 Left out so far: upgrades, rivals, the goblin and storms. The runners in blue at each checkpoint are dummies to practise on, as in the browser.
 `Hands` already has pockets and the Q key, but nobody has a second slot until upgrades are in.

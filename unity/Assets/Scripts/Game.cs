@@ -1,18 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FootRace.Core;
 using UnityEngine;
 using Flat = System.Numerics.Vector2;
 
 namespace FootRace
 {
-    /// <summary>Runs the player round the courses in sections.txt, one at a time, 60 ticks a second.</summary>
+    /// <summary>Runs the matches the player sets up: one course after another, 60 ticks a second.</summary>
     [DefaultExecutionOrder(-5)] // after the controls
     public sealed class Game : MonoBehaviour
     {
         private const float Tick = (float)CourseRun.Tick;
         private const float LongestFrame = 0.1f;
         private const float FieldOfView = 60;
+        private const string SavedSetup = "Match Setup";
 
         public PlayerControls Controls;
         public Runner Runner;
@@ -20,11 +22,15 @@ namespace FootRace
         public CourseView View;
         public Sounds Sounds;
         public Hud Hud;
+        public Menus Menus;
         public Camera Camera;
 
         public IReadOnlyList<SectionDef> Courses { get; private set; }
         public int Current { get; private set; } = -1;
         public Race Race { get; private set; }
+        public MatchSetup Setup { get; private set; }
+        /// <summary>The match being played, or null when trying out one course.</summary>
+        public MatchRun Match { get; private set; }
 
         private RaceShow _show;
         private RaceView _things;
@@ -35,19 +41,55 @@ namespace FootRace
         private void Start()
         {
             Courses = SectionText.Parse(Resources.Load<TextAsset>("sections").text);
-            Hud.Fill(Courses, Play, () => Controls.Capture(true), () => Play(Current), () => Play((Current + 1) % Courses.Count), () =>
+            Setup = Saved();
+            Menus.Fill(Courses, Setup, Hud.Icons, new Menus.Actions
             {
-                Sounds.ToggleMute();
-                return Sounds.Muted;
+                Begin = BeginMatch,
+                Try = id => { Match = null; Play(Index(id)); },
+                CarryOn = () => { Menus.Close(); Controls.Capture(true); },
+                Again = Again,
+                Next = () => { Match.Next(); Play(Index(Match.Current.Id)); },
+                Leave = () => { Match = null; _finished = false; Menus.ShowSetup(); },
+                Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup)),
+                Mute = () =>
+                {
+                    Sounds.ToggleMute();
+                    return Sounds.Muted;
+                }
             });
             Load(0); // something to look at behind the menu
-            Hud.ShowMenu(false);
+            Menus.ShowFront();
+        }
+
+        private int Index(string id) => Courses.ToList().FindIndex(c => c.Id == id);
+
+        /// <summary>The setup from last time.</summary>
+        private MatchSetup Saved()
+        {
+            string saved = PlayerPrefs.GetString(SavedSetup, "");
+            var setup = saved.Length > 0 ? JsonUtility.FromJson<MatchSetup>(saved) : MatchSetup.Usual(Courses);
+            setup.Tidy(Courses);
+            return setup;
+        }
+
+        private void BeginMatch()
+        {
+            Match = new MatchRun(Setup, Courses, new Rng((ulong)DateTime.Now.Ticks));
+            Play(Index(Match.Current.Id));
+        }
+
+        /// <summary>The same course again, or the whole match once it's over.</summary>
+        private void Again()
+        {
+            if (Match != null && Match.IsOver) BeginMatch();
+            else Play(Current);
         }
 
         /// <summary>Starts a course from the beginning.</summary>
         public void Play(int index)
         {
             Load(index);
+            Menus.Close();
             Controls.Capture(true);
         }
 
@@ -57,14 +99,14 @@ namespace FootRace
             var section = Courses[index];
             var course = CourseBuilder.Build(1, 1, 1, new[] { section });
             _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root);
-            Race = new Race(course, CharacterStats.From(Array.Empty<UpgradeDef>()), _show, (ulong)DateTime.Now.Ticks);
+            Race = new Race(course, Setup.Stats(), _show, (ulong)DateTime.Now.Ticks, Setup.Rules());
             _finished = false;
             _left = 0;
             View.Show(course, Race.Run, Race.Dogs);
             _things = new RaceView(Race, View.Library, View.Root, _show);
             Runner.Follow(Race.You);
             Hands.Follow(Race);
-            Hud.ShowCourse(section.Name, index == Courses.Count - 1);
+            Hud.Course.text = section.Name;
             Hud.Clear();
             Draw(1, 0);
         }
@@ -75,11 +117,12 @@ namespace FootRace
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;
             if (!playing)
             {
-                Hud.ShowMenu(Race.Started);
+                Hud.Race.SetActive(false);
+                if (!Menus.IsOpen) Menus.ShowPause(Courses[Current].Name, Match);
                 return;
             }
             if (Controls.TakeRestart()) { Play(Current); return; }
-            if (!_finished) Hud.ShowRace();
+            Hud.Race.SetActive(!_finished);
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
             _left = Mathf.Min(_left + Time.deltaTime, LongestFrame);
@@ -88,7 +131,8 @@ namespace FootRace
             if (!Race.You.Done || _finished) return;
             _finished = true;
             Controls.Capture(false);
-            Hud.ShowFinish(Race.Clock);
+            Match?.Finish(Race.Clock);
+            Menus.ShowFinish(Race.Clock, Match);
         }
 
         private Orders ReadControls()

@@ -107,6 +107,7 @@ namespace FootRace.Editor
             game.Hands = hands;
             game.Sounds = sounds;
             game.Hud = HudBuilder.Build();
+            game.Menus = game.Hud.GetComponent<Menus>();
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
         }
 

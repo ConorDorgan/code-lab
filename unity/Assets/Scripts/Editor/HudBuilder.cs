@@ -9,8 +9,8 @@ using Button = UnityEngine.UI.Button;
 
 namespace FootRace.Editor
 {
-    /// <summary>Makes the clock, health bar, course list and finish, in the browser version's colours.</summary>
-    public static class HudBuilder
+    /// <summary>Makes the clock, health bar and everything else shown in a race, in the browser version's colours.</summary>
+    public static partial class HudBuilder
     {
         private const string RoundedPath = "Assets/UI/Rounded.png";
         private static readonly Color Ink = Colour("#14304a"), Gold = Colour("#ffc93c"), GoldInk = Colour("#3b2a00"), Green = Colour("#4fbf5b"), Soft = Colour("#e8f3fb");
@@ -34,10 +34,8 @@ namespace FootRace.Editor
             var hud = root.AddComponent<Hud>();
 
             Race(hud, root.transform);
-            Menu(hud, root.transform);
-            Finish(hud, root.transform);
+            Menus(root);
             hud.Race.SetActive(false);
-            hud.Finish.SetActive(false);
             return hud;
         }
 
@@ -83,54 +81,8 @@ namespace FootRace.Editor
 
             var hint = Panel("Hint", race, Color.white);
             Pin(hint, new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(1120, 116));
-            Text("Text", hint, "WASD to run, Space to jump, E to dive, F to shove. R starts again, Esc shows the courses.\nJump at an orange wall and run along it, then jump again to push off.\nPurple boxes hold pick-ups: left click uses one, hold right click to aim a weapon.", 23, Ink);
+            Text("Text", hint, "WASD to run, Space to jump, E to dive, F to shove. R starts again, Esc shows the menu.\nJump at an orange wall and run along it, then jump again to push off.\nPurple boxes hold pick-ups: left click uses one, hold right click to aim a weapon.", 23, Ink);
             hud.Hint = hint.gameObject;
-        }
-
-        private static void Menu(Hud hud, Transform root)
-        {
-            var menu = Fill("Menu", root);
-            hud.Menu = menu.gameObject;
-            var panel = Panel("Panel", menu, Color.white);
-            Pin(panel, Vector2.one / 2, Vector2.zero, new Vector2(1240, 800));
-            Pin(Text("Title", panel, "Rigger Run", 72, Ink).rectTransform, new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(1100, 90));
-            Pin(Text("Subtitle", panel, "Pick a course", 34, Ink).rectTransform, new Vector2(0.5f, 1), new Vector2(0, -124), new Vector2(1100, 46));
-
-            string[] names = { "Easy", "Medium", "Hard" };
-            hud.Columns = new Transform[names.Length];
-            for (int i = 0; i < names.Length; i++)
-            {
-                var column = Child(names[i], panel);
-                Pin(column, new Vector2(0.5f, 1), new Vector2((i - 1) * 390, -190), new Vector2(360, 480));
-                var layout = column.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-                layout.spacing = 12;
-                layout.childControlWidth = layout.childControlHeight = true;
-                layout.childForceExpandHeight = false;
-                Tall(Text("Heading", column, names[i], 34, Ink), 48);
-                hud.Columns[i] = column;
-            }
-            hud.CourseButton = MakeButton("Course Button", panel, "Course", Soft, Ink);
-            Tall(hud.CourseButton, 72);
-            hud.CourseButton.gameObject.SetActive(false);
-            hud.Mute = MakeButton("Mute", panel, "Sound on", Soft, Ink);
-            Pin((RectTransform)hud.Mute.transform, new Vector2(1, 0), new Vector2(-32, 32), new Vector2(220, 80));
-            hud.Resume = MakeButton("Resume", panel, "Carry on", Gold, GoldInk);
-            Pin((RectTransform)hud.Resume.transform, new Vector2(0.5f, 0), new Vector2(0, 32), new Vector2(360, 80));
-        }
-
-        private static void Finish(Hud hud, Transform root)
-        {
-            var finish = Fill("Finish", root);
-            hud.Finish = finish.gameObject;
-            var panel = Panel("Panel", finish, Color.white);
-            Pin(panel, new Vector2(0.5f, 1), new Vector2(0, -80), new Vector2(1000, 230)); // clear of the runner's victory dance
-            hud.Result = Text("Result", panel, "", 52, Ink);
-            Pin(hud.Result.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(940, 76));
-            hud.Again = MakeButton("Again", panel, "Run it again", Soft, Ink);
-            hud.Next = MakeButton("Next", panel, "Next course", Gold, GoldInk);
-            hud.Back = MakeButton("Back", panel, "All courses", Soft, Ink);
-            var row = new[] { hud.Again, hud.Next, hud.Back };
-            for (int i = 0; i < row.Length; i++) Pin((RectTransform)row[i].transform, new Vector2(0.5f, 0), new Vector2((i - 1) * 316, 28), new Vector2(296, 80));
         }
 
         private static void Aiming(Hud hud, Transform race)
