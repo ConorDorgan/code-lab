@@ -50,7 +50,7 @@ namespace FootRace
         /// <summary>runner is where the player is drawn.</summary>
         public void Draw(float part, float dt, Vector3 runner, Vector3 camera, Vector3? barrel)
         {
-            foreach (var d in _dummies) d.Draw(part, dt, camera);
+            foreach (var d in _dummies) d.Draw(part, dt, camera, _race.Hands.Lock);
             for (int i = 0; i < _worn.Count; i++) _worn[i].Draw(i == 0 ? runner : _dummies[i - 1].Shown, dt);
             Things();
             Ropes(runner, barrel);
@@ -215,7 +215,7 @@ namespace FootRace
         private readonly Renderer _colour;
         private readonly Animator _animator;
         private Vector3 _before;
-        private bool _down;
+        private bool _down, _outlined;
 
         public DummyView(Dummy dummy, ModelLibrary library, Transform parent)
         {
@@ -244,8 +244,9 @@ namespace FootRace
 
         public void Remember() => _before = CourseView.ToUnity(_dummy.Position);
 
-        public void Draw(float part, float dt, Vector3 camera)
+        public void Draw(float part, float dt, Vector3 camera, Racer target)
         {
+            if (_outlined != (target == _dummy)) Outlines.Set(_body, (_outlined = !_outlined) ? Outlines.Target : null);
             var now = CourseView.ToUnity(_dummy.Position);
             Shown = Vector3.Distance(_before, now) > 2 ? now : Vector3.Lerp(_before, now, part); // cuts when it's put somewhere
             _body.position = Shown;

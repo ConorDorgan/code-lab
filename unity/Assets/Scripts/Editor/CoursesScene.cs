@@ -6,6 +6,7 @@ using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace FootRace.Editor
 {
@@ -24,6 +25,8 @@ namespace FootRace.Editor
             Light();
             Clouds();
             Player();
+            OutlineLook();
+            Console();
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
@@ -92,6 +95,7 @@ namespace FootRace.Editor
             camera.backgroundColor = RenderSettings.fogColor;
             camera.fieldOfView = 60;
             camera.nearClipPlane = 0.1f;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true; // the outlines need it
             camera.farClipPlane = 400; // the fog hides everything past 380
             eye.AddComponent<AudioListener>();
 
@@ -109,6 +113,64 @@ namespace FootRace.Editor
             game.Hud = HudBuilder.Build();
             game.Menus = game.Hud.GetComponent<Menus>();
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
+        }
+
+        /// <summary>The outline package's part in each renderer, and the colours it uses.</summary>
+        private static void OutlineLook()
+        {
+            foreach (var path in new[] { "Assets/Settings/PC_Renderer.asset", "Assets/Settings/Mobile_Renderer.asset" })
+            {
+                var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(path);
+                if (renderer.rendererFeatures.Any(f => f is OutlineRendererFeature)) continue;
+                var feature = ScriptableObject.CreateInstance<OutlineRendererFeature>();
+                feature.name = "Outline";
+                AssetDatabase.AddObjectToAsset(feature, renderer);
+                renderer.rendererFeatures.Add(feature);
+                renderer.SetDirty();
+                EditorUtility.SetDirty(renderer);
+            }
+
+            const string profilePath = "Assets/Settings/Outlines.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+            if (!profile) AssetDatabase.CreateAsset(profile = ScriptableObject.CreateInstance<VolumeProfile>(), profilePath);
+            if (!profile.TryGet(out OutlineVolumeComponent look))
+            {
+                look = profile.Add<OutlineVolumeComponent>();
+                AssetDatabase.AddObjectToAsset(look, profile);
+            }
+            look.borderSize.Override(4);
+            look.color1.Override(Colour("#ffc93c"));
+            look.color2.Override(Colour("#e23b32"));
+            // Unity's template comes with effects that would change every colour in the game.
+            Without<Tonemapping>(profile).mode.Override(TonemappingMode.None);
+            Without<Bloom>(profile).intensity.Override(0);
+            Without<Vignette>(profile).intensity.Override(0);
+            foreach (var part in profile.components) EditorUtility.SetDirty(part);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            var volume = new GameObject("Outlines").AddComponent<Volume>();
+            volume.sharedProfile = profile;
+        }
+
+        private static T Without<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            if (profile.TryGet(out T effect)) return effect;
+            effect = profile.Add<T>();
+            AssetDatabase.AddObjectToAsset(effect, profile);
+            return effect;
+        }
+
+        /// <summary>The ` key shows what went wrong. A small button also appears after an error.</summary>
+        private static void Console()
+        {
+            var console = Put("Packages/com.yasirkula.ingamedebugconsole/Plugins/IngameDebugConsole/IngameDebugConsole.prefab", "Debug Console");
+            var settings = new SerializedObject(console.GetComponent<IngameDebugConsole.DebugLogManager>());
+            settings.FindProperty("toggleWithKey").boolValue = true;
+            settings.FindProperty("startMinimized").boolValue = true;
+            settings.FindProperty("popupVisibility").enumValueIndex = (int)IngameDebugConsole.PopupVisibility.WhenLogReceived;
+            settings.FindProperty("popupVisibilityLogFilter").intValue = (int)IngameDebugConsole.DebugLogFilter.Error;
+            settings.FindProperty("copyAllLogsOnResizeButtonClick").boolValue = true;
+            settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static T[] All<T>(string filter, string folder) where T : Object =>

@@ -12,6 +12,7 @@ namespace FootRace
         private const float ArchScale = CourseBuilder.CheckpointWidth / 10; // the arch model is made for a 10 m platform
         private const float BladeSpeed = 14 * Mathf.Rad2Deg;
         private const float HideArch = 10; // so the start arch doesn't block the camera
+        private const float BoxOutlined = 30; // further off, the outlines would be clutter
         private const float BoxUp = 0.35f, BoxSpin = 1.5f * Mathf.Rad2Deg;
 
         public ModelLibrary Library;
@@ -20,6 +21,7 @@ namespace FootRace
         {
             public Block Block;
             public Transform Body, Hammer, Blades, Box;
+            public bool Outlined;
         }
 
         private readonly List<Piece> _moving = new List<Piece>();
@@ -119,6 +121,8 @@ namespace FootRace
                 {
                     piece.Box.gameObject.SetActive(b.HasBox);
                     piece.Box.Rotate(0, BoxSpin * dt, 0);
+                    bool near = Vector3.Distance(piece.Box.position, camera) < BoxOutlined;
+                    if (near != piece.Outlined) Outlines.Set(piece.Box, (piece.Outlined = near) ? Outlines.Pickup : null);
                 }
                 switch (b.Kind)
                 {

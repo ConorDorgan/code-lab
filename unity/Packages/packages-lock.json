@@ -17,6 +17,13 @@
       },
       "hash": "a2918e7255010d5dfa7ce0dfc149f4411635f228"
     },
+    "com.cqf.outline": {
+      "version": "https://github.com/CristianQiu/Unity-URP-Outline.git#f7e75b21e88dbcb384a4d44668a0c80adcc0e756",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "f7e75b21e88dbcb384a4d44668a0c80adcc0e756"
+    },
     "com.footrace.core": {
       "version": "file:../../core",
       "depth": 0,
@@ -188,6 +195,13 @@
         "com.unity.modules.ui": "1.0.0",
         "com.unity.modules.imgui": "1.0.0"
       }
+    },
+    "com.yasirkula.ingamedebugconsole": {
+      "version": "https://github.com/yasirkula/UnityIngameDebugConsole.git#v1.9.1",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "afd8381d503c14d0b41c2d5f6711bdc7dc3d59e6"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

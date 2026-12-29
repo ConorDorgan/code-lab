@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FootRace.Core;
+using IngameDebugConsole;
 using UnityEngine;
 using Flat = System.Numerics.Vector2;
 
@@ -57,6 +58,8 @@ namespace FootRace
                     return Sounds.Muted;
                 }
             });
+            // The ` key opens the console, and the mouse has to be free to use it.
+            if (DebugLogManager.Instance) DebugLogManager.Instance.OnLogWindowShown += () => Controls.Capture(false);
             Load(0); // something to look at behind the menu
             Menus.ShowFront();
         }
