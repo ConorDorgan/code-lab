@@ -28,14 +28,21 @@ namespace FootRace
         public readonly Rng Rng;
         public readonly RaceRules Rules;
 
-        /// <summary>Everyone else who can be hit, and with the player.</summary>
-        public readonly List<Racer> Everyone, All;
+        /// <summary>Everyone else's runners in an online race.</summary>
+        public readonly List<Ghost> Ghosts;
+        /// <summary>The link to them, or null when playing alone.</summary>
+        public readonly OnlineRace Net;
+
+        /// <summary>The other runners, everyone else who can be hit, and with the player.</summary>
+        public readonly List<Racer> Others, Everyone, All;
+        /// <summary>Online, seconds until the start.</summary>
+        public double StartsIn => Net == null ? 0 : Math.Max(0, Net.Countdown - Run.Time);
 
         /// <summary>Seconds since the runner first moved.</summary>
         public float Clock { get; private set; }
         public bool Started { get; private set; }
 
-        public Race(Course course, CharacterStats stats, Show show, ulong seed, RaceRules rules = null)
+        public Race(Course course, CharacterStats stats, Show show, ulong seed, RaceRules rules = null, OnlineRace net = null)
         {
             Rules = rules ?? new RaceRules();
             Course = course;
@@ -47,8 +54,11 @@ namespace FootRace
                 foreach (var b in Run.Blocks) b.BoxBack = double.PositiveInfinity;
             You = new RunnerBody(Run, stats, show);
             Dogs = new DogYard(Run, Rules.Dogs);
-            Dummies = Run.Blocks.Skip(1).Where(b => b.Plan.IsCheckpoint && Rules.Dummies).Select((b, i) => new Dummy($"dummy {i}", b)).ToList();
-            Everyone = Dummies.Concat<Racer>(Dogs.Bodies).ToList();
+            Dummies = Run.Blocks.Skip(1).Where(b => b.Plan.IsCheckpoint && Rules.Dummies && net == null).Select((b, i) => new Dummy($"dummy {i}", b)).ToList();
+            Net = net;
+            Ghosts = net?.Enter(this, stats) ?? new List<Ghost>();
+            Others = Dummies.Concat<Racer>(Ghosts).ToList();
+            Everyone = Others.Concat(Dogs.Bodies).ToList();
             All = Everyone.Prepend(You).ToList();
             Hands = new Hands(this);
             Pickups = new Pickups(this);
@@ -79,10 +89,13 @@ namespace FootRace
 
         public void Step(Orders orders)
         {
+            if (StartsIn > 0) orders = default;
             if (orders.Switch) Hands.Switch();
             if (orders.Use) Hands.Use();
+            if (Net != null) Started = StartsIn <= 0;
             if (Started && !You.Done) Clock += (float)CourseRun.Tick;
-            Run.Step(You.Standing);
+            Net?.Before();
+            Run.Step(You.Standing, Net == null ? null : Ghosts.Select(g => g.Standing).Where(b => b != null).ToList());
             Aim.Step(orders.Aim);
             Hands.Step();
             foreach (var d in Dummies) d.Step();
@@ -97,14 +110,15 @@ namespace FootRace
                 You.Face(Looking);
                 Shots.Shove(You);
             }
-            if (!You.Done) Started |= orders.Move != Flat.Zero;
+            if (!You.Done && Net == null) Started |= orders.Move != Flat.Zero;
             You.Step(orders);
             if (!You.Gone) OpenBoxes();
+            Net?.After();
         }
 
         private void OpenBoxes()
         {
-            int place = Dummies.Count(d => d.Position.Z > You.Z) + 1, racers = Dummies.Count + 1;
+            int place = Others.Count(d => d.Position.Z > You.Z) + 1, racers = Others.Count + 1;
             foreach (var b in Run.Blocks)
             {
                 if (!b.HasBox) continue;

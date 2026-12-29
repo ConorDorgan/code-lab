@@ -58,8 +58,10 @@ For the Claude session that carries on from the browser version. Read this, then
 ## Next goal
 
 Steps 1 and 2 of the build order in `UNITY_SETUP.md` are built, and so are step 5's hazards and pick-ups and step 6's sounds. Get the owner's verdict on the camera (7 m back, the
-browser's is 10) and how the courses and weapons feel, then go on to step 3: two players online with shoves. Join game is greyed out until then; Match Setup will also need the room
-code, who can join and the number of players. Use PurrNet (below).
+browser's is 10) and how the courses and weapons feel.
+
+Step 3, racing friends online, is built: read [ONLINE_UNITY.md](ONLINE_UNITY.md). It has been tested with 8 players in one editor over the relay, but **not yet between two real
+computers**, which is the next thing to try. The owner also has to link a PurrNet project before sharing a build, and may want to say who decides hits.
 
 Left out so far: upgrades, rivals, the goblin and storms. The runners in blue at each checkpoint are dummies to practise on, as in the browser.
 `Hands` already has pockets and the Q key, but nobody has a second slot until upgrades are in.
@@ -83,11 +85,11 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 
 All are pinned in `unity/Packages/manifest.json`.
 
-- **PurrNet 1.27.0** (online play): installed and tested, but the game doesn't use it yet. A host and 7 joiners in one editor shared a room through the
-  relay: every message came back whole, in about 0.11 s. Set `PurrTransport.roomName` to the join code. Without a linked project it uses PurrNet's shared
+- **PurrNet 1.27.0** (online play): only `PurrWire.cs` uses it, for its relay. A round trip through the relay took about 0.13 s. Without a linked project it uses PurrNet's shared
   test relay, so link a free project (Tools > PurrNet > PurrServices) before sharing a build.
   - `PURRNET_NO_TELEMETRY` is set in the player settings for Standalone, so it sends no usage data. Set it for any other platform too.
   - Without a `NetworkManager`, call `NetworkManager.CallAllRegisters()` before sending anything.
+  - It has to be pumped by hand each frame (`UnityUpdate`, `SendMessages`), and only logs why a room can't be joined, after ten tries. `PurrWire` asks the relay first.
   - Don't use `ByteData.Duplicate()`: it ignores the offset and copies the wrong bytes.
 - **Outline**: `Outlines.Set` gives a model an outline. Pick-up boxes within 30 m are gold, and whoever the rope spear is locked on to is red. It needs post
   effects on, so `Settings/Outlines.asset` turns off the Unity template's effects that would change the game's colours.

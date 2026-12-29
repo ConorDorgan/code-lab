@@ -55,7 +55,12 @@ The idea is a rigging crew's kit made of toy plastic: bolted signboards, hazard 
 
 ## Networking plan
 
-- The host runs `Match` and `ShoveRules`, picks the course seed, and decides pick-ups and scores.
+Built in Unity, as described in [ONLINE_UNITY.md](ONLINE_UNITY.md).
+
+- The host picks the setup and seed, starts each course, and decides finish times and points.
+- Whoever is hit decides if it counted, with their own shield. Chosen by default because the browser does it this way; the plan was for the host to
+  decide. The owner can still choose, and it's easy to change.
+- Pick-up boxes and dogs are each player's own for now.
 - Each player moves their own runner with `Mover` (Unity) or `RunnerMotor` (browser), so movement feels instant. This trusts players not to cheat,
   which is fine among friends.
 - Everyone builds the course locally from the seed, so the layout never needs sending.
