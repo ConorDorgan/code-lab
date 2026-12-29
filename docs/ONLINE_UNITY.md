@@ -1,0 +1,48 @@
+# Playing online in Unity
+
+Up to 8 friends race together. One hosts and gets a five-letter code, the others type it in. It follows the browser's way ([ONLINE.md](ONLINE.md)), so read that
+first: this page is about what's different.
+
+**Two real computers have not been tried yet.** Everything below was tested with several players in one editor, over the real relay.
+
+## Who decides what
+
+- **Your own computer runs your runner.** Everyone builds the same course from the host's setup. The others are `Ghost`s, drawn 0.1 s behind from the positions they send.
+- **Whoever is hit decides if it counted**, with their own shield and the moment's safety after a hit. The attacker's computer only sends it. This was chosen by default, because
+  it's what the browser does and it feels fair to the person being hit. The owner hasn't been asked. To let the host decide instead, change `Ghost`'s "What this player does to
+  them" and `OnlineRace.Hear`: nothing else knows. It trusts friends not to cheat.
+- **The host moves the match on:** next course, go, finish times and the end. Those orders reach everyone in the same order. If the host leaves, the match ends.
+- **Nobody can pause the race.** Behind the pause menu your runner stands still and can be hit.
+- Dogs and pick-up boxes are separate for each player, as in the browser. Crumbling platforms fall when anyone stands on them.
+
+## Where it is
+
+| File | What it does |
+|---|---|
+| `Race/Net/Message.cs` | Every message, in bytes. Reading never throws: anything malformed, too long or out of range is refused |
+| `Race/Net/IWire.cs` | What a connection has to be able to do |
+| `Race/Net/Room.cs` | The room: codes, names, colours, ping, who may say what, and every way it can go wrong (`ILobby`, which the menus use) |
+| `Race/Net/OnlineMatch.cs` | The match in step: loading, countdown, finish times, points, the next course |
+| `Race/Net/OnlineRace.cs` | One race: says where you are, does what the others send |
+| `Race/Net/Ghost.cs` | Someone else's runner |
+| `PurrWire.cs` | The connection, through PurrNet's relay. The only file that knows about PurrNet |
+| `Online.cs` | Has `Game` load and run each course when the match says so |
+| `GhostView.cs` | Draws a friend: colour, name, animation, health, what they hold. `Tumbles` makes them go limp, from one bit in their messages |
+
+Everything in `Race/Net` is without Unity. `dotnet test tests-online` plays whole matches with it over a pretend network that delays, loses and reorders messages.
+
+## Rules it keeps
+
+- The host writes who a message is from; what the sender says is ignored. Only the host can give orders, and hits only go to the player they're for.
+- At most 4 KB a message and 120 messages a second from anyone. The rest is dropped.
+- Everyone needs the same version of the game and the same `sections.txt`, or they're told so when joining. **Raise the version in the player settings whenever rules or physics
+  change**, because only `sections.txt` is checked by itself.
+- Positions go 20 times a second and may be lost. Everything else always arrives, in order.
+- Race time is the real clock, so a slow computer catches up rather than falling behind. After 15 s of silence someone counts as gone, and after 25 s the race starts without
+  whoever is still loading.
+- Names are cut to 16 letters with no markup. Nobody sees anyone's address, since everything goes through the relay: leave `attemptDirectConnection` off.
+
+## Before sharing a build
+
+Without a linked project PurrNet uses its shared test relay, which promises nothing. Only the owner can link one: in Unity, **Tools > PurrNet > PurrServices**, sign in, make a free
+project and link it to Player Builds. No code changes.

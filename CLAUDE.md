@@ -4,7 +4,7 @@ Online 3D parkour foot race for friends. Read `docs/DESIGN.md` for what is decid
 and `docs/UNITY_SETUP.md` before any Unity work.
 
 - `core/`: game rules as a Unity package. Plain C# 9, no `UnityEngine`. Keep it that way so tests run anywhere.
-- `tests/`: run with `dotnet test tests` (.NET 8).
+- `tests/`: run with `dotnet test tests` (.NET 8). Online play in Unity has its own: `dotnet test tests-online`.
 - `art/scripts/`: Blender scripts that generate everything in `art/models` and `art/sounds`. Change the
   script and re-run it; don't hand-edit the output. See `art/README.md`.
 
