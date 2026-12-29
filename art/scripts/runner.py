@@ -421,15 +421,49 @@ def idle(p, t):
         p.arm(s, 6 + 3 * b, 17 + 2 * b, 28, 8)
 
 
+# One leg through a stride: (time, swing, knee, foot). Positive swing is forward, positive foot points the toes down.
+STRIDE = ((.00, 40, 20, -14),   # the heel lands
+          (.09, 24, 46, -4),    # sinks onto it
+          (.20, -10, 34, 6),    # the body passes over
+          (.32, -46, 14, 42),   # pushes off, leg long
+          (.46, -40, 78, 46),   # heel kicks up behind
+          (.62, 14, 112, 22),
+          (.76, 66, 104, 2),    # knee drives up and forward
+          (.89, 64, 50, -14))   # reaches for the next step
+
+
+def looped(keys, t):
+    """A smooth curve through keys that repeats every 1."""
+    t %= 1
+    n = len(keys)
+    i = max(k for k in range(n) if keys[k][0] <= t)
+
+    def key(j):
+        return keys[j % n][0] + j // n, keys[j % n][1:]
+
+    (t0, a), (t1, b), (t2, c), (t3, d) = (key(i + j) for j in (-1, 0, 1, 2))
+    u, h = (t - t1) / (t2 - t1), t2 - t1
+    out = []
+    for w, x, y, z in zip(a, b, c, d):
+        m1, m2 = (y - w) / (t2 - t0) * h, (z - x) / (t3 - t1) * h
+        out.append((2 * u**3 - 3 * u**2 + 1) * x + (u**3 - 2 * u**2 + u) * m1 + (3 * u**2 - 2 * u**3) * y + (u**3 - u**2) * m2)
+    return out
+
+
 def run(p, t):
-    p.body("Hips", 10, 9 * wave(t), 0)
-    p.move(z=-.025 + .050 * abs(wave(t, .10)))
-    p.body("Spine", 8, -8 * wave(t)); p.body("Chest", 4, -10 * wave(t)); p.body("Head", -18, 8 * wave(t))
+    """Big bounding strides: both feet leave the ground between steps."""
+    twist = math.cos(2 * math.pi * (t - .02))            # 1 with the left leg forward
+    bounce = -math.cos(4 * math.pi * (t - .10))          # -1 as each foot takes the weight, 1 in the air
+    late = -math.cos(4 * math.pi * (t - .15))            # the head and arms follow a moment behind
+    p.body("Hips", 9 - 2 * bounce, -10 * twist, 4 * math.sin(2 * math.pi * (t + .03)))
+    p.move(z=.015 + .060 * bounce)
+    p.body("Spine", 6 - 3 * bounce, 9 * twist, -3 * math.sin(2 * math.pi * (t + .03)))
+    p.body("Chest", 3 - 2 * late, 13 * twist); p.body("Head", -15 + 4 * late, -10 * twist)
     for s, o in (("L", 0), ("R", .5)):
-        a = wave(t, o)
-        lift = max(0, math.cos(2 * math.pi * (t + o)))   # leg travelling forwards
-        p.leg(s, 14 + 56 * a, 18 + 88 * lift + 22 * max(0, -a), 14 * -a + 6, 2)
-        p.arm(s, -58 * a - 2, 20, 88 + 14 * -a, 8)
+        swing, knee, foot = looped(STRIDE, t + o)
+        p.leg(s, swing, knee, foot, 3)
+        back = math.cos(2 * math.pi * (t + o - .04))     # each arm goes against its own leg
+        p.arm(s, 4 - 54 * back, 24 + 5 * late, 84 - 20 * back, 10)
 
 
 def jump(p, t):
@@ -634,7 +668,7 @@ def wall_run_right(p, t):
 # name: (function, frames at 30 fps)
 ANIMATIONS = {"BowShoot": (bow_shoot, 15), "Dive": (dive, 8), "BellySlide": (belly_slide, 12), "GetUp": (get_up, 10),
               "LedgeHang": (ledge_hang, 45), "LedgeClimb": (ledge_climb, 14),
-              "Idle": (idle, 60), "Run": (run, 14), "WallRunLeft": (wall_run_left, 13), "WallRunRight": (wall_run_right, 13), "Jump": (jump, 12), "Fall": (fall, 20),
+              "Idle": (idle, 60), "Run": (run, 16), "WallRunLeft": (wall_run_left, 13), "WallRunRight": (wall_run_right, 13), "Jump": (jump, 12), "Fall": (fall, 20),
               "Shove": (shove, 16), "Stumble": (stumble, 24), "Victory": (victory, 28),
               "PistolAim": (pistol_aim, 45), "PistolShoot": (pistol_shoot, 10), "RifleAim": (rifle_aim, 45), "RifleShoot": (rifle_shoot, 18),
               "SpearAim": (spear_aim, 45), "SpearThrow": (spear_throw, 22)}
