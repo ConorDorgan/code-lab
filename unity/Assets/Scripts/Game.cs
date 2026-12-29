@@ -39,6 +39,7 @@ namespace FootRace
         private RaceShow _show;
         private RaceView _things;
         private bool _finished;
+        private float _around; // how far the camera has swung round after the finish, 0 to 1
         private float _left;
         private int _cuts;
 
@@ -176,6 +177,18 @@ namespace FootRace
             Hud.Show(Race.Clock, Race.You.Health.Current, Race.You.Health.Most, !Race.Started);
         }
 
+        /// <summary>After the finish, swings the camera round to the runner's face with the course they've just run behind them.</summary>
+        private void LookBack(Vector3 runner)
+        {
+            _around = _finished ? Mathf.Min(1, _around + Time.deltaTime / 1.2f) : 0;
+            if (_around <= 0) return;
+            float k = Mathf.SmoothStep(0, 1, _around);
+            var eye = Quaternion.AngleAxis(158 * k, Vector3.up) * (Camera.transform.position - runner);
+            eye = Vector3.Lerp(eye, new Vector3(eye.x, 0, eye.z).normalized * 5.2f + Vector3.up * 1.7f, k);
+            Camera.transform.position = runner + eye;
+            Camera.transform.rotation = Quaternion.Slerp(Camera.transform.rotation, Quaternion.LookRotation(Vector3.up * 1.6f - eye), k);
+        }
+
         /// <summary>The camera, once the runner has been drawn.</summary>
         private void LateUpdate()
         {
@@ -188,6 +201,7 @@ namespace FootRace
             Camera.fieldOfView = Mathf.Atan(Mathf.Tan(FieldOfView * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
+            LookBack(at);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
             _things.Late();
         }

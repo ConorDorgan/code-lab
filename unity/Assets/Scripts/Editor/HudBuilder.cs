@@ -280,7 +280,7 @@ namespace FootRace.Editor
             Pin(Tag("Place", intro, "", 34, Orange, Cream, out var place), TopLeft, new Vector2(80, -10), new Vector2(330, 62));
             hud.IntroPlace = place;
             hud.IntroName = TextAt("Name", intro, "", 78, Yellow, Left, new Vector2(80, 4), new Vector2(860, 110), _sign, TextAlignmentOptions.Left).Fit(40);
-            hud.IntroStars = Stars(intro, TopRight, new Vector2(-54, -16), 46);
+            hud.IntroStars = Stars(intro, TopRight, new Vector2(-62, -52), 44);
 
             var call = Child("Callout", race);
             Pin(call, Top, new Vector2(0, -230), new Vector2(1000, 120));

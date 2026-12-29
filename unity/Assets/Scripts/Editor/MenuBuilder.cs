@@ -262,7 +262,7 @@ namespace FootRace.Editor
             var picture = Raw("Picture", body, "Rays", Color.white);
             Pin(picture.rectTransform, Left, new Vector2(72, 0), new Vector2(112, 72));
             row.Picture = picture;
-            row.Label = TextAt("Name", body, "", 29, Cream, Left, new Vector2(198, 15), new Vector2(194, 40), _heavy, TextAlignmentOptions.Left).Fit(18);
+            row.Label = TextAt("Name", body, "", 29, Cream, Left, new Vector2(198, 15), new Vector2(176, 40), _heavy, TextAlignmentOptions.Left).Fit(18);
             row.Stars = Stars(body, Left, new Vector2(196, -21), 26);
             row.StarOff = Deep;
             row.Try = Button("Try", body, "Try", Cream, Ink, Right, new Vector2(-124, 0), new Vector2(66, 60), 23, null, 0, 12);
@@ -584,8 +584,8 @@ namespace FootRace.Editor
         {
             var finish = Fill("Finish", root);
             menus.Finish = finish.gameObject;
-            var rays = Raw("Rays", finish, "Rays", Yellow.With(0.34f));
-            Pin(rays.rectTransform, Top, new Vector2(0, 760), new Vector2(1900, 1900));
+            var rays = Raw("Rays", finish, "Rays", Colour("#fff1a8").With(0.5f));
+            Pin(rays.rectTransform, Top, new Vector2(0, 760), new Vector2(1250, 1250));
             rays.rectTransform.pivot = Middle;
             rays.rectTransform.anchoredPosition = new Vector2(0, -190);
             rays.gameObject.AddComponent<Drift>().Spin = 7;
