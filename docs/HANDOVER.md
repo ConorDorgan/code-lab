@@ -27,7 +27,7 @@ For the Claude session that carries on from the browser version. Read this, then
 - The course pictures in Match Setup come from **Rigger Run > Take Course Pictures (While Playing)**. Take them again after changing a course, then rebuild the scene.
 - The friends screens only know `ILobby` (`Race/Lobby.cs`). With `Menus.Lobby` not set, Race friends is greyed out. **Rigger Run > Pretend to Be Online**
   puts in a made-up room while playing, to look at them alone. It's in the Editor folder, so it never ships.
-- `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings (the Settings screen; kept on the computer, not
+- `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings (sound and controls in the Settings screen; kept on the computer, not
   part of the match). Landings squash the runner (`Runner.Squash`). All of it is drawing only: the shake never moves the aim, and nothing slows time on a hit,
   because that would put online players out of step.
 - `Gait.cs` sets how fast the Run clip plays and leans runners into starts, stops and bends, for friends online too. The clip itself is `STRIDE` in
@@ -83,6 +83,30 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 - `dotnet test race-tests` tests all of this without Unity, with a bot that finishes all 15 courses. After changing a course, run
   `node race-tests/routes.mjs` first, which works out the bot's route.
 
+## The picture
+
+- `PictureSettings.cs` is what the player has chosen (saved as `Graphics`, on the computer), the presets and Auto's guess from the graphics chip. `Picture.cs`
+  applies it: the screen and pipeline before the first frame, then the sun, cameras, haze and effects. `ScreenControl` in the same file changes the window.
+  `Menus.Settings.cs` is the screen. To add an option: a field, a line in `Tidy`, where it's applied, and one row.
+- It draws with a copy of `PC_RPAsset`, so playing in the editor doesn't change the project. The asset itself only has what never changes. Its list of
+  upscalers has to keep FSR and STP, or builds leave them out.
+- Unity 6000.7 differs from older guides: the upscaler is chosen with `UniversalRenderPipeline.SetUpscaler`, and ambient occlusion only listens to its volume
+  part, not to the renderer feature's settings.
+- The light, sky (`Shaders/Sky.shader`), reflection and `Settings/Look.asset` (colour grading) are made by `CoursesScene`. The haze is the colour of the sky's horizon:
+  change them together. Tonemapping stays off because it dulls the colours.
+- There's no texture quality, anisotropic filtering or scenery detail setting: the models have no textures and no simpler versions, so they'd do nothing.
+- Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm. A steady 60 needs less than 16.7. High is 27, and each change to it alone:
+
+  | Change to High | ms | Change to High | ms |
+  |---|---|---|---|
+  | Corner shading off / Low / High | -5 / -2 / +10 | Render scale 50% / 150% | -8 / +23 |
+  | Shadows off | -7 | 70%, Simple / FSR 1 / STP | -11 / -4 / +5 |
+  | Soft shadows off / Low / High | -2 / -2 / +1 | Anti-aliasing off / FXAA / SMAA | -4 / -3 / -1 |
+  | Shadow distance 30 m | -2 | TAA / MSAA 2x / MSAA 8x | +6 / -1 / +3 |
+  | Bloom off | -2 | View distance near | -1 |
+
+  FSR's own work costs more on this chip than 80% scale saves, so the lighter presets don't use it.
+
 ## Packages from GitHub
 
 All are pinned in `unity/Packages/manifest.json`.
@@ -94,7 +118,7 @@ All are pinned in `unity/Packages/manifest.json`.
   - It has to be pumped by hand each frame (`UnityUpdate`, `SendMessages`), and only logs why a room can't be joined, after ten tries. `PurrWire` asks the relay first.
   - Don't use `ByteData.Duplicate()`: it ignores the offset and copies the wrong bytes.
 - **Outline**: `Outlines.Set` gives a model an outline. Pick-up boxes within 30 m are gold, and whoever the rope spear is locked on to is red. It needs post
-  effects on, so `Settings/Outlines.asset` turns off the Unity template's effects that would change the game's colours.
+  effects on. Its volume is on layer 4, which the title camera doesn't look at, or the outlines of distant boxes would show through the runner there.
 - **In-game Debug Console**: the ` key opens it and frees the mouse. A small button appears after an error.
 
 Not a package, but also from GitHub: **Jolt Physics 5.7.0**, as `joltc.dll` in `Assets/Plugins/Jolt`, with its licences and where it came from.

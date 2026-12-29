@@ -41,6 +41,14 @@ The idea is a rigging crew's kit made of toy plastic: bolted signboards, hazard 
 - **Moving:** screens slide in within about a third of a second and never make anyone wait. Whatever is selected gets a white ring and grows a little.
 - **During a race:** panels stay in the corners, and key hints go once the player has used them.
 
+## Settings
+
+- Four pages: Screen, Graphics, Sound and Controls, from the title or a pause, with a mouse, keys or a gamepad (Q and E, or the shoulder buttons, change page).
+- Whatever is selected explains itself in a line and says how much it slows the game. The scene stays in view, so each change shows at once.
+- Quality is Auto, Low, Medium, High or Ultra. Auto picks for the computer. Changing one thing makes it Custom.
+- A new display mode, monitor, resolution or refresh rate goes back by itself after 15 seconds unless it's kept.
+- Everything is kept on the player's computer. None of it changes a race for anyone else.
+
 ## Assumed, not yet confirmed
 
 - Upgrades stack during a match and reset for the next one.
