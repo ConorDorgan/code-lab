@@ -15,6 +15,8 @@ namespace FootRace
         private const float BoxOutlined = 30; // further off, the outlines would be clutter
         private const float BoxUp = 0.35f, BoxSpin = 1.5f * Mathf.Rad2Deg;
         private const float FallTime = 1.2f, Fall = 12, LastSlab = 0.15f; // seconds, half of gravity, and how long some slabs hang on
+        private const int SlabsEachFrame = 3; // made while it shakes, so there's no stutter when it falls
+        private const float TooFar = 420;     // the camera sees 400 metres
 
         public ModelLibrary Library;
 
@@ -22,8 +24,10 @@ namespace FootRace
         {
             public Block Block;
             public Transform Body, Whole, Hammer, Blades, Box;
-            public Transform[] Slabs; // once it has crumbled
-            public Vector3[] Places;
+            public Transform[] Slabs; // from when someone first stands on it
+            public ModelLibrary.Piece[] Shapes;
+            public int Made;
+            public bool Falling;
             public bool Outlined;
         }
 
@@ -119,6 +123,7 @@ namespace FootRace
             foreach (var piece in _moving)
             {
                 var b = piece.Block;
+                if (Mathf.Abs(b.Plan.Top.Z - camera.z) > TooFar) continue;
                 if (piece.Box)
                 {
                     piece.Box.gameObject.SetActive(b.HasBox);
@@ -135,7 +140,8 @@ namespace FootRace
                         float shake = b.IsGone || b.Stood <= 0 ? 0 : Mathf.Sin((float)b.Stood * 70) * 0.03f;
                         piece.Body.localPosition = ToUnity(b.Plan.Top) + Vector3.up * shake;
                         piece.Whole.gameObject.SetActive(!b.IsGone);
-                        if (b.IsGone || piece.Slabs != null) Crumble(piece, (float)(b.Gone - CourseRun.Tick * (1 - part)));
+                        if (b.Stood > 0) MakeSlabs(piece, b.IsGone);
+                        if (b.IsGone || piece.Falling) Crumble(piece, (float)(b.Gone - CourseRun.Tick * (1 - part)));
                         break;
                     case PlatformKind.Hammer:
                         piece.Hammer.localRotation = Quaternion.Euler(0, 0, (float)Hazards.HammerSwing(now, b.Phase, b.Plan.Width) * Mathf.Rad2Deg);
@@ -149,23 +155,32 @@ namespace FootRace
             _startArch.gameObject.SetActive(Mathf.Abs(camera.z - _startArch.position.z) > HideArch);
         }
 
-        /// <summary>Each slab lets go at its own moment, then drops, drifts outwards and turns. It only goes by the time, so everyone sees the same.</summary>
-        private void Crumble(Piece piece, float time)
+        private void MakeSlabs(Piece piece, bool all)
         {
             if (piece.Slabs == null)
             {
-                piece.Slabs = Library.PutPieces(ModelName(piece.Block.Plan), piece.Body);
-                piece.Places = Array.ConvertAll(piece.Slabs, s => s.localPosition);
+                piece.Shapes = Library.Pieces(ModelName(piece.Block.Plan));
+                piece.Slabs = new Transform[piece.Shapes.Length];
             }
-            bool falling = piece.Block.IsGone && time < FallTime;
+            for (int n = 0; piece.Made < piece.Slabs.Length && (all || n < SlabsEachFrame); n++, piece.Made++)
+                piece.Slabs[piece.Made] = ModelLibrary.PutPiece(piece.Shapes[piece.Made], piece.Body);
+        }
+
+        /// <summary>Each slab lets go at its own moment, then drops, drifts outwards and turns. It only goes by the time, so everyone sees the same.</summary>
+        private void Crumble(Piece piece, float time)
+        {
+            bool falling = piece.Block.IsGone && time < FallTime, changed = falling != piece.Falling;
+            piece.Falling = falling;
+            if (!falling && !changed) return;
             for (int i = 0; i < piece.Slabs.Length; i++)
             {
                 var slab = piece.Slabs[i];
-                if (slab.gameObject.activeSelf != falling) slab.gameObject.SetActive(falling);
+                if (changed) slab.gameObject.SetActive(falling);
                 if (!falling) continue;
                 float luck = Mathf.Repeat(i * 0.618f, 1), t = Mathf.Max(0, time - luck * LastSlab);
-                var away = new Vector3(piece.Places[i].x, 0, piece.Places[i].z).normalized;
-                slab.localPosition = piece.Places[i] + away * (t * (0.6f + luck)) + Vector3.down * (Fall * t * t);
+                var place = piece.Shapes[i].Middle;
+                var away = new Vector3(place.x, 0, place.z).normalized;
+                slab.localPosition = place + away * (t * (0.6f + luck)) + Vector3.down * (Fall * t * t);
                 slab.localRotation = Quaternion.AngleAxis(t * (60 + 110 * luck), new Vector3(away.z, (luck - 0.5f) * 0.6f, -away.x));
             }
         }

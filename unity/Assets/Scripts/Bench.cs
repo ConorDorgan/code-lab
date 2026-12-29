@@ -169,6 +169,7 @@ namespace FootRace
                 if (!_friends.IsRacing) { _began = Time.realtimeSinceStartupAsDouble; return; }
             }
             float at = (float)(Time.realtimeSinceStartupAsDouble - _began), took = Time.unscaledDeltaTime * 1000;
+            if (at < Settle && at > 0.001f && took > 35) _slow.Add((at, took));
             if (at < Settle) { _firstLongest = Math.Max(_firstLongest, at <= 0.001f ? 0 : took); return; }
             if (_every.Count == 0 && _parts[_at].Set.TryGetValue("all", out float all) && all > 0) WatchEverything();
             Add("frame", took);

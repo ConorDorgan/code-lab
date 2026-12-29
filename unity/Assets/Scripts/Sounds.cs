@@ -16,6 +16,7 @@ namespace FootRace
         {
             foreach (var clip in Clips)
             {
+                clip.LoadAudioData(); // now, or the first time each one plays would hold the game up
                 var source = gameObject.AddComponent<AudioSource>();
                 source.clip = clip;
                 source.volume = Comfort.Volume * Loudest;

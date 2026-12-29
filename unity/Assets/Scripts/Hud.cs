@@ -71,10 +71,12 @@ namespace FootRace
 
         private readonly List<RectTransform> _flags = new List<RectTransform>(), _others = new List<RectTransform>();
         private readonly Dictionary<CanvasGroup, float> _tips = new Dictionary<CanvasGroup, float>();
+        private Dictionary<string, Texture2D> _icons;
         private readonly HashSet<CanvasGroup> _tipped = new HashSet<CanvasGroup>();
         private int _tenths = -1, _health = -1, _seenRespawns;
         private float _noteAge = 99, _flashed = -1, _markLeft, _markTime = 1, _lost = 1, _lostWait, _itemPop, _introAge = 99, _calloutAge = 99, _share = 1;
-        private string _held, _usesWere;
+        private string _held;
+        private int _usesWere = -2;
         private FootRace.Race _race;
         private Block _checkpoint;
         private Vector3 _noteRest, _introRest;
@@ -266,17 +268,28 @@ namespace FootRace
         /// <summary>A few times ever, says what to do as the first wall or box comes up.</summary>
         private void DrawTips(FootRace.Race race, float dt)
         {
-            bool Near(System.Func<Block, bool> which) => race.Started && race.Run.Blocks.Any(b => which(b) && b.Z - b.Length / 2 - race.You.Z is double ahead && ahead > 0 && ahead < TipAhead);
             // Jumping gets a floored runner up sooner, which nobody would guess.
             LimpTip.alpha = Mathf.MoveTowards(LimpTip.alpha, race.You.IsLimp && Hint.alpha <= 0 ? 1 : 0, dt * 6);
-            Tip(WallTip, "Wall Tips", () => !race.You.IsLimp && Near(b => b.Kind == PlatformKind.Wall), dt);
-            Tip(BoxTip, "Box Tips", () => WallTip.alpha <= 0 && !race.You.IsLimp && race.Hands.InHand == null && Near(b => b.HasBox), dt);
+            Tip(WallTip, "Wall Tips", !_tipped.Contains(WallTip) && !race.You.IsLimp && Near(race, true), dt);
+            Tip(BoxTip, "Box Tips", !_tipped.Contains(BoxTip) && WallTip.alpha <= 0 && !race.You.IsLimp && race.Hands.InHand == null && Near(race, false), dt);
         }
 
-        private void Tip(CanvasGroup tip, string saved, System.Func<bool> now, float dt)
+        /// <summary>Is a wall, or else a box, coming up?</summary>
+        private static bool Near(FootRace.Race race, bool wall)
+        {
+            if (!race.Started) return false;
+            foreach (var b in race.Run.Blocks)
+            {
+                double ahead = b.Z - b.Length / 2 - race.You.Z;
+                if (ahead > 0 && ahead < TipAhead && (wall ? b.Kind == PlatformKind.Wall : b.HasBox)) return true;
+            }
+            return false;
+        }
+
+        private void Tip(CanvasGroup tip, string saved, bool now, float dt)
         {
             _tips.TryGetValue(tip, out float left);
-            if (left <= 0 && !_tipped.Contains(tip) && now())
+            if (left <= 0 && now)
             {
                 _tipped.Add(tip); // once each time the game is run
                 int shown = PlayerPrefs.GetInt(saved, 0);
@@ -294,21 +307,22 @@ namespace FootRace
             var held = hands.InHand;
             Item.SetActive(held != null);
             if (held == null) { _held = null; return; }
-            string uses = held.Weapon != null ? held.Uses.ToString() : "";
+            int count = held.Weapon != null ? held.Uses : -1;
             if (_held != held.Item.Id)
             {
                 _held = held.Item.Id;
                 _itemPop = 0;
                 ItemName.text = held.Item.Name;
-                ItemIcon.texture = Icons.FirstOrDefault(i => i.name == held.Item.Id);
+                ItemIcon.texture = Icon(held.Item.Id);
                 bool rope = held.Item.Id == "rope_spear";
                 UsesBadge.SetActive(held.Weapon != null);
                 AimHint.SetActive(held.Weapon != null);
                 UseWord.text = rope ? "Throw" : held.Weapon != null ? "Shoot" : "Use";
                 AimWord.text = rope ? "Lock on" : "Aim";
             }
-            else if (uses != _usesWere) _itemPop = 0.45f;
-            if (uses != _usesWere) Uses.text = _usesWere = uses;
+            else if (count != _usesWere) _itemPop = 0.45f;
+            if (count != _usesWere) Uses.text = count < 0 ? "" : count.ToString();
+            _usesWere = count;
             _itemPop += dt / 0.25f;
             ItemCrate.localScale = Vector3.one * Mathf.LerpUnclamped(0.6f, 1, Pop(_itemPop));
             PocketHint.SetActive(hands.Pocket.Count > 0);
@@ -316,8 +330,14 @@ namespace FootRace
             {
                 bool full = i < hands.Pocket.Count;
                 Pockets[i].transform.parent.gameObject.SetActive(full);
-                if (full) Pockets[i].texture = Icons.FirstOrDefault(t => t.name == hands.Pocket[i].Item.Id);
+                if (full) Pockets[i].texture = Icon(hands.Pocket[i].Item.Id);
             }
+        }
+
+        private Texture2D Icon(string item)
+        {
+            if (_icons == null) _icons = Icons.ToDictionary(i => i.name); // asking a picture its name makes a new string each time
+            return _icons.TryGetValue(item, out var icon) ? icon : null;
         }
 
         private void DrawAim(FootRace.Race race, Camera camera)

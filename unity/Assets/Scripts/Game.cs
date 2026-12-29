@@ -39,6 +39,7 @@ namespace FootRace
         /// <summary>Racing friends.</summary>
         public Online Online { get; private set; }
 
+        private readonly List<(Color Colour, double Z)> _others = new List<(Color, double)>();
         private RaceShow _show;
         private RaceView _things;
         private bool _finished;
@@ -197,7 +198,10 @@ namespace FootRace
             Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
             Draw(Online.Run(() => Driver != null ? Driver() : Controls.Playing ? ReadControls() : default), Time.deltaTime);
             if (Online.IsOn) Menus.FinishNote(Online.Waiting);
-            Hud.ShowOthers(Race.Ghosts.Where(g => !g.HasLeft).Select(g => (RunnerColours.Get(g.Colour), (double)g.Position.Z)).ToList());
+            _others.Clear();
+            foreach (var g in Race.Ghosts)
+                if (!g.HasLeft) _others.Add((RunnerColours.Get(g.Colour), g.Position.Z));
+            Hud.ShowOthers(_others);
         }
 
         private void Update()
@@ -287,6 +291,7 @@ namespace FootRace
             LookBack(at);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
             _things.Late();
+            Outlines.Look(Camera);
         }
     }
 }
