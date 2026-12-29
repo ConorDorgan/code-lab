@@ -44,6 +44,19 @@ namespace FootRace.Online.Tests
         }
 
         [Fact]
+        public void EveryFinishCountsOnABadConnection()
+        {
+            for (int n = 0; n < 8; n++)
+            {
+                var party = new Party(8, x => { x.Lost = 0.3; x.Delay = 0.1 * n; x.Jitter = 0.6; });
+                party.Run(3);
+                party.Begin().Racing();
+                foreach (var f in party.Friends) Finish(f);
+                Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Over), 6), $"match {n}");
+            }
+        }
+
+        [Fact]
         public void EveryoneStartsTogether()
         {
             var party = new Party(4, n => { n.Delay = 0.1; n.Jitter = 0; }).Begin();
