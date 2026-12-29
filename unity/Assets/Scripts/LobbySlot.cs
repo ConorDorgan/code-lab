@@ -26,8 +26,6 @@ namespace FootRace
         }
     }
 
-    /// <summary>What someone's shirt, place in the room and mark on the course are coloured. The same ones as the browser version.</summary>
-
     /// <summary>How someone did in a race. Seconds is null if they didn't finish.</summary>
     public sealed class Standing
     {
