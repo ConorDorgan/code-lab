@@ -41,20 +41,33 @@ For the Claude session that carries on from the browser version. Read this, then
 
 ## Not decided
 
-- Which networking package to use in Unity.
 - Whether phones matter for the Unity version, or only PC.
 
 ## Next goal
 
 Steps 1 and 2 of the build order in `UNITY_SETUP.md` are built, and so are step 5's hazards and pick-ups and step 6's sounds. Get the owner's verdict on the camera (7 m back, the
 browser's is 10) and how the courses and weapons feel, then go on to step 3: two players online with shoves. Join game is greyed out until then; Match Setup will also need the room
-code, who can join and the number of players. The networking package needs choosing first.
+code, who can join and the number of players. Use PurrNet (below).
 
 Left out so far: upgrades, rivals, the goblin and storms. The runners in blue at each checkpoint are dummies to practise on, as in the browser.
 `Hands` already has pockets and the Q key, but nobody has a second slot until upgrades are in.
 
 To check movement after a change, record the inputs of the bot in `tools/playtest/sim.mjs` and play them through `Race`. Without dogs every
 course stayed within 0.1 mm of the browser, with the same sounds on the same ticks. With dogs it drifts by rounding, because C# gives them 32-bit positions.
+
+## Packages from GitHub
+
+All are pinned in `unity/Packages/manifest.json`.
+
+- **PurrNet 1.27.0** (online play): installed and tested, but the game doesn't use it yet. A host and 7 joiners in one editor shared a room through the
+  relay: every message came back whole, in about 0.11 s. Set `PurrTransport.roomName` to the join code. Without a linked project it uses PurrNet's shared
+  test relay, so link a free project (Tools > PurrNet > PurrServices) before sharing a build.
+  - `PURRNET_NO_TELEMETRY` is set in the player settings for Standalone, so it sends no usage data. Set it for any other platform too.
+  - Without a `NetworkManager`, call `NetworkManager.CallAllRegisters()` before sending anything.
+  - Don't use `ByteData.Duplicate()`: it ignores the offset and copies the wrong bytes.
+- **Outline**: `Outlines.Set` gives a model an outline. Pick-up boxes within 30 m are gold, and whoever the rope spear is locked on to is red. It needs post
+  effects on, so `Settings/Outlines.asset` turns off the Unity template's effects that would change the game's colours.
+- **In-game Debug Console**: the ` key opens it and frees the mouse. A small button appears after an error.
 
 ## Known gaps in the browser version
 
