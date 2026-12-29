@@ -34,13 +34,13 @@ namespace FootRace
     /// <summary>Someone to practise on: stands on an island, gets knocked away, then comes back. A port of editor/opponents.js.</summary>
     public sealed class Dummy : Racer
     {
-        private const float Tick = (float)CourseRun.Tick, AwayTime = 3, LastPush = 8;
+        private const float Tick = (float)CourseRun.Tick, AwayTime = 3, LyingTime = 1.5f, LastPush = 8;
 
         public readonly Health Health = new Health();
         public bool IsDown => _time > 0;
         public override bool Gone => Health.IsGone;
         public override Vector3 Velocity => _velocity ?? Vector3.Zero;
-        public override bool IsLimp => _velocity != null;
+        public override bool IsLimp => _velocity != null && _time > AwayTime - LyingTime;
 
         private readonly Block _island;
         private readonly Vector3 _home;

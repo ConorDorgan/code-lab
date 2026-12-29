@@ -32,8 +32,8 @@ namespace FootRace
 
         private Dictionary<string, GameObject> _byName;
 
-        /// <summary>Puts a model in the course, inside a holder so its own import rotation and scale are left alone.</summary>
-        public Transform Put(string model, Transform parent, Vector3 at, float turn = 0, float size = 1)
+        /// <summary>The model itself, not a copy.</summary>
+        public GameObject Original(string model)
         {
             if (_byName == null || _byName.Count != Models.Length)
             {
@@ -41,6 +41,13 @@ namespace FootRace
                 foreach (var m in Models) _byName[m.name] = m;
             }
             if (!_byName.TryGetValue(model, out var original)) throw new KeyNotFoundException($"There's no model called {model}. Rebuild the courses scene if it's new.");
+            return original;
+        }
+
+        /// <summary>Puts a model in the course, inside a holder so its own import rotation and scale are left alone.</summary>
+        public Transform Put(string model, Transform parent, Vector3 at, float turn = 0, float size = 1)
+        {
+            var original = Original(model);
             var holder = new GameObject(model).transform;
             holder.SetParent(parent, false);
             holder.localPosition = at;

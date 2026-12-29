@@ -114,6 +114,7 @@ namespace FootRace
             View.Show(course, Race.Run, Race.Dogs);
             _things = new RaceView(Race, View.Library, View.Root, _show);
             Runner.Follow(Race.You, View.Library.Glow);
+            _things.Add(Race.You, Runner.Animator);
             Hands.Follow(Race);
             Hud.Course.text = section.Name;
             Hud.Clear();
@@ -162,6 +163,7 @@ namespace FootRace
             Runner.Remember();
             _things.Remember();
             Race.Step(orders);
+            _things.Step();
         }
 
         /// <summary>part is how far it is from the last tick to the next, 0 to 1.</summary>
@@ -189,6 +191,7 @@ namespace FootRace
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
+            _things.Late();
         }
     }
 }

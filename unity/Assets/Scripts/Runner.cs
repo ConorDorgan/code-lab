@@ -8,7 +8,7 @@ namespace FootRace
     {
         private const float TurnSpeed = 16;
         private const float ClipSpeed = 8; // metres a second the Run clip is made for
-        private const float MostSquash = 0.3f, FastLanding = 18, SquashTime = 0.32f;
+        private const float MostSquash = 0.3f, FastLanding = 18, SquashTime = 0.32f, GetUpTime = 0.5f;
         private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
 
         public Animator Animator;
@@ -22,6 +22,8 @@ namespace FootRace
         private RunnerBody _body;
         private Vector3 _before;
         private int _respawns, _hits;
+        private bool _wasLimp;
+        private float _gettingUp;
         private HitFlash _flash;
         private Vector3? _size;
         private float _squash, _squashed = 1; // how much, and how far through
@@ -52,7 +54,7 @@ namespace FootRace
             if (_hits != _body.Hits) _flash.Start();
             _hits = _body.Hits;
             _flash.Draw(dt);
-            _squashed = Mathf.Min(1, _squashed + dt / SquashTime);
+            _squashed = _body.IsLimp ? 1 : Mathf.Min(1, _squashed + dt / SquashTime);
             // Quickly down, then back up past their usual height a little, and settle.
             float low = _squashed >= 1 ? 0 : _squash * Mathf.Sin(Mathf.Sqrt(_squashed) * 2 * Mathf.PI) * (1 - _squashed) * (1 - _squashed) * 1.1f;
             Animator.transform.localScale = Vector3.Scale(_size.Value, new Vector3(1 + low * 0.6f, 1 - low, 1 + low * 0.6f));
@@ -67,6 +69,9 @@ namespace FootRace
             float pace = Mathf.Max(0.5f, velocity.magnitude / ClipSpeed);
             Animator.SetFloat(RunSpeed, Vector3.Dot(velocity, facing) < -0.5f ? -pace : pace); // backwards when backing away
 
+            if (_wasLimp && !_body.IsLimp) _gettingUp = GetUpTime;
+            _wasLimp = _body.IsLimp;
+            _gettingUp = Mathf.Max(0, _gettingUp - dt);
             string clip = PickAnimation(motor, velocity.magnitude);
             if (clip == Playing) return;
             Animator.CrossFadeInFixedTime(clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
@@ -78,13 +83,15 @@ namespace FootRace
             _respawns = _body.Respawns;
             _before = Shown = CourseView.ToUnity(_body.Position);
             _squashed = 1;
+            _wasLimp = false;
+            _gettingUp = 0;
             _flash.Stop();
             Cuts++;
         }
 
         private Vector3 Facing() => new Vector3(_body.Motor.Facing.X, 0, _body.Motor.Facing.Y);
 
-        private string PickAnimation(RunnerMotor motor, float speed)
+        private string PickAnimation(Mover motor, float speed)
         {
             bool grounded = _body.Standing != null;
             if (_body.Done && grounded) return "Victory";
@@ -97,10 +104,11 @@ namespace FootRace
                 case RunnerState.WallRunning:
                     return motor.WallNormal.X * motor.Facing.Y - motor.WallNormal.Y * motor.Facing.X > 0 ? "WallRunLeft" : "WallRunRight";
             }
+            if (_body.IsLimp) return "Fall"; // the body hides it
             if (motor.IsStunned) return "Stumble";
             if (_body.IsShoving) return "Shove";
             if (!grounded) return motor.Velocity.Y > 0 ? "Jump" : "Fall";
-            return speed > 0.5f ? "Run" : "Idle";
+            return speed > 0.5f ? "Run" : _gettingUp > 0 ? "GetUp" : "Idle";
         }
     }
 }
