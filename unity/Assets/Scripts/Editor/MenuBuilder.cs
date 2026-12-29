@@ -30,15 +30,17 @@ namespace FootRace.Editor
             var front = Fill("Front", root);
             menus.Front = front.gameObject;
             var panel = Panel("Panel", front, Color.white);
-            Pin(panel, Middle, Vector2.zero, new Vector2(640, 700));
+            Pin(panel, Middle, Vector2.zero, new Vector2(640, 790));
             Pin(Text("Title", panel, "Rigger Run", 84, Ink).rectTransform, Top, new Vector2(0, -44), new Vector2(600, 110));
             menus.Host = Button("Host", panel, "Host game", Gold, GoldInk, Top, new Vector2(0, -190), new Vector2(460, 100), 40);
             var join = Button("Join", panel, "Join game", Soft, Ink, Top, new Vector2(0, -310), new Vector2(460, 100), 40);
             join.interactable = false;
             Pin(Text("Note", panel, "Playing online with friends isn’t built yet.", 24, Ink).rectTransform, Top, new Vector2(0, -416), new Vector2(600, 40));
             var sound = Button("Sound", panel, "Sound on", Soft, Ink, Top, new Vector2(0, -480), new Vector2(460, 76), 32);
-            menus.Quit = Button("Quit", panel, "Quit", Soft, Ink, Top, new Vector2(0, -574), new Vector2(460, 76), 32);
+            menus.Quit = Button("Quit", panel, "Quit", Soft, Ink, Top, new Vector2(0, -664), new Vector2(460, 76), 32);
             menus.Mutes = new[] { sound };
+            menus.Shakes = new[] { Button("Shake", panel, "", Soft, Ink, Top, new Vector2(-117, -572), new Vector2(226, 76), 28) };
+            menus.Flashes = new[] { Button("Flashes", panel, "", Soft, Ink, Top, new Vector2(117, -572), new Vector2(226, 76), 28) };
         }
 
         private static void Setup(Menus menus, Transform root)
@@ -232,7 +234,7 @@ namespace FootRace.Editor
             var pause = Fill("Pause", root);
             menus.Pause = pause.gameObject;
             var panel = Panel("Panel", pause, Color.white);
-            Pin(panel, Middle, Vector2.zero, new Vector2(1100, 640));
+            Pin(panel, Middle, Vector2.zero, new Vector2(1100, 736));
             menus.PauseTitle = Text("Title", panel, "", 46, Ink);
             Pin(menus.PauseTitle.rectTransform, Top, new Vector2(0, -32), new Vector2(1040, 80));
             menus.CarryOn = Button("Carry On", panel, "Carry on", Gold, GoldInk, TopLeft, new Vector2(48, -148), new Vector2(420, 92), 36);
@@ -240,8 +242,10 @@ namespace FootRace.Editor
             menus.End = Button("End", panel, "End match", Soft, Ink, TopLeft, new Vector2(48, -372), new Vector2(420, 92), 32);
             var sound = Button("Sound", panel, "Sound on", Soft, Ink, TopLeft, new Vector2(48, -484), new Vector2(420, 92), 32);
             menus.Mutes = new[] { menus.Mutes[0], sound };
+            menus.Shakes = new[] { menus.Shakes[0], Button("Shake", panel, "", Soft, Ink, TopLeft, new Vector2(48, -596), new Vector2(204, 92), 26) };
+            menus.Flashes = new[] { menus.Flashes[0], Button("Flashes", panel, "", Soft, Ink, TopLeft, new Vector2(264, -596), new Vector2(204, 92), 26) };
             var rules = Panel("Rules", panel, Soft);
-            Pin(rules, Vector2.one, new Vector2(-48, -148), new Vector2(540, 428));
+            Pin(rules, Vector2.one, new Vector2(-48, -148), new Vector2(540, 540));
             menus.PauseRules = Text("Text", rules, "", 26, Ink);
         }
 

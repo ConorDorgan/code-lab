@@ -50,7 +50,7 @@ namespace FootRace
         public UnityEngine.UI.Button Again, Next, Back;
 
         [Header("All of them")]
-        public UnityEngine.UI.Button[] Mutes = new UnityEngine.UI.Button[0];
+        public UnityEngine.UI.Button[] Mutes = new UnityEngine.UI.Button[0], Shakes = new UnityEngine.UI.Button[0], Flashes = new UnityEngine.UI.Button[0];
         public Color TabOn, TabOff;
 
         /// <summary>What the buttons do. Game fills these in.</summary>
@@ -59,6 +59,8 @@ namespace FootRace
             public Action Begin, CarryOn, Again, Next, Leave, Changed;
             public Action<string> Try;
             public Func<bool> Mute;
+            /// <summary>Gives the button's words, after changing the setting if told to.</summary>
+            public Func<bool, string> Shake, Flashes;
         }
 
         public bool IsOpen => Front.activeSelf || Setup.activeSelf || Pause.activeSelf || Finish.activeSelf;
@@ -97,6 +99,9 @@ namespace FootRace
                     foreach (var m in Mutes) Words(m, words);
                 });
 
+            Cycle(Shakes, _do.Shake);
+            Cycle(Flashes, _do.Flashes);
+
             AddAll.onClick.AddListener(() => Change(() => _setup.Courses.AddRange(_library.Select(s => s.Id).Except(_setup.Courses).ToList())));
             RemoveAll.onClick.AddListener(() => Change(() => _setup.Courses.Clear()));
             RandomOrder.onClick.AddListener(() => Change(() => _setup.RandomOrder = !_setup.RandomOrder));
@@ -119,6 +124,17 @@ namespace FootRace
             Tab(false);
             ListCourses();
             Refresh();
+        }
+
+        private static void Cycle(UnityEngine.UI.Button[] buttons, Func<bool, string> words)
+        {
+            void Show(bool next)
+            {
+                string now = words(next);
+                foreach (var b in buttons) Words(b, now);
+            }
+            foreach (var b in buttons) b.onClick.AddListener(() => Show(true));
+            Show(false);
         }
 
         // ---------- Screens ----------

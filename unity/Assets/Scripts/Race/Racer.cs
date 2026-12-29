@@ -16,6 +16,8 @@ namespace FootRace
         /// <summary>Out of the race for the moment, not just safe from hits.</summary>
         public abstract bool Gone { get; }
         public virtual Vector3 Velocity => Vector3.Zero;
+        /// <summary>Goes up by one at each hit, so it can be drawn.</summary>
+        public int Hits { get; protected set; }
 
         /// <summary>The rules have already seen to shields and immunity.</summary>
         public abstract void Take(ShoveHit hit);
@@ -53,6 +55,7 @@ namespace FootRace
 
         public override void Take(ShoveHit hit)
         {
+            Hits++;
             Health.Hurt(hit.Damage);
             var push = hit.Knockback;
             if (Health.IsGone) push.Y = Math.Max(LastPush, push.Y); // off they go
@@ -122,7 +125,12 @@ namespace FootRace
         }
 
         public override bool Gone => _pack.Dogs[_index].State == DogState.Scared;
-        public override void Take(ShoveHit hit) => _pack.Scare(_index, hit.Knockback);
+        public override void Take(ShoveHit hit)
+        {
+            Hits++;
+            _pack.Scare(_index, hit.Knockback);
+        }
+
         public void Follow() => Body.Position = _pack.Dogs[_index].Position;
     }
 }

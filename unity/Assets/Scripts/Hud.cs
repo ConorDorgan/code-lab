@@ -57,7 +57,7 @@ namespace FootRace
             _noteLeft = NoteTime;
         }
 
-        /// <summary>Reddens the edges of the screen, at most three times a second.</summary>
+        /// <summary>Reddens the edges of the screen, at most three times a second. Only faintly with flashes off.</summary>
         public void Flash()
         {
             if (Time.unscaledTime - _flashed >= HurtGap) _flashed = Time.unscaledTime;
@@ -81,7 +81,7 @@ namespace FootRace
             _markLeft -= dt;
             Scoped = race.Aim.Scoped;
             NotePanel.SetActive(_noteLeft > 0 && !Scoped);
-            Hurt.alpha = _flashed < 0 ? 0 : 0.55f * Mathf.Clamp01(1 - (Time.unscaledTime - _flashed) / HurtTime);
+            Hurt.alpha = _flashed < 0 ? 0 : (Comfort.Flashes ? 0.55f : 0.2f) * Mathf.Clamp01(1 - (Time.unscaledTime - _flashed) / HurtTime);
             HitMark.alpha = Mathf.Clamp01(_markLeft / _markTime * 1.4f);
             ShowItem(race.Hands);
             DrawAim(race, camera);

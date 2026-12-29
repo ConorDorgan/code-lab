@@ -144,7 +144,11 @@ namespace FootRace
             else
             {
                 Collide(moved);
-                if (!grounded && Standing != null && rising < HardLanding && Motor.State == RunnerState.Normal) _show.Sound("land");
+                if (!grounded && Standing != null && rising < HardLanding && Motor.State == RunnerState.Normal)
+                {
+                    _show.Sound("land");
+                    _show.Landed(-rising);
+                }
             }
             MeetHazards();
             if (Y < Floor() && !IsDown) GoDown();
@@ -160,14 +164,16 @@ namespace FootRace
         public override void Take(ShoveHit hit)
         {
             if (Gone) return;
+            Hits++;
             if (hit.Knockback != Vector3.Zero)
             {
                 Motor.Knockback(hit.Knockback, hit.Stun ?? RunnerMotor.KnockbackStun);
                 Standing = _held = null;
             }
             if (hit.Damage <= 0) return;
-            _show.Hurt();
-            if (Health.Hurt(hit.Damage)) GoDown();
+            bool gone = Health.Hurt(hit.Damage);
+            _show.Hurt(hit.Damage, gone);
+            if (gone) GoDown();
         }
 
         public override void Pull(Vector3 velocity)

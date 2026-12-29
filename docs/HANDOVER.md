@@ -20,6 +20,9 @@ For the Claude session that carries on from the browser version. Read this, then
 - The owner wants game setup and menus to work like Super Battle Golf's. Host game opens **Match Setup**: a Courses tab (drag between two lists, order,
   random order) and a Rules tab (sliders, and pick-up chances for first and last place). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
   them, both without Unity so a host can send them to everyone. To add a rule, add a `Dial` there and use it in `Stats()` or `Rules()`.
+- `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings for both (front page and pause; kept on the computer, not
+  part of the match). Landings squash the runner (`Runner.Squash`). All of it is drawing only: the shake never moves the aim, and nothing slows time on a hit,
+  because that would put online players out of step.
 - One thing was added to `core` for this: `RunnerMotor.Facing` can now be set, because aiming and shoving turn the runner.
 
 ## Connecting Claude Code to Unity

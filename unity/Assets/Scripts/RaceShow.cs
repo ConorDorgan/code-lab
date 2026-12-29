@@ -9,12 +9,16 @@ namespace FootRace
     public sealed class RaceShow : Show
     {
         private const float FistReach = 4.5f * 0.7f, RingReach = 11;
+        private const float BigHit = 50;                         // health
+        private const float SoftLanding = 12, HardLanding = 25;  // metres a second: an ordinary jump doesn't shake the picture
 
         private readonly Sounds _sounds;
         private readonly Hud _hud;
         private readonly HandsView _hands;
         private readonly ModelLibrary _library;
         private readonly Func<Transform> _parent;
+        private readonly Runner _runner;
+        private readonly Shake _shake;
         private readonly List<Passing> _passing = new List<Passing>();
 
         private sealed class Passing
@@ -24,20 +28,39 @@ namespace FootRace
             public Action<float> Change; // gets how far through it is, 0 to 1
         }
 
-        public RaceShow(Sounds sounds, Hud hud, HandsView hands, ModelLibrary library, Func<Transform> parent)
+        public RaceShow(Sounds sounds, Hud hud, HandsView hands, ModelLibrary library, Func<Transform> parent, Runner runner, Shake shake)
         {
             _sounds = sounds;
             _hud = hud;
             _hands = hands;
             _library = library;
             _parent = parent;
+            _runner = runner;
+            _shake = shake;
         }
 
         public override void Sound(string name) => _sounds.Play(name);
         public override void Note(string title, string text = "") => _hud.Note(title, text);
-        public override void Hurt() => _hud.Flash();
+
+        public override void Hurt(float amount, bool gone)
+        {
+            _hud.Flash();
+            _shake.Add(gone ? 0.9f : Mathf.Lerp(0.5f, 0.85f, amount / BigHit));
+        }
+
+        public override void Landed(float speed)
+        {
+            _runner.Squash(speed);
+            _shake.Add(0.5f * Mathf.InverseLerp(SoftLanding, HardLanding, speed));
+        }
+
         public override void Marker(bool finished) => _hud.Mark(finished);
-        public override void Fired(string weapon) => _hands.Kick();
+
+        public override void Fired(string weapon)
+        {
+            _hands.Kick();
+            _shake.Add(weapon == "sniper" ? 0.5f : weapon == "pistol" ? 0.3f : 0);
+        }
 
         public void Draw(float dt)
         {

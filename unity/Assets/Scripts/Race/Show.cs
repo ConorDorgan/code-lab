@@ -8,8 +8,10 @@ namespace FootRace
         public virtual void Sound(string name) { }
         /// <summary>A message for the player.</summary>
         public virtual void Note(string title, string text = "") { }
-        /// <summary>The player lost health.</summary>
-        public virtual void Hurt() { }
+        /// <summary>The player lost health. gone means it was the last of it.</summary>
+        public virtual void Hurt(float amount, bool gone) { }
+        /// <summary>The player landed, going down this fast.</summary>
+        public virtual void Landed(float speed) { }
         /// <summary>One of the player's shots landed. finished means it took the last of someone's health.</summary>
         public virtual void Marker(bool finished) { }
         /// <summary>The player fired.</summary>

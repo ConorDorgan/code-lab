@@ -33,6 +33,9 @@ namespace FootRace
         /// <summary>The match being played, or null when trying out one course.</summary>
         public MatchRun Match { get; private set; }
 
+        /// <summary>What's shaking the camera.</summary>
+        public Shake Shake { get; } = new Shake();
+
         private RaceShow _show;
         private RaceView _things;
         private bool _finished;
@@ -52,6 +55,8 @@ namespace FootRace
                 Next = () => { Match.Next(); Play(Index(Match.Current.Id)); },
                 Leave = () => { Match = null; _finished = false; Menus.ShowSetup(); },
                 Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup)),
+                Shake = Comfort.ShakeWords,
+                Flashes = Comfort.FlashWords,
                 Mute = () =>
                 {
                     Sounds.ToggleMute();
@@ -101,13 +106,14 @@ namespace FootRace
             Current = index;
             var section = Courses[index];
             var course = CourseBuilder.Build(1, 1, 1, new[] { section });
-            _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root);
+            _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake);
+            Shake.Clear();
             Race = new Race(course, Setup.Stats(), _show, (ulong)DateTime.Now.Ticks, Setup.Rules());
             _finished = false;
             _left = 0;
             View.Show(course, Race.Run, Race.Dogs);
             _things = new RaceView(Race, View.Library, View.Root, _show);
-            Runner.Follow(Race.You);
+            Runner.Follow(Race.You, View.Library.Glow);
             Hands.Follow(Race);
             Hud.Course.text = section.Name;
             Hud.Clear();
@@ -180,6 +186,8 @@ namespace FootRace
             var (eye, way) = Race.Aim.View(runner);
             Camera.transform.SetPositionAndRotation(CourseView.ToUnity(eye), Quaternion.LookRotation(CourseView.ToUnity(way)));
             Camera.fieldOfView = Mathf.Atan(Mathf.Tan(FieldOfView * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
+            float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
+            Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
         }
     }

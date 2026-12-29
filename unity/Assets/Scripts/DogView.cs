@@ -12,6 +12,8 @@ namespace FootRace
         private readonly Transform _body;
         private readonly Animator _animator;
         private Vector3 _before;
+        private readonly HitFlash _flash;
+        private DogState _was;
         private string _playing;
 
         public DogView(Dog dog, ModelLibrary library, Transform parent)
@@ -24,12 +26,16 @@ namespace FootRace
             if (!model.TryGetComponent(out _animator)) _animator = model.AddComponent<Animator>();
             _animator.runtimeAnimatorController = library.Dog;
             _animator.applyRootMotion = false;
+            _flash = new HitFlash(_body, library.Glow);
         }
 
         public void Remember() => _before = CourseView.ToUnity(_dog.Position);
 
         public void Draw(float part, float dt)
         {
+            if (_dog.State == DogState.Scared && _was != DogState.Scared) _flash.Start(); // any hit sends them running
+            _was = _dog.State;
+            _flash.Draw(dt);
             var now = CourseView.ToUnity(_dog.Position);
             float speed = new Vector2(now.x - _before.x, now.z - _before.z).magnitude / (float)CourseRun.Tick;
             _body.position = Vector3.Lerp(_before, now, part);

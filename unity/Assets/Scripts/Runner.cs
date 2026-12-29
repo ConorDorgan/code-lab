@@ -8,6 +8,7 @@ namespace FootRace
     {
         private const float TurnSpeed = 16;
         private const float ClipSpeed = 8; // metres a second the Run clip is made for
+        private const float MostSquash = 0.3f, FastLanding = 18, SquashTime = 0.32f;
         private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
 
         public Animator Animator;
@@ -20,11 +21,17 @@ namespace FootRace
 
         private RunnerBody _body;
         private Vector3 _before;
-        private int _respawns;
+        private int _respawns, _hits;
+        private HitFlash _flash;
+        private Vector3? _size;
+        private float _squash, _squashed = 1; // how much, and how far through
 
-        public void Follow(RunnerBody body)
+        public void Follow(RunnerBody body, Material glow)
         {
             _body = body;
+            _hits = body.Hits;
+            _size ??= Animator.transform.localScale;
+            _flash ??= new HitFlash(Animator.transform, glow);
             Cut();
             Animator.transform.rotation = Quaternion.LookRotation(Facing());
         }
@@ -32,9 +39,23 @@ namespace FootRace
         /// <summary>Call before each tick.</summary>
         public void Remember() => _before = CourseView.ToUnity(_body.Position);
 
+        /// <summary>Squashes them down for a moment after landing this fast.</summary>
+        public void Squash(float speed)
+        {
+            _squash = MostSquash * Mathf.Clamp01(speed / FastLanding);
+            _squashed = 0;
+        }
+
         public void Draw(float part, float dt)
         {
             if (_respawns != _body.Respawns) Cut();
+            if (_hits != _body.Hits) _flash.Start();
+            _hits = _body.Hits;
+            _flash.Draw(dt);
+            _squashed = Mathf.Min(1, _squashed + dt / SquashTime);
+            // Quickly down, then back up past their usual height a little, and settle.
+            float low = _squashed >= 1 ? 0 : _squash * Mathf.Sin(Mathf.Sqrt(_squashed) * 2 * Mathf.PI) * (1 - _squashed) * (1 - _squashed) * 1.1f;
+            Animator.transform.localScale = Vector3.Scale(_size.Value, new Vector3(1 + low * 0.6f, 1 - low, 1 + low * 0.6f));
             Shown = Vector3.Lerp(_before, CourseView.ToUnity(_body.Position), part);
             var model = Animator.transform;
             var facing = Facing();
@@ -56,6 +77,8 @@ namespace FootRace
         {
             _respawns = _body.Respawns;
             _before = Shown = CourseView.ToUnity(_body.Position);
+            _squashed = 1;
+            _flash.Stop();
             Cuts++;
         }
 

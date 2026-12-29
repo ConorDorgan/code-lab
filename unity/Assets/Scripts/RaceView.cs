@@ -215,7 +215,9 @@ namespace FootRace
         private readonly Renderer _colour;
         private readonly Animator _animator;
         private Vector3 _before;
+        private readonly HitFlash _flash;
         private bool _down, _outlined;
+        private int _hits;
 
         public DummyView(Dummy dummy, ModelLibrary library, Transform parent)
         {
@@ -234,6 +236,7 @@ namespace FootRace
             if (!model.TryGetComponent(out _animator)) _animator = model.AddComponent<Animator>();
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;
+            _flash = new HitFlash(_body, library.Glow);
 
             _bar = new GameObject("Health").transform;
             _bar.SetParent(parent, false);
@@ -247,6 +250,9 @@ namespace FootRace
         public void Draw(float part, float dt, Vector3 camera, Racer target)
         {
             if (_outlined != (target == _dummy)) Outlines.Set(_body, (_outlined = !_outlined) ? Outlines.Target : null);
+            if (_hits != _dummy.Hits) _flash.Start();
+            _hits = _dummy.Hits;
+            _flash.Draw(dt);
             var now = CourseView.ToUnity(_dummy.Position);
             Shown = Vector3.Distance(_before, now) > 2 ? now : Vector3.Lerp(_before, now, part); // cuts when it's put somewhere
             _body.position = Shown;
