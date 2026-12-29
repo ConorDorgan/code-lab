@@ -31,7 +31,7 @@ namespace FootRace
         public const float SoftLanding = 15, HardLanding = 27, StaggerTime = 0.4f, StaggerSpeed = 0.45f;
 
         // Diving ends in a slide, which steers a little and can be jumped out of, but late enough that diving over and over is no faster than running.
-        public const float SlideTurn = 1.1f, SlideJumpAfter = 0.52f, SlideJump = 0.85f;
+        public const float SlideTurn = 1.1f, SlideJumpAfter = 0.65f, SlideJump = 0.85f;
 
         // Ledges.
         public const float SettleTime = 0.07f;  // the hands reach the ledge this fast, not at once
@@ -108,7 +108,9 @@ namespace FootRace
                 Enter(RunnerState.Normal); // up out of the slide, into a jump
                 _coyote = CoyoteTime;
                 _wasGrounded = true;
-                return Walk(input, true, dt, carried, SlideJump);
+                var hop = Walk(input, true, dt, carried, SlideJump);
+                _diveUsed = true; // the next dive waits until they land
+                return hop;
             }
             return Walk(input, grounded, dt, carried, 1);
         }
