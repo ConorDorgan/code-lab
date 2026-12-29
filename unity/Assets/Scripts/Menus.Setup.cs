@@ -164,8 +164,12 @@ namespace FootRace
 
         private void Light(Button button, bool on)
         {
-            button.targetGraphic.color = on ? TabOn : TabOff;
-            foreach (var text in button.GetComponentsInChildren<TMP_Text>(true)) text.color = on ? TabInkOn : TabInkOff;
+            var (face, ink) = on ? (TabOn, TabInkOn) : (TabOff, TabInkOff);
+            button.targetGraphic.color = face;
+            button.transform.Find("Edge").GetComponent<UnityEngine.UI.Image>().color = new Color(face.r * 0.58f, face.g * 0.58f, face.b * 0.58f);
+            foreach (Transform part in button.targetGraphic.transform)
+                if (part.name != "Shine" && part.TryGetComponent(out UnityEngine.UI.Image icon)) icon.color = ink;
+            foreach (var text in button.GetComponentsInChildren<TMP_Text>(true)) text.color = ink;
         }
 
         private void Change(Action change, bool courses = true)
