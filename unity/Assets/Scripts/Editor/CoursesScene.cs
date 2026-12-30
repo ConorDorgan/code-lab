@@ -153,6 +153,7 @@ namespace FootRace.Editor
             game.Menus.Stage = StageBuilder.Build(library);
             game.Menus.Sounds = sounds;
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
+            game.Hud.UpgradeIcons = All<Texture2D>("t:Texture2D", "Assets/icons/upgrades");
 
             var picture = new GameObject("Picture").AddComponent<Picture>();
             picture.Cameras = new[] { camera, game.Menus.Stage.Camera };

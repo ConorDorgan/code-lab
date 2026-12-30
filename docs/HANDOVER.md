@@ -65,8 +65,20 @@ browser's is 10) and how the courses and weapons feel.
 Step 3, racing friends online, is built: read [ONLINE_UNITY.md](ONLINE_UNITY.md). It has been tested with 8 players in one editor over the relay, but **not yet between two real
 computers**, which is the next thing to try. The owner also has to link a PurrNet project before sharing a build, and may want to say who decides hits.
 
-Left out so far: upgrades, rivals, the goblin and storms. The runners in blue at each checkpoint are dummies to practise on, as in the browser.
-`Hands` already has pockets and the Q key, but nobody has a second slot until upgrades are in.
+Left out so far: rivals, the goblin and storms. The runners in blue at each checkpoint are dummies to practise on, as in the browser.
+
+## Upgrades
+
+One of three after every course but the last, alone or with friends, and all 22 work.
+
+- `Race/Kit.cs` is what someone has and can choose from. Rolling is core's `UpgradeDraft`. Each `MatchRun` and `Entrant` has a kit, and `MatchSetup.Stats(upgrades)` adds
+  the host's rules to them. Upgrades that would do nothing under the host's rules aren't offered.
+- Alone there's nobody to finish behind, so the odds are those of whoever comes 2nd of 3. A best time only counts without any upgrades.
+- The host can turn them off in House rules.
+- `RunnerBody` throws the hook (G) and `Race` launches whoever is near a bounce. `AbilityModels.cs` makes the umbrella, hook and marker, and `RaceView.Worn` draws them on anyone.
+- Falling is 1.28 times quicker in `Mover` than core expects, so `Mover` allows for that in bounces, or they'd hardly die down. Ordinary jumps never bounce, however high.
+- Trampoline Butt makes Leap of Faith and Downhill Dash clearly harder, because bounces come on small or crumbling platforms. Diving lands without one.
+- The screen is `Menus.Draft.cs`, laid out by `Draft` in `MenuBuilder.cs`.
 
 ## Movement and tumbling
 

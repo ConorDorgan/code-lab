@@ -51,13 +51,14 @@ namespace FootRace
             string sections = Resources.Load<TextAsset>("sections").text;
             Courses = SectionText.Parse(sections);
             Setup = Saved();
-            Menus.Fill(Courses, Setup, Hud.Icons, new Menus.Actions
+            Menus.Fill(Courses, Setup, Hud.Icons, Hud.UpgradeIcons, new Menus.Actions
             {
                 Begin = BeginMatch,
                 Try = id => { Match = null; Menus.Trying(id); Play(Index(id)); },
                 CarryOn = () => { Menus.Close(); Controls.Capture(true); },
                 Again = Again,
                 Next = () => { if (Online.IsOn) { Online.ToRoom(); return; } Match.Next(); Play(Index(Match.Current.Id)); },
+                Pick = index => { if (Online.IsOn) Online.Match.PickHere(index); else if (Match.Kit.Take(index)) Menus.Picked(); },
                 Leave = () => { Match = null; _finished = false; Load(Current); Menus.ShowSetup(); },
                 Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup))
             });
@@ -138,7 +139,7 @@ namespace FootRace
         public void Load(int index)
         {
             Runner.Wear(null);
-            Load(index, Setup, null, (ulong)DateTime.Now.Ticks);
+            Load(index, Setup, null, (ulong)DateTime.Now.Ticks, Match?.Kit.Has);
         }
 
         /// <summary>Plays instead of the player, and carries on whatever they do. Only for measuring: see Bench.</summary>
@@ -159,14 +160,14 @@ namespace FootRace
             Menus.Lobby = Online.Room;
         }
 
-        private void Load(int index, MatchSetup setup, OnlineRace net, ulong seed)
+        private void Load(int index, MatchSetup setup, OnlineRace net, ulong seed, IReadOnlyList<UpgradeDef> upgrades = null)
         {
             Current = index;
             var section = Courses[index];
             var course = CourseBuilder.Build(1, 1, 1, new[] { section });
             _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake);
             Shake.Clear();
-            Race = new Race(course, setup.Stats(), _show, seed, setup.Rules(), net);
+            Race = new Race(course, setup.Stats(upgrades), _show, seed, setup.Rules(), net);
             _finished = false;
             _left = 0;
             View.Show(course, Race.Run, Race.Dogs);
@@ -185,7 +186,7 @@ namespace FootRace
         {
             Match = null;
             Runner.Wear(RunnerColours.Get(match.You.Colour));
-            Load(Index(match.Course.Id), match.Setup, net, seed);
+            Load(Index(match.Course.Id), match.Setup, net, seed, match.You.Kit.Has);
             Hud.Begin(match.Course, match.Race + 1, match.Courses.Count);
             Menus.Close();
             Controls.Capture(true);
@@ -226,7 +227,7 @@ namespace FootRace
             Race.Aim.Turn(turn.x, turn.y);
             Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
             Draw(Online.Run(() => Driver != null ? Driver() : Controls.Playing ? ReadControls() : default), Time.deltaTime);
-            if (Online.IsOn) Menus.FinishNote(Online.Waiting);
+            if (Online.IsOn) Menus.WaitingFor(Online.Match, Online.Waiting);
             _others.Clear();
             foreach (var g in Race.Ghosts)
                 if (!g.HasLeft) _others.Add((RunnerColours.Get(g.Colour), g.Position.Z));
@@ -267,7 +268,7 @@ namespace FootRace
             {
                 Move = new Flat(ahead.Y, -ahead.X) * Controls.Stick.x + ahead * Controls.Stick.y,
                 Jump = Controls.TakeJump(), JumpHeld = Controls.JumpHeld, Dive = Controls.TakeDive(), Shove = Controls.TakeShove(),
-                Use = Controls.TakeUse(), Switch = Controls.TakeSwitch(), Aim = Controls.AimHeld
+                Use = Controls.TakeUse(), Switch = Controls.TakeSwitch(), Aim = Controls.AimHeld, Hook = Controls.TakeHook()
             };
         }
 

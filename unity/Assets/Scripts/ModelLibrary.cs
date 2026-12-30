@@ -87,7 +87,12 @@ namespace FootRace
                 Shapes[shape] = mesh = whole.GetComponent<MeshFilter>().sharedMesh;
                 DestroyImmediate(whole);
             }
-            var made = new GameObject(shape.ToString());
+            return Shape(mesh, material, colour, parent, at, size);
+        }
+
+        public Renderer Shape(Mesh mesh, Material material, Color colour, Transform parent, Vector3 at, Vector3 size)
+        {
+            var made = new GameObject(mesh.name);
             made.transform.SetParent(parent, false);
             made.transform.localPosition = at;
             made.transform.localScale = size;

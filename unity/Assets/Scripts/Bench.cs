@@ -316,7 +316,7 @@ namespace FootRace
                         f.Match.CourseStarts += () =>
                         {
                             f.Net = new OnlineRace(f.Room, f.Match);
-                            f.Race = new Race(CourseBuilder.Build(1, 1, 1, new[] { f.Match.Course }), f.Match.Setup.Stats(), new Show(), 5, f.Match.Setup.Rules(), f.Net);
+                            f.Race = new Race(CourseBuilder.Build(1, 1, 1, new[] { f.Match.Course }), f.Match.StatsOf(f.Match.You), new Show(), 5, f.Match.Setup.Rules(), f.Net);
                             f.Match.Loaded();
                         };
                         f.Match.Goes += late => f.Began = Now - late;

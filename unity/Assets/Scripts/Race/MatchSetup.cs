@@ -117,6 +117,9 @@ namespace FootRace
             }.Concat(upgrades ?? Enumerable.Empty<UpgradeDef>()));
         }
 
+        /// <summary>Best times only count with the usual rules. Whether there are upgrades makes no difference to someone without any.</summary>
+        public bool KeepsBestTimes => Changes.All(c => c.Id == "upgrades");
+
         public bool HasUpgrades => Value("upgrades") > 0;
 
         /// <summary>The upgrades that do something under these rules. Nobody shoves someone who's racing alone, for one.</summary>

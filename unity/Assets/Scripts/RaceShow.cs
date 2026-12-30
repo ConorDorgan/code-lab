@@ -234,15 +234,17 @@ namespace FootRace
             });
         }
 
-        public override void Ring(Point feet)
+        public override void Ring(Point feet, float reach = RingReach)
         {
             const int points = 48;
-            var p = Line("Ring", 0.5f, "#ffc93c", 1, 0.2f, points, true);
-            p.Made.position = CourseView.ToUnity(feet) + Vector3.up * 0.8f;
+            bool horn = reach >= RingReach; // or else a bounce, along the ground
+            var p = Line("Ring", 0.5f, horn ? "#ffc93c" : "#3fa7f5", 1, 0.2f, points, true);
+            p.Size = reach;
+            p.Made.position = CourseView.ToUnity(feet) + Vector3.up * (horn ? 0.8f : 0.15f);
             Go(p, (q, t) =>
             {
                 for (int i = 0; i < points; i++)
-                    q.Line.SetPosition(i, new Vector3(Mathf.Cos(i * 2 * Mathf.PI / points), 0, Mathf.Sin(i * 2 * Mathf.PI / points)) * (1 + t * RingReach));
+                    q.Line.SetPosition(i, new Vector3(Mathf.Cos(i * 2 * Mathf.PI / points), 0, Mathf.Sin(i * 2 * Mathf.PI / points)) * (1 + t * (q.Size - (q.Size >= RingReach ? 0 : 1))));
                 ModelLibrary.Paint(q.Line, Faded(q.Colour, 1 - t));
             });
         }

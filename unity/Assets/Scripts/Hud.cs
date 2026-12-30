@@ -43,7 +43,12 @@ namespace FootRace
         public GameObject UsesBadge, AimHint, PocketHint;
         public UnityEngine.UI.RawImage ItemIcon;
         public UnityEngine.UI.RawImage[] Pockets = new UnityEngine.UI.RawImage[0];
-        public Texture2D[] Icons = new Texture2D[0];
+        public Texture2D[] Icons = new Texture2D[0], UpgradeIcons = new Texture2D[0];
+
+        [Header("Grappling hook")]
+        public CanvasGroup Hook;
+        public RectTransform HookWait; // covers its picture until it's ready
+        public TMP_Text HookText;
 
         [Header("Messages and hits")]
         public CanvasGroup NotePanel;
@@ -76,6 +81,8 @@ namespace FootRace
         private int _tenths = -1, _health = -1, _seenRespawns;
         private float _noteAge = 99, _flashed = -1, _markLeft, _markTime = 1, _lost = 1, _lostWait, _itemPop, _introAge = 99, _calloutAge = 99, _share = 1;
         private string _held;
+        private int _hookLeft = -1;
+        private float _hookPop = 9;
         private int _usesWere = -2;
         private FootRace.Race _race;
         private Block _checkpoint;
@@ -198,6 +205,7 @@ namespace FootRace
             DrawProgress(race);
             DrawTips(race, dt);
             DrawItem(race.Hands, dt);
+            DrawHook(race.You, dt);
             DrawAim(race, camera);
         }
 
@@ -332,6 +340,22 @@ namespace FootRace
                 Pockets[i].transform.parent.gameObject.SetActive(full);
                 if (full) Pockets[i].texture = Icon(hands.Pocket[i].Item.Id);
             }
+        }
+
+        private void DrawHook(RunnerBody you, float dt)
+        {
+            if (Hook.gameObject.activeSelf != you.HasHook) Hook.gameObject.SetActive(you.HasHook);
+            if (!you.HasHook) return;
+            int left = Mathf.CeilToInt((float)you.HookBack);
+            if (left != _hookLeft)
+            {
+                HookText.text = left > 0 ? left.ToString() : "";
+                if (left == 0 && _hookLeft > 0) _hookPop = 0;
+                _hookLeft = left;
+            }
+            HookWait.anchorMax = new Vector2(1, (float)(you.HookBack / GrappleRules.Cooldown));
+            _hookPop += dt / 0.25f;
+            Hook.transform.localScale = Vector3.one * Mathf.LerpUnclamped(1.3f, 1, Pop(_hookPop));
         }
 
         private Texture2D Icon(string item)

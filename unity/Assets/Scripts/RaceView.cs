@@ -24,6 +24,9 @@ namespace FootRace
         private readonly List<Worn> _worn;
         private readonly Dictionary<OnlineRace.Rope, LineRenderer> _theirRopes = new Dictionary<OnlineRace.Rope, LineRenderer>();
         private readonly Tumbles _tumbles;
+        private Transform _marker; // where the player's hook would go
+        private Vector3? _spot;
+        private float _look;
         private float _part;
         private readonly Dictionary<object, Transform> _things = new Dictionary<object, Transform>();
         private readonly Dictionary<RopeSpear, LineRenderer> _ropes = new Dictionary<RopeSpear, LineRenderer>();
@@ -86,6 +89,25 @@ namespace FootRace
             Ropes(runner, barrel);
             if (_race.Net != null) TheirRopes(runner);
             Smoke(dt, camera);
+            Mark(dt, camera);
+        }
+
+        /// <summary>Shows the player where their grappling hook would go. Looking for a ledge takes a while, so only ten times a second.</summary>
+        private void Mark(float dt, Vector3 camera)
+        {
+            if (!_race.You.HasHook) return;
+            if ((_look -= dt) <= 0)
+            {
+                _look = 0.1f;
+                _spot = _race.You.FindHook(_race.Looking) is var (_, at) ? CourseView.ToUnity(at) + Vector3.up * 0.5f : (Vector3?)null;
+            }
+            if (!_marker) _marker = AbilityModels.Marker(_library, _parent);
+            bool shown = _spot != null && _race.You.HookBack <= 0;
+            if (_marker.gameObject.activeSelf != shown) _marker.gameObject.SetActive(shown);
+            if (!shown) return;
+            _marker.position = _spot.Value;
+            _marker.rotation = Quaternion.LookRotation(_marker.position - camera);
+            _marker.localScale = Vector3.one * (Mathf.Max(1, Vector3.Distance(_marker.position, camera) / 14) * (1 + Mathf.Sin(Time.time * 6) * 0.12f));
         }
 
         /// <summary>Makes a model for anything new, and removes those of anything gone.</summary>
@@ -213,7 +235,7 @@ namespace FootRace
             return new Cloud { Body = body, Balls = balls };
         }
 
-        /// <summary>Ice, bubble, balloons and trail on someone.</summary>
+        /// <summary>Ice, bubble, balloons, trail, umbrella and hook on someone.</summary>
         private sealed class Worn
         {
             private readonly Racer _racer;
@@ -221,7 +243,9 @@ namespace FootRace
             private readonly ModelLibrary _library;
             private readonly Transform _parent;
             private GameObject _ice, _bubble, _balloons; // made the first time they're needed, which is never for most
-            private float _shielded, _floating, _trail;
+            private Transform _umbrella, _claw;
+            private LineRenderer _rope;
+            private float _shielded, _floating, _trail, _open;
 
             public Worn(Racer racer, ModelLibrary library, Transform parent, RaceShow show)
             {
@@ -259,8 +283,51 @@ namespace FootRace
                     _trail = 0.05f;
                     _show.Trail(feet + Vector3.up * (0.3f + UnityEngine.Random.value * 0.8f));
                 }
+                Umbrella(feet, dt);
+                Hook(feet);
                 _shielded = e.Shielded;
                 _floating = e.Floating;
+            }
+
+            /// <summary>It pops open over them, swinging a little as they drift down.</summary>
+            private void Umbrella(Vector3 feet, float dt)
+            {
+                _open = Mathf.MoveTowards(_open, _racer.IsGliding ? 1 : 0, dt * 9);
+                if (!_umbrella)
+                {
+                    if (_open <= 0) return;
+                    _umbrella = AbilityModels.Umbrella(_library, _parent);
+                }
+                if (_umbrella.gameObject.activeSelf != _open > 0) _umbrella.gameObject.SetActive(_open > 0);
+                if (_open <= 0) return;
+                var facing = CourseView.ToUnity(_racer.Body.Facing);
+                var turned = facing.sqrMagnitude > 0.01f ? Quaternion.LookRotation(facing) : Quaternion.identity;
+                float swing = Mathf.Sin(Time.time * 3.1f) * 5;
+                _umbrella.position = feet + turned * new Vector3(0.3f, 1.02f, 0.12f);
+                _umbrella.rotation = turned * Quaternion.Euler(9, 0, 6 + swing);
+                _umbrella.localScale = new Vector3(_open, 0.6f + 0.4f * _open, _open) * 1.15f;
+            }
+
+            private void Hook(Vector3 feet)
+            {
+                bool shown = _racer.HookedTo != null;
+                if (!_rope)
+                {
+                    if (!shown) return;
+                    _rope = _library.Line(RopeColour, RopeThick * 1.4f, _parent, 2);
+                    _claw = AbilityModels.Claw(_library, _parent);
+                }
+                if (_claw.gameObject.activeSelf != shown)
+                {
+                    _claw.gameObject.SetActive(shown);
+                    _rope.gameObject.SetActive(shown);
+                }
+                if (!shown) return;
+                Vector3 from = feet + Vector3.up, to = CourseView.ToUnity(_racer.HookedTo.Value) + Vector3.up * 0.35f;
+                _rope.SetPosition(0, from);
+                _rope.SetPosition(1, to);
+                _claw.position = to;
+                if (to != from) _claw.rotation = Quaternion.LookRotation(to - from);
             }
 
             private static void Put(GameObject thing, bool shown, Vector3 at)

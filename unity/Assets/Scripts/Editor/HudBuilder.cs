@@ -65,6 +65,7 @@ namespace FootRace.Editor
             Progress(hud, panels);
             Vitals(hud, panels);
             InHand(hud, panels);
+            Hook(hud, panels);
             Tips(hud, panels);
             Messages(hud, panels);
         }
@@ -228,11 +229,11 @@ namespace FootRace.Editor
             hud.UsesBadge = uses.gameObject;
 
             var pocket = Child("Pocket", item);
-            Pin(pocket, TopLeft, new Vector2(30, 74), new Vector2(330, 78));
+            Pin(pocket, TopLeft, new Vector2(30, 100), new Vector2(400, 78));
             hud.PocketHint = pocket.gameObject;
             Pin(KeyCap(pocket, "Q", 44), Left, Vector2.zero, Vector2.one * 44);
-            hud.Pockets = new RawImage[2];
-            for (int i = 0; i < 2; i++)
+            hud.Pockets = new RawImage[4];
+            for (int i = 0; i < hud.Pockets.Length; i++)
             {
                 var spare = Child("Spare", pocket);
                 Pin(spare, Left, new Vector2(58 + i * 84, 0), Vector2.one * 74);
@@ -242,6 +243,25 @@ namespace FootRace.Editor
                 look.raycastTarget = false;
                 hud.Pockets[i] = look;
             }
+        }
+
+        /// <summary>Above the health, for whoever has a grappling hook.</summary>
+        private static void Hook(Hud hud, Transform race)
+        {
+            var hook = Child("Hook", race);
+            Pin(hook, BottomLeft, new Vector2(Side + 16, 128), new Vector2(150, 96));
+            hud.Hook = hook.gameObject.AddComponent<CanvasGroup>();
+            var tile = Child("Tile", hook);
+            Pin(tile, Left, Vector2.zero, Vector2.one * 92);
+            Slab("Edge", tile, Ink, 18);
+            var face = Inset(Slab("Face", tile, Cream, 13), 5, 5, 5, 5);
+            var look = Fill("Icon", face, 4).gameObject.AddComponent<RawImage>();
+            look.texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/icons/upgrades/grappling_hook.png");
+            look.raycastTarget = false;
+            hud.HookWait = Slab("Wait", face, Ink.With(0.72f), 10);
+            hud.HookText = Text("Seconds", tile, "", 40, Cream, _sign, TextAlignmentOptions.Center, true);
+            Pin(KeyCap(hook, "G", 44), Right, new Vector2(0, 0), Vector2.one * 44);
+            hook.gameObject.SetActive(false);
         }
 
         private static CanvasGroup Tip(string name, Transform race, float up, float wide, params string[] parts)

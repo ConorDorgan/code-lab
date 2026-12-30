@@ -28,7 +28,7 @@ namespace FootRace
         private void FillFinish()
         {
             Again.onClick.AddListener(() => _do.Again());
-            Next.onClick.AddListener(() => _do.Next());
+            Next.onClick.AddListener(() => { if (_kit != null && _kit.CanChoose) OpenDraft(); else _do.Next(); });
             Back.onClick.AddListener(LeaveRace);
         }
 
@@ -36,6 +36,7 @@ namespace FootRace
         public void ShowFinish(float seconds, MatchRun match)
         {
             bool over = match != null && match.IsOver;
+            Meet(match?.Kit, null);
             Result.text = over && match.Courses.Count > 1 ? "Match complete!" : "Finished!";
             _shownTime = over ? match.Total : seconds;
             _counted = _nextTick = 0;
@@ -43,7 +44,7 @@ namespace FootRace
             // Only the usual rules count, or fast runners would make every best time meaningless.
             string course = match?.Courses[match.At].Id ?? _trying;
             float? best = course == null ? null : Comfort.Best(course);
-            _newBest = course != null && !_setup.HasCustomRules && (best == null || seconds < best);
+            _newBest = course != null && _setup.KeepsBestTimes && (match == null || match.Kit.Has.Count == 0) && (best == null || seconds < best);
             if (_newBest) Comfort.KeepBest(course, seconds);
             BestBadge.SetActive(false);
             Best.text = over && match.Courses.Count > 1 ? $"Last course {Clock(seconds)}" : best != null && !_newBest ? $"Your best {Clock(best.Value)}" : "";
@@ -58,7 +59,7 @@ namespace FootRace
             CardBody.sizeDelta = new Vector2(CardBody.sizeDelta.x, Mathf.Min(900, 150 + _scores.Count * 58));
 
             Next.gameObject.SetActive(match != null && !over);
-            Words(Next, "Next course");
+            Words(Next, _kit != null && _kit.CanChoose ? "Pick an upgrade" : "Next course");
             Again.gameObject.SetActive(!IsOnline && (match == null || over));
             Words(Again, over ? "Play again" : "Run it again");
             Words(Back, IsOnline ? "Leave race" : "Match setup");
@@ -71,6 +72,7 @@ namespace FootRace
         public void ShowFriendsFinish(OnlineMatch match, float? seconds, bool isNew)
         {
             bool racing = match.Now == OnlineMatch.Phase.Racing, over = match.Now == OnlineMatch.Phase.Over;
+            Meet(match.You.Kit, match);
             var rows = racing ? match.Players.Where(p => !p.HasLeft).OrderBy(p => match.TimeOf(p) ?? float.MaxValue).ToList() : match.Table.ToList();
             string Words(Entrant p) => racing ? match.TimeOf(p) is float t ? Clock(t) : "Still running" : $"{(p.LastPoints > 0 ? $"+{p.LastPoints}   " : "")}{p.Points} pts";
             CardTitle.text = racing ? "Results" : over ? "Final scores" : $"After course {match.Race + 1} of {match.Courses.Count}";
@@ -82,7 +84,7 @@ namespace FootRace
             int place = racing ? rows.FindIndex(p => p.IsYou) + 1 : over ? match.Table.ToList().FindIndex(p => p.IsYou) + 1 : match.You.LastPlace;
             bool all = over && match.Courses.Count > 1;
             Result.text = !all && seconds == null ? "Out of time!" : all && place == 1 ? "You win!" : all ? $"{Online.Place(place)} overall" : $"{Online.Place(place)} place!";
-            _newBest = racing && seconds is float now && !match.Setup.HasCustomRules && (Comfort.Best(match.Course.Id) is float best ? now < best : true);
+            _newBest = racing && seconds is float now && match.Setup.KeepsBestTimes && match.You.Kit.Has.Count == 0 && (Comfort.Best(match.Course.Id) is float best ? now < best : true);
             if (_newBest) Comfort.KeepBest(match.Course.Id, seconds.Value);
             BestBadge.SetActive(false);
             Best.text = "";
@@ -94,9 +96,9 @@ namespace FootRace
             for (int i = 0; i < rows.Count; i++) Score(i + 1, rows[i].Name, Words(rows[i]), rows[i].IsYou, RunnerColours.Get(rows[i].Colour));
             Card.SetActive(true);
             CardBody.sizeDelta = new Vector2(CardBody.sizeDelta.x, Mathf.Min(900, 150 + rows.Count * 58));
-            Next.gameObject.SetActive(over);
+            Next.gameObject.SetActive(over || _kit.CanChoose);
             Again.gameObject.SetActive(false);
-            Menus.Words(Next, "Back to the room");
+            Menus.Words(Next, over ? "Back to the room" : "Pick an upgrade");
             Menus.Words(Back, over ? "Leave room" : "Leave race");
             StartWith(Finish);
             ResultTime.text = seconds == null ? "" : Clock(racing ? 0 : seconds.Value);

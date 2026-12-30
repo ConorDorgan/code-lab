@@ -62,6 +62,7 @@ namespace FootRace
                 if (match.Now == OnlineMatch.Phase.Racing && _sentDone) _game.ShowResults(match);
                 else _game.Hud.Note($"{who.Name} left", "");
             };
+            match.Picked += who => _game.Menus.Picked();
             match.RaceOver += Over;
             match.Progress = id => Share(id == Room.Me ? _game.Race.You.Position.Z : _game.Race.Ghosts.Find(g => g.Id == id)?.Position.Z ?? 0);
             match.Begin();
@@ -132,7 +133,7 @@ namespace FootRace
         }
 
         /// <summary>What happens next, for someone who has finished.</summary>
-        public string Waiting => Match.Now == OnlineMatch.Phase.Results ? $"Next course in {Mathf.CeilToInt((float)Match.NextIn)}" :
+        public string Waiting => Match.Now == OnlineMatch.Phase.Results ? Match.You.Kit.CanChoose ? $"{Mathf.CeilToInt((float)Match.NextIn)} seconds to pick" : Match.Picking ? "Waiting for the others to pick" : $"Next course in {Mathf.CeilToInt((float)Match.NextIn)}" :
             Match.Now == OnlineMatch.Phase.Racing && Match.TimeLeft is double left ? $"{Mathf.CeilToInt((float)left)} seconds left for the others" : "";
 
         /// <summary>Runs the ticks that are due and says where this player is. Returns how far it is to the next tick, 0 to 1.</summary>

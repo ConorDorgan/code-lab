@@ -38,6 +38,8 @@ namespace FootRace
         {
             public Action Begin, CarryOn, Again, Next, Leave, Changed;
             public Action<string> Try;
+            /// <summary>Takes one of the upgrades on offer.</summary>
+            public Action<int> Pick;
         }
 
         public bool IsOpen => _open.Count > 0;
@@ -52,9 +54,9 @@ namespace FootRace
         private float _openedAt;
 
         private GameObject Top => _open.Count > 0 ? _open[_open.Count - 1] : null;
-        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish };
+        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish, DraftScreen };
 
-        public void Fill(IReadOnlyList<SectionDef> library, MatchSetup setup, IReadOnlyList<Texture2D> icons, Actions actions)
+        public void Fill(IReadOnlyList<SectionDef> library, MatchSetup setup, IReadOnlyList<Texture2D> icons, IReadOnlyList<Texture2D> upgradeIcons, Actions actions)
         {
             _library = library;
             _setup = setup;
@@ -74,6 +76,7 @@ namespace FootRace
             FillSetup(icons);
             FillFriends();
             FillFinish();
+            FillDraft(upgradeIcons);
             foreach (var screen in Screens) screen.SetActive(false);
             Curtain.alpha = 0;
         }
@@ -99,6 +102,7 @@ namespace FootRace
             var panel = (RectTransform)PauseRulesPanel.transform;
             panel.sizeDelta = new Vector2(panel.sizeDelta.x, 116 + 42 * Mathf.Min(rules.Count, 10));
             PauseRules.text = string.Join("\n", rules);
+            ShowOwned((friends?.You.Kit ?? match?.Kit)?.Has);
             Words(End, IsOnline ? "Leave race" : match == null ? "Back to setup" : "End match");
             PauseAgain.gameObject.SetActive(!IsOnline); // everyone else is still running
             StartWith(Pause);
@@ -139,7 +143,7 @@ namespace FootRace
             foreach (var screen in Screens) screen.SetActive(screen == top);
             _openedAt = Time.unscaledTime;
             Picture.InMenu = top;
-            bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish);
+            bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish) || top == DraftScreen;
             if (racing) Stage.Hide();
             else Stage.Show(top == Front || top == SettingsScreen || top == KeepScreen || top == SuggestScreen ? "Title" : top == LobbyScreen || top == FriendsScreen ? "Friends" : "Aside");
             var events = EventSystem.current;
@@ -154,7 +158,7 @@ namespace FootRace
         private GameObject First(GameObject screen)
         {
             Button first = screen == Front ? Solo : screen == Setup ? (Begin.interactable ? Begin : CoursesPage.activeSelf ? AddAll : RulesTab) : screen == Pause ? CarryOn : screen == Finish ? (Next.gameObject.activeSelf ? Next : Again.gameObject.activeSelf ? Again : Back)
-                : screen == LobbyScreen ? (Ready.gameObject.activeSelf && Ready.interactable ? Ready : CopyCode) : null;
+                : screen == DraftScreen ? FirstInDraft : screen == LobbyScreen ? (Ready.gameObject.activeSelf && Ready.interactable ? Ready : CopyCode) : null;
             if (screen == SettingsScreen) return FirstSetting;
             if (screen == KeepScreen) return PutBack.gameObject; // so pressing the same button twice can't keep a screen that can't be read
             if (screen == SuggestScreen) return LeaveSuggested.gameObject;
@@ -170,6 +174,7 @@ namespace FootRace
             if (!Top) return;
             if (Top == LobbyScreen) UpdateLobby();
             if (Top == Finish) UpdateFinish(dt);
+            if (Top == DraftScreen) UpdateDraft();
             if (Top == SettingsScreen) UpdateSettings();
             if (Top == KeepScreen) UpdateKeep();
             if (!Top) return;

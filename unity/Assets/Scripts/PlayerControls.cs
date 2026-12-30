@@ -22,7 +22,7 @@ namespace FootRace
         public bool AimHeld { get; private set; }
 
         private Vector2 _turn;
-        private bool _jump, _dive, _shove, _use, _switch, _restart;
+        private bool _jump, _dive, _shove, _use, _switch, _hook, _restart;
         private float _capturedAt;
 
         private void OnDisable() => Capture(false);
@@ -57,6 +57,7 @@ namespace FootRace
                 _dive |= keys.eKey.wasPressedThisFrame;
                 _shove |= keys.fKey.wasPressedThisFrame;
                 _switch |= keys.qKey.wasPressedThisFrame;
+                _hook |= keys.gKey.wasPressedThisFrame;
                 _restart |= keys.rKey.wasPressedThisFrame;
             }
             if (mouse == null) return;
@@ -74,8 +75,9 @@ namespace FootRace
         public bool TakeShove() => Take(ref _shove);
         public bool TakeUse() => Take(ref _use);
         public bool TakeSwitch() => Take(ref _switch);
+        public bool TakeHook() => Take(ref _hook);
         public bool TakeRestart() => Take(ref _restart);
-        public void Forget() => _jump = _dive = _shove = _use = _switch = _restart = false;
+        public void Forget() => _jump = _dive = _shove = _use = _switch = _hook = _restart = false;
 
         /// <summary>How far the mouse has turned the view since last asked, right and down.</summary>
         public Vector2 TakeTurn()

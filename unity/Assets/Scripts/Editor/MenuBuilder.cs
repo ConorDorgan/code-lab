@@ -34,7 +34,8 @@ namespace FootRace.Editor
             Room(menus, root.transform);
             Pause(menus, root.transform);
             Finish(menus, root.transform);
-            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish }) screen.SetActive(false);
+            Draft(menus, root.transform);
+            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen }) screen.SetActive(false);
         }
 
         // ---------- Title ----------
@@ -656,7 +657,137 @@ namespace FootRace.Editor
             menus.PauseRules = Text("Words", rules, "", 28, Cream, _body).Fit(18);
             Inset(menus.PauseRules.rectTransform, 30, 26, 30, 84);
             menus.PauseRulesPanel = rules.gameObject;
+            var owned = Board("Upgrades", pause);
+            Pin(owned, TopRight, new Vector2(-50, -50), new Vector2(520, 208));
+            owned.Comes(new Vector2(620, 0), 0.03f);
+            TextAt("Heading", owned, "Your upgrades", 36, Yellow, Top, new Vector2(0, -20), new Vector2(460, 56), _heavy);
+            menus.PauseOwned = Strip(owned, 5);
+            Inset((RectTransform)menus.PauseOwned.transform, 26, 16, 20, 88);
+            menus.PauseOwnedPanel = owned.gameObject;
             Help(pause, 30, true);
+        }
+
+        // ---------- Upgrades ----------
+
+        /// <summary>Pictures of the upgrades someone has, this many in a row.</summary>
+        private static UpgradeStrip Strip(Transform parent, int columns)
+        {
+            var rows = Fill("Owned", parent);
+            var grid = rows.gameObject.AddComponent<UnityEngine.UI.GridLayoutGroup>();
+            grid.cellSize = Vector2.one * 80;
+            grid.spacing = new Vector2(14, 12);
+            grid.constraint = UnityEngine.UI.GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = columns;
+            var strip = rows.gameObject.AddComponent<UpgradeStrip>();
+            var one = strip.Store = Child("One", rows);
+            Slab("Edge", one, Ink, 17);
+            var face = Inset(Slab("Face", one, Cream, 13), 4, 4, 4, 4);
+            Fill("Icon", face, 5).gameObject.AddComponent<RawImage>().raycastTarget = false;
+            var many = Child("Count", one);
+            Pin(many, BottomRight, new Vector2(10, -8), new Vector2(50, 36));
+            Slab("Edge", many, Ink, 12);
+            Inset(Slab("Face", many, Orange, 9), 3, 3, 3, 3);
+            Text("Number", many, "", 24, Cream, _heavy);
+            one.gameObject.SetActive(false);
+            return strip;
+        }
+
+        private static void Draft(Menus menus, Transform root)
+        {
+            var draft = Fill("Pick an Upgrade", root);
+            menus.DraftScreen = draft.gameObject;
+            menus.RarityColours = new[] { Muted, Green, Cyan, Orange };
+            TextAt("Title", draft, "Pick an upgrade", 92, Yellow, Top, new Vector2(0, -34), new Vector2(1500, 120), _sign, TextAlignmentOptions.Center, true).Comes(Vector2.zero, 0, 1.8f, -5);
+            menus.DraftOdds = TextAt("Odds", draft, "", 32, Cream, Top, new Vector2(0, -156), new Vector2(1500, 48), _heavy, TextAlignmentOptions.Center, true).Fit(20);
+            menus.Cards = new UpgradeCard[3];
+            for (int i = 0; i < 3; i++) menus.Cards[i] = Card(draft, i);
+            var others = Pin(Child("Friends", draft), Bottom, new Vector2(0, 172), new Vector2(1800, 60));
+            var line = others.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            line.spacing = 14;
+            line.childAlignment = TextAnchor.MiddleCenter;
+            line.childControlWidth = line.childControlHeight = line.childForceExpandWidth = line.childForceExpandHeight = false;
+            menus.Chip = FriendChip(others);
+            menus.DraftNote = TextAt("Note", draft, "", 40, Yellow, BottomRight, new Vector2(-60, 84), new Vector2(620, 60), _heavy, TextAlignmentOptions.Right, true).Fit(24);
+            menus.DraftOwned = Strip(draft, 9);
+            Pin((RectTransform)menus.DraftOwned.transform, BottomLeft, new Vector2(60, 50), new Vector2(860, 80));
+            menus.DraftOwned.GetComponent<UnityEngine.UI.GridLayoutGroup>().startCorner = UnityEngine.UI.GridLayoutGroup.Corner.LowerLeft; // a second row goes above
+            menus.DraftOwned.GetComponent<UnityEngine.UI.GridLayoutGroup>().childAlignment = TextAnchor.LowerLeft;
+            menus.DraftNext = Button("Next", draft, "Next course", Green, Ink, BottomRight, new Vector2(-60, 50), new Vector2(430, 112), 44, "forward");
+            menus.DraftNext.Comes(new Vector2(0, -240));
+        }
+
+        private static PickChip FriendChip(Transform parent)
+        {
+            var root = Child("Friend", parent);
+            root.sizeDelta = new Vector2(238, 60);
+            Slab("Edge", root, Ink, 16);
+            Inset(Slab("Face", root, Plate, 12), 4, 4, 4, 4);
+            var chip = root.gameObject.AddComponent<PickChip>();
+            var badge = Slab("Badge", root, Cream, 6);
+            Pin(badge, Left, new Vector2(12, 0), new Vector2(14, 36));
+            chip.Badge = badge.GetComponent<Image>();
+            chip.Name = Text("Name", root, "", 25, Cream, _body, TextAlignmentOptions.Left).Fit(15);
+            Inset(chip.Name.rectTransform, 36, 0, 66, 0);
+            chip.Dots = TextAt("Dots", root, "", 34, Yellow, Right, new Vector2(-8, 6), new Vector2(50, 50), _heavy);
+            var window = Slab("Window", root, Cream, 10);
+            Pin(window, Right, new Vector2(-7, 0), Vector2.one * 46);
+            chip.Icon = Fill("Icon", window, 2).gameObject.AddComponent<RawImage>();
+            chip.Icon.raycastTarget = false;
+            chip.Window = window.gameObject;
+            root.gameObject.SetActive(false);
+            return chip;
+        }
+
+        /// <summary>A signboard with the upgrade's picture in a window, in the colour of how rare it is.</summary>
+        private static UpgradeCard Card(Transform draft, int index)
+        {
+            const float wide = 440, tall = 570;
+            var holder = Child($"Card {index + 1}", draft);
+            Pin(holder, Middle, new Vector2((index - 1) * (wide + 56), 6), new Vector2(wide, tall));
+            holder.Comes(new Vector2(0, -900), 0.05f + index * 0.07f, 1, (1 - index) * 7);
+            var root = Slab("Edge", holder, Ink, 30);
+            root.GetComponent<Image>().raycastTarget = true;
+            var card = holder.gameObject.AddComponent<UpgradeCard>();
+            var side = Inset(Slab("Side", root, Muted, 25), 6, 6, 6, 6);
+            Inset(Slab("Shade", side, Ink.With(0.4f), 25), 0, 0, 0, 0);
+            var face = Inset(Slab("Face", root, Plate, 25), 6, 18, 6, 6);
+            Inset((RectTransform)Tiled("Grip", face, "Weave", 46, 0.045f).transform, 8, 8, 8, 8);
+            var window = Slab("Window", face, Muted, 20);
+            Pin(window, Top, new Vector2(0, -16), new Vector2(wide - 44, 296));
+            Inset(Slab("Paper", window, Cream, 14), 8, 8, 8, 8);
+            var rays = Raw("Rays", window, "Rays", Muted);
+            Pin(rays.rectTransform, Middle, Vector2.zero, Vector2.one * 276);
+            var icon = Child("Icon", window).gameObject.AddComponent<RawImage>();
+            Pin(icon.rectTransform, Middle, Vector2.zero, Vector2.one * 258);
+            icon.raycastTarget = false;
+            card.Icon = icon;
+            var rarity = Tag("Rarity", face, "", 26, Muted, Ink, out var kind);
+            Pin(rarity, Top, new Vector2(0, -288), new Vector2(230, 50));
+            card.Rarity = kind;
+            card.Name = TextAt("Name", face, "", 42, Yellow, Top, new Vector2(0, -344), new Vector2(wide - 50, 60), _heavy).Fit(26);
+            card.Words = TextAt("Words", face, "", 29, Cream, Top, new Vector2(0, -404), new Vector2(wide - 64, 82), _body, TextAlignmentOptions.Top).Fit(22);
+            card.Words.textWrappingMode = TextWrappingModes.Normal;
+            var key = KeyCap(face, (index + 1).ToString(), 48);
+            Pin(key, BottomLeft, new Vector2(18, 16), Vector2.one * 48);
+            var have = Tag("Have", face, "", 24, Cream, Ink, out var many);
+            Pin(have, BottomRight, new Vector2(-18, 16), new Vector2(190, 46));
+            card.Have = many;
+            card.HaveTag = have.gameObject;
+            var stamp = Tag("Stamp", face, "Picked!", 52, Green, Ink, out _);
+            Pin(stamp, Top, new Vector2(0, -118), new Vector2(330, 92));
+            stamp.localRotation = Quaternion.Euler(0, 0, 9);
+            stamp.Comes(Vector2.zero, 0, 2.6f, -24);
+            stamp.gameObject.SetActive(false);
+            card.Stamp = stamp.gameObject;
+            card.Cover = Slab("Cover", root, Ink.With(0.72f), 30).gameObject; // over the ones that weren't picked
+            card.Cover.SetActive(false);
+            card.Tinted = new[] { side.GetComponent<Image>(), window.GetComponent<Image>(), rarity.GetChild(0).GetComponent<Image>() };
+
+            card.Button = root.gameObject.AddComponent<Button>();
+            card.Button.targetGraphic = face.GetComponent<Image>();
+            card.Button.transition = UnityEngine.UI.Selectable.Transition.None;
+            Feel(root, face, Frame(root, 40, 0), 1.05f);
+            return card;
         }
 
         private static void Finish(Menus menus, Transform root)

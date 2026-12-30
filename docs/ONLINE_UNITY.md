@@ -29,6 +29,9 @@ first: this page is about what's different.
 | `Online.cs` | Has `Game` load and run each course when the match says so |
 | `GhostView.cs` | Draws a friend: colour, name, animation, health, what they hold. `Tumbles` makes them go limp, from one bit in their messages |
 
+**Upgrades:** every computer rolls the same offers for everyone from the match's seed, so they're never sent. A player asks for one with `Pick`, and it's theirs when the host tells everyone
+with `Picked`. There are 5 seconds to see the results and 20 to choose, then the host picks at random for whoever hasn't. The next course starts 3 seconds after the last pick.
+
 Everything in `Race/Net` is without Unity. `dotnet test tests-online` plays whole matches with it over a pretend network that delays, loses and reorders messages.
 
 ## Rules it keeps
