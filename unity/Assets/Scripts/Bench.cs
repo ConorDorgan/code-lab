@@ -252,7 +252,7 @@ namespace FootRace
         {
             if (what == "all") return;
             if (what == "limits") { Picture.Unlimited = to <= 0; return; } // vsync and frame limits, as the player has them
-            if (what == "preset") { Picture.Change(p => p.Use((Preset)Enum.GetValues(typeof(Preset)).GetValue((int)to))); return; }
+            if (what == "preset") { Picture.Change(p => p.Use(new[] { Preset.Low, Preset.Medium, Preset.High, Preset.Ultra }[(int)to])); return; }
             if (Application.isEditor) return;
             var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
             switch (what)

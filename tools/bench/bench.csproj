@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../build/FootRace.Core.csproj" />
+    <Compile Include="../../unity/Assets/Scripts/Race/**/*.cs" LinkBase="Race" />
+    <Compile Include="../../race-tests/CourseBot.cs" />
+    <Content Include="../../race-tests/routes.json;../../core/Runtime/Resources/sections.txt;plan.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
