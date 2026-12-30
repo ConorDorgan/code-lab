@@ -251,6 +251,7 @@ namespace FootRace
             if (what == "vsync") { QualitySettings.vSyncCount = (int)to; return; }
             if (what == "cap") { Application.targetFrameRate = (int)to; return; }
             if (Application.isEditor) return;
+            if (what == "lod") { QualitySettings.meshLodThreshold = to; return; }
             var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
             switch (what)
             {
