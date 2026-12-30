@@ -15,6 +15,7 @@ namespace FootRace
     public sealed class Picture : MonoBehaviour
     {
         private static readonly (float From, float To)[] Fogs = { (75, 210), (100, 290), (130, 380) };
+        private static readonly float[] Simpler = { 4, 1.5f, 0.5f }; // how many dots out a simpler version of a model may be
         private const float PastFog = 20; // everything further is the colour of the fog, so isn't drawn
 
         public Camera[] Cameras = new Camera[0];
@@ -24,9 +25,12 @@ namespace FootRace
         public static PictureSettings Now { get; private set; } = new PictureSettings();
         /// <summary>A menu is open, so frames can be drawn less often.</summary>
         public static bool InMenu;
+        /// <summary>Draws as fast as it can, whatever the settings say. Only for measuring.</summary>
+        public static bool Unlimited;
 
         private static RenderPipelineAsset _usual;
         private static int _usualSync;
+        private static float _usualLod;
         private static UniversalRenderPipelineAsset _pipeline;
         private static Picture _it;
 
@@ -39,10 +43,11 @@ namespace FootRace
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Begin()
         {
-            InMenu = false;
+            InMenu = Unlimited = false;
             Now = PictureSettings.Load();
             _usual = QualitySettings.renderPipeline;
             _usualSync = QualitySettings.vSyncCount;
+            _usualLod = QualitySettings.meshLodThreshold;
             _pipeline = Instantiate((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline);
             _pipeline.name = "Player's Pipeline";
             QualitySettings.renderPipeline = _pipeline;
@@ -59,6 +64,7 @@ namespace FootRace
             if (!Application.isEditor) return;
             QualitySettings.renderPipeline = _usual;
             QualitySettings.vSyncCount = _usualSync;
+            QualitySettings.meshLodThreshold = _usualLod;
         }
 
         /// <summary>Uses and keeps these settings.</summary>
@@ -82,6 +88,7 @@ namespace FootRace
             _pipeline.cascade2Split = 0.28f;
             _pipeline.cascade4Split = new Vector3(0.1f, 0.25f, 0.5f);
             if (s.Shadows > 0) _pipeline.mainLightShadowmapResolution = PictureSettings.ShadowMaps[s.Shadows];
+            QualitySettings.meshLodThreshold = Simpler[s.Detail];
             Upscale();
             if (_it) _it.Look();
         }
@@ -152,6 +159,12 @@ namespace FootRace
 
         private void Update()
         {
+            if (Unlimited)
+            {
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = -1;
+                return;
+            }
             var s = Now;
             int menus = InMenu ? s.MenuLimit : 0, limit = _away && s.AwayLimit > 0 ? s.AwayLimit : menus > 0 && (s.Limit == 0 || menus < s.Limit) ? menus : s.Limit;
             // Waiting for the screen ignores any limit, so a slower limit waits for every second, third or fourth picture, or if it won't divide, doesn't wait.

@@ -154,6 +154,7 @@ namespace FootRace
             Choose(1, "Corner shading", "box", () => UpTo(4), () => P.Occlusion, s => Steps[s], s => Tune(p => p.Occlusion = s), "Darkens corners and where things touch the ground (ambient occlusion). Lovely, but heavy on laptops.", "High");
             Turn(1, "Bloom", "flash", () => P.Bloom, on => Tune(p => p.Bloom = on), "A soft glow around the brightest things.", "Medium");
             Choose(1, "View distance", "flag", () => UpTo(3), () => P.Distance, d => Distances[d], d => Tune(p => p.Distance = d), "How far ahead the course is drawn before it fades into the haze.", "Low");
+            Choose(1, "Scenery detail", "box", () => UpTo(3), () => P.Detail, d => Steps[d + 1], d => Tune(p => p.Detail = d), "How soon things in the distance are drawn with simpler shapes.", "Medium");
         }
 
         private void SoundPage()
