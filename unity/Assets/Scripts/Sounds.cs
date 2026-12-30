@@ -31,6 +31,8 @@ namespace FootRace
             else Debug.LogError($"There's no sound called {sound}. Rebuild the courses scene if it's new.");
         }
 
+        private void OnApplicationFocus(bool here) => AudioListener.volume = here || Comfort.SoundAway || Application.isEditor ? 1 : 0;
+
         /// <summary>volume is 0 to 1.</summary>
         public void SetVolume(float volume)
         {

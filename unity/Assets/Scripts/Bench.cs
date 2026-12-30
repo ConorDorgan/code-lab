@@ -74,8 +74,7 @@ namespace FootRace
             _game = FindAnyObjectByType<Game>();
             _tips = Array.ConvertAll(TipKeys, k => PlayerPrefs.GetInt(k, 0));
             Application.runInBackground = true;
-            QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = -1;
+            Picture.Unlimited = true;
             // Each line: name, course, seconds, kind (run, mess or friends), then settings like msaa=1.
             foreach (var line in File.ReadAllLines(Path.Combine(_folder, "plan.txt")))
             {
@@ -104,6 +103,7 @@ namespace FootRace
             {
                 IsOver = true;
                 _game.Driver = null;
+                Picture.Unlimited = false;
                 for (int i = 0; i < _tips.Length; i++) PlayerPrefs.SetInt(TipKeys[i], _tips[i]);
                 Say("over");
                 foreach (var watch in _counts.Values) watch.Dispose();
@@ -248,8 +248,7 @@ namespace FootRace
         private void Change(string what, float to)
         {
             if (what == "all") return;
-            if (what == "vsync") { QualitySettings.vSyncCount = (int)to; return; }
-            if (what == "cap") { Application.targetFrameRate = (int)to; return; }
+            if (what == "limits") { Picture.Unlimited = to <= 0; return; } // vsync and frame limits, as the player has them
             if (Application.isEditor) return;
             if (what == "lod") { QualitySettings.meshLodThreshold = to; return; }
             var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;

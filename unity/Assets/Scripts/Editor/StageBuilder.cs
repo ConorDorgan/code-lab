@@ -42,11 +42,10 @@ namespace FootRace.Editor
             var eye = new GameObject("Title Camera");
             eye.transform.SetParent(stage.transform, false);
             var camera = eye.AddComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = RenderSettings.fogColor;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 400;
-            camera.GetUniversalAdditionalCameraData().renderPostProcessing = false; // or the outlines round distant boxes show through the runner
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true; // it doesn't look at the outlines' layer, so has none
             stage.Camera = camera;
             stage.Shots = new[]
             {

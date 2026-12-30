@@ -127,7 +127,7 @@ namespace FootRace
         private static bool EventSystemReady => UnityEngine.EventSystems.EventSystem.current;
 
         private static List<UnityEngine.UI.Selectable> Parts(IEnumerable<SettingRow> rows) =>
-            rows.Select(r => r.Slider.gameObject.activeSelf ? (UnityEngine.UI.Selectable)r.Slider : r.Switch).ToList();
+            rows.Select(r => r.Main).ToList();
 
         private static void Column(List<UnityEngine.UI.Selectable> parts, UnityEngine.UI.Selectable above, UnityEngine.UI.Selectable below)
         {
