@@ -74,7 +74,7 @@ namespace FootRace
         private float _coyote, _buffer, _stun, _stateTime, _regrab, _wallCoyote, _noSteer, _loose, _settle, _climbTime, _fell, _falling;
         private Vector3 _carried;
         private int _airJumpsLeft;
-        private bool _rising, _diveUsed, _wasGrounded, _bounced;
+        private bool _rising, _diveUsed, _wasGrounded, _bounced, _airJumped;
         private Vector2 _facing = Vector2.UnitY, _ledgeDirection, _wallNormal, _wallAlong;
         private Vector2 _lastWall; // can't run on a wall facing this way again until landing
 
@@ -119,7 +119,7 @@ namespace FootRace
 
         private Vector3 Walk(RunnerInput input, bool grounded, float dt, Vector3 carried, float spring)
         {
-            if (grounded && Stats.Has(Ability.SpringLanding) && _fell >= SpringRules.MinFallSpeed && _stun <= 0) grounded = !Bounce();
+            if (grounded && Stats.Has(Ability.SpringLanding) && _fell >= LeastBounce && _stun <= 0) grounded = !Bounce();
             if (grounded && !_wasGrounded) Land(carried);
             bool left = _wasGrounded;
             _wasGrounded = grounded;
@@ -151,7 +151,11 @@ namespace FootRace
                 v.Z = flat.Y;
                 if (_buffer > 0 && (_coyote > 0 || _airJumpsLeft > 0))
                 {
-                    if (_coyote <= 0) _airJumpsLeft--;
+                    if (_coyote <= 0)
+                    {
+                        _airJumpsLeft--;
+                        _airJumped = true;
+                    }
                     if (grounded)
                     {
                         // Whatever they stand on throws them.
@@ -244,6 +248,9 @@ namespace FootRace
             _lastWall = Vector2.Zero;
         }
 
+        /// <summary>With jump upgrades an ordinary jump also lands fast, and mustn't bounce every time.</summary>
+        private float LeastBounce => Math.Max(SpringRules.MinFallSpeed, Stats.JumpVelocity * (float)Math.Sqrt(FallGravity) * 1.08f);
+
         private bool Bounce()
         {
             Velocity = new Vector3(Velocity.X, SpringRules.BounceSpeed(_fell), Velocity.Z);
@@ -258,6 +265,14 @@ namespace FootRace
         {
             bool was = _bounced;
             _bounced = false;
+            return was;
+        }
+
+        /// <summary>True once after a jump in mid-air.</summary>
+        public bool TakeAirJump()
+        {
+            bool was = _airJumped;
+            _airJumped = false;
             return was;
         }
 
@@ -531,7 +546,7 @@ namespace FootRace
             LimpLeft = Stagger = _falling = 0;
             _carried = default;
             _airJumpsLeft = 0;
-            _rising = _diveUsed = _wasGrounded = _bounced = IsGliding = false;
+            _rising = _diveUsed = _wasGrounded = _bounced = _airJumped = IsGliding = false;
             _lastWall = Vector2.Zero;
             Enter(RunnerState.Normal);
         }

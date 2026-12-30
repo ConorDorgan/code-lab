@@ -23,6 +23,7 @@ namespace FootRace
         public virtual void Flash(Vector3 at, bool yours = true) { }
         public virtual void Dust(Vector3 at) { }
         public virtual void Fist(Vector3 feet, Vector3 way) { }
-        public virtual void Ring(Vector3 feet) { }
+        /// <summary>A ring that spreads this far.</summary>
+        public virtual void Ring(Vector3 feet, float reach = 11) { }
     }
 }

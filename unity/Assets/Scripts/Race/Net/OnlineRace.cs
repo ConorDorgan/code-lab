@@ -55,7 +55,7 @@ namespace FootRace
         }
 
         /// <summary>Lines everyone up at the start, each in the same place on every computer.</summary>
-        internal List<Ghost> Enter(Race race, CharacterStats stats)
+        internal List<Ghost> Enter(Race race)
         {
             _race = race;
             _ghosts = new List<Ghost>();
@@ -65,7 +65,7 @@ namespace FootRace
                 var p = _players[i];
                 var spot = start + Vector3.UnitX * ((i - (_players.Count - 1) / 2f) * Apart);
                 if (p.IsYou) race.You.Place(spot, Vector3.Zero);
-                else _ghosts.Add(new Ghost(p.Id, p.Name, p.Colour, stats, race.Run, spot, Send));
+                else _ghosts.Add(new Ghost(p.Id, p.Name, p.Colour, _match.StatsOf(p), race.Run, spot, Send));
             }
             return _ghosts;
         }
@@ -104,7 +104,7 @@ namespace FootRace
                 Facing = (float)Math.Atan2(you.Body.Facing.X, you.Body.Facing.Z), Animation = animation ?? "Idle", Health = you.Health.Current / you.Health.Most, Item = _race.Hands.InHand?.Item.Id ?? "",
                 Looks = If(_race.Run.Time < you.Body.ImmuneUntil, Looks.Safe) | If(you.Gone, Looks.Gone) | If(you.Body.Grounded, Looks.Grounded) | If(e.Frozen > 0, Looks.Frozen) |
                     If(e.Shielded > 0, Looks.Shielded) | If(e.Covered > 0, Looks.Covered) | If(e.Floating > 0, Looks.Floating) | If(e.Boosted > 0, Looks.Boosted) |
-                    If(you.IsLimp, Looks.Limp) | If(_race.Aim.Active, Looks.Aiming)
+                    If(you.IsLimp, Looks.Limp) | If(_race.Aim.Active, Looks.Aiming) | If(you.IsGliding, Looks.Gliding) | If(you.HookedTo != null, Looks.Hooked)
             });
         }
 
@@ -123,6 +123,9 @@ namespace FootRace
         internal void Fired(WeaponDef w, Vector3 from, Vector3 velocity, Racer target = null) => Send(new Message { Type = Say.Show, Shown = Shown.Shot, Item = w.Id, P = from, V = velocity, To = IdOf(target) });
         internal void RopeOver() => Send(new Message { Type = Say.Show, Shown = Shown.RopeOver, Item = "" });
         internal void Shoved() => Send(new Message { Type = Say.Show, Shown = Shown.Shove, Item = "", P = _race.You.Position });
+
+        internal void Hooked(Vector3 to) => Send(new Message { Type = Say.Show, Shown = Shown.Hook, Item = "", P = to });
+        internal void Bounced() => Send(new Message { Type = Say.Show, Shown = Shown.Bounce, Item = "", P = _race.You.Position });
 
         private static ushort IdOf(Racer racer) => (racer as Ghost)?.Id ?? 0;
 
@@ -197,6 +200,14 @@ namespace FootRace
                     else _race.Shots.See(from, w, m.P, m.V);
                     break;
                 case Shown.RopeOver: Ropes.RemoveAll(r => r.From == from); break;
+                case Shown.Hook:
+                    from.Hooks(m.P);
+                    _race.SoundAt("rope_pull", from.Position);
+                    break;
+                case Shown.Bounce:
+                    _race.Show.Ring(m.P, SpringRules.LaunchRadius);
+                    _race.SoundAt("balloon_up", m.P);
+                    break;
                 case Shown.Shove: _race.SoundAt("shove_whoosh", m.P, 25); break;
             }
         }

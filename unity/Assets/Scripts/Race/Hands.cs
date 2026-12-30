@@ -86,14 +86,23 @@ namespace FootRace
             if (InHand.Weapon == null)
             {
                 if (!_race.Pickups.Use(InHand.Item.Id)) return;
-                Lose();
+                if (!Lucky()) Lose();
             }
             else
             {
                 if (!Fire()) return;
+                if (Lucky()) InHand.Weapon.Refund();
                 if (InHand.Uses <= 0) Lose();
             }
             _spent = InHand == null;
+        }
+
+        /// <summary>A Lucky Clover sometimes makes a use free.</summary>
+        private bool Lucky()
+        {
+            if (!_race.You.Motor.Stats.UseIsFree(_race.Rng)) return false;
+            _race.Show.Note("Lucky!", "Your clover made that one free.");
+            return true;
         }
 
         private bool Fire()

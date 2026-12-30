@@ -30,6 +30,8 @@ namespace FootRace
         public ItemDef Item { get; private set; }
         /// <summary>Knocked off their feet.</summary>
         public override bool IsLimp => !HasLeft && (Looks & Looks.Limp) != 0;
+        public override bool IsGliding => !Gone && (Looks & Looks.Gliding) != 0;
+        public override Vector3? HookedTo => !Gone && (Looks & Looks.Hooked) != 0 ? _hook : null;
         public bool IsAiming => (Looks & Looks.Aiming) != 0;
         /// <summary>The platform they're standing on.</summary>
         public Block Standing { get; private set; }
@@ -48,6 +50,7 @@ namespace FootRace
         private readonly Action<Message> _send;
         private readonly List<Seen> _seen = new List<Seen>();
         private Vector3 _velocity;
+        private Vector3? _hook;
         private uint _last;
         private bool _heard;
         private double _clock, _heardAt, _pulledAt = double.NegativeInfinity, _hitAt = double.NegativeInfinity;
@@ -104,6 +107,9 @@ namespace FootRace
                 if (i.Id == id) return i;
             return null;
         }
+
+        /// <summary>They threw their grappling hook, and it caught here.</summary>
+        public void Hooks(Vector3 at) => _hook = at;
 
         public void Leave()
         {

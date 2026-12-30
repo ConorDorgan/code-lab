@@ -84,6 +84,9 @@ namespace FootRace.Core
             ReadyAt = now + Weapon.Cooldown;
             return true;
         }
+
+        /// <summary>Gives the last shot back, when CharacterStats.UseIsFree says it was free.</summary>
+        public void Refund() => Shots++;
     }
 
     /// <summary>A shot in flight. Send this once and every player can draw the whole flight.</summary>

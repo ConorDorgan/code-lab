@@ -192,9 +192,9 @@ namespace FootRace
             else _wire.Send(0, m.Write(), m.CanBeLost);
         }
 
-        private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End;
+        private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End || type == Say.Picked;
         private static bool IsForOne(Say type) => type == Say.Hit || type == Say.Pull || type == Say.Place || type == Say.Effect;
-        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done;
+        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done || type == Say.Pick;
         private static bool IsForOthers(Say type) => type == Say.At || type == Say.Show;
 
         /// <summary>The host: gives a message to whoever should have it.</summary>

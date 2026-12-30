@@ -21,6 +21,9 @@ namespace FootRace.Online.Tests
         public Race Race;
         /// <summary>What this player presses each tick.</summary>
         public Func<Friend, Orders> Plays = f => default;
+        /// <summary>Which upgrade this player takes. Null to never choose.</summary>
+        public Func<Friend, int?> Picks = f => 0;
+        public List<UpgradeDef> Extra = new List<UpgradeDef>();
         public readonly List<string> Said = new List<string>();
         public int Races, Goes;
         /// <summary>Its computer is busy, so nothing runs.</summary>
@@ -69,7 +72,7 @@ namespace FootRace.Online.Tests
         {
             Races++;
             Net = new OnlineRace(Room, Match);
-            Race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Match.Course }), Match.Setup.Stats(), Show, Match.Seed + Room.Me, Match.Setup.Rules(), Net);
+            Race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Match.Course }), Match.Setup.Stats(Match.You.Kit.Has.Concat(Extra)), Show, Match.Seed + Room.Me, Match.Setup.Rules(), Net);
             _ran = 0;
             _finished = false;
             Match.Loaded();
@@ -80,6 +83,7 @@ namespace FootRace.Online.Tests
             if (Asleep) return;
             Room.Step();
             Match?.Step();
+            if (Match != null && Match.Now == OnlineMatch.Phase.Results && Match.You.Kit.CanChoose && Picks(this) is int pick) Match.PickHere(pick);
             if (Match == null || Net == null || Match.Now != OnlineMatch.Phase.Racing) return;
             long due = (long)((_net.Now - _goneAt) / CourseRun.Tick);
             for (; _ran < due; _ran++) Race.Step(Plays(this));

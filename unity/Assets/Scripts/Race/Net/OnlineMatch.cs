@@ -13,6 +13,7 @@ namespace FootRace
         public int Colour;
         public bool IsYou, HasLeft;
         public int Points, LastPoints, LastPlace;
+        public readonly Kit Kit = new Kit();
         /// <summary>One for each course so far. Null for one they didn't finish.</summary>
         public readonly List<float?> Times = new List<float?>();
     }
@@ -26,7 +27,9 @@ namespace FootRace
         public enum Phase { Loading, Racing, Results, Over }
 
         public const double LoadWait = 25, Overtime = Match.OvertimeSeconds, ResultsTime = 10, Countdown = 3;
-        private static readonly int[] PointsByPlace = { 10, 8, 6, 5, 4, 3, 2, 2 }; // as in core's Match, which also deals out upgrades. The last course counts double
+        /// <summary>With upgrades on: a look at the results, time to pick, and a moment to see what everyone took. It moves on early once they all have.</summary>
+        public const double ResultsLook = 5, PickTime = ResultsLook + Match.DraftSeconds, PickedLook = 3;
+        private static readonly int[] PointsByPlace = { 10, 8, 6, 5, 4, 3, 2, 2 }; // as in core's Match, which can't play courses the host picked. The last course counts double
 
         public readonly IReadOnlyList<SectionDef> Courses;
         public readonly MatchSetup Setup;
@@ -48,7 +51,14 @@ namespace FootRace
         /// <summary>Seconds until the race is stopped, once someone has finished. Null before that.</summary>
         public double? TimeLeft => Now == Phase.Racing && _firstAt is double at ? Math.Max(0, at + Overtime - _now()) : (double?)null;
         /// <summary>Seconds until the next course.</summary>
-        public double NextIn => Now == Phase.Results ? Math.Max(0, _overAt + ResultsTime - _now()) : 0;
+        public double NextIn => Now == Phase.Results ? Math.Max(0, NextAt - _now()) : 0;
+        private double NextAt => !Setup.HasUpgrades ? _overAt + ResultsTime : _settledAt is double at ? Math.Max(_overAt + ResultsLook, at + PickedLook) : _overAt + PickTime;
+        /// <summary>Is anyone still picking an upgrade?</summary>
+        public bool Picking => Now == Phase.Results && Present.Any(p => p.Kit.CanChoose);
+        /// <summary>Seconds since the race ended.</summary>
+        public double SinceOver => _now() - _overAt;
+
+        public CharacterStats StatsOf(Entrant who) => Setup.Stats(who.Kit.Has);
 
         /// <summary>Load Course and call Loaded.</summary>
         public event Action CourseStarts;
@@ -59,6 +69,8 @@ namespace FootRace
         /// <summary>The race is over and the points are in.</summary>
         public event Action RaceOver;
         public event Action<Entrant> PlayerLeft;
+        /// <summary>Someone has their upgrade.</summary>
+        public event Action<Entrant> Picked;
 
         /// <summary>How far along the course someone is, 0 to 1. The host uses it to place whoever didn't finish.</summary>
         public Func<ushort, float> Progress = id => 0;
@@ -68,7 +80,9 @@ namespace FootRace
         private readonly HashSet<ushort> _ready = new HashSet<ushort>();
         private readonly Dictionary<ushort, float> _times = new Dictionary<ushort, float>();
         private double _loadingAt, _overAt;
-        private double? _firstAt;
+        private double? _firstAt, _settledAt;
+        private readonly Rng _deals; // the same on every computer, so nobody has to send the offers
+        private readonly IReadOnlyList<UpgradeDef> _pool;
         private bool _gone, _sentEnd, _sentNext, _reopened;
 
         public OnlineMatch(Room room, Message start, IReadOnlyList<SectionDef> library, Func<double> now)
@@ -80,6 +94,8 @@ namespace FootRace
             Seed = start.Seed;
             Courses = new MatchRun(Setup, library, new Rng(Seed)).Courses;
             Players = start.Seats.Select(s => new Entrant { Id = s.Id, Name = Room.CleanName(s.Name), Colour = s.Colour, IsYou = s.Id == room.Me }).ToList();
+            _deals = new Rng(Seed ^ 0x9e3779b97f4a7c15);
+            _pool = Setup.Upgrades(false);
             room.Heard += Hear;
         }
 
@@ -96,10 +112,14 @@ namespace FootRace
         /// <summary>This computer's player crossed the line.</summary>
         public void FinishedHere(float seconds) => _room.Send(new Message { Type = Say.Done, Race = (byte)Race, Time = seconds });
 
+        /// <summary>This computer's player wants one of the upgrades on offer. It's theirs once Picked says so.</summary>
+        public void PickHere(int index) => _room.Send(new Message { Type = Say.Pick, Race = (byte)Race, Number = (ushort)index });
+
         public void Step()
         {
-            if (!_room.IsHost || Race < 0) return;
             double now = _now();
+            if (Now == Phase.Results && !Picking) _settledAt ??= now;
+            if (!_room.IsHost || Race < 0) return;
             switch (Now)
             {
                 case Phase.Loading: CheckGo(now - _loadingAt >= LoadWait); break;
@@ -107,7 +127,10 @@ namespace FootRace
                     if (!_sentEnd && (_firstAt is double at && now - at >= Overtime || Present.All(p => _times.ContainsKey(p.Id)))) SendEnd();
                     break;
                 case Phase.Results:
-                    if (!_sentNext && now - _overAt >= ResultsTime) SendNext(Race + 1);
+                    if (_sentNext || now < NextAt) break;
+                    // Out of time, so anyone still thinking gets one at random.
+                    foreach (var p in Present.Where(p => p.Kit.CanChoose).ToList()) SendPicked(p, _host.Next(p.Kit.Offer.Count));
+                    SendNext(Race + 1);
                     break;
                 case Phase.Over:
                     if (_reopened) break;
@@ -116,6 +139,10 @@ namespace FootRace
                     break;
             }
         }
+
+        private readonly Random _host = new Random();
+
+        private void SendPicked(Entrant who, int index) => _room.Send(new Message { Type = Say.Picked, Race = (byte)Race, You = who.Id, Number = (ushort)index });
 
         private void SendNext(int race)
         {
@@ -145,7 +172,8 @@ namespace FootRace
                 Race = m.Race;
                 Now = Phase.Loading;
                 _loadingAt = _now();
-                _firstAt = null;
+                _firstAt = _settledAt = null;
+                foreach (var p in Players) p.Kit.Close(); // whoever left without picking
                 _gone = _sentEnd = _sentNext = false;
                 _ready.Clear();
                 _times.Clear();
@@ -170,6 +198,12 @@ namespace FootRace
                     _firstAt ??= _now();
                     Finished?.Invoke(who, _times.Values.Count(t => t < m.Time) + 1);
                     break;
+                case Say.Pick when _room.IsHost && Now == Phase.Results && !_sentNext && Present.FirstOrDefault(p => p.Id == m.From) is Entrant picker && picker.Kit.CanChoose && m.Number < picker.Kit.Offer.Count:
+                    SendPicked(picker, m.Number);
+                    break;
+                case Say.Picked when Now == Phase.Results && Players.FirstOrDefault(p => p.Id == m.You) is Entrant picked && picked.Kit.Take(m.Number):
+                    Picked?.Invoke(picked);
+                    break;
                 case Say.End when Now == Phase.Racing:
                     Score(m.Seats);
                     break;
@@ -189,6 +223,9 @@ namespace FootRace
                 p.Points += p.LastPoints;
                 p.Times.Add(finished ? time : (float?)null);
             }
+            // Everyone is dealt to, even if they've left, so no computer gets out of step.
+            if (Setup.HasUpgrades && !IsLast)
+                foreach (var p in Players) p.Kit.Deal(_deals, p.LastPlace, Players.Count, _pool);
             _overAt = _now();
             Now = IsLast ? Phase.Over : Phase.Results;
             RaceOver?.Invoke();

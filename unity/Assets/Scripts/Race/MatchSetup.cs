@@ -57,6 +57,7 @@ namespace FootRace
             new Dial("heal", "Healing speed", 50, 300, 25, 100, "%"),
             new Dial("shove", "Shove strength", 50, 300, 25, 100, "%"),
             new Dial("respawn", "Respawn time", 50, 200, 25, 100, "%"),
+            Dial.Switch("upgrades", "Upgrades between courses"),
             Dial.Switch("boxes", "Pick-up boxes"),
             new Dial("box_gap", "Box return time", 1, 30, 1, 5, " s"),
             new Dial("slots", "Pick-ups carried", 1, 3, 1, 1, ""),
@@ -104,7 +105,8 @@ namespace FootRace
             return said;
         }
 
-        public CharacterStats Stats()
+        /// <summary>The host's rules, and whatever upgrades this runner has on top.</summary>
+        public CharacterStats Stats(IEnumerable<UpgradeDef> upgrades = null)
         {
             float More(string id) => Value(id) / 100 - 1;
             return CharacterStats.From(new[]
@@ -112,7 +114,19 @@ namespace FootRace
                 new UpgradeDef("host_rules", "Host's rules", "", Rarity.Common, 1, Ability.None, (Stat.MoveSpeed, More("speed")), (Stat.JumpHeight, More("jump")),
                     (Stat.MaxHealth, More("health")), (Stat.HealRate, More("heal")), (Stat.ShoveForce, More("shove")), (Stat.RespawnTime, More("respawn")),
                     (Stat.ItemSlots, Value("slots") - 1))
-            });
+            }.Concat(upgrades ?? Enumerable.Empty<UpgradeDef>()));
+        }
+
+        public bool HasUpgrades => Value("upgrades") > 0;
+
+        /// <summary>The upgrades that do something under these rules. Nobody shoves someone who's racing alone, for one.</summary>
+        public IReadOnlyList<UpgradeDef> Upgrades(bool alone)
+        {
+            bool boxes = Value("boxes") > 0, dogs = Value("dogs") > 0, targets = !alone || dogs || Value("dummies") > 0;
+            bool Works(UpgradeDef u) => u.Effects.Count == 0 && u.Ability != Ability.FullCircleShove || u.Ability == Ability.FullCircleShove && targets || u.Effects.Keys.Any(s =>
+                s == Stat.ItemSlots || s == Stat.FreeUse ? boxes : s == Stat.BiteDamage ? dogs : s == Stat.ShoveResist ? !alone :
+                s == Stat.ShoveForce || s == Stat.ShoveRange || s == Stat.ShoveCooldown ? targets : true);
+            return UpgradeCatalog.All.Where(Works).ToList();
         }
 
         public RaceRules Rules() => new RaceRules
@@ -150,11 +164,18 @@ namespace FootRace
         }
     }
 
-    /// <summary>A match being played: the courses in order, and how long each took.</summary>
+    /// <summary>A match being played alone: the courses in order, how long each took, and the upgrades picked between them.</summary>
     public sealed class MatchRun
     {
+        // With nobody to finish behind, offers are as good as those of whoever comes in the middle.
+        private const int MiddlePlace = 2, MiddleOf = 3;
+
         public readonly IReadOnlyList<SectionDef> Courses;
         public readonly List<float> Times = new List<float>();
+        public readonly Kit Kit = new Kit();
+
+        private readonly Rng _rng;
+        private readonly IReadOnlyList<UpgradeDef> _pool; // null with upgrades off
 
         public MatchRun(MatchSetup setup, IReadOnlyList<SectionDef> library, Rng rng)
         {
@@ -167,6 +188,8 @@ namespace FootRace
                     (courses[i], courses[other]) = (courses[other], courses[i]);
                 }
             Courses = courses;
+            _rng = rng;
+            _pool = setup.HasUpgrades ? setup.Upgrades(true) : null;
         }
 
         /// <summary>The course being played, or just finished.</summary>
@@ -176,14 +199,17 @@ namespace FootRace
         public bool IsOver => Times.Count == Courses.Count;
         public float Total => Times.Sum();
 
+        /// <summary>Only the first time through a course counts. There's an upgrade to pick afterwards, unless it was the last.</summary>
         public void Finish(float seconds)
         {
-            if (Times.Count == At) Times.Add(seconds);
+            if (Times.Count != At) return;
+            Times.Add(seconds);
+            if (_pool != null && !IsLast) Kit.Deal(_rng, MiddlePlace, MiddleOf, _pool);
         }
 
         public void Next()
         {
-            if (Times.Count <= At || IsLast) throw new InvalidOperationException("The next course can't start yet.");
+            if (Times.Count <= At || IsLast || Kit.CanChoose) throw new InvalidOperationException("The next course can't start yet.");
             At++;
         }
     }

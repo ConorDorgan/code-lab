@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using FootRace.Core;
 using Flat = System.Numerics.Vector2;
 using Vector3 = System.Numerics.Vector3;
@@ -9,7 +10,7 @@ namespace FootRace
     public struct Orders
     {
         public Flat Move;
-        public bool Jump, JumpHeld, Dive, Shove, Use, Switch;
+        public bool Jump, JumpHeld, Dive, Shove, Use, Switch, Hook;
         public bool Aim; // held down
     }
 
@@ -45,6 +46,12 @@ namespace FootRace
         public override bool Gone => Done || IsDown;
         public override Vector3 Velocity => Motor.Velocity;
         public override bool IsLimp => Motor.IsLimp;
+        public override bool IsGliding => Motor.IsGliding && !Gone;
+        /// <summary>It goes where the platform goes.</summary>
+        public override Vector3? HookedTo => _hooked == null ? (Vector3?)null : _hookAt + Vector3.UnitX * (float)(_hooked.X - _hookWas);
+        public bool HasHook => Motor.Stats.Has(Ability.GrapplingHook);
+        /// <summary>Seconds until the grappling hook can be thrown again.</summary>
+        public double HookBack { get; private set; }
 
         /// <summary>How much aiming slows them, and the way they're aiming if they are.</summary>
         public float AimSpeed = 1;
@@ -59,6 +66,9 @@ namespace FootRace
         private readonly Show _show;
         private double _down, _safe, _steadyUntil, _wallTop;
         private float _limpFor;
+        private Block _hooked;
+        private Vector3 _hookAt;
+        private double _hookWas; // where that platform was then
 
         public RunnerBody(CourseRun course, CharacterStats stats, Show show) : base("you", stats)
         {
@@ -84,14 +94,44 @@ namespace FootRace
             Body.Grounded = Standing != null;
         }
 
+        // ---------- The grappling hook ----------
+
+        /// <summary>What it would catch, thrown this way.</summary>
+        public (Block On, Vector3 At)? FindHook(Flat way)
+        {
+            if (!HasHook || HookBack > 0 || _hooked != null || Gone || Effects.Frozen > 0 || Motor.IsStunned) return null;
+            var here = _course.Blocks.Where(b => !b.IsGone).ToList();
+            var plans = here.Select(b =>
+            {
+                var plan = b.Plan;
+                plan.Top.X = (float)b.X; // sliding ones have moved
+                return plan;
+            }).ToList();
+            return GrappleRules.FindLedge(Position, new Vector3(way.X, 0, way.Y), plans, _course.Clear) is var (index, at) ? (here[index], at) : ((Block, Vector3)?)null;
+        }
+
+        /// <summary>False if there's nothing to catch, or it isn't ready.</summary>
+        public bool ThrowHook(Flat way)
+        {
+            if (!(FindHook(way) is var (block, at))) return false;
+            (_hooked, _hookAt, _hookWas) = (block, at, block.X);
+            HookBack = GrappleRules.Cooldown;
+            Standing = _held = null;
+            Motor.StartGrapple();
+            _show.Sound("rope_pull");
+            return true;
+        }
+
         public void Step(Orders orders)
         {
             Move(orders);
+            if (Motor.State != RunnerState.Grappling) _hooked = null;
             Tell();
         }
 
         private void Move(Orders orders)
         {
+            HookBack = Math.Max(0, HookBack - Tick);
             if (IsDown)
             {
                 _down -= Tick;
@@ -128,6 +168,7 @@ namespace FootRace
                 ledge = FindLedge(ref input);
                 FindWall(ref input);
             }
+            if (HookedTo is Vector3 to) input.ToLedge = to - Position;
             var before = Motor.State;
             float rising = Motor.Velocity.Y;
             bool limp = Motor.IsLimp;
@@ -137,6 +178,7 @@ namespace FootRace
                 if (orders.Jump && grounded && _limpFor > LimpRules.StruggleAfter) Motor.Recover(LimpRules.Struggle);
             }
             var moved = Motor.Step(input, (float)Tick, new Vector3((float)((Standing?.Moved ?? 0) / Tick), 0, 0));
+            bool airJump = Motor.TakeAirJump();
             if (Motor.State == RunnerState.WallRunning && moved.Y > 0 && Y + moved.Y > _wallTop)
             {
                 // Along the top edge, rather than up and off it.
@@ -149,7 +191,7 @@ namespace FootRace
                 _steadyUntil = _course.Time + LimpRules.SteadyTime;
             }
             if (!Motor.IsLimp && Sight is Flat sight && Motor.State == RunnerState.Normal) Motor.Facing = sight;
-            if (Motor.State == RunnerState.Normal && before != RunnerState.Climbing && Motor.Velocity.Y > Math.Max(0, rising) + JumpKick) _show.Sound("jump");
+            if (Motor.State == RunnerState.Normal && before != RunnerState.Climbing && Motor.Velocity.Y > Math.Max(0, rising) + JumpKick && before != RunnerState.Grappling) _show.Sound(airJump ? "air_jump" : "jump");
             if (Motor.State != before)
             {
                 if (Motor.State == RunnerState.Hanging) { _held = ledge; Standing = null; _show.Sound("ledge_grab"); }

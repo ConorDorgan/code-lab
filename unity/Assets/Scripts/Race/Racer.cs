@@ -18,6 +18,10 @@ namespace FootRace
         public virtual Vector3 Velocity => Vector3.Zero;
         /// <summary>Off their feet and tumbling.</summary>
         public virtual bool IsLimp => false;
+        /// <summary>Hanging from an umbrella.</summary>
+        public virtual bool IsGliding => false;
+        /// <summary>Where their grappling hook is pulling them to, or null.</summary>
+        public virtual Vector3? HookedTo => null;
         /// <summary>Goes up by one at each hit, so it can be drawn.</summary>
         public int Hits { get; protected set; }
 

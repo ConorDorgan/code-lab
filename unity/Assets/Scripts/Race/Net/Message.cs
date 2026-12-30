@@ -9,17 +9,17 @@ namespace FootRace
 {
     public enum Say : byte
     {
-        Ping = 1, Pong, Hello, Refused, Room, Start, Next, Ready, Go, At, Hit, Pull, Place, Effect, Show, Done, Finish, End, Left, Bye
+        Ping = 1, Pong, Hello, Refused, Room, Start, Next, Ready, Go, At, Hit, Pull, Place, Effect, Show, Done, Finish, End, Left, Bye, Pick, Picked
     }
 
     public enum Refusal : byte { Full = 1, Started, Version }
     public enum Touch : byte { Shield = 1, Freeze, Drop }
-    public enum Shown : byte { Use = 1, Banana, Slip, Shot, RopeOver, Shove }
+    public enum Shown : byte { Use = 1, Banana, Slip, Shot, RopeOver, Shove, Hook, Bounce }
 
     [Flags]
     public enum Looks : ushort
     {
-        None = 0, Safe = 1, Gone = 2, Grounded = 4, Frozen = 8, Shielded = 16, Covered = 32, Floating = 64, Boosted = 128, Limp = 256, Aiming = 512
+        None = 0, Safe = 1, Gone = 2, Grounded = 4, Frozen = 8, Shielded = 16, Covered = 32, Floating = 64, Boosted = 128, Limp = 256, Aiming = 512, Gliding = 1024, Hooked = 2048
     }
 
     /// <summary>Someone in a room, as it's sent.</summary>
@@ -39,7 +39,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 1, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 2, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
         public Say Type;
@@ -127,6 +127,8 @@ namespace FootRace
                 case Say.Done: f.Byte(ref Race); f.Number(ref Time, 0, 7200); break;
                 case Say.Finish: f.Byte(ref Race); f.Short(ref You); f.Number(ref Time, 0, 7200); break; // You is who finished
                 case Say.End: f.Byte(ref Race); f.Seats(ref Seats, true); break;
+                case Say.Pick: f.Byte(ref Race); f.Short(ref Number); break; // which of the upgrades on offer
+                case Say.Picked: f.Byte(ref Race); f.Short(ref You); f.Short(ref Number); break; // You is who picked
                 case Say.Left: f.Short(ref You); break;
                 case Say.Bye: break;
                 default: throw new FormatException();
@@ -239,7 +241,7 @@ namespace FootRace
             public void Looks(ref Looks v)
             {
                 ushort raw = _r.ReadUInt16();
-                if (raw > 1023) throw new FormatException();
+                if (raw > 4095) throw new FormatException();
                 v = (Looks)raw;
             }
 

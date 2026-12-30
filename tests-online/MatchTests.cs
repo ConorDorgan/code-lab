@@ -88,6 +88,80 @@ namespace FootRace.Online.Tests
             Assert.True(party.Until(() => party.Friends.All(f => f.Match.Race == 1 && f.Match.Now == OnlineMatch.Phase.Racing), 15));
         }
 
+        private static string Kits(Friend f) => string.Join(" ", f.Match.Players.Select(p => $"{p.Id}:{string.Join(",", p.Kit.Has.Select(u => u.Id))}"));
+        private static string Offers(Friend f) => string.Join(" ", f.Match.Players.Select(p => $"{p.Id}:{string.Join(",", p.Kit.Offer?.Select(u => u.Id) ?? new string[0])}"));
+
+        [Fact]
+        public void EveryoneSeesTheSameUpgrades()
+        {
+            var party = new Party(6, n => { n.Lost = 0.15; n.Jitter = 0.15; });
+            foreach (var f in party.Friends) f.Picks = _ => null;
+            party.Begin("meadow_mile", "giant_steps", "wall_street");
+            for (int race = 0; race < 2; race++)
+            {
+                party.Racing();
+                foreach (var f in party.Friends) { Finish(f); party.Run(0.3); }
+                Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Results), 6));
+                Assert.Single(party.Friends.Select(Offers).Distinct());
+                Assert.All(party.Host.Match.Players, p => Assert.Equal(3, p.Kit.Offer.Count));
+                foreach (var f in party.Friends) f.Picks = x => x.Room.Me % 3;
+                Assert.True(party.Until(() => party.Friends.All(f => f.Match.Race == race + 1 && f.Match.Now == OnlineMatch.Phase.Racing), 15));
+                foreach (var f in party.Friends) f.Picks = _ => null;
+                Assert.Single(party.Friends.Select(Kits).Distinct());
+                Assert.All(party.Host.Match.Players, p => Assert.Equal(race + 1, p.Kit.Has.Count));
+            }
+            // Everyone runs with their own, and is seen with them.
+            foreach (var f in party.Friends)
+            {
+                Assert.Equal(f.Match.Setup.Stats(f.Match.You.Kit.Has).MoveSpeed, f.Race.You.Motor.Stats.MoveSpeed);
+                foreach (var g in f.Race.Ghosts)
+                    Assert.Equal(party.Friends.First(x => x.Room.Me == g.Id).Race.You.Health.Most, g.Health.Most);
+            }
+        }
+
+        [Fact]
+        public void WhoeverDoesNotPickGetsOneAtRandom()
+        {
+            var party = new Party(3).Begin("meadow_mile", "giant_steps").Racing();
+            party.Friends[1].Picks = _ => null;
+            party.Friends[2].Picks = _ => 9; // no such upgrade
+            foreach (var f in party.Friends) Finish(f);
+            Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Results), 5));
+            party.Run(OnlineMatch.PickTime - 2);
+            Assert.All(party.Friends, f => Assert.Equal(new[] { 1, 0, 0 }, f.Match.Players.Select(p => p.Kit.Has.Count)));
+            Assert.True(party.Until(() => party.Friends.All(f => f.Match.Race == 1), 5));
+            Assert.All(party.Friends, f => Assert.All(f.Match.Players, p => Assert.Single(p.Kit.Has)));
+            Assert.Single(party.Friends.Select(Kits).Distinct());
+        }
+
+        [Fact]
+        public void NobodyWaitsForSomeoneWhoLeftWithoutPicking()
+        {
+            var party = new Party(3).Begin("meadow_mile", "giant_steps").Racing();
+            var gone = party.Friends[2];
+            gone.Picks = _ => null;
+            foreach (var f in party.Friends) Finish(f);
+            Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Results), 5));
+            party.Run(6);
+            Assert.True(party.Host.Match.Picking);
+            gone.Room.Leave();
+            party.Friends.Remove(gone);
+            Assert.True(party.Until(() => party.Friends.All(f => f.Match.Race == 1), 5));
+        }
+
+        [Fact]
+        public void WithUpgradesOffThereIsNothingToPick()
+        {
+            var party = new Party(2);
+            party.Host.Setup[MatchSetup.Dials.First(d => d.Id == "upgrades")] = 0;
+            party.Begin("meadow_mile", "giant_steps").Racing();
+            foreach (var f in party.Friends) Finish(f);
+            Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Results), 5));
+            Assert.All(party.Friends, f => Assert.False(f.Match.Picking));
+            Assert.InRange(party.Host.Match.NextIn, 9, 10);
+            Assert.True(party.Until(() => party.Friends.All(f => f.Match.Race == 1), 12));
+        }
+
         [Fact]
         public void SomeoneWhoNeverLoadsDoesNotHoldEveryoneUp()
         {
@@ -350,6 +424,44 @@ namespace FootRace.Online.Tests
             Assert.True(limp && seen); // dragged along on both computers
             Assert.InRange(Vector3.Distance(a.Race.You.Position, b.Race.You.Position), 0, 4.5f);
             Assert.Empty(b.Race.Net.Ropes);
+        }
+
+        [Fact]
+        public void AFriendsHookUmbrellaAndBounceAreSeen()
+        {
+            var party = new Party(2);
+            var (a, b) = (party.Host, party.Friends[1]);
+            // Give both of them the abilities, whatever the draft would have offered.
+            string[] ids = { "grappling_hook", "umbrella", "trampoline_butt" };
+            foreach (var f in party.Friends) f.Extra = UpgradeCatalog.All.Where(u => ids.Contains(u.Id)).ToList();
+            party.Begin().Racing();
+            party.Run(1);
+            var start = a.Race.You.Position;
+
+            LookAt(a, start + new Vector3(0, 1.5f, 20));
+            Once(party, a, () => new Orders { Hook = true });
+            bool hooked = false;
+            for (int i = 0; i < 30; i++) { party.Run(1 / 60.0); hooked |= b.Ghost(a).HookedTo != null; }
+            Assert.True(hooked);
+            Assert.Contains("rope_pull", a.Show.Heard);
+            party.Run(3);
+            Assert.True(a.Race.You.Position.Z > start.Z + 3);
+            Assert.Null(b.Ghost(a).HookedTo);
+
+            // Dropped from high up next to b: the umbrella opens while jump is held, and landing without it throws b.
+            Put(b, start);
+            party.Run(0.5);
+            Put(a, start + new Vector3(1, 6, 0));
+            a.Plays = _ => new Orders { JumpHeld = true };
+            bool glides = false;
+            for (int i = 0; i < 40; i++) { party.Run(1 / 60.0); glides |= b.Ghost(a).IsGliding; }
+            Assert.True(glides);
+            Put(a, start + new Vector3(1, 6, 0));
+            a.Plays = _ => default;
+            bool limp = false;
+            for (int i = 0; i < 120; i++) { party.Run(1 / 60.0); limp |= b.Race.You.IsLimp; }
+            Assert.Contains("balloon_up", a.Show.Heard);
+            Assert.True(limp);
         }
 
         [Fact]

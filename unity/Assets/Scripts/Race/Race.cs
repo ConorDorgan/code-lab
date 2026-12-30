@@ -56,7 +56,7 @@ namespace FootRace
             Dogs = new DogYard(Run, Rules.Dogs);
             Dummies = Run.Blocks.Skip(1).Where(b => b.Plan.IsCheckpoint && Rules.Dummies && net == null).Select((b, i) => new Dummy($"dummy {i}", b)).ToList();
             Net = net;
-            Ghosts = net?.Enter(this, stats) ?? new List<Ghost>();
+            Ghosts = net?.Enter(this) ?? new List<Ghost>();
             Others = Dummies.Concat<Racer>(Ghosts).ToList();
             Everyone = Others.Concat(Dogs.Bodies).ToList();
             All = Everyone.Prepend(You).ToList();
@@ -110,10 +110,27 @@ namespace FootRace
                 You.Face(Looking);
                 Shots.Shove(You);
             }
-            if (!You.Done && Net == null) Started |= orders.Move != Flat.Zero;
+            if (orders.Hook && You.HasHook) ThrowHook();
+            if (!You.Done && Net == null) Started |= orders.Move != Flat.Zero || You.HookedTo != null;
             You.Step(orders);
+            if (You.Motor.TakeBounce()) Bounce();
             if (!You.Gone) OpenBoxes();
             Net?.After();
+        }
+
+        private void ThrowHook()
+        {
+            if (You.ThrowHook(Looking)) Net?.Hooked(You.HookedTo.Value);
+            else if (You.HookBack <= 0 && !You.Gone) Show.Sound("empty_click");
+        }
+
+        /// <summary>The player landed on their Trampoline Butt, which throws whoever is close.</summary>
+        private void Bounce()
+        {
+            Show.Sound("balloon_up");
+            Show.Ring(You.Position, SpringRules.LaunchRadius);
+            Net?.Bounced();
+            foreach (var hit in SpringRules.Launch(You.Body, Everyone.Where(r => !r.Gone).Select(r => r.Body), Run.Time)) Find(hit.TargetId).Take(hit);
         }
 
         private void OpenBoxes()
