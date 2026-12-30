@@ -14,7 +14,6 @@ namespace FootRace
     {
         private const float Tick = (float)CourseRun.Tick;
         private const float LongestFrame = 0.1f;
-        private const float FieldOfView = 60;
         private const string SavedSetup = "Match Setup";
 
         public PlayerControls Controls;
@@ -263,7 +262,7 @@ namespace FootRace
             _cuts = Runner.Cuts;
             var (eye, way) = Race.Aim.View(runner);
             Camera.transform.SetPositionAndRotation(CourseView.ToUnity(eye), Quaternion.LookRotation(CourseView.ToUnity(way)));
-            Camera.fieldOfView = Mathf.Atan(Mathf.Tan(FieldOfView * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
+            Camera.fieldOfView = Mathf.Atan(Mathf.Tan(Picture.Now.View * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
             LookBack(at);

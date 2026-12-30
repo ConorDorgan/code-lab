@@ -219,6 +219,27 @@ def sliders(s):
         s.disc(x, y, 11)
 
 
+def shade(s):
+    s.disc(50, 50, 40)
+    s.disc(50, 50, 30, False)
+    s.shape(*[(50 + 30 * math.sin(math.radians(a)), 50 - 30 * math.cos(math.radians(a))) for a in range(0, 181, 10)], round_by=1)
+
+
+def corner(s):
+    s.line((50, 48), (50, 12), wide=9)
+    s.line((50, 48), (16, 72), wide=9)
+    s.line((50, 48), (84, 72), wide=9)
+    for x, y, r in ((36, 40, 5), (64, 40, 5), (50, 68, 5), (26, 48, 3), (74, 48, 3), (50, 86, 3)):
+        s.disc(x, y, r)
+
+
+def tree(s):
+    s.box(43, 60, 57, 94, 3)
+    s.disc(50, 32, 24)
+    s.disc(30, 48, 18)
+    s.disc(70, 48, 18)
+
+
 def grip(s):
     for x in (36, 64):
         for y in (24, 50, 76):
@@ -253,7 +274,7 @@ def pad(s):
 ICONS = {"play": play, "friends": friends, "gear": gear, "leave": leave, "back": back, "forward": forward, "heart": heart, "clock": clock, "flag": flag,
          "dice": dice, "plus": plus, "cross": cross, "tick": tick, "star": star_icon, "crown": crown, "copy": copy, "lock": lock, "sound": sound,
          "shake": shake, "flash": flash, "screen": screen, "pointer": pointer, "warning": warning, "signal": signal, "box": box_icon, "sliders": sliders,
-         "grip": grip, "pad": pad, "mouse_left": lambda s: mouse(s, left=True), "mouse_right": lambda s: mouse(s, right=True)}
+         "shade": shade, "corner": corner, "tree": tree, "grip": grip, "pad": pad, "mouse_left": lambda s: mouse(s, left=True), "mouse_right": lambda s: mouse(s, right=True)}
 
 
 # ---------- Shapes ----------

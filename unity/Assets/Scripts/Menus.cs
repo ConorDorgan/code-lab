@@ -12,7 +12,7 @@ namespace FootRace
 {
     /// <summary>
     /// Every screen around a race. They're a stack: opening one covers the last, and Back returns to it with the same button selected.
-    /// This file has the title, settings and pause; the others have Match Setup, playing with friends and the finish.
+    /// This file has the title and pause; the others have settings, Match Setup, playing with friends and the finish.
     /// The layout is made by Editor/MenuBuilder.cs, and only ILobby is needed to make the friends screens work.
     /// </summary>
     public sealed partial class Menus : MonoBehaviour
@@ -21,12 +21,6 @@ namespace FootRace
         public GameObject Front;
         public Button Solo, Friends, Settings, Quit;
         public TMP_Text FriendsNote;
-
-        [Header("Settings")]
-        public GameObject SettingsScreen;
-        public RectTransform SettingsList;
-        public Button SettingsBack;
-        public Texture2D VolumeIcon, MouseIcon, ShakeIcon, FlashIcon, ScreenIcon;
 
         [Header("Pause")]
         public GameObject Pause;
@@ -52,14 +46,13 @@ namespace FootRace
 
         private readonly List<GameObject> _open = new List<GameObject>();
         private readonly Dictionary<GameObject, GameObject> _chosen = new Dictionary<GameObject, GameObject>();
-        private readonly List<(SettingRow Row, Func<float> Value, Func<string> Words)> _settings = new List<(SettingRow, Func<float>, Func<string>)>();
         private IReadOnlyList<SectionDef> _library;
         private MatchSetup _setup;
         private Actions _do;
         private float _openedAt;
 
         private GameObject Top => _open.Count > 0 ? _open[_open.Count - 1] : null;
-        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, Pause, Finish };
+        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, Pause, Finish };
 
         public void Fill(IReadOnlyList<SectionDef> library, MatchSetup setup, IReadOnlyList<Texture2D> icons, Actions actions)
         {
@@ -70,13 +63,12 @@ namespace FootRace
 
             Solo.onClick.AddListener(() => { Stage.Cheer(); ShowSetup(); });
             Friends.onClick.AddListener(ShowFriends);
-            Settings.onClick.AddListener(() => Open(SettingsScreen));
+            Settings.onClick.AddListener(OpenSettings);
             Quit.onClick.AddListener(Application.Quit);
             CarryOn.onClick.AddListener(() => _do.CarryOn());
             PauseAgain.onClick.AddListener(() => _do.Again());
-            PauseSettings.onClick.AddListener(() => Open(SettingsScreen));
+            PauseSettings.onClick.AddListener(OpenSettings);
             End.onClick.AddListener(LeaveRace);
-            SettingsBack.onClick.AddListener(GoBack);
 
             FillSettings();
             FillSetup(icons);
@@ -133,8 +125,10 @@ namespace FootRace
             if (Top == Pause) { _do.CarryOn(); return; }
             if (Top == LobbyScreen) { LeaveLobby(); return; }
             if (Top == Finish || _open.Count < 2) return;
-            _chosen.Remove(Top);
+            var left = Top;
+            _chosen.Remove(left);
             _open.RemoveAt(_open.Count - 1);
+            if (left == KeepScreen) LeaveKeep();
             Shown();
         }
 
@@ -144,9 +138,10 @@ namespace FootRace
             MenuButton.QuietUntil = Time.unscaledTime + 0.1f;
             foreach (var screen in Screens) screen.SetActive(screen == top);
             _openedAt = Time.unscaledTime;
+            Picture.InMenu = top;
             bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish);
             if (racing) Stage.Hide();
-            else Stage.Show(top == Front ? "Title" : top == LobbyScreen || top == FriendsScreen ? "Friends" : "Aside");
+            else Stage.Show(top == Front || top == SettingsScreen || top == KeepScreen ? "Title" : top == LobbyScreen || top == FriendsScreen ? "Friends" : "Aside");
             var events = EventSystem.current;
             if (!events) return;
             events.SetSelectedGameObject(null); // or Space presses the last button again
@@ -160,7 +155,8 @@ namespace FootRace
         {
             Button first = screen == Front ? Solo : screen == Setup ? (Begin.interactable ? Begin : CoursesPage.activeSelf ? AddAll : RulesTab) : screen == Pause ? CarryOn : screen == Finish ? (Next.gameObject.activeSelf ? Next : Again.gameObject.activeSelf ? Again : Back)
                 : screen == LobbyScreen ? (Ready.gameObject.activeSelf && Ready.interactable ? Ready : CopyCode) : null;
-            if (screen == SettingsScreen) return _settings[0].Row.Slider.gameObject;
+            if (screen == SettingsScreen) return FirstSetting;
+            if (screen == KeepScreen) return PutBack.gameObject; // so pressing the same button twice can't keep a screen that can't be read
             if (screen == FriendsScreen) return NameBox.text.Length == 0 ? NameBox.gameObject : HostRoom.interactable ? HostRoom.gameObject : FriendsBack.gameObject;
             return first ? first.gameObject : null;
         }
@@ -168,11 +164,14 @@ namespace FootRace
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            float dark = Top == null || Top == Front || Top == Finish ? 0 : Top == Pause ? 0.35f : 1;
+            float dark = Top == null || Top == Front || Top == Finish || Top == SettingsScreen ? 0 : Top == Pause ? 0.35f : 1;
             Curtain.alpha = Mathf.MoveTowards(Curtain.alpha, dark, dt * 5);
             if (!Top) return;
             if (Top == LobbyScreen) UpdateLobby();
             if (Top == Finish) UpdateFinish(dt);
+            if (Top == SettingsScreen) UpdateSettings();
+            if (Top == KeepScreen) UpdateKeep();
+            if (!Top) return;
 
             var events = EventSystem.current;
             if (!events) return;
@@ -194,39 +193,6 @@ namespace FootRace
         }
 
         private static string Clock(float seconds) => seconds < 60 ? $"{Hud.Seconds(seconds)}" : $"{(int)(seconds / 60)}:{(Mathf.Floor(seconds % 60 * 10) / 10).ToString("00.0", System.Globalization.CultureInfo.InvariantCulture)}";
-
-        // ---------- Settings ----------
-
-        private void FillSettings()
-        {
-            void Add(string label, float low, float high, bool isSwitch, Texture icon, Func<float> value, Func<string> words, Action<float> change)
-            {
-                var row = Instantiate(RuleRow, SettingsList);
-                row.Set(label, low, high, 1, isSwitch, icon, v => { change(v); ShowSettings(); });
-                _settings.Add((row, value, words));
-            }
-            string OnOff(bool on) => on ? "On" : "Off";
-            Add("Volume", 0, 10, false, VolumeIcon, () => Comfort.Volume * 10, () => $"{Comfort.Volume * 100:0}%", v => Sounds.SetVolume(Comfort.Volume = v / 10));
-            Add("Mouse speed", 2, 30, false, MouseIcon, () => Comfort.MouseSpeed * 10, () => $"{Comfort.MouseSpeed * 100:0}%", v => Comfort.MouseSpeed = v / 10);
-            Add("Screen shake", 0, 2, false, ShakeIcon, () => Comfort.ShakeStep, () => Comfort.ShakeWords, v => Comfort.ShakeStep = Mathf.RoundToInt(v));
-            Add("Bright flashes", 0, 1, true, FlashIcon, () => Comfort.Flashes ? 1 : 0, () => OnOff(Comfort.Flashes), v => Comfort.Flashes = v > 0);
-            Add("Full screen", 0, 1, true, ScreenIcon, () => Screen.fullScreen ? 1 : 0, () => OnOff(Screen.fullScreen), v => SetFullScreen(v > 0));
-            ShowSettings();
-        }
-
-        private void SetFullScreen(bool full)
-        {
-            var screen = Screen.currentResolution;
-            if (full) Screen.SetResolution(screen.width, screen.height, FullScreenMode.FullScreenWindow);
-            else Screen.SetResolution(screen.width * 3 / 4, screen.height * 3 / 4, FullScreenMode.Windowed);
-            CancelInvoke(nameof(ShowSettings));
-            Invoke(nameof(ShowSettings), 0.3f); // it changes a moment later
-        }
-
-        private void ShowSettings()
-        {
-            foreach (var (row, value, words) in _settings) row.Show(value(), words(), false);
-        }
 
         private void LeaveRace()
         {
