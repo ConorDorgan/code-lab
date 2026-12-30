@@ -50,7 +50,7 @@ namespace FootRace
         private Option _told;
 
         private static readonly string[] SmoothingWords = { "Off", "FXAA", "SMAA", "TAA", "MSAA 2x", "MSAA 4x", "MSAA 8x" }, UpscalerWords = { "Simple", "FSR 1", "STP" };
-        private static readonly string[] ScreenModeWords = { "Borderless", "Full screen", "Windowed" }, Steps = { "Off", "Low", "Medium", "High" }, Distances = { "Near", "Medium", "Far" };
+        private static readonly string[] ScreenModeWords = { "Borderless", "Full screen", "Windowed" }, Steps = { "Off", "Low", "Medium", "High" }, Distances = { "Near", "Medium", "Far" }, CornerWords = { "Off", "Low", "High" };
 
         private void FillSettings()
         {
@@ -153,15 +153,15 @@ namespace FootRace
             Choose(1, "Quality", "star", () => new[] { Preset.Low, Preset.Medium, Preset.High, Preset.Ultra }, () => P.Preset, q => q.ToString(), q => Picture.Change(p => p.Use(q)),
                 "Sets everything below at once. High is the usual one, and Suggest finds what this computer runs smoothly. Changing anything yourself makes it Custom.", "High");
             Slide(1, "Render scale", "screen", PictureSettings.LeastScale, PictureSettings.MostScale, 10, () => P.Scale, () => $"{P.Scale}%", v => Tune(p => p.Scale = Mathf.RoundToInt(v)), "How finely the scene is drawn before it's fitted to the screen. Lower is much faster but softer. Above 100% is the smoothest of all.", "High");
-            Choose(1, "Upscaling", "screen", PictureSettings.Upscalers, () => P.Upscaler, u => UpscalerWords[(int)u], u => Tune(p => p.Upscaler = u), "How a smaller picture is made to fit. FSR 1 keeps edges crisp. STP also smooths them over several frames, in place of anti-aliasing.", "High on laptops", () => P.Scale < 100 || P.Upscaler == Upscaler.Stp);
+            Choose(1, "Upscaling", "screen", PictureSettings.Upscalers, () => P.Upscaler, u => UpscalerWords[(int)u], u => Tune(p => p.Upscaler = u), "How a smaller picture is made to fit. FSR 1 keeps edges crisp. STP also smooths them over several frames, in place of anti-aliasing.", "Medium", () => P.Scale < 100 || P.Upscaler == Upscaler.Stp);
             Slide(1, "Sharpness", "sliders", 0, 100, 10, () => P.Sharpness, () => $"{P.Sharpness}%", v => Tune(p => p.Sharpness = Mathf.RoundToInt(v)), "Brings back crisp edges after FSR 1 or TAA. It does nothing without one of them.", "None", () => Picture.CanSharpen);
             Choose(1, "Anti-aliasing", "sliders", PictureSettings.Smoothings, () => P.Smoothing, s => Picture.Stp ? "By STP" : SmoothingWords[(int)s], s => Tune(p => p.Smoothing = s), "Smooths jagged edges. MSAA is the cleanest in motion. FXAA is the cheapest, and TAA is smooth but a little soft.", "Medium", () => !Picture.Stp);
             Choose(1, "Shadows", "shade", () => UpTo(4), () => P.Shadows, s => Steps[s], s => Tune(p => p.Shadows = s), "How finely shadows are drawn. They show where you'll land, so Off makes jumps harder to judge.", "High");
-            Choose(1, "Soft shadows", "shade", () => UpTo(4), () => P.Softness, s => Steps[s], s => Tune(p => p.Softness = s), "Blurs the edges of shadows, as real ones are.", "Low", () => P.Shadows > 0);
+            Choose(1, "Soft shadows", "shade", () => UpTo(4), () => P.Softness, s => Steps[s], s => Tune(p => p.Softness = s), "Blurs the edges of shadows, as real ones are.", "Medium", () => P.Shadows > 0);
             Choose(1, "Shadow distance", "shade", () => PictureSettings.ShadowReaches, () => P.ShadowReach, d => $"{d} m", d => Tune(p => p.ShadowReach = d), "How far ahead things have shadows.", "Low", () => P.Shadows > 0);
-            Choose(1, "Corner shading", "corner", () => UpTo(4), () => P.Occlusion, s => Steps[s], s => Tune(p => p.Occlusion = s), "Darkens corners and where things touch the ground (ambient occlusion). Lovely, but heavy on laptops.", "High");
+            Choose(1, "Corner shading", "corner", () => UpTo(3), () => P.Occlusion, s => CornerWords[s], s => Tune(p => p.Occlusion = s), "Darkens corners and where things touch the ground (ambient occlusion). Lovely, but heavy on laptops.", "High");
             Turn(1, "Bloom", "flash", () => P.Bloom, on => Tune(p => p.Bloom = on), "A soft glow around the brightest things.", "Medium");
-            Choose(1, "View distance", "flag", () => UpTo(3), () => P.Distance, d => Distances[d], d => Tune(p => p.Distance = d), "How far ahead the course is drawn before it fades into the haze.", "Low");
+            Choose(1, "View distance", "flag", () => UpTo(3), () => P.Distance, d => Distances[d], d => Tune(p => p.Distance = d), "How far ahead the course is drawn before it fades into the haze.");
         }
 
         private void SoundPage()
@@ -275,7 +275,7 @@ namespace FootRace
             Tell("Shadows", Steps[now.Shadows], Steps[then.Shadows]);
             Tell("Soft shadows", Steps[now.Softness], Steps[then.Softness]);
             Tell("Shadow distance", $"{now.ShadowReach} m", $"{then.ShadowReach} m");
-            Tell("Corner shading", Steps[now.Occlusion], Steps[then.Occlusion]);
+            Tell("Corner shading", CornerWords[now.Occlusion], CornerWords[then.Occlusion]);
             Tell("Bloom", OnOff(now.Bloom), OnOff(then.Bloom));
             Tell("View distance", Distances[now.Distance], Distances[then.Distance]);
             SuggestTitle.text = changes.Count == 0 ? "YOU'RE ALREADY SET" : $"USE {then.Preset.ToString().ToUpper()}?";
