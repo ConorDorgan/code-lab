@@ -48,6 +48,7 @@ namespace FootRace
         private double _began, _load, _firstLongest, _friendsTime;
         private Friends _friends;
         private int[] _tips;
+        private string _picture; // the player's own settings, put back afterwards
 
         private static readonly string[] TipKeys = { "Wall Tips", "Box Tips" }; // the player's own count of the tips they've seen
 
@@ -72,6 +73,7 @@ namespace FootRace
         private void Start()
         {
             _game = FindAnyObjectByType<Game>();
+            _picture = PlayerPrefs.GetString("Graphics", null);
             _tips = Array.ConvertAll(TipKeys, k => PlayerPrefs.GetInt(k, 0));
             Application.runInBackground = true;
             Picture.Unlimited = true;
@@ -105,6 +107,7 @@ namespace FootRace
                 _game.Driver = null;
                 Picture.Unlimited = false;
                 for (int i = 0; i < _tips.Length; i++) PlayerPrefs.SetInt(TipKeys[i], _tips[i]);
+                if (string.IsNullOrEmpty(_picture)) PlayerPrefs.DeleteKey("Graphics"); else PlayerPrefs.SetString("Graphics", _picture);
                 Say("over");
                 foreach (var watch in _counts.Values) watch.Dispose();
                 if (_quits) Application.Quit();
@@ -249,8 +252,8 @@ namespace FootRace
         {
             if (what == "all") return;
             if (what == "limits") { Picture.Unlimited = to <= 0; return; } // vsync and frame limits, as the player has them
+            if (what == "preset") { Picture.Change(p => p.Use((Preset)Enum.GetValues(typeof(Preset)).GetValue((int)to))); return; }
             if (Application.isEditor) return;
-            if (what == "lod") { QualitySettings.meshLodThreshold = to; return; }
             var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
             switch (what)
             {
