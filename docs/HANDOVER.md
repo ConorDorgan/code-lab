@@ -96,6 +96,8 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   part, not to the renderer feature's settings.
 - The light, sky (`Shaders/Sky.shader`), reflection and `Settings/Look.asset` (colour grading) are made by `CoursesScene`. The haze is the colour of the sky's horizon:
   change them together. Tonemapping stays off because it dulls the colours.
+- Still to test in a real build: Full screen at other sizes and refresh rates, Borderless at a smaller size, Keep and its 15 seconds, VSync, and that every anti-aliasing and
+  upscaling choice draws properly there. Tested in one: a saved window size is used from the start, and a size the monitor can't show opens at its own.
 - There's no texture quality, anisotropic filtering or scenery detail setting: the models have no textures and no simpler versions, so they'd do nothing.
 - Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm, at Meadow Mile's start: Low 11, Medium 15, High 38, Ultra 44. The game took
   38 before any of this. Other courses take 27 to 37 with High. A real build is faster than the editor. What each change to High does alone:
