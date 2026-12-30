@@ -52,7 +52,7 @@ namespace FootRace
         private float _openedAt;
 
         private GameObject Top => _open.Count > 0 ? _open[_open.Count - 1] : null;
-        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, Pause, Finish };
+        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish };
 
         public void Fill(IReadOnlyList<SectionDef> library, MatchSetup setup, IReadOnlyList<Texture2D> icons, Actions actions)
         {
@@ -141,7 +141,7 @@ namespace FootRace
             Picture.InMenu = top;
             bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish);
             if (racing) Stage.Hide();
-            else Stage.Show(top == Front || top == SettingsScreen || top == KeepScreen ? "Title" : top == LobbyScreen || top == FriendsScreen ? "Friends" : "Aside");
+            else Stage.Show(top == Front || top == SettingsScreen || top == KeepScreen || top == SuggestScreen ? "Title" : top == LobbyScreen || top == FriendsScreen ? "Friends" : "Aside");
             var events = EventSystem.current;
             if (!events) return;
             events.SetSelectedGameObject(null); // or Space presses the last button again
@@ -157,6 +157,7 @@ namespace FootRace
                 : screen == LobbyScreen ? (Ready.gameObject.activeSelf && Ready.interactable ? Ready : CopyCode) : null;
             if (screen == SettingsScreen) return FirstSetting;
             if (screen == KeepScreen) return PutBack.gameObject; // so pressing the same button twice can't keep a screen that can't be read
+            if (screen == SuggestScreen) return LeaveSuggested.gameObject;
             if (screen == FriendsScreen) return NameBox.text.Length == 0 ? NameBox.gameObject : HostRoom.interactable ? HostRoom.gameObject : FriendsBack.gameObject;
             return first ? first.gameObject : null;
         }

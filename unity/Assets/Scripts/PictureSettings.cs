@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FootRace
 {
-    public enum Preset { Auto, Low, Medium, High, Ultra, Custom }
+    public enum Preset { Low = 1, Medium, High, Ultra, Custom }
     public enum Smoothing { Off, Fxaa, Smaa, Taa, Msaa2, Msaa4, Msaa8 }
     public enum Upscaler { Simple, Fsr, Stp }
     public enum ScreenMode { Borderless, FullScreen, Windowed }
@@ -37,22 +37,19 @@ namespace FootRace
 
         public ScreenChoice Screen = new ScreenChoice();
         public bool VSync = true, ShowRate;
-        public int Limit = 0, MenuLimit = 60, AwayLimit = 30;
+        public int Limit = 0, MenuLimit = 0, AwayLimit = 30;
         public int View = 60, Brightness = 100;
 
-        // What a preset decides
-        public Preset Preset = Preset.Auto;
+        // What a preset decides. Everyone starts with High, however slow the computer: lower settings are only ever the player's own choice.
+        public Preset Preset = Preset.High;
         public int Scale = 100;
         public Upscaler Upscaler = Upscaler.Fsr;
         public int Sharpness = 60;
         public Smoothing Smoothing = Smoothing.Msaa4;
-        public int Shadows = 2, Softness = 2, ShadowReach = 80; // softness is 0 for hard edges to 3
-        public int Occlusion;                                   // 0 to 3
-        public bool Bloom;
+        public int Shadows = 3, Softness = 3, ShadowReach = 80; // softness is 0 for hard edges to 3
+        public int Occlusion = 2;                               // 0 to 3
+        public bool Bloom = true;
         public int Distance = 2, Detail = 2;                    // 0 to 2
-
-        /// <summary>The preset really being used.</summary>
-        public Preset Working => Preset == Preset.Auto ? Suits() : Preset;
 
         public PictureSettings Copy()
         {
@@ -67,14 +64,14 @@ namespace FootRace
             if (preset == Preset.Custom) return;
             // What each part costs was measured on a laptop's Intel UHD at 1920 x 1080: see "The picture" in docs/HANDOVER.md.
             // FSR 1 takes longer there than it saves, so the lighter presets stretch the picture the simple way.
-            switch (Working)
+            switch (preset)
             {
                 case Preset.Low: Set(80, Upscaler.Simple, Smoothing.Fxaa, 1, 0, 30, 0, false, 1, 0); break;
                 case Preset.Medium: Set(100, Upscaler.Simple, Smoothing.Fxaa, 2, 1, 50, 0, false, 2, 1); break;
-                case Preset.High: Set(100, Upscaler.Fsr, Smoothing.Msaa4, 2, 2, 80, 2, true, 2, 2); break;
+                // Never let High look worse than this: it's what the game starts with, and the owner asked for no quality to be given up for speed.
+                case Preset.High: Set(100, Upscaler.Fsr, Smoothing.Msaa4, 3, 3, 80, 2, true, 2, 2); break;
                 default: Set(100, Upscaler.Fsr, Smoothing.Msaa8, 3, 3, 120, 3, true, 2, 2); break;
             }
-            if (preset == Preset.Auto) Scale = Mathf.Clamp(Mathf.RoundToInt(Scale * Fewer(Working) / 10) * 10, LeastScale, 100);
         }
 
         private void Set(int scale, Upscaler upscaler, Smoothing smoothing, int shadows, int softness, int reach, int occlusion, bool bloom, int distance, int detail)
@@ -85,7 +82,7 @@ namespace FootRace
 
         // ---------- Finding what suits this computer ----------
 
-        /// <summary>Chosen from the graphics chip. One built into the processor borrows the computer's memory, so its size says nothing.</summary>
+        /// <summary>A preset that should run smoothly. It's only a suggestion, for when the player asks. Chosen from the graphics chip. One built into the processor borrows the computer's memory, so its size says nothing.</summary>
         public static Preset Suits() => Suits(SystemInfo.graphicsDeviceName, SystemInfo.graphicsDeviceVendorID, SystemInfo.graphicsMemorySize);
 
         public static Preset Suits(string chip, int maker, int memory)
@@ -98,14 +95,6 @@ namespace FootRace
             return memory < 2500 ? Preset.Medium : memory < 7500 ? Preset.High : Preset.Ultra;
         }
 
-        /// <summary>On a screen with more dots than the preset is meant for, draws a smaller share of them.</summary>
-        private static float Fewer(Preset preset)
-        {
-            float dots = (float)Display.main.systemWidth * Display.main.systemHeight;
-            float meant = preset <= Preset.Medium ? 1920 * 1080 : preset == Preset.High ? 2560 * 1440 : 3840 * 2160;
-            return dots <= 0 ? 1 : Mathf.Min(1, Mathf.Sqrt(meant / dots));
-        }
-
         // ---------- Saving ----------
 
         public static PictureSettings Load()
@@ -115,7 +104,8 @@ namespace FootRace
             catch (ArgumentException e) { Debug.LogWarning($"The saved graphics settings couldn't be read, so the usual ones are used. {e.Message}"); }
             made ??= new PictureSettings();
             made.Tidy();
-            made.Use(made.Preset); // so a better preset in a new version, or a new graphics card, is picked up
+            made.Use(made.Preset); // so changes to a preset in a new version are picked up
+            made.Tidy(); // in case this computer can't do part of it
             return made;
         }
 
@@ -133,15 +123,16 @@ namespace FootRace
             T Known<T>(T value, T usual) where T : Enum => Enum.IsDefined(typeof(T), value) ? value : usual;
             int OneOf(int value, int[] all, int usual) => Array.IndexOf(all, value) >= 0 ? value : usual;
             Screen.Mode = Known(Screen.Mode, ScreenMode.Borderless);
-            Preset = Known(Preset, Preset.Auto);
-            Smoothing = Known(Smoothing, Smoothing.Fxaa);
+            Preset = Known(Preset, Preset.High);
+            Smoothing = Known(Smoothing, Smoothing.Msaa4);
             Upscaler = Known(Upscaler, Upscaler.Fsr);
-            if (!Smoothings().Contains(Smoothing)) Smoothing = Smoothing.Fxaa;
+            var smoothings = Smoothings();
+            if (!smoothings.Contains(Smoothing)) Smoothing = smoothings.Contains(Smoothing.Msaa4) ? Smoothing.Msaa4 : Smoothing.Smaa;
             if (!Upscalers().Contains(Upscaler)) Upscaler = Upscaler.Simple;
             Limit = OneOf(Limit, Limits, 0);
-            MenuLimit = OneOf(MenuLimit, MenuLimits, 60);
+            MenuLimit = OneOf(MenuLimit, MenuLimits, 0);
             AwayLimit = OneOf(AwayLimit, AwayLimits, 30);
-            ShadowReach = OneOf(ShadowReach, ShadowReaches, 50);
+            ShadowReach = OneOf(ShadowReach, ShadowReaches, 80);
             Scale = Mathf.Clamp(Mathf.RoundToInt(Scale / 10f) * 10, LeastScale, MostScale);
             Sharpness = Mathf.Clamp(Sharpness, 0, 100);
             View = Mathf.Clamp(View, LeastView, MostView);

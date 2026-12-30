@@ -45,7 +45,8 @@ The idea is a rigging crew's kit made of toy plastic: bolted signboards, hazard 
 
 - Four pages: Screen, Graphics, Sound and Controls, from the title or a pause, with a mouse, keys or a gamepad (Q and E, or the shoulder buttons, change page).
 - Whatever is selected explains itself in a line and says how much it slows the game. The scene stays in view, so each change shows at once.
-- Quality is Auto, Low, Medium, High or Ultra. Auto picks for the computer. Changing one thing makes it Custom.
+- The owner wants no picture quality given up for speed. So everyone starts with High, however slow the computer, and nothing lowers it by itself.
+- Quality is Low, Medium, High or Ultra. Changing one thing makes it Custom. Suggest finds what a computer runs smoothly and lists every change before making any.
 - A new display mode, monitor, resolution or refresh rate goes back by itself after 15 seconds unless it's kept.
 - Everything is kept on the player's computer. None of it changes a race for anyone else.
 
