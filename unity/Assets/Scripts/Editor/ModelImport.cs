@@ -13,23 +13,49 @@ namespace FootRace.Editor
     {
         private const float Deep = 0.001f; // how far inside a face has to be, in metres
 
-        public override uint GetVersion() => 8; // raise it to import every model again
+        public override uint GetVersion() => 9; // raise it to import every model again
 
         private void OnPostprocessModel(GameObject model)
         {
+            if (!assetPath.StartsWith("Assets/models/")) return;
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (IsPlain(skin)) DropUnused(skin.sharedMesh);
             // Crumbling platforms come apart, which would show the holes. Skinned models move.
-            if (!assetPath.StartsWith("Assets/models/") || assetPath.Contains("/crumbling_") || model.GetComponentInChildren<SkinnedMeshRenderer>(true)) return;
+            if (assetPath.Contains("/crumbling_") || model.GetComponentInChildren<SkinnedMeshRenderer>(true)) return;
             foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
             {
                 var mesh = filter.sharedMesh;
-                var colours = filter.GetComponent<MeshRenderer>().sharedMaterials;
+                var renderer = filter.GetComponent<MeshRenderer>();
                 if (mesh.blendShapeCount > 0 || filter.transform.lossyScale != Vector3.one * filter.transform.lossyScale.x) continue;
-                if (colours.Any(c => !c || c.renderQueue >= 2450 || c.GetTexturePropertyNames().Any(t => c.GetTexture(t)))) continue; // see-through or with a picture
-                Clean(mesh, Deep / filter.transform.lossyScale.x);
+                if (!IsPlain(renderer)) continue;
+                DropUnused(mesh);
+                var whole = Object.Instantiate(mesh);
+                whole.name = mesh.name + " Whole";
+                if (!Clean(mesh, Deep / filter.transform.lossyScale.x)) { Object.DestroyImmediate(whole); continue; }
+                context.AddObjectToAsset(whole.name, whole);
+                using (var saved = new SerializedObject(whole)) // the game never reads it, so needn't keep a second copy in memory
+                {
+                    saved.FindProperty("m_IsReadable").boolValue = false;
+                    saved.ApplyModifiedPropertiesWithoutUndo();
+                }
+                var insides = filter.gameObject.AddComponent<Insides>();
+                (insides.Outside, insides.Whole, insides.Filter, insides.Drawn) = (mesh, whole, filter, renderer);
             }
         }
 
-        private static void Clean(Mesh mesh, float deep)
+        /// <summary>Not see-through, and without a picture on it.</summary>
+        private static bool IsPlain(Renderer renderer) =>
+            renderer.sharedMaterials.All(c => c && c.renderQueue < 2450 && !c.GetTexturePropertyNames().Any(t => c.GetTexture(t)));
+
+        /// <summary>Plain colours don't use tangents or texture places, which are two fifths of a model's size.</summary>
+        private static void DropUnused(Mesh mesh)
+        {
+            mesh.tangents = null;
+            for (int i = 0; i < 8; i++) mesh.SetUVs(i, (Vector2[])null);
+        }
+
+        /// <summary>False if there was nothing to leave out.</summary>
+        private static bool Clean(Mesh mesh, float deep)
         {
             var points = mesh.vertices;
             var normals = mesh.normals;
@@ -51,21 +77,21 @@ namespace FootRace.Editor
                         left.Add(to);
                     }
                 }
-                if (left.Count == 0) return; // a colour with nothing left would upset the order of the others
+                if (left.Count == 0) return false; // a colour with nothing left would upset the order of the others
                 lists[i] = left.ToArray();
             }
 
+            if (kept.Count == points.Length) return false;
             var bounds = mesh.bounds;
-            // Not mesh.Clear(): after it Unity won't let the triangles be set. Plain colours don't use tangents or texture places.
+            // Not mesh.Clear(): after it Unity won't let the triangles be set.
             for (int i = 0; i < lists.Length; i++) mesh.SetTriangles(new int[0], i, false);
             mesh.normals = null;
-            mesh.tangents = null;
-            for (int i = 0; i < 8; i++) mesh.SetUVs(i, (Vector2[])null);
             mesh.SetVertices(kept.Select(v => points[v]).ToArray());
             mesh.SetNormals(kept.Select(v => normals[v]).ToArray());
             for (int i = 0; i < lists.Length; i++) mesh.SetTriangles(lists[i], i, false);
             mesh.bounds = bounds;
             mesh.Optimize();
+            return true;
         }
 
         /// <summary>A closed part with no dents: a point is inside if it's behind every face.</summary>
@@ -120,12 +146,12 @@ namespace FootRace.Editor
                     foreach (var side in new[] { (place[a], place[b]), (place[b], place[c]), (place[c], place[a]) })
                         sides[side] = sides.TryGetValue(side, out int n) ? n + 1 : 1;
                     foreach (int v in new[] { a, b, c }) { box.Encapsulate(points[v]); its.Add(points[v]); }
-                    var out_ = Vector3.Cross(points[b] - points[a], points[c] - points[a]);
-                    if (out_.magnitude < 1e-12f) continue;
-                    planes.Add(new Plane(out_ / out_.magnitude, points[a]));
+                    var facing = Vector3.Cross(points[b] - points[a], points[c] - points[a]);
+                    if (facing.magnitude < 1e-12f) continue;
+                    planes.Add(new Plane(facing / facing.magnitude, points[a]));
                     // A corner is only as exact as a float, so a tiny face on a big platform points slightly wrong, more so further away.
                     float longest = Mathf.Max((points[b] - points[a]).magnitude, (points[c] - points[b]).magnitude, (points[a] - points[c]).magnitude);
-                    slack.Add(rounding * whole / (out_.magnitude / longest));
+                    slack.Add(rounding * whole / (facing.magnitude / longest));
                 }
                 // Closed means each side is shared by one face going the other way.
                 if (sides.Any(s => s.Value != 1 || !sides.ContainsKey((s.Key.Item2, s.Key.Item1)))) continue;

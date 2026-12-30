@@ -321,6 +321,7 @@ namespace FootRace
             Hud.DrawRace(Race, Camera, Time.deltaTime);
             _things.Late();
             Outlines.Look(Camera);
+            Insides.Look(Camera.transform.position);
         }
     }
 }
