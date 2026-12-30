@@ -366,7 +366,7 @@ namespace FootRace.Editor
             menus.AboutWords.textWrappingMode = TextWrappingModes.Normal;
             Inset(menus.AboutWords.rectTransform, 40, 24, 40, 78);
 
-            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "shade", "corner", "tree", "flag", "sound", "pointer", "shake" }.Select(n => Picture("Icons/" + n).texture).ToArray();
+            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "shade", "corner", "flag", "sound", "pointer", "shake" }.Select(n => Picture("Icons/" + n).texture).ToArray();
             var foot = Foot(screen);
             menus.SettingsBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
             menus.SettingsReset = Button("Reset", foot, "Reset page", Cyan, Ink, Left, new Vector2(306, 0), new Vector2(240, 86), 32);

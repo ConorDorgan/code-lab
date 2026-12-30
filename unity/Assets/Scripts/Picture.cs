@@ -15,7 +15,6 @@ namespace FootRace
     public sealed class Picture : MonoBehaviour
     {
         private static readonly (float From, float To)[] Fogs = { (75, 210), (100, 290), (130, 380) };
-        private static readonly float[] Simpler = { 4, 1.5f, 0 }; // how many dots out a simpler version of a model may be
         private const float PastFog = 20; // everything further is the colour of the fog, so isn't drawn
 
         public Camera[] Cameras = new Camera[0];
@@ -30,7 +29,6 @@ namespace FootRace
 
         private static RenderPipelineAsset _usual;
         private static int _usualSync;
-        private static float _usualLod;
         private static UniversalRenderPipelineAsset _pipeline;
         private static Picture _it;
 
@@ -47,7 +45,6 @@ namespace FootRace
             Now = PictureSettings.Load();
             _usual = QualitySettings.renderPipeline;
             _usualSync = QualitySettings.vSyncCount;
-            _usualLod = QualitySettings.meshLodThreshold;
             _pipeline = Instantiate((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline);
             _pipeline.name = "Player's Pipeline";
             QualitySettings.renderPipeline = _pipeline;
@@ -64,7 +61,6 @@ namespace FootRace
             if (!Application.isEditor) return;
             QualitySettings.renderPipeline = _usual;
             QualitySettings.vSyncCount = _usualSync;
-            QualitySettings.meshLodThreshold = _usualLod;
         }
 
         /// <summary>Uses and keeps these settings.</summary>
@@ -88,7 +84,6 @@ namespace FootRace
             _pipeline.cascade2Split = 0.28f;
             _pipeline.cascade4Split = new Vector3(0.1f, 0.25f, 0.5f);
             if (s.Shadows > 0) _pipeline.mainLightShadowmapResolution = PictureSettings.ShadowMaps[s.Shadows];
-            QualitySettings.meshLodThreshold = Simpler[s.Detail];
             Upscale();
             if (_it) _it.Look();
         }

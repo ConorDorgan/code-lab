@@ -49,7 +49,7 @@ namespace FootRace
         public int Shadows = 3, Softness = 3, ShadowReach = 80; // softness is 0 for hard edges to 3
         public int Occlusion = 2;                               // 0 to 3
         public bool Bloom = true;
-        public int Distance = 2, Detail = 2;                    // 0 to 2
+        public int Distance = 2;                                // 0 to 2
 
         public PictureSettings Copy()
         {
@@ -66,17 +66,17 @@ namespace FootRace
             // FSR 1 takes longer there than it saves, so the lighter presets stretch the picture the simple way.
             switch (preset)
             {
-                case Preset.Low: Set(80, Upscaler.Simple, Smoothing.Fxaa, 1, 0, 30, 0, false, 1, 0); break;
-                case Preset.Medium: Set(100, Upscaler.Simple, Smoothing.Fxaa, 2, 1, 50, 0, false, 2, 1); break;
+                case Preset.Low: Set(80, Upscaler.Simple, Smoothing.Fxaa, 1, 0, 30, 0, false, 1); break;
+                case Preset.Medium: Set(100, Upscaler.Simple, Smoothing.Fxaa, 2, 1, 50, 0, false, 2); break;
                 // Never let High look worse than this: it's what the game starts with, and the owner asked for no quality to be given up for speed.
-                case Preset.High: Set(100, Upscaler.Fsr, Smoothing.Msaa4, 3, 3, 80, 2, true, 2, 2); break;
-                default: Set(100, Upscaler.Fsr, Smoothing.Msaa8, 3, 3, 120, 3, true, 2, 2); break;
+                case Preset.High: Set(100, Upscaler.Fsr, Smoothing.Msaa4, 3, 3, 80, 2, true, 2); break;
+                default: Set(100, Upscaler.Fsr, Smoothing.Msaa8, 3, 3, 120, 3, true, 2); break;
             }
         }
 
-        private void Set(int scale, Upscaler upscaler, Smoothing smoothing, int shadows, int softness, int reach, int occlusion, bool bloom, int distance, int detail)
+        private void Set(int scale, Upscaler upscaler, Smoothing smoothing, int shadows, int softness, int reach, int occlusion, bool bloom, int distance)
         {
-            (Scale, Upscaler, Smoothing, Shadows, Softness, ShadowReach, Occlusion, Bloom, Distance, Detail) = (scale, upscaler, smoothing, shadows, softness, reach, occlusion, bloom, distance, detail);
+            (Scale, Upscaler, Smoothing, Shadows, Softness, ShadowReach, Occlusion, Bloom, Distance) = (scale, upscaler, smoothing, shadows, softness, reach, occlusion, bloom, distance);
             Sharpness = 60;
         }
 
@@ -141,7 +141,6 @@ namespace FootRace
             Softness = Mathf.Clamp(Softness, 0, 3);
             Occlusion = Mathf.Clamp(Occlusion, 0, 3);
             Distance = Mathf.Clamp(Distance, 0, 2);
-            Detail = Mathf.Clamp(Detail, 0, 2);
         }
 
         /// <summary>The kinds of anti-aliasing this computer can do.</summary>

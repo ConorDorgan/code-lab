@@ -233,13 +233,6 @@ def corner(s):
         s.disc(x, y, r)
 
 
-def tree(s):
-    s.box(43, 60, 57, 94, 3)
-    s.disc(50, 32, 24)
-    s.disc(30, 48, 18)
-    s.disc(70, 48, 18)
-
-
 def grip(s):
     for x in (36, 64):
         for y in (24, 50, 76):
@@ -274,7 +267,7 @@ def pad(s):
 ICONS = {"play": play, "friends": friends, "gear": gear, "leave": leave, "back": back, "forward": forward, "heart": heart, "clock": clock, "flag": flag,
          "dice": dice, "plus": plus, "cross": cross, "tick": tick, "star": star_icon, "crown": crown, "copy": copy, "lock": lock, "sound": sound,
          "shake": shake, "flash": flash, "screen": screen, "pointer": pointer, "warning": warning, "signal": signal, "box": box_icon, "sliders": sliders,
-         "shade": shade, "corner": corner, "tree": tree, "grip": grip, "pad": pad, "mouse_left": lambda s: mouse(s, left=True), "mouse_right": lambda s: mouse(s, right=True)}
+         "shade": shade, "corner": corner, "grip": grip, "pad": pad, "mouse_left": lambda s: mouse(s, left=True), "mouse_right": lambda s: mouse(s, right=True)}
 
 
 # ---------- Shapes ----------

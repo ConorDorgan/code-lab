@@ -162,7 +162,6 @@ namespace FootRace
             Choose(1, "Corner shading", "corner", () => UpTo(4), () => P.Occlusion, s => Steps[s], s => Tune(p => p.Occlusion = s), "Darkens corners and where things touch the ground (ambient occlusion). Lovely, but heavy on laptops.", "High");
             Turn(1, "Bloom", "flash", () => P.Bloom, on => Tune(p => p.Bloom = on), "A soft glow around the brightest things.", "Medium");
             Choose(1, "View distance", "flag", () => UpTo(3), () => P.Distance, d => Distances[d], d => Tune(p => p.Distance = d), "How far ahead the course is drawn before it fades into the haze.", "Low");
-            Choose(1, "Scenery detail", "tree", () => UpTo(3), () => P.Detail, d => Steps[d + 1], d => Tune(p => p.Detail = d), "How soon things in the distance are drawn with simpler shapes.", "Medium");
         }
 
         private void SoundPage()
@@ -279,7 +278,6 @@ namespace FootRace
             Tell("Corner shading", Steps[now.Occlusion], Steps[then.Occlusion]);
             Tell("Bloom", OnOff(now.Bloom), OnOff(then.Bloom));
             Tell("View distance", Distances[now.Distance], Distances[then.Distance]);
-            Tell("Scenery detail", Steps[now.Detail + 1], Steps[then.Detail + 1]);
             SuggestTitle.text = changes.Count == 0 ? "YOU'RE ALREADY SET" : $"USE {then.Preset.ToString().ToUpper()}?";
             SuggestWords.text = changes.Count == 0 ? $"{then.Preset} suits this computer, and that's what you have." : (then.Preset < Preset.High ? "It should run faster here, but look plainer:\n" : "This computer should manage it:\n") + string.Join("\n", changes);
             UseSuggested.gameObject.SetActive(changes.Count > 0);
