@@ -30,6 +30,11 @@ namespace FootRace
 
         private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
 
+        // Painting and making shapes happens many times a frame, so nothing here is made twice.
+        private static readonly Dictionary<string, Color> Colours = new Dictionary<string, Color>();
+        private static readonly Dictionary<PrimitiveType, Mesh> Shapes = new Dictionary<PrimitiveType, Mesh>();
+        private static MaterialPropertyBlock _paint;
+
         private Dictionary<string, GameObject> _byName;
 
         /// <summary>The model itself, not a copy.</summary>
@@ -57,30 +62,37 @@ namespace FootRace
             return holder;
         }
 
-        /// <summary>A model that comes apart, in its pieces. They start where they are in the whole one.</summary>
-        public Transform[] PutPieces(string model, Transform parent)
+        /// <summary>What a model that comes apart is made of.</summary>
+        public Piece[] Pieces(string model) =>
+            (System.Array.Find(Slabs, s => s.Model == model) ?? throw new KeyNotFoundException($"There are no pieces of {model}. Rebuild the courses scene if it's new.")).Pieces;
+
+        /// <summary>One of those pieces, where it is in the whole model. It's hidden until it's needed.</summary>
+        public static Transform PutPiece(Piece piece, Transform parent)
         {
-            var broken = System.Array.Find(Slabs, s => s.Model == model) ?? throw new KeyNotFoundException($"There are no pieces of {model}. Rebuild the courses scene if it's new.");
-            return System.Array.ConvertAll(broken.Pieces, p =>
-            {
-                var made = new GameObject(p.Shape.name, typeof(MeshFilter), typeof(MeshRenderer)).transform;
-                made.SetParent(parent, false);
-                made.localPosition = p.Middle;
-                made.GetComponent<MeshFilter>().sharedMesh = p.Shape;
-                made.GetComponent<MeshRenderer>().sharedMaterial = p.Colour;
-                return made;
-            });
+            var made = new GameObject("Slab");
+            made.SetActive(false);
+            made.transform.SetParent(parent, false);
+            made.transform.localPosition = piece.Middle;
+            made.AddComponent<MeshFilter>().sharedMesh = piece.Shape;
+            made.AddComponent<MeshRenderer>().sharedMaterial = piece.Colour;
+            return made.transform;
         }
 
         /// <summary>A plain ball, cube or cylinder without a collider.</summary>
         public Renderer Shape(PrimitiveType shape, Material material, Color colour, Transform parent, Vector3 at, Vector3 size)
         {
-            var made = GameObject.CreatePrimitive(shape);
-            DestroyImmediate(made.GetComponent<Collider>());
+            if (!Shapes.TryGetValue(shape, out var mesh) || !mesh)
+            {
+                var whole = GameObject.CreatePrimitive(shape);
+                Shapes[shape] = mesh = whole.GetComponent<MeshFilter>().sharedMesh;
+                DestroyImmediate(whole);
+            }
+            var made = new GameObject(shape.ToString());
             made.transform.SetParent(parent, false);
             made.transform.localPosition = at;
             made.transform.localScale = size;
-            var renderer = made.GetComponent<Renderer>();
+            made.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = made.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             if (material != Solid) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Paint(renderer, colour);
@@ -103,15 +115,19 @@ namespace FootRace
 
         public static void Paint(Renderer renderer, Color colour)
         {
-            var block = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(block);
-            block.SetColor(BaseColour, colour);
-            renderer.SetPropertyBlock(block);
+            _paint ??= new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(_paint);
+            _paint.SetColor(BaseColour, colour);
+            renderer.SetPropertyBlock(_paint);
         }
 
         public static Color Colour(string hex, float alpha = 1)
         {
-            ColorUtility.TryParseHtmlString(hex, out var c);
+            if (!Colours.TryGetValue(hex, out var c))
+            {
+                ColorUtility.TryParseHtmlString(hex, out c);
+                Colours[hex] = c;
+            }
             c.a = alpha;
             return c;
         }

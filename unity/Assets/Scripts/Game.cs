@@ -38,6 +38,7 @@ namespace FootRace
         /// <summary>Racing friends.</summary>
         public Online Online { get; private set; }
 
+        private readonly List<(Color Colour, double Z)> _others = new List<(Color, double)>();
         private RaceShow _show;
         private RaceView _things;
         private bool _finished;
@@ -70,7 +71,36 @@ namespace FootRace
             Online = new Online(this, sections);
             Menus.Lobby = Online.Room;
             Load(0); // something to look at behind the menu
+            WarmUp();
             Menus.ShowFront();
+        }
+
+        /// <summary>
+        /// Does everything a race does once, out of sight while the game opens. The first time anything is drawn or run it takes far longer, and that
+        /// would be a stutter in the middle of the first race.
+        /// </summary>
+        private void WarmUp()
+        {
+            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Courses[0] }), Setup.Stats(), new Show(), 1);
+            foreach (var item in ItemCatalog.All)
+            {
+                race.Hands.Give(item);
+                for (int i = 0; i < 8; i++) race.Step(new Orders { Move = Flat.UnitY, Jump = i == 0, JumpHeld = true, Aim = true, Use = i == 6, Shove = i == 7 });
+            }
+            race.You.Hurt(1, new System.Numerics.Vector3(3, 7, 5));
+            for (int i = 0; i < 60; i++) race.Step(new Orders { Move = Flat.UnitY, Dive = i == 50 });
+
+            _show.ShowAll(Race.You.Position);
+            Outlines.Set(Runner.Animator.transform, Outlines.Pickup);
+            LateUpdate();
+            var small = RenderTexture.GetTemporary(64, 36, 24);
+            var usual = Camera.targetTexture;
+            Camera.targetTexture = small;
+            Camera.Render();
+            Camera.targetTexture = usual;
+            RenderTexture.ReleaseTemporary(small);
+            Outlines.Set(Runner.Animator.transform, null);
+            _show.Clear();
         }
 
         private int Index(string id) => Courses.ToList().FindIndex(c => c.Id == id);
@@ -111,6 +141,24 @@ namespace FootRace
             Load(index, Setup, null, (ulong)DateTime.Now.Ticks);
         }
 
+        /// <summary>Plays instead of the player, and carries on whatever they do. Only for measuring: see Bench.</summary>
+        internal Func<Orders> Driver;
+
+        internal void PlayAgain(string course, ulong seed)
+        {
+            Match = null;
+            Runner.Wear(null);
+            Load(Index(course), MatchSetup.Usual(Courses), null, seed);
+            Menus.Close();
+        }
+
+        /// <summary>Plays with friends over this instead of the internet, or over the internet again if it's null.</summary>
+        internal void PlayOver(IWire wire)
+        {
+            Online = new Online(this, Resources.Load<TextAsset>("sections").text, wire);
+            Menus.Lobby = Online.Room;
+        }
+
         private void Load(int index, MatchSetup setup, OnlineRace net, ulong seed)
         {
             Current = index;
@@ -125,6 +173,7 @@ namespace FootRace
             _things = new RaceView(Race, View.Library, View.Root, _show);
             Runner.Follow(Race.You, View.Library.Glow);
             _things.Add(Race.You, Runner.Animator);
+            _things.Ready();
             Hands.Follow(Race);
             Hud.Begin(section, Match);
             Draw(1, 0);
@@ -171,14 +220,17 @@ namespace FootRace
         private void UpdateOnline()
         {
             Controls.TakeRestart();
-            Hud.Race.SetActive(Controls.Playing);
-            if (!Controls.Playing && !_finished && !Menus.IsOpen) Menus.ShowPause(Courses[Current].Name, null, Online.Match);
+            Hud.Race.SetActive(Controls.Playing || Driver != null);
+            if (!Controls.Playing && !_finished && !Menus.IsOpen && Driver == null) Menus.ShowPause(Courses[Current].Name, null, Online.Match);
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
             Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
-            Draw(Online.Run(() => Controls.Playing ? ReadControls() : default), Time.deltaTime);
+            Draw(Online.Run(() => Driver != null ? Driver() : Controls.Playing ? ReadControls() : default), Time.deltaTime);
             if (Online.IsOn) Menus.FinishNote(Online.Waiting);
-            Hud.ShowOthers(Race.Ghosts.Where(g => !g.HasLeft).Select(g => (RunnerColours.Get(g.Colour), (double)g.Position.Z)).ToList());
+            _others.Clear();
+            foreach (var g in Race.Ghosts)
+                if (!g.HasLeft) _others.Add((RunnerColours.Get(g.Colour), g.Position.Z));
+            Hud.ShowOthers(_others);
         }
 
         private void Update()
@@ -186,7 +238,7 @@ namespace FootRace
             Online.Step();
             Camera.enabled = !Menus.Stage.IsOn; // the menus have their own
             if (Online.IsOn) { UpdateOnline(); return; }
-            bool playing = Controls.Playing || _finished; // the course carries on behind the finish
+            bool playing = Controls.Playing || _finished || Driver != null; // the course carries on behind the finish
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;
             if (!playing)
             {
@@ -199,9 +251,9 @@ namespace FootRace
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
             _left = Mathf.Min(_left + Time.deltaTime, LongestFrame);
-            for (; _left >= Tick; _left -= Tick) Step(ReadControls());
+            for (; _left >= Tick; _left -= Tick) Step(Driver != null ? Driver() : ReadControls());
             Draw(_left / Tick, Time.deltaTime);
-            if (!Race.You.Done || _finished) return;
+            if (!Race.You.Done || _finished || Driver != null) return;
             _finished = true;
             Controls.Capture(false);
             Match?.Finish(Race.Clock);
@@ -268,6 +320,7 @@ namespace FootRace
             LookBack(at);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
             _things.Late();
+            Outlines.Look(Camera);
         }
     }
 }

@@ -28,7 +28,7 @@ namespace FootRace
             public LimpBody Body;
             public float Risen = 1;
             public Vector3 Hips, From;      // where they lay
-            public Quaternion[] Lay;
+            public Quaternion[] Lay, Goal;
         }
 
         private readonly List<One> _all = new List<One>();
@@ -38,6 +38,7 @@ namespace FootRace
         private ModelLibrary _library;
         private JoltWorld _world;
         private uint _groups;
+        private static bool _tried;
 
         public static Tumbles On(Transform course, CourseRun run, ModelLibrary library)
         {
@@ -48,7 +49,16 @@ namespace FootRace
         }
 
         /// <summary>How many are limp now.</summary>
-        public int Down => _all.Count(o => o.Body != null);
+        public int Down
+        {
+            get
+            {
+                int down = 0;
+                foreach (var one in _all)
+                    if (one.Body != null) down++;
+                return down;
+            }
+        }
 
         public void Add(Racer racer, Animator animator)
         {
@@ -69,8 +79,22 @@ namespace FootRace
                 Racer = racer, Root = animator.transform, Spine = named["Spine"],
                 Bones = LimpBody.Bones.Select(b => named[b]).ToArray(),
                 Others = others.Select(b => named[b]).ToArray(), OthersRest = others.Select(b => resting[b].localRotation).ToArray(),
-                Skeleton = new LimpBody.Skeleton(Rest), Lay = new Quaternion[LimpBody.Bones.Count]
+                Skeleton = new LimpBody.Skeleton(Rest), Lay = new Quaternion[LimpBody.Bones.Count], Goal = new Quaternion[LimpBody.Bones.Count]
             });
+        }
+
+        /// <summary>Makes the Jolt course now, and the first time tries a fall in it, or the first knock of a race would hold it up.</summary>
+        public void Ready()
+        {
+            if (_world == null) Build();
+            if (_tried || _all.Count == 0) return;
+            _tried = true;
+            var body = new LimpBody(_world, _all[0].Skeleton, b => new Pose3(new Point(0, 500, 0) + _all[0].Skeleton.Start(b), Turn.Identity), Point.UnitZ, Point.UnitZ, _groups++);
+            body.Follow(new Point(0, 500, 0), Point.UnitZ, true, Tick);
+            _world.Step(Tick);
+            body.Read();
+            body.Bone(0, 1);
+            body.Dispose();
         }
 
         /// <summary>After each tick of the race.</summary>
@@ -144,7 +168,7 @@ namespace FootRace
             one.Risen = Mathf.Min(1, one.Risen + dt / RiseTime);
             if (Vector3.Distance(one.Root.position, one.From) > Cut + 3) one.Risen = 1; // put somewhere else
             float k = Mathf.SmoothStep(0, 1, one.Risen);
-            var goal = new Quaternion[one.Bones.Length];
+            var goal = one.Goal;
             for (int i = 0; i < goal.Length; i++) goal[i] = one.Bones[i].rotation;
             one.Bones[0].position = Vector3.Lerp(one.Hips + one.Root.position - one.From, one.Bones[0].position, k);
             for (int i = 0; i < goal.Length; i++) one.Bones[i].rotation = Quaternion.Slerp(one.Lay[i], goal[i], k);

@@ -28,6 +28,9 @@ namespace FootRace
         private readonly Dictionary<object, Transform> _things = new Dictionary<object, Transform>();
         private readonly Dictionary<RopeSpear, LineRenderer> _ropes = new Dictionary<RopeSpear, LineRenderer>();
         private readonly Dictionary<double, Cloud> _clouds = new Dictionary<double, Cloud>();
+        // Kept between frames, so there's nothing for the memory cleaner to stop the game for.
+        private readonly HashSet<object> _now = new HashSet<object>();
+        private readonly List<object> _gone = new List<object>();
 
         private sealed class Cloud
         {
@@ -59,6 +62,9 @@ namespace FootRace
         /// <summary>The player's own runner, which outlives the race.</summary>
         public void Add(Racer racer, Animator animator) => _tumbles.Add(racer, animator);
 
+        /// <summary>Once everyone is in it.</summary>
+        public void Ready() => _tumbles.Ready();
+
         /// <summary>After each tick.</summary>
         public void Step() => _tumbles.Step();
 
@@ -85,22 +91,33 @@ namespace FootRace
         /// <summary>Makes a model for anything new, and removes those of anything gone.</summary>
         private void Things()
         {
-            var now = new HashSet<object>(_race.Pickups.Peels.Cast<object>().Concat(_race.Shots.Flying).Concat(_race.Shots.Ropes));
-            foreach (var gone in _things.Keys.Where(k => !now.Contains(k)).ToList())
+            if (_things.Count > 0)
             {
-                UnityEngine.Object.Destroy(_things[gone].gameObject);
-                _things.Remove(gone);
+                _now.Clear();
+                _gone.Clear();
+                foreach (var peel in _race.Pickups.Peels) _now.Add(peel);
+                foreach (var f in _race.Shots.Flying) _now.Add(f);
+                foreach (var rope in _race.Shots.Ropes) _now.Add(rope);
+                foreach (var thing in _things.Keys)
+                    if (!_now.Contains(thing)) _gone.Add(thing);
+                foreach (var gone in _gone)
+                {
+                    UnityEngine.Object.Destroy(_things[gone].gameObject);
+                    _things.Remove(gone);
+                }
             }
-            foreach (var peel in _race.Pickups.Peels) Thing(peel, () => _library.Put("banana", _parent, Vector3.zero)).position = CourseView.ToUnity(peel.Rule.Position);
-            foreach (var f in _race.Shots.Flying) Point(Thing(f, () => Projectile(f.Weapon)), f.At, f.Way);
+            foreach (var peel in _race.Pickups.Peels) Thing(peel, null).position = CourseView.ToUnity(peel.Rule.Position);
+            foreach (var f in _race.Shots.Flying) Point(Thing(f, f.Weapon), f.At, f.Way);
             foreach (var rope in _race.Shots.Ropes)
             {
                 var to = rope.State == RopeSpear.Phase.Flying ? WeaponRules.Middle(rope.Target) - rope.Position : WeaponRules.Middle(rope.Target) - rope.Thrower.Position;
-                Point(Thing(rope, () => Projectile(rope.Weapon)), rope.Position, to);
+                Point(Thing(rope, rope.Weapon), rope.Position, to);
             }
         }
 
-        private Transform Thing(object key, Func<Transform> make) => _things.TryGetValue(key, out var made) ? made : _things[key] = make();
+        /// <summary>The model for something, made the first time. Without a weapon it's a banana skin.</summary>
+        private Transform Thing(object key, WeaponDef weapon) =>
+            _things.TryGetValue(key, out var made) ? made : _things[key] = weapon == null ? _library.Put("banana", _parent, Vector3.zero) : Projectile(weapon);
 
         private Transform Projectile(WeaponDef w)
         {
@@ -130,6 +147,7 @@ namespace FootRace
                     line.SetPosition(i, Vector3.Lerp(from, to, k) + Vector3.down * (Mathf.Sin(k * Mathf.PI) * sag));
                 }
             }
+            if (_ropes.Count == 0) return;
             foreach (var rope in _ropes.Keys.Where(r => r.Over).ToList())
             {
                 var points = new Vector3[RopePoints];
@@ -142,6 +160,7 @@ namespace FootRace
 
         private void TheirRopes(Vector3 runner)
         {
+            if (_theirRopes.Count + _race.Net.Ropes.Count == 0) return;
             foreach (var gone in _theirRopes.Keys.Where(r => !_race.Net.Ropes.Contains(r)).ToList())
             {
                 UnityEngine.Object.Destroy(_theirRopes[gone].gameObject);
@@ -158,6 +177,7 @@ namespace FootRace
 
         private void Smoke(float dt, Vector3 camera)
         {
+            if (_clouds.Count + _race.Pickups.Clouds.Count == 0) return;
             foreach (var made in _clouds.Keys.Where(k => _race.Pickups.Clouds.All(c => c.MadeAt != k)).ToList())
             {
                 UnityEngine.Object.Destroy(_clouds[made].Body.gameObject);
@@ -198,22 +218,29 @@ namespace FootRace
         {
             private readonly Racer _racer;
             private readonly RaceShow _show;
-            private readonly GameObject _ice, _bubble, _balloons;
+            private readonly ModelLibrary _library;
+            private readonly Transform _parent;
+            private GameObject _ice, _bubble, _balloons; // made the first time they're needed, which is never for most
             private float _shielded, _floating, _trail;
 
             public Worn(Racer racer, ModelLibrary library, Transform parent, RaceShow show)
             {
                 _racer = racer;
                 _show = show;
-                _ice = library.Shape(PrimitiveType.Cube, library.Clear, ModelLibrary.Colour("#a8ecff", 0.55f), parent, Vector3.zero, new Vector3(1.1f, 1.75f, 1)).gameObject;
-                _bubble = library.Shape(PrimitiveType.Sphere, library.Clear, ModelLibrary.Colour("#6fd4ff", 0.4f), parent, Vector3.zero, Vector3.one * 2.3f).gameObject;
-                _balloons = library.Put("balloons", parent, Vector3.zero, 0, 1.2f).gameObject;
+                _library = library;
+                _parent = parent;
             }
+
+            private GameObject Ice() => _library.Shape(PrimitiveType.Cube, _library.Clear, ModelLibrary.Colour("#a8ecff", 0.55f), _parent, Vector3.zero, new Vector3(1.1f, 1.75f, 1)).gameObject;
+            private GameObject Bubble() => _library.Shape(PrimitiveType.Sphere, _library.Clear, ModelLibrary.Colour("#6fd4ff", 0.4f), _parent, Vector3.zero, Vector3.one * 2.3f).gameObject;
 
             public void Draw(Vector3 feet, float dt)
             {
                 var e = _racer.Effects;
                 var spot = new System.Numerics.Vector3(feet.x, feet.y, feet.z);
+                if (e.Frozen > 0 && !_ice) _ice = Ice();
+                if (e.Shielded > 0 && !_bubble) _bubble = Bubble();
+                if (e.Floating > 0 && !_balloons) _balloons = _library.Put("balloons", _parent, Vector3.zero, 0, 1.2f).gameObject;
                 Put(_ice, e.Frozen > 0, feet + Vector3.up * 0.85f);
                 Put(_bubble, e.Shielded > 1.5f || Mathf.Sin(e.Shielded * 25) > 0, feet + Vector3.up * 0.8f); // flickers just before it runs out
                 Put(_balloons, e.Floating > 0, feet + Vector3.up * 1.5f);
@@ -238,8 +265,9 @@ namespace FootRace
 
             private static void Put(GameObject thing, bool shown, Vector3 at)
             {
+                if (!thing) return;
                 if (thing.activeSelf != shown) thing.SetActive(shown);
-                thing.transform.position = at;
+                if (shown) thing.transform.position = at;
             }
         }
     }
@@ -280,6 +308,7 @@ namespace FootRace
             if (!model.TryGetComponent(out _animator)) _animator = model.AddComponent<Animator>();
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;
+            _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms; // out of view they needn't move their bones
             _flash = new HitFlash(_body, library.Glow);
 
             _bar = new GameObject("Health").transform;
@@ -313,7 +342,9 @@ namespace FootRace
             }
 
             float health = Mathf.Max(0.001f, _dummy.Health.Current / _dummy.Health.Most);
-            _bar.gameObject.SetActive(near && health < 1);
+            bool hurt = near && health < 1;
+            if (_bar.gameObject.activeSelf != hurt) _bar.gameObject.SetActive(hurt);
+            if (!hurt) return;
             _bar.position = Shown + Vector3.up * BarUp;
             if (_bar.position != camera) _bar.rotation = Quaternion.LookRotation(_bar.position - camera);
             _left.localScale = new Vector3(BarWide * health, BarTall, 0.01f);

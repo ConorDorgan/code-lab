@@ -94,7 +94,8 @@ namespace FootRace
             if (_body.gameObject.activeSelf != near) _body.gameObject.SetActive(near);
             _name.gameObject.SetActive(near && Vector3.Distance(Shown, camera) > NameNear);
             float health = Mathf.Max(0.001f, Ghost.Health.Current / Ghost.Health.Most);
-            _bar.gameObject.SetActive(near && health < 1);
+            bool hurt = near && health < 1;
+            if (_bar.gameObject.activeSelf != hurt) _bar.gameObject.SetActive(hurt);
             if (!near) return;
 
             if (_outlined != (target == Ghost)) Outlines.Set(_body, (_outlined = !_outlined) ? Outlines.Target : null);
@@ -109,10 +110,13 @@ namespace FootRace
 
             var away = Shown - camera;
             var turn = away.sqrMagnitude > 0.01f ? Quaternion.LookRotation(away) : Quaternion.identity;
-            _bar.SetPositionAndRotation(Shown + Vector3.up * BarUp, turn);
-            _left.localScale = new Vector3(BarWide * health, BarTall, 0.01f);
-            _left.localPosition = new Vector3(BarWide * (health - 1) / 2, 0, -0.02f); // shrinks towards its left end
-            ModelLibrary.Paint(_colour, ModelLibrary.Colour(health > 0.5f ? "#5fd04a" : health > 0.25f ? "#ffc93c" : "#e23b32"));
+            if (hurt)
+            {
+                _bar.SetPositionAndRotation(Shown + Vector3.up * BarUp, turn);
+                _left.localScale = new Vector3(BarWide * health, BarTall, 0.01f);
+                _left.localPosition = new Vector3(BarWide * (health - 1) / 2, 0, -0.02f); // shrinks towards its left end
+                ModelLibrary.Paint(_colour, ModelLibrary.Colour(health > 0.5f ? "#5fd04a" : health > 0.25f ? "#ffc93c" : "#e23b32"));
+            }
             _name.transform.SetPositionAndRotation(Shown + Vector3.up * NameUp, turn);
             _name.transform.localScale = Vector3.one * Mathf.Max(1, away.magnitude * NameGrows); // so it can be read from far away
         }
@@ -130,7 +134,7 @@ namespace FootRace
             if (clip != _playing) _animator.CrossFadeInFixedTime(_playing = clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
 
             if (_holding != Ghost.Item) Hold(Ghost.Item);
-            bool upright = clip == "Run" || clip == "Idle" || clip == "Jump" || clip == "Fall" || clip.StartsWith("WallRun");
+            bool upright = clip == "Run" || clip == "Idle" || clip == "Jump" || clip == "Fall" || clip.StartsWith("WallRun", System.StringComparison.Ordinal);
             bool raise = _weapon != null && upright && !Ghost.IsLimp && (Ghost.IsAiming || !HandsView.IsDrawn(_weapon));
             _raised += ((raise ? 1 : 0) - _raised) * Mathf.Min(1, dt * RaiseSpeed);
             _animator.SetLayerWeight(HandsView.Arms, _raised);

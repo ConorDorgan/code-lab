@@ -30,10 +30,10 @@ namespace FootRace
 
         private static double Now => Time.realtimeSinceStartupAsDouble;
 
-        public Online(Game game, string sections)
+        public Online(Game game, string sections, IWire wire = null)
         {
             _game = game;
-            Room = new Room(new PurrWire(), () => Now, () => game.Setup, Build(sections));
+            Room = new Room(wire ?? new PurrWire(), () => Now, () => game.Setup, Build(sections));
             Room.Started += Begin;
             Room.Changed += () => { if (Room.Status == LobbyStatus.Failed || Room.Status == LobbyStatus.Offline) Stop(); };
         }
