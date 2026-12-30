@@ -36,7 +36,7 @@ namespace FootRace
         public const int LeastScale = 50, MostScale = 150, LeastView = 50, MostView = 80, LeastBright = 60, MostBright = 140;
 
         public ScreenChoice Screen = new ScreenChoice();
-        public bool VSync = true, ShowRate;
+        public bool VSync, ShowRate; // Borderless doesn't tear without VSync, and a computer that can't keep up would drop to half speed with it
         public int Limit = 0, MenuLimit = 0, AwayLimit = 30;
         public int View = 60, Brightness = 100;
 

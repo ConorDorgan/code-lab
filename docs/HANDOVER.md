@@ -108,6 +108,8 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   | Shadow distance 30 m | -2 | TAA / MSAA 2x / MSAA 8x | +6 / -1 / +3 |
   | Bloom off | -2 | View distance near | -1 |
 
+  In the editor there, Low takes 10 ms, Medium 14, High 27 to 37 depending on the course, and Ultra 43. The game took 38 before any of this at Meadow Mile's start.
+
   FSR's own work costs more on this chip than 80% scale saves, so Low and Medium don't use it.
 
 ## Packages from GitHub
