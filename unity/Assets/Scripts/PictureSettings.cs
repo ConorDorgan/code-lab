@@ -47,7 +47,7 @@ namespace FootRace
         public int Sharpness = 60;
         public Smoothing Smoothing = Smoothing.Msaa4;
         public int Shadows = 3, Softness = 3, ShadowReach = 80; // softness is 0 for hard edges to 3
-        public int Occlusion = 2;                               // 0 to 3
+        public int Occlusion = 2;                               // 0 to 2
         public bool Bloom = true;
         public int Distance = 2;                                // 0 to 2
 
@@ -70,7 +70,7 @@ namespace FootRace
                 case Preset.Medium: Set(100, Upscaler.Simple, Smoothing.Fxaa, 2, 1, 50, 0, false, 2); break;
                 // Never let High look worse than this: it's what the game starts with, and the owner asked for no quality to be given up for speed.
                 case Preset.High: Set(100, Upscaler.Fsr, Smoothing.Msaa4, 3, 3, 80, 2, true, 2); break;
-                default: Set(100, Upscaler.Fsr, Smoothing.Msaa8, 3, 3, 120, 3, true, 2); break;
+                default: Set(100, Upscaler.Fsr, Smoothing.Msaa8, 3, 3, 120, 2, true, 2); break;
             }
         }
 
@@ -139,7 +139,7 @@ namespace FootRace
             Brightness = Mathf.Clamp(Brightness, LeastBright, MostBright);
             Shadows = Mathf.Clamp(Shadows, 0, 3);
             Softness = Mathf.Clamp(Softness, 0, 3);
-            Occlusion = Mathf.Clamp(Occlusion, 0, 3);
+            Occlusion = Mathf.Clamp(Occlusion, 0, 2);
             Distance = Mathf.Clamp(Distance, 0, 2);
         }
 

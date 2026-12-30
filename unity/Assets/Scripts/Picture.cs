@@ -112,6 +112,7 @@ namespace FootRace
             _corners.directLightingStrength = 0.25f;
             _corners.falloffDistance = 100;
             // Unity's own Medium works at half size, which looks rough, so these are set one by one.
+            _corners.sampleCount = ScreenSpaceAmbientOcclusionSampleCount.Medium; // High takes longer and looks the same
             _corners.downsample = false;
             _corners.blurQuality = ScreenSpaceAmbientOcclusionBlurQuality.High;
             _corners.depthSource = ScreenSpaceAmbientOcclusionDepthSource.DepthNormals;
@@ -147,7 +148,6 @@ namespace FootRace
             }
             _corners.intensity = s.Occlusion == 0 ? 0 : 0.6f;
             _corners.quality = s.Occlusion <= 1 ? ScreenSpaceAmbientOcclusionQuality.Low : ScreenSpaceAmbientOcclusionQuality.Custom;
-            _corners.sampleCount = s.Occlusion == 3 ? ScreenSpaceAmbientOcclusionSampleCount.High : ScreenSpaceAmbientOcclusionSampleCount.Medium;
             _bloom.threshold.Override(1);
             _bloom.scatter.Override(0.55f);
             _bloom.intensity.Override(s.Bloom ? 0.22f : 0);

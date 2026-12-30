@@ -97,18 +97,16 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 - The light, sky (`Shaders/Sky.shader`), reflection and `Settings/Look.asset` (colour grading) are made by `CoursesScene`. The haze is the colour of the sky's horizon:
   change them together. Tonemapping stays off because it dulls the colours.
 - There's no texture quality, anisotropic filtering or scenery detail setting: the models have no textures and no simpler versions, so they'd do nothing.
-- Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm. A steady 60 needs less than 16.7. These were taken
-  from an earlier, lighter High of 27 ms, and show what each change to it alone does:
+- Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm, at Meadow Mile's start: Low 11, Medium 15, High 38, Ultra 44. The game took
+  38 before any of this. Other courses take 27 to 37 with High. A real build is faster than the editor. What each change to High does alone:
 
   | Change to High | ms | Change to High | ms |
   |---|---|---|---|
-  | Corner shading off / Low / High | -5 / -2 / +10 | Render scale 50% / 150% | -8 / +23 |
-  | Shadows off | -7 | 70%, Simple / FSR 1 / STP | -11 / -4 / +5 |
-  | Soft shadows off / Low / High | -2 / -2 / +1 | Anti-aliasing off / FXAA / SMAA | -4 / -3 / -1 |
-  | Shadow distance 30 m | -2 | TAA / MSAA 2x / MSAA 8x | +6 / -1 / +3 |
-  | Bloom off | -2 | View distance near | -1 |
-
-  In the editor there, Low takes 10 ms, Medium 14, High 27 to 37 depending on the course, and Ultra 43. The game took 38 before any of this at Meadow Mile's start.
+  | Corner shading off / Low | -13 / -9 | Render scale 50% / 80% / 150% | -14 / -2 / +33 |
+  | Shadows off / Low / Medium | -9 / -2 / -1 | 70%, Simple / FSR 1 / STP | -15 / -8 / -1 |
+  | Soft shadows off / Low / Medium | -4 / -3 / -2 | Anti-aliasing off / FXAA / SMAA | -5 / -1 / -1 |
+  | Shadow distance 30 m | -2 | TAA / MSAA 2x / MSAA 8x | +4 / -1 / +3 |
+  | Bloom off | -3 | View distance near | 0 |
 
   FSR's own work costs more on this chip than 80% scale saves, so Low and Medium don't use it.
 
