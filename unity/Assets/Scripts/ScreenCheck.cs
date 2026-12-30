@@ -38,7 +38,8 @@ namespace FootRace
             yield return new WaitForSecondsRealtime(4);
             Say("start: " + Now + ", has focus " + Application.isFocused);
 
-            foreach (var part in new[] { Choices(), Limits(), Sizes(), Keeping() })
+            var parts = Environment.GetCommandLineArgs().Contains("-keeponly") ? new[] { Keeping() } : new[] { Choices(), Limits(), Sizes(), Keeping() };
+            foreach (var part in parts)
             {
                 while (true)
                 {
@@ -136,6 +137,7 @@ namespace FootRace
                 yield return new WaitForSecondsRealtime(2);
                 Say($"after Apply: {Now}, asking {menus.KeepScreen.activeInHierarchy}, \"{menus.KeepWords.text}\"");
                 Shoot("keep");
+                yield return new WaitForSecondsRealtime(0.5f); // the picture is only taken once the frame is over
                 if (keep) menus.Keep.onClick.Invoke();
                 else
                 {
