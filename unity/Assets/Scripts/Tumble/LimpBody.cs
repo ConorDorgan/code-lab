@@ -77,6 +77,9 @@ namespace FootRace
             internal readonly Vector3[] Joint = new Vector3[Parts.Length];
             internal readonly float[] HalfLength = new float[Parts.Length];
 
+            /// <summary>Where a bone is while standing.</summary>
+            public Vector3 Start(string bone) => Joint[Array.FindIndex(Parts, p => p.Bone == bone)];
+
             public Skeleton(Func<string, Pose3> rest)
             {
                 for (int i = 0; i < Parts.Length; i++)

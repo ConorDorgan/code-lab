@@ -72,7 +72,36 @@ namespace FootRace
             Online = new Online(this, sections);
             Menus.Lobby = Online.Room;
             Load(0); // something to look at behind the menu
+            WarmUp();
             Menus.ShowFront();
+        }
+
+        /// <summary>
+        /// Does everything a race does once, out of sight while the game opens. The first time anything is drawn or run it takes far longer, and that
+        /// would be a stutter in the middle of the first race.
+        /// </summary>
+        private void WarmUp()
+        {
+            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Courses[0] }), Setup.Stats(), new Show(), 1);
+            foreach (var item in ItemCatalog.All)
+            {
+                race.Hands.Give(item);
+                for (int i = 0; i < 8; i++) race.Step(new Orders { Move = Flat.UnitY, Jump = i == 0, JumpHeld = true, Aim = true, Use = i == 6, Shove = i == 7 });
+            }
+            race.You.Hurt(1, new System.Numerics.Vector3(3, 7, 5));
+            for (int i = 0; i < 60; i++) race.Step(new Orders { Move = Flat.UnitY, Dive = i == 50 });
+
+            _show.ShowAll(Race.You.Position);
+            Outlines.Set(Runner.Animator.transform, Outlines.Pickup);
+            LateUpdate();
+            var small = RenderTexture.GetTemporary(64, 36, 24);
+            var usual = Camera.targetTexture;
+            Camera.targetTexture = small;
+            Camera.Render();
+            Camera.targetTexture = usual;
+            RenderTexture.ReleaseTemporary(small);
+            Outlines.Set(Runner.Animator.transform, null);
+            _show.Clear();
         }
 
         private int Index(string id) => Courses.ToList().FindIndex(c => c.Id == id);
@@ -145,6 +174,7 @@ namespace FootRace
             _things = new RaceView(Race, View.Library, View.Root, _show);
             Runner.Follow(Race.You, View.Library.Glow);
             _things.Add(Race.You, Runner.Animator);
+            _things.Ready();
             Hands.Follow(Race);
             Hud.Begin(section, Match);
             Draw(1, 0);

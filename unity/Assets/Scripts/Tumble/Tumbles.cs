@@ -38,6 +38,7 @@ namespace FootRace
         private ModelLibrary _library;
         private JoltWorld _world;
         private uint _groups;
+        private static bool _tried;
 
         public static Tumbles On(Transform course, CourseRun run, ModelLibrary library)
         {
@@ -80,6 +81,20 @@ namespace FootRace
                 Others = others.Select(b => named[b]).ToArray(), OthersRest = others.Select(b => resting[b].localRotation).ToArray(),
                 Skeleton = new LimpBody.Skeleton(Rest), Lay = new Quaternion[LimpBody.Bones.Count], Goal = new Quaternion[LimpBody.Bones.Count]
             });
+        }
+
+        /// <summary>Makes the Jolt course now, and the first time tries a fall in it, or the first knock of a race would hold it up.</summary>
+        public void Ready()
+        {
+            if (_world == null) Build();
+            if (_tried || _all.Count == 0) return;
+            _tried = true;
+            var body = new LimpBody(_world, _all[0].Skeleton, b => new Pose3(new Point(0, 500, 0) + _all[0].Skeleton.Start(b), Turn.Identity), Point.UnitZ, Point.UnitZ, _groups++);
+            body.Follow(new Point(0, 500, 0), Point.UnitZ, true, Tick);
+            _world.Step(Tick);
+            body.Read();
+            body.Bone(0, 1);
+            body.Dispose();
         }
 
         /// <summary>After each tick of the race.</summary>

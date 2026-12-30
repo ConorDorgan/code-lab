@@ -62,6 +62,9 @@ namespace FootRace
         /// <summary>The player's own runner, which outlives the race.</summary>
         public void Add(Racer racer, Animator animator) => _tumbles.Add(racer, animator);
 
+        /// <summary>Once everyone is in it.</summary>
+        public void Ready() => _tumbles.Ready();
+
         /// <summary>After each tick.</summary>
         public void Step() => _tumbles.Step();
 

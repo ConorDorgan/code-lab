@@ -74,6 +74,22 @@ namespace FootRace
             _shake.Add(weapon == "sniper" ? 0.5f : weapon == "pistol" ? 0.3f : 0);
         }
 
+        /// <summary>Makes one of everything that flashes by, in a row from here. Call Clear to put them away.</summary>
+        public void ShowAll(Point at)
+        {
+            Puff(at, "#ffffff");
+            Dust(at);
+            Trail(CourseView.ToUnity(at));
+            Flash(at, false);
+            Ring(at);
+            Fist(at, Point.UnitZ);
+            Tracer(at, at + Point.UnitX, false);
+            Beam(at, at + Point.UnitX);
+        }
+
+        /// <summary>Puts away whatever is flashing by, to be used again.</summary>
+        public void Clear() => Draw(float.PositiveInfinity);
+
         public void Draw(float dt)
         {
             for (int i = _passing.Count - 1; i >= 0; i--)
