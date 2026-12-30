@@ -15,7 +15,6 @@ namespace FootRace
     public sealed class Picture : MonoBehaviour
     {
         private static readonly (float From, float To)[] Fogs = { (75, 210), (100, 290), (130, 380) };
-        private static readonly float[] Simpler = { 4, 1.5f, 0.5f }; // how many dots out a simpler version of a model may be
         private const float PastFog = 20; // everything further is the colour of the fog, so isn't drawn
 
         public Camera[] Cameras = new Camera[0];
@@ -30,7 +29,6 @@ namespace FootRace
 
         private static RenderPipelineAsset _usual;
         private static int _usualSync;
-        private static float _usualLod;
         private static UniversalRenderPipelineAsset _pipeline;
         private static Picture _it;
 
@@ -47,7 +45,6 @@ namespace FootRace
             Now = PictureSettings.Load();
             _usual = QualitySettings.renderPipeline;
             _usualSync = QualitySettings.vSyncCount;
-            _usualLod = QualitySettings.meshLodThreshold;
             _pipeline = Instantiate((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline);
             _pipeline.name = "Player's Pipeline";
             QualitySettings.renderPipeline = _pipeline;
@@ -64,7 +61,6 @@ namespace FootRace
             if (!Application.isEditor) return;
             QualitySettings.renderPipeline = _usual;
             QualitySettings.vSyncCount = _usualSync;
-            QualitySettings.meshLodThreshold = _usualLod;
         }
 
         /// <summary>Uses and keeps these settings.</summary>
@@ -88,7 +84,6 @@ namespace FootRace
             _pipeline.cascade2Split = 0.28f;
             _pipeline.cascade4Split = new Vector3(0.1f, 0.25f, 0.5f);
             if (s.Shadows > 0) _pipeline.mainLightShadowmapResolution = PictureSettings.ShadowMaps[s.Shadows];
-            QualitySettings.meshLodThreshold = Simpler[s.Detail];
             Upscale();
             if (_it) _it.Look();
         }
@@ -112,10 +107,15 @@ namespace FootRace
             _effects = ScriptableObject.CreateInstance<VolumeProfile>();
             _corners = _effects.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
             _corners.mode = ScreenSpaceAmbientOcclusionMode.SSAO;
-            _corners.method = ScreenSpaceAmbientOcclusionNoiseMethod.InterleavedGradient;
-            _corners.radius = 0.35f;
-            _corners.directLightingStrength = 0.3f;
-            _corners.falloffDistance = 90;
+            _corners.method = ScreenSpaceAmbientOcclusionNoiseMethod.BlueNoise;
+            _corners.radius = 0.3f;
+            _corners.directLightingStrength = 0.25f;
+            _corners.falloffDistance = 100;
+            // Unity's own Medium works at half size, which looks rough, so these are set one by one.
+            _corners.downsample = false;
+            _corners.blurQuality = ScreenSpaceAmbientOcclusionBlurQuality.High;
+            _corners.depthSource = ScreenSpaceAmbientOcclusionDepthSource.DepthNormals;
+            _corners.normalQuality = ScreenSpaceAmbientOcclusionNormalQuality.Medium;
             _bloom = _effects.Add<Bloom>();
             _gamma = _effects.Add<LiftGammaGain>();
             var volume = gameObject.AddComponent<Volume>();
@@ -145,8 +145,9 @@ namespace FootRace
                 data.taaSettings.quality = TemporalAAQuality.High;
                 data.taaSettings.contrastAdaptiveSharpening = Stp ? 0 : s.Sharpness / 100f;
             }
-            _corners.intensity = s.Occlusion == 0 ? 0 : 0.85f;
-            _corners.quality = s.Occlusion <= 1 ? ScreenSpaceAmbientOcclusionQuality.Low : s.Occlusion == 2 ? ScreenSpaceAmbientOcclusionQuality.Medium : ScreenSpaceAmbientOcclusionQuality.High;
+            _corners.intensity = s.Occlusion == 0 ? 0 : 0.6f;
+            _corners.quality = s.Occlusion <= 1 ? ScreenSpaceAmbientOcclusionQuality.Low : ScreenSpaceAmbientOcclusionQuality.Custom;
+            _corners.sampleCount = s.Occlusion == 3 ? ScreenSpaceAmbientOcclusionSampleCount.High : ScreenSpaceAmbientOcclusionSampleCount.Medium;
             _bloom.threshold.Override(1);
             _bloom.scatter.Override(0.55f);
             _bloom.intensity.Override(s.Bloom ? 0.22f : 0);

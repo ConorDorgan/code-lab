@@ -85,9 +85,11 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 
 ## The picture
 
-- `PictureSettings.cs` is what the player has chosen (saved as `Graphics`, on the computer), the presets and Auto's guess from the graphics chip. `Picture.cs`
+- `PictureSettings.cs` is what the player has chosen (saved as `Graphics`, on the computer), the presets, and `Suits`, which suggests one from the graphics chip. `Picture.cs`
   applies it: the screen and pipeline before the first frame, then the sun, cameras, haze and effects. `ScreenControl` in the same file changes the window.
   `Menus.Settings.cs` is the screen. To add an option: a field, a line in `Tidy`, where it's applied, and one row.
+- **High is the default for everyone and must never look worse than it does now** (native size, MSAA 4x, 4096 shadows, full-size corner shading, full models). The owner
+  said not to give up any picture quality for speed. To make it faster, only remove work that leaves the picture the same, and compare screenshots to prove it.
 - It draws with a copy of `PC_RPAsset`, so playing in the editor doesn't change the project. The asset itself only has what never changes. Its list of
   upscalers has to keep FSR and STP, or builds leave them out.
 - Unity 6000.7 differs from older guides: the upscaler is chosen with `UniversalRenderPipeline.SetUpscaler`, and ambient occlusion only listens to its volume
@@ -95,7 +97,8 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 - The light, sky (`Shaders/Sky.shader`), reflection and `Settings/Look.asset` (colour grading) are made by `CoursesScene`. The haze is the colour of the sky's horizon:
   change them together. Tonemapping stays off because it dulls the colours.
 - There's no texture quality, anisotropic filtering or scenery detail setting: the models have no textures and no simpler versions, so they'd do nothing.
-- Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm. A steady 60 needs less than 16.7. High is 27, and each change to it alone:
+- Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm. A steady 60 needs less than 16.7. These were taken
+  from an earlier, lighter High of 27 ms, and show what each change to it alone does:
 
   | Change to High | ms | Change to High | ms |
   |---|---|---|---|
@@ -105,7 +108,9 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   | Shadow distance 30 m | -2 | TAA / MSAA 2x / MSAA 8x | +6 / -1 / +3 |
   | Bloom off | -2 | View distance near | -1 |
 
-  FSR's own work costs more on this chip than 80% scale saves, so the lighter presets don't use it.
+  In the editor there, Low takes 10 ms, Medium 14, High 27 to 37 depending on the course, and Ultra 43. The game took 38 before any of this at Meadow Mile's start.
+
+  FSR's own work costs more on this chip than 80% scale saves, so Low and Medium don't use it.
 
 ## Packages from GitHub
 

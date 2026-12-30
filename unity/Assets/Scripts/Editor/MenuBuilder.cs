@@ -34,7 +34,7 @@ namespace FootRace.Editor
             Room(menus, root.transform);
             Pause(menus, root.transform);
             Finish(menus, root.transform);
-            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish }) screen.SetActive(false);
+            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish }) screen.SetActive(false);
         }
 
         // ---------- Title ----------
@@ -366,11 +366,12 @@ namespace FootRace.Editor
             menus.AboutWords.textWrappingMode = TextWrappingModes.Normal;
             Inset(menus.AboutWords.rectTransform, 40, 24, 40, 78);
 
-            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "shade", "corner", "tree", "flag", "sound", "pointer", "shake" }.Select(n => Picture("Icons/" + n).texture).ToArray();
+            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "shade", "corner", "flag", "sound", "pointer", "shake" }.Select(n => Picture("Icons/" + n).texture).ToArray();
             var foot = Foot(screen);
             menus.SettingsBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
             menus.SettingsReset = Button("Reset", foot, "Reset page", Cyan, Ink, Left, new Vector2(306, 0), new Vector2(240, 86), 32);
             menus.SettingsApply = Button("Apply", foot, "Apply", Green, Ink, Left, new Vector2(572, 0), new Vector2(300, 94), 40, "tick");
+            menus.SettingsSuggest = Button("Suggest", foot, "Suggest", Cream, Ink, Left, new Vector2(572, 0), new Vector2(260, 86), 32, "gear");
             Help(foot, 40);
 
             var ask = Fill("Keep Screen", root);
@@ -383,6 +384,17 @@ namespace FootRace.Editor
             menus.PutBack = Button("Put Back", sign, "Put back", Cream, Ink, Bottom, new Vector2(-200, 48), new Vector2(340, 100), 40, "back");
             menus.Keep = Button("Keep", sign, "Keep", Green, Ink, Bottom, new Vector2(200, 48), new Vector2(340, 100), 40, "tick");
             Go(menus.PutBack, menus.Keep);
+
+            var idea = Fill("Suggest Screen", root);
+            menus.SuggestScreen = idea.gameObject;
+            var plan = Board("Board", idea);
+            Pin(plan, Middle, Vector2.zero, new Vector2(900, 700));
+            plan.Comes(new Vector2(0, -500));
+            menus.SuggestTitle = TextAt("Title", plan, "", 50, Yellow, Top, new Vector2(0, -48), new Vector2(820, 70), _sign).Fit(30);
+            menus.SuggestWords = TextAt("Words", plan, "", 30, Cream, Top, new Vector2(0, -130), new Vector2(760, 400), _body).Fit(20);
+            menus.LeaveSuggested = Button("Leave", plan, "Leave it", Cream, Ink, Bottom, new Vector2(-200, 48), new Vector2(340, 100), 40, "back");
+            menus.UseSuggested = Button("Use", plan, "Use it", Green, Ink, Bottom, new Vector2(200, 48), new Vector2(340, 100), 40, "tick");
+            Go(menus.LeaveSuggested, menus.UseSuggested);
         }
 
         /// <summary>Two buttons side by side.</summary>

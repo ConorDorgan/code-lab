@@ -17,7 +17,7 @@ namespace FootRace
         public GameObject SettingsScreen;
         public RectTransform SettingsList;
         public Button[] SettingsTabs = new Button[0]; // screen, graphics, sound, controls
-        public Button SettingsBack, SettingsReset, SettingsApply;
+        public Button SettingsBack, SettingsReset, SettingsApply, SettingsSuggest;
         public SettingRow SettingOriginal;
         public TMP_Text AboutName, AboutWords, AboutCost;
         public Texture2D[] SettingIcons = new Texture2D[0];
@@ -26,6 +26,11 @@ namespace FootRace
         public GameObject KeepScreen;
         public TMP_Text KeepWords;
         public Button Keep, PutBack;
+
+        [Header("Suggesting a quality")]
+        public GameObject SuggestScreen;
+        public TMP_Text SuggestTitle, SuggestWords;
+        public Button UseSuggested, LeaveSuggested;
 
         private const float KeepTime = 15;
 
@@ -57,6 +62,9 @@ namespace FootRace
             SettingsBack.onClick.AddListener(GoBack);
             SettingsReset.onClick.AddListener(ResetPage);
             SettingsApply.onClick.AddListener(ApplyScreen);
+            SettingsSuggest.onClick.AddListener(Suggest);
+            LeaveSuggested.onClick.AddListener(GoBack);
+            UseSuggested.onClick.AddListener(() => { Picture.Change(p => p.Use(PictureSettings.Suits())); GoBack(); ShowSettings(); });
             Keep.onClick.AddListener(() => { Picture.Change(p => p.Screen = _wanted.Copy()); GoBack(); });
             PutBack.onClick.AddListener(GoBack);
             _wanted = Picture.Now.Screen.Copy();
@@ -131,7 +139,7 @@ namespace FootRace
                 "How many dots the picture is made of. Your monitor's own is the sharpest. To go faster, try Render scale first: it keeps the menus sharp.", "High", waiting: () => ScreenControl.Size(_wanted) != ScreenControl.Size(P.Screen));
             Choose(0, "Refresh rate", "clock", () => ScreenControl.Rates(ScreenControl.Size(_wanted)), () => ScreenControl.Rate(_wanted), r => $"{r.value:0.##} Hz", r => (_wanted.HzTop, _wanted.HzBottom) = (r.numerator, r.denominator),
                 "How often the monitor shows a new picture. Only Full screen can change it: the other modes use the one Windows is set to.", usable: Bare, waiting: () => Bare() && !ScreenControl.Rate(_wanted).Equals(ScreenControl.Rate(P.Screen)));
-            Turn(0, "VSync", "clock", () => P.VSync, on => Picture.Change(p => p.VSync = on), "Waits for the monitor before showing each picture, so it never tears. Turn it off for the quickest controls.");
+            Turn(0, "VSync", "clock", () => P.VSync, on => Picture.Change(p => p.VSync = on), "Waits for the monitor before showing each picture, so Full screen never tears. If the game can't keep up with your monitor, turning it on makes it slower.");
             Choose(0, "Frame rate limit", "clock", () => PictureSettings.Limits, () => P.Limit, l => Limited(l, "No limit"), l => Picture.Change(p => p.Limit = l), "The most pictures drawn each second. A limit keeps a computer cooler and quieter.");
             Choose(0, "Limit in menus", "clock", () => PictureSettings.MenuLimits, () => P.MenuLimit, l => Limited(l, "Same"), l => Picture.Change(p => p.MenuLimit = l), "The most pictures drawn each second while a menu is open.");
             Choose(0, "Limit when away", "clock", () => PictureSettings.AwayLimits, () => P.AwayLimit, l => Limited(l, "Same"), l => Picture.Change(p => p.AwayLimit = l), "The most pictures drawn each second while you're using another program.");
@@ -142,8 +150,8 @@ namespace FootRace
 
         private void GraphicsPage()
         {
-            Choose(1, "Quality", "star", () => new[] { Preset.Auto, Preset.Low, Preset.Medium, Preset.High, Preset.Ultra }, () => P.Preset, q => q == Preset.Auto ? $"Auto ({P.Working})" : q.ToString(), q => Picture.Change(p => p.Use(q)),
-                "Sets everything below at once. Auto picks what suits this computer. Changing anything yourself makes it Custom.", "High");
+            Choose(1, "Quality", "star", () => new[] { Preset.Low, Preset.Medium, Preset.High, Preset.Ultra }, () => P.Preset, q => q.ToString(), q => Picture.Change(p => p.Use(q)),
+                "Sets everything below at once. High is the usual one, and Suggest finds what this computer runs smoothly. Changing anything yourself makes it Custom.", "High");
             Slide(1, "Render scale", "screen", PictureSettings.LeastScale, PictureSettings.MostScale, 10, () => P.Scale, () => $"{P.Scale}%", v => Tune(p => p.Scale = Mathf.RoundToInt(v)), "How finely the scene is drawn before it's fitted to the screen. Lower is much faster but softer. Above 100% is the smoothest of all.", "High");
             Choose(1, "Upscaling", "screen", PictureSettings.Upscalers, () => P.Upscaler, u => UpscalerWords[(int)u], u => Tune(p => p.Upscaler = u), "How a smaller picture is made to fit. FSR 1 keeps edges crisp. STP also smooths them over several frames, in place of anti-aliasing.", "High on laptops", () => P.Scale < 100 || P.Upscaler == Upscaler.Stp);
             Slide(1, "Sharpness", "sliders", 0, 100, 10, () => P.Sharpness, () => $"{P.Sharpness}%", v => Tune(p => p.Sharpness = Mathf.RoundToInt(v)), "Brings back crisp edges after FSR 1 or TAA. It does nothing without one of them.", "None", () => Picture.CanSharpen);
@@ -154,7 +162,6 @@ namespace FootRace
             Choose(1, "Corner shading", "corner", () => UpTo(4), () => P.Occlusion, s => Steps[s], s => Tune(p => p.Occlusion = s), "Darkens corners and where things touch the ground (ambient occlusion). Lovely, but heavy on laptops.", "High");
             Turn(1, "Bloom", "flash", () => P.Bloom, on => Tune(p => p.Bloom = on), "A soft glow around the brightest things.", "Medium");
             Choose(1, "View distance", "flag", () => UpTo(3), () => P.Distance, d => Distances[d], d => Tune(p => p.Distance = d), "How far ahead the course is drawn before it fades into the haze.", "Low");
-            Choose(1, "Scenery detail", "tree", () => UpTo(3), () => P.Detail, d => Steps[d + 1], d => Tune(p => p.Detail = d), "How soon things in the distance are drawn with simpler shapes.", "Medium");
         }
 
         private void SoundPage()
@@ -199,6 +206,7 @@ namespace FootRace
         {
             foreach (var o in _options) if (o.Page == _page) o.Show();
             SettingsApply.gameObject.SetActive(_page == 0 && ScreenChanged);
+            SettingsSuggest.gameObject.SetActive(_page == 1);
             _told = null;
             WireSettings();
         }
@@ -208,12 +216,13 @@ namespace FootRace
         {
             var parts = Showing.Select(o => o.Row.Main).Where(m => m.interactable).ToList();
             var tab = SettingsTabs[_page];
-            Column(parts, tab, Any(SettingsApply, SettingsReset, SettingsBack));
+            Column(parts, tab, Any(SettingsApply, SettingsSuggest, SettingsReset, SettingsBack));
             for (int i = 0; i < SettingsTabs.Length; i++) Go(SettingsTabs[i], left: i > 0 ? SettingsTabs[i - 1] : null, right: i + 1 < SettingsTabs.Length ? SettingsTabs[i + 1] : null, down: parts[0]);
             var last = parts[parts.Count - 1];
             Go(SettingsBack, up: last, right: SettingsReset);
-            Go(SettingsReset, up: last, left: SettingsBack, right: Any(SettingsApply));
+            Go(SettingsReset, up: last, left: SettingsBack, right: Any(SettingsApply, SettingsSuggest));
             Go(SettingsApply, up: last, left: SettingsReset);
+            Go(SettingsSuggest, up: last, left: SettingsReset);
         }
 
         private void ResetPage()
@@ -224,7 +233,7 @@ namespace FootRace
                 _wanted = new ScreenChoice();
                 Picture.Change(p => (p.VSync, p.Limit, p.MenuLimit, p.AwayLimit, p.View, p.Brightness, p.ShowRate) = (usual.VSync, usual.Limit, usual.MenuLimit, usual.AwayLimit, usual.View, usual.Brightness, usual.ShowRate));
             }
-            else if (_page == 1) Picture.Change(p => p.Use(Preset.Auto));
+            else if (_page == 1) Picture.Change(p => p.Use(Preset.High));
             else if (_page == 2) { Sounds.SetVolume(Comfort.Volume = Comfort.UsualVolume); Comfort.SoundAway = false; }
             else (Comfort.MouseSpeed, Comfort.ShakeStep, Comfort.Flashes) = (1, 2, true);
             ShowSettings();
@@ -247,6 +256,32 @@ namespace FootRace
             AboutName.text = option.Name;
             AboutWords.text = option.About;
             AboutCost.text = option.Cost == "None" ? "" : $"Effect on speed: {option.Cost}";
+        }
+
+        // ---------- Suggest ----------
+
+        /// <summary>Says what would change, and changes nothing unless the player agrees.</summary>
+        private void Suggest()
+        {
+            var (now, then) = (P, P.Copy());
+            then.Use(PictureSettings.Suits());
+            then.Tidy();
+            var changes = new List<string>();
+            void Tell(string name, string from, string to) { if (from != to) changes.Add($"{name}: {from} to <color=#ffd11f>{to}</color>"); }
+            string OnOff(bool on) => on ? "On" : "Off";
+            Tell("Render scale", $"{now.Scale}%", $"{then.Scale}%");
+            if (now.Scale < 100 && then.Scale < 100) Tell("Upscaling", UpscalerWords[(int)now.Upscaler], UpscalerWords[(int)then.Upscaler]);
+            Tell("Anti-aliasing", SmoothingWords[(int)now.Smoothing], SmoothingWords[(int)then.Smoothing]);
+            Tell("Shadows", Steps[now.Shadows], Steps[then.Shadows]);
+            Tell("Soft shadows", Steps[now.Softness], Steps[then.Softness]);
+            Tell("Shadow distance", $"{now.ShadowReach} m", $"{then.ShadowReach} m");
+            Tell("Corner shading", Steps[now.Occlusion], Steps[then.Occlusion]);
+            Tell("Bloom", OnOff(now.Bloom), OnOff(then.Bloom));
+            Tell("View distance", Distances[now.Distance], Distances[then.Distance]);
+            SuggestTitle.text = changes.Count == 0 ? "YOU'RE ALREADY SET" : $"USE {then.Preset.ToString().ToUpper()}?";
+            SuggestWords.text = changes.Count == 0 ? $"{then.Preset} suits this computer, and that's what you have." : (then.Preset < Preset.High ? "It should run faster here, but look plainer:\n" : "This computer should manage it:\n") + string.Join("\n", changes);
+            UseSuggested.gameObject.SetActive(changes.Count > 0);
+            Open(SuggestScreen);
         }
 
         // ---------- Keep these settings? ----------
