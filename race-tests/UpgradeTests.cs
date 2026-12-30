@@ -158,8 +158,18 @@ namespace FootRace.Tests
         {
             var bot = new CourseBot(course, CharacterStats.From(new[] { Upgrade("trampoline_butt") }));
             bool done = bot.Run(200);
-            _say.WriteLine($"{course} {done} {bot.Race.Clock:0.0} s, falls: {string.Join(", ", bot.Falls)}");
+            _say.WriteLine($"bouncing {course} {done} {bot.Race.Clock:0.0} s, falls: {string.Join(", ", bot.Falls)}");
             Assert.True(done, $"stuck at {bot.Race.You.Z:0} m");
+        }
+        [Theory, InlineData(2f, 0), InlineData(6f, 2), InlineData(15f, 3)]
+        public void BouncesSoonDieDown(float high, int most)
+        {
+            var (race, show) = Race("meadow_mile", Upgrade("trampoline_butt"));
+            for (int i = 0; i < 30; i++) race.Step(default);
+            race.You.Place(race.You.Position + Vector3.UnitY * high, Vector3.Zero);
+            for (int i = 0; i < 240; i++) race.Step(default);
+            Assert.NotNull(race.You.Standing);
+            Assert.InRange(show.Heard.Count(s => s == "balloon_up"), Math.Min(1, most), most);
         }
     }
 }

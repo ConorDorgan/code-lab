@@ -30,11 +30,16 @@ namespace FootRace.Tests
         public readonly Race Race;
         public readonly List<string> Falls = new List<string>();
         public int WallRuns;
+        /// <summary>After a bounce it comes back down in the same place. Once it has fallen it sometimes carries on instead, or dives so as not to bounce, as a player would try something else.</summary>
+        private readonly Random _tries = new Random(1);
 
         private readonly List<Spot> _route;
         private int _at, _still;
         private double _onWall;
         private RunnerState _was;
+        private double _rise;
+        private int _plan; // 0 settles, 1 carries on, 2 dives
+        private Block _under; // what a Trampoline Butt has just bounced it off
 
         public CourseBot(string course, CharacterStats stats, Show show = null, RaceRules rules = null)
         {
@@ -134,7 +139,18 @@ namespace FootRace.Tests
                 }
             }
             jump |= m.State == RunnerState.Hanging;
-            return new Orders { Move = stick, Jump = jump, JumpHeld = true };
+            if (on == null && _rise < -9 && m.Velocity.Y > 4 && _plan == 0) _under = Race.Run.Blocks.Where(b => b.Y <= you.Y && Math.Abs(b.X - you.X) <= b.Width / 2 + 0.2 && Math.Abs(b.Z - you.Z) <= b.Length / 2 + 0.2).OrderByDescending(b => b.Y).FirstOrDefault();
+            if (on != null && Falls.Count > 0) _plan = _tries.Next(3);
+            bool dive = _plan == 2 && m.Stats.Has(Ability.SpringLanding) && on == null && m.Velocity.Y < -11 && you.Y - to.Y < 1.5 && you.Y > to.Y;
+            if (on != null || m.State != RunnerState.Normal) _under = null;
+            _rise = m.Velocity.Y;
+            if (_under != null)
+            {
+                var back = new Vector2((float)(_under.X - you.X), (float)(_under.Z - you.Z)) - new Vector2(m.Velocity.X, m.Velocity.Z) * 0.2f;
+                stick = back / Math.Max(1, back.Length());
+                jump = false;
+            }
+            return new Orders { Move = stick, Jump = jump, JumpHeld = true, Dive = dive };
         }
 
         /// <summary>Whether to wait just short of this platform's hammer, because running on would mean being hit.</summary>

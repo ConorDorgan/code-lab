@@ -248,12 +248,14 @@ namespace FootRace
             _lastWall = Vector2.Zero;
         }
 
+        // Falling is quicker here than core expects, which would keep bounces going for ages.
+        private static readonly float FallsFaster = (float)Math.Sqrt(FallGravity);
         /// <summary>With jump upgrades an ordinary jump also lands fast, and mustn't bounce every time.</summary>
-        private float LeastBounce => Math.Max(SpringRules.MinFallSpeed, Stats.JumpVelocity * (float)Math.Sqrt(FallGravity) * 1.08f);
+        private float LeastBounce => FallsFaster * Math.Max(SpringRules.MinFallSpeed, Stats.JumpVelocity * 1.08f);
 
         private bool Bounce()
         {
-            Velocity = new Vector3(Velocity.X, SpringRules.BounceSpeed(_fell), Velocity.Z);
+            Velocity = new Vector3(Velocity.X, SpringRules.BounceSpeed(_fell / FallsFaster), Velocity.Z);
             Refresh();
             _rising = false;
             _fell = 0;
