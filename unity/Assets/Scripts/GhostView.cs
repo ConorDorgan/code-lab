@@ -34,7 +34,8 @@ namespace FootRace
         private WeaponDef _weapon;
         private float _raised;
         private bool _outlined;
-        private int _hits;
+        private readonly ClubInHand _club;
+        private int _hits, _swings;
 
         public GhostView(Ghost ghost, ModelLibrary library, Transform parent, TMP_Text label)
         {
@@ -55,6 +56,9 @@ namespace FootRace
             var bones = _animator.GetComponentsInChildren<Transform>();
             _right = bones.First(b => b.name == "Hand.R");
             _leftHand = bones.First(b => b.name == "Hand.L");
+
+            _club = new ClubInHand(_animator, library);
+            _swings = ghost.Swings;
 
             _bar = new GameObject("Health").transform;
             _bar.SetParent(parent, false);
@@ -97,7 +101,7 @@ namespace FootRace
             float health = Mathf.Max(0.001f, Ghost.Health.Current / Ghost.Health.Most);
             bool hurt = near && health < 1;
             if (_bar.gameObject.activeSelf != hurt) _bar.gameObject.SetActive(hurt);
-            if (!near) return;
+            if (!near) { _club.End(); _swings = Ghost.Swings; return; }
 
             if (_outlined != (target == Ghost)) Outlines.Set(_body, (_outlined = !_outlined) ? Outlines.Target : null);
             if (teleported) _flash.DissolveIn(0.38f, HitFlash.SpawnEdge);
@@ -139,6 +143,10 @@ namespace FootRace
             bool upright = clip == "Run" || clip == "Idle" || clip == "Jump" || clip == "Fall" || clip == "Slide" || clip == "Crouch" || clip == "CrouchWalk" || clip.StartsWith("WallRun", System.StringComparison.Ordinal);
             bool raise = _weapon != null && upright && !Ghost.IsLimp && (Ghost.IsAiming || !HandsView.IsDrawn(_weapon));
             _raised += ((raise ? 1 : 0) - _raised) * Mathf.Min(1, dt * RaiseSpeed);
+            if (_swings != Ghost.Swings) _club.Swing();
+            _swings = Ghost.Swings;
+            if (!upright || Ghost.IsLimp) _club.End();
+            _club.Step(dt);
             _animator.SetLayerWeight(HandsView.Arms, _raised);
             if (_weapon == null || _raised < 0.01f) { _arms = null; return; }
             string state = HandsView.AimState(_weapon);
@@ -159,8 +167,10 @@ namespace FootRace
         /// <summary>After the animator has moved the arms: keeps a pick-up in the hand.</summary>
         public void Late()
         {
+            _club.Late(Time.deltaTime);
             if (!_held) return;
-            if (_held.gameObject.activeSelf != _body.gameObject.activeSelf) _held.gameObject.SetActive(_body.gameObject.activeSelf);
+            bool shown = _body.gameObject.activeSelf && !_club.IsOut; // the chicken takes its place for a moment
+            if (_held.gameObject.activeSelf != shown) _held.gameObject.SetActive(shown);
             if (_weapon == null) _held.SetPositionAndRotation(_right.position, _body.rotation);
         }
     }

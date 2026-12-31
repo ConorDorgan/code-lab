@@ -33,7 +33,7 @@ First person by default; `V` switches to third person and back.
   aim or reload meanwhile, and a smack in Gun Game costs whoever is hit a gun. `Fighter.StepSmack` has the rules and `SmackTests` checks them.
 - The gun can't fire with both hands on a ledge (`Fighter.HandsFull`). Hopping over a low one only takes the left hand, so that still can.
 - `GunView` draws the arms. At a run the right hand carries the gun and the left pumps with the stride; a hop doesn't put it back. On a ledge the gun goes away and both hands stay where the ledge
-  is in the world (`RunnerBody.LedgeAt`) while the body goes up past them. The chicken and the hand round its legs move as one, and the forearm joins at the wrist. Its `Flop` parts swing by themselves.
+  is in the world (`RunnerBody.LedgeAt`) while the body goes up past them. The chicken and the hand round its legs move as one, and the forearm joins at the wrist. Its `Flop` parts swing by themselves. From outside, `ClubInHand` swings the arm, here and on the courses.
 - Raising the sights takes 0.15 s with a pistol up to 0.27 s with the scope or a heavy gun (`GunDef.RaiseTime`). Only the dot is left of the crosshair.
 - Every mode works alone with bots and online with friends.
 

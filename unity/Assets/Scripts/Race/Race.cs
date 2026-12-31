@@ -108,6 +108,13 @@ namespace FootRace
             if (orders.Shove && You.CanShove)
             {
                 You.Face(Looking);
+                You.Swing();
+                Net?.Swung();
+                SoundAt("smack_whoosh", You.Position, 25);
+            }
+            if (You.Lands())
+            {
+                You.Face(Looking);
                 Shots.Shove(You);
             }
             if (orders.Hook && You.HasHook) ThrowHook();

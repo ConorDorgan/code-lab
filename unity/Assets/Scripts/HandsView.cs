@@ -35,6 +35,8 @@ namespace FootRace
         private WeaponDef _weapon;      // the last one held, which stays out until its shot is over
         private float _raised, _shooting;
         private string _playing;
+        private ClubInHand _club;
+        private int _swings;
 
         /// <summary>Where the end of the barrel is drawn, or null without a weapon.</summary>
         public Vector3? Barrel
@@ -54,6 +56,7 @@ namespace FootRace
             _chest = Bone("Chest");
             _right = Bone("Hand.R");
             foreach (var w in WeaponCatalog.All) Hang(w, w.Id == "bow" ? Bone("Hand.L") : _right);
+            _club = new ClubInHand(Animator, Library);
             Animator.Play("Idle", 0, 0);
             Animator.SetLayerWeight(Arms, 0);
             Animator.Update(0);
@@ -106,6 +109,8 @@ namespace FootRace
         public void Follow(Race race)
         {
             _race = race;
+            _swings = race.You.Swings;
+            _club.End();
             _weapon = null;
             _raised = _shooting = 0;
         }
@@ -113,6 +118,7 @@ namespace FootRace
         /// <summary>Plays the shot, without the wind-up, so the click and the shot happen together.</summary>
         public void Kick()
         {
+            _club.End();
             var w = _race.Hands.Weapon;
             float from = w.ShootClip == "BowShoot" ? 0.35f : w.ShootClip == "SpearThrow" ? 0.4f : 0;
             float length = Animator.runtimeAnimatorController.animationClips.First(c => c.name == w.ShootClip).length;
@@ -120,6 +126,9 @@ namespace FootRace
             _playing = w.ShootClip;
             Animator.Play(_playing, Arms, from);
         }
+
+        /// <summary>The chicken hit someone.</summary>
+        public void Smacked() => _club.Whip();
 
         public void Draw(float dt)
         {
@@ -134,18 +143,24 @@ namespace FootRace
             bool ready = holding != null && !IsDrawn(holding) && (state == RunnerState.Normal || state == RunnerState.WallRunning) && !you.Motor.IsStunned;
             _raised += ((ready ? 1 : 0) - _raised) * Mathf.Min(1, dt * RaiseSpeed);
             float up = _weapon == null ? 0 : _shooting > 0 ? 1 : Mathf.Max(_race.Aim.Blend, _raised);
+            if (_swings != you.Swings) _club.Swing();
+            _swings = you.Swings;
+            if (state != RunnerState.Normal && state != RunnerState.WallRunning || you.IsLimp || you.Gone) _club.End();
+            _club.Step(dt);
+            _club.OnlyShadow(_race.Aim.FirstPerson);
+            bool swings = _club.IsOut;
             Animator.SetLayerWeight(Arms, up);
             if (_weapon != null && _shooting <= 0 && up > 0.01f && _playing != AimState(_weapon)) Animator.Play(_playing = AimState(_weapon), Arms, IsDrawn(_weapon) ? DrawnAt : 0);
             if (_weapon == null) _playing = null;
 
             foreach (var pair in _weapons)
             {
-                bool shown = _weapon != null && pair.Key == _weapon.Id;
+                bool shown = !swings && _weapon != null && pair.Key == _weapon.Id;
                 // A thrown spear has left the hand.
                 if (shown && _weapon.LockDegrees > 0 && (_shooting > 0 || _race.Shots.Ropes.Count > 0 || holding == null)) shown = false;
                 pair.Value.Model.gameObject.SetActive(shown);
             }
-            foreach (var pair in _pickups) pair.Value.gameObject.SetActive(_race.Hands.InHand?.Item.Id == pair.Key);
+            foreach (var pair in _pickups) pair.Value.gameObject.SetActive(!swings && _race.Hands.InHand?.Item.Id == pair.Key);
             foreach (var r in _renderers) r.enabled = !_race.Aim.Scoped;
         }
 
@@ -156,6 +171,7 @@ namespace FootRace
             var way = _race.Aim.View(_race.You.Position).Way;
             float lean = -Mathf.Asin(Mathf.Clamp(way.Y, -1, 1)) * Mathf.Rad2Deg * LeanShare * _race.Aim.Blend;
             if (lean != 0 && !_race.You.IsLimp) _chest.rotation = Quaternion.AngleAxis(lean, Animator.transform.right) * _chest.rotation;
+            _club.Late(Time.deltaTime);
             foreach (var model in _pickups.Values)
                 if (model.gameObject.activeSelf) model.SetPositionAndRotation(_right.position, Animator.transform.rotation);
         }

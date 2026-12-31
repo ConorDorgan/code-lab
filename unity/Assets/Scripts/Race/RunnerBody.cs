@@ -26,7 +26,7 @@ namespace FootRace
         private const double EdgeGrace = 0.1;                  // still standing this far past an edge
         private const double PlaytestRespawn = 0.32;           // quicker than the game's 2.5 seconds
         private const double HammerGap = 1;                    // seconds between hits
-        private const double ShoveTime = 0.35;
+        private const double SwingLands = 0.12;                // seconds from the button to the chicken landing
         private const float HardLanding = -4;                 // slower than this and knocked-over runners don't bounce
         private const float LoudLanding = -8.5f;              // short hops and small steps stay silent
         private const float JumpKick = 2;                     // suddenly going up this much faster is a jump
@@ -41,8 +41,25 @@ namespace FootRace
         public Block Checkpoint { get; private set; }
         public bool Done { get; private set; }
         public bool IsDown => _down > 0;
-        public bool IsShoving => _course.Time < Body.ReadyAt - Motor.Stats.ShoveCooldown + ShoveTime;
-        public bool CanShove => _course.Time >= Body.ReadyAt && !Gone && Effects.Frozen <= 0 && Motor.CanAct;
+        public bool CanShove => _swing <= 0 && _course.Time >= Body.ReadyAt && CanSwing;
+        /// <summary>How many times they've swung the rubber chicken, which is how runners shove.</summary>
+        public int Swings { get; private set; }
+        private bool CanSwing => !Gone && Effects.Frozen <= 0 && Motor.CanAct;
+        private double _swing; // until it lands
+
+        public void Swing()
+        {
+            Swings++;
+            _swing = SwingLands;
+        }
+
+        /// <summary>Call every tick. True in the one when the swing lands, unless something stopped it.</summary>
+        public bool Lands()
+        {
+            if (_swing <= 0) return false;
+            if (!CanSwing) { _swing = 0; return false; }
+            return (_swing -= Tick) <= 1e-9;
+        }
         public override bool Gone => Done || IsDown;
         public override Vector3 Velocity => Motor.Velocity;
         public override bool IsLimp => Motor.IsLimp;

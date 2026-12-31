@@ -421,6 +421,43 @@ namespace FootRace.Tests
             Assert.Same(gate, race.You.Checkpoint);
         }
 
+        /// <summary>Stands them in front of a dummy, swings, and says how many ticks it took to land, or -1.</summary>
+        private static int Swing(Race race, Action<int> each = null)
+        {
+            var dummy = race.Dummies[0];
+            Go(race, 150); // nobody is safe any more
+            race.You.Place(dummy.Position - Vector3.UnitZ * 1.4f, Vector3.Zero);
+            Go(race, 2);
+            for (int i = 0; i < 30; i++)
+            {
+                race.Step(new Orders { Shove = i == 0 });
+                each?.Invoke(i);
+                if (dummy.Hits > 0) return i;
+            }
+            return -1;
+        }
+
+        [Fact]
+        public void TheChickenLandsAMomentAfterTheButton()
+        {
+            var race = New();
+            Assert.InRange(Swing(race), 6, 8);
+            Assert.Equal(1, race.You.Swings);
+            Assert.True(race.Dummies[0].IsLimp);
+            Go(race, 60, new Orders { Shove = true });
+            Assert.Equal(1, race.You.Swings); // it needs a rest
+            Go(race, 100, new Orders { Shove = true });
+            Assert.Equal(2, race.You.Swings);
+        }
+
+        [Fact]
+        public void BeingKnockedOverStopsASwing()
+        {
+            var race = New();
+            Assert.Equal(-1, Swing(race, i => { if (i == 2) race.You.Take(new ShoveHit { Knockback = Shove }); }));
+            Assert.Equal(1, race.You.Swings);
+        }
+
         [Fact]
         public void DummiesTumbleAndComeBack()
         {

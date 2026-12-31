@@ -299,6 +299,10 @@ namespace FootRace.Online.Tests
             Assert.Equal(b.Race.You.Health.Current / b.Race.You.Health.Most, a.Ghost(b).Health.Current / a.Ghost(b).Health.Most, 2);
             Assert.Equal(100, a.Race.You.Health.Current);
             Assert.Contains("hurt", b.Show.Heard);
+            Assert.Equal(1, b.Ghost(a).Swings); // and the chicken is seen and heard
+            Assert.Contains("smack_whoosh", b.Show.Heard);
+            Assert.Contains("smack_squeak", b.Show.Heard);
+            Assert.Equal(1, a.Show.Heard.Count(s => s == "smack_squeak"));
         }
 
         [Fact]

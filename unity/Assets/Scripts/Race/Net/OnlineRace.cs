@@ -122,7 +122,8 @@ namespace FootRace
         internal void Slipped(Peel peel) => Send(new Message { Type = Say.Show, Shown = Shown.Slip, Item = "", Owner = peel.Owner, Number = peel.Number });
         internal void Fired(WeaponDef w, Vector3 from, Vector3 velocity, Racer target = null) => Send(new Message { Type = Say.Show, Shown = Shown.Shot, Item = w.Id, P = from, V = velocity, To = IdOf(target) });
         internal void RopeOver() => Send(new Message { Type = Say.Show, Shown = Shown.RopeOver, Item = "" });
-        internal void Shoved() => Send(new Message { Type = Say.Show, Shown = Shown.Shove, Item = "", P = _race.You.Position });
+        internal void Swung() => Send(new Message { Type = Say.Show, Shown = Shown.Shove, Item = "", P = _race.You.Position });
+        internal void Smacked(Vector3 at) => Send(new Message { Type = Say.Show, Shown = Shown.Smack, Item = "", P = at });
 
         internal void Hooked(Vector3 to) => Send(new Message { Type = Say.Show, Shown = Shown.Hook, Item = "", P = to });
         internal void Bounced() => Send(new Message { Type = Say.Show, Shown = Shown.Bounce, Item = "", P = _race.You.Position });
@@ -208,7 +209,11 @@ namespace FootRace
                     _race.Show.Ring(m.P, SpringRules.LaunchRadius);
                     _race.SoundAt("balloon_up", m.P);
                     break;
-                case Shown.Shove: _race.SoundAt("shove_whoosh", m.P, 25); break;
+                case Shown.Shove:
+                    from.Swings++;
+                    _race.SoundAt("smack_whoosh", m.P, 25);
+                    break;
+                case Shown.Smack: _race.SoundAt("smack_squeak", m.P, 28); break;
             }
         }
 

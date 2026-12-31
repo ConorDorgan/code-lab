@@ -16,7 +16,7 @@ namespace FootRace
 
     public enum Refusal : byte { Full = 1, Started, Version }
     public enum Touch : byte { Shield = 1, Freeze, Drop }
-    public enum Shown : byte { Use = 1, Banana, Slip, Shot, RopeOver, Shove, Hook, Bounce }
+    public enum Shown : byte { Use = 1, Banana, Slip, Shot, RopeOver, Shove, Hook, Bounce, Smack }
 
     [Flags]
     public enum Looks : ushort

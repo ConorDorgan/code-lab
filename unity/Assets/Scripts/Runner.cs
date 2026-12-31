@@ -43,12 +43,14 @@ namespace FootRace
             Animator.transform.rotation = _turned = Quaternion.LookRotation(Facing());
         }
 
+        public Color Shirt { get; private set; }
+
         /// <summary>Their colour in the room, or null for the usual shirt.</summary>
         public void Wear(Color? shirt)
         {
             _flash?.Stop(); // it puts back the materials it knows
             _usual ??= Animator.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).First(m => m.name.StartsWith("Shirt")).color;
-            GhostView.Dress(Animator.transform, shirt ?? _usual.Value);
+            GhostView.Dress(Animator.transform, Shirt = shirt ?? _usual.Value);
         }
 
         /// <summary>Call before each tick.</summary>
@@ -133,7 +135,6 @@ namespace FootRace
             }
             if (body.IsLimp) return "Fall"; // the body hides it
             if (motor.IsStunned) return "Stumble";
-            if (body.IsShoving) return "Shove";
             if (motor.IsSliding) return "Slide";
             if (motor.IsCrouching) return speed > 0.5f ? "CrouchWalk" : "Crouch";
             if (!grounded) return motor.Velocity.Y > 0 ? "Jump" : "Fall";

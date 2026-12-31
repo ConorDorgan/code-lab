@@ -58,7 +58,7 @@ Each kind has its fields in `ghost.js` (`Online.seen`):
 - `slip` { `owner`, `n` }: that banana is gone everywhere.
 - `shot` { `w`, `p`, `v`, `to`? }: a tracer, arrow or bullet, with its flash and sound, stopping at platforms. A rope spear (`w` rope_spear) is a line from the thrower to `to` until `rope` says it's over.
 - `rope` { `over`: true }: the rope spear is over. It also ends by itself after ROPE's longest time.
-- `shove`: the whoosh.
+- `shove`: the whoosh. In Unity it also swings the rubber chicken in their hand, and `Shown.Smack` is the squeak when that lands.
 
 ## Random events
 

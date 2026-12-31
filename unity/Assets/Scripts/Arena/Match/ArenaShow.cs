@@ -11,7 +11,7 @@ namespace FootRace
         private readonly ArenaHud _hud;
         private readonly Shake _shake;
 
-        public ArenaShow(Sounds sounds, Hud courses, ArenaHud hud, ModelLibrary library, Func<Transform> parent, Shake shake) : base(sounds, courses, null, library, parent, null, shake)
+        public ArenaShow(Sounds sounds, Hud courses, ArenaHud hud, ModelLibrary library, Func<Transform> parent, Shake shake) : base(sounds, courses, null, library, parent, null, shake, null)
         {
             _hud = hud;
             _shake = shake;

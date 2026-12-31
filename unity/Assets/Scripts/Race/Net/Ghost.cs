@@ -21,6 +21,8 @@ namespace FootRace
         public bool HasLeft { get; private set; }
         public Looks Looks { get; private set; }
         public string Animation { get; private set; } = "Idle";
+        /// <summary>How many times they've swung the rubber chicken.</summary>
+        public int Swings { get; internal set; }
         /// <summary>The pick-up in their hand, or null.</summary>
         public ItemDef Item { get; private set; }
         /// <summary>Knocked off their feet.</summary>

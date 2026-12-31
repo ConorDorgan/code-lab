@@ -258,6 +258,25 @@ namespace FootRace
             DrawCases(dt);
         }
 
+        /// <summary>For the courses, where there's no gun in view: only the arm that swings the chicken. Call it instead of Draw.</summary>
+        public void DrawClub(int smacks, float dt)
+        {
+            if (!_lens) Build();
+            dt = Mathf.Min(dt, 0.05f);
+            Swats(smacks, dt);
+            bool on = _smacked < SmackTime;
+            if (_lens.gameObject.activeSelf != on) _lens.gameObject.SetActive(on);
+            if (!on) return;
+            _held = null;
+            _shown = false;
+            foreach (var arm in new[] { _rig, _swinger, _holdLeft, _holdRight }) Show(arm, false);
+            foreach (var c in _cases) Show(c.Body, false);
+            Show(_clubArm, true);
+            Show(_clubAt, true);
+            FitLens();
+            Swat(dt);
+        }
+
         // ---------- The arms ----------
 
         /// <summary>It hit someone: it stops for a moment, and its head whips round.</summary>
@@ -268,19 +287,24 @@ namespace FootRace
             _club.Whip(new Vector2(500, 1500));
         }
 
-        /// <summary>What the arms have to do besides holding a gun.</summary>
-        private void Busy(GunPose pose, float dt)
+        /// <summary>Starts a smack when there's been another, and keeps its time.</summary>
+        private void Swats(int smacks, float dt)
         {
-            if (_smacks >= 0 && pose.Smacks != _smacks)
+            if (_smacks >= 0 && smacks != _smacks)
             {
                 _smacked = 0;
                 _stays = 0;
                 _club.Show(_clubHeld);
             }
-            _smacks = pose.Smacks;
+            _smacks = smacks;
             if (_stays > 0 && _smacked >= SmackLands) _stays -= dt;
             else _smacked += dt;
+        }
 
+        /// <summary>What the arms have to do besides holding a gun.</summary>
+        private void Busy(GunPose pose, float dt)
+        {
+            Swats(pose.Smacks, dt);
             if (pose.Climbs || pose.Vaults)
             {
                 // The ledge stays where it is in the world while they go up past it.
@@ -335,7 +359,7 @@ namespace FootRace
         }
 
         // Up over the left shoulder, through the middle as it lands, a little past and held there while it wobbles, and away.
-        private static readonly Swing3[] Swats =
+        private static readonly Swing3[] Keys =
         {
             new Swing3 { When = 0, Hand = new Vector3(-0.40f, -0.40f, 0.34f), Turn = new Vector3(-10, -20, 40) },
             new Swing3 { When = 0.05f, Hand = new Vector3(-0.31f, -0.09f, 0.40f), Turn = new Vector3(-22, -14, 38) },
@@ -350,8 +374,8 @@ namespace FootRace
         private void Swat(float dt)
         {
             int i = 0;
-            while (i < Swats.Length - 2 && _smacked >= Swats[i + 1].When) i++;
-            Swing3 from = Swats[i], to = Swats[i + 1];
+            while (i < Keys.Length - 2 && _smacked >= Keys[i + 1].When) i++;
+            Swing3 from = Keys[i], to = Keys[i + 1];
             float k = Mathf.Clamp01((_smacked - from.When) / (to.When - from.When));
             k = i switch { 1 => k * k * (1.5f - 0.5f * k), 2 => 1 - (1 - k) * (1 - k), 4 => k * k, _ => Mathf.SmoothStep(0, 1, k) }; // faster and faster until it lands
             var hand = Vector3.Lerp(from.Hand, to.Hand, k);

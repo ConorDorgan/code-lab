@@ -15,6 +15,7 @@ namespace FootRace
         private readonly Sounds _sounds;
         private readonly Hud _hud;
         private readonly HandsView _hands;
+        private readonly GunView _arms;
         private readonly ModelLibrary _library;
         private readonly Func<Transform> _parent;
         private readonly Runner _runner;
@@ -37,8 +38,9 @@ namespace FootRace
             public LineRenderer Line => (LineRenderer)Parts[0];
         }
 
-        public RaceShow(Sounds sounds, Hud hud, HandsView hands, ModelLibrary library, Func<Transform> parent, Runner runner, Shake shake)
+        public RaceShow(Sounds sounds, Hud hud, HandsView hands, ModelLibrary library, Func<Transform> parent, Runner runner, Shake shake, GunView arms)
         {
+            _arms = arms;
             _sounds = sounds;
             _hud = hud;
             _hands = hands;
@@ -69,6 +71,13 @@ namespace FootRace
         }
 
         public override void Marker(bool finished) => _hud.Mark(finished);
+
+        public override void Smacked()
+        {
+            _hands.Smacked();
+            _arms.Smacked();
+            _shake.Raise(0.4f);
+        }
 
         public override void Fired(string weapon)
         {

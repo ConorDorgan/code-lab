@@ -55,7 +55,7 @@ namespace FootRace
             new Dial("jump", "Jump height", 100, 200, 10, 100, "%"),
             new Dial("health", "Health", 50, 300, 25, 100, "%"),
             new Dial("heal", "Healing speed", 50, 300, 25, 100, "%"),
-            new Dial("shove", "Shove strength", 50, 300, 25, 100, "%"),
+            new Dial("shove", "Smack strength", 50, 300, 25, 100, "%"),
             new Dial("respawn", "Respawn time", 50, 200, 25, 100, "%"),
             Dial.Switch("upgrades", "Upgrades between courses"),
             Dial.Switch("boxes", "Pick-up boxes"),

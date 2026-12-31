@@ -192,7 +192,7 @@ namespace FootRace
             Current = index;
             var section = Courses[index];
             var course = CourseBuilder.Build(1, 1, 1, new[] { section });
-            _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake);
+            _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake, Arena.Gun);
             Sounds.ClearRaceAudio();
             Shake.Clear();
             Race = new Race(course, setup.Stats(upgrades), _show, seed, setup.Rules(), net);
@@ -204,6 +204,8 @@ namespace FootRace
             _things.Add(Race.You, Runner.Animator);
             _things.Ready();
             Hands.Follow(Race);
+            Arena.Gun.Hide();
+            Arena.Gun.Wear(Runner.Shirt, ModelLibrary.Colour("#f2b48c"));
             Hud.Begin(section, Match);
             Draw(1, 0);
         }
@@ -381,6 +383,8 @@ namespace FootRace
             Camera.fieldOfView = Mathf.Atan(Mathf.Tan(((first ? Eyes.Vertical(ArenaPrefs.View) : Picture.Now.View) + Rush * _rush) * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
+            if (first && !Race.You.Gone) Arena.Gun.DrawClub(Race.You.Swings, Time.deltaTime);
+            else Arena.Gun.Hide();
             LookBack(at);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
             _things.Late();

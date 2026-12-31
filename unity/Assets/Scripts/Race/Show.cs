@@ -18,6 +18,8 @@ namespace FootRace
         public virtual void Landed(float speed) { }
         /// <summary>One of the player's shots landed. finished means it took the last of someone's health.</summary>
         public virtual void Marker(bool finished) { }
+        /// <summary>The player's chicken hit someone.</summary>
+        public virtual void Smacked() { }
         /// <summary>The player fired.</summary>
         public virtual void Fired(string weapon) { }
 
