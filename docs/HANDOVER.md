@@ -106,7 +106,9 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   upscalers has to keep FSR and STP, or builds leave them out.
 - Unity 6000.7 differs from older guides: the upscaler is chosen with `UniversalRenderPipeline.SetUpscaler`, and ambient occlusion only listens to its volume
   part, not to the renderer feature's settings.
-- The light, sky (`Shaders/Sky.shader`), reflection and `Settings/Look.asset` (colour grading) are made by `CoursesScene`. The haze is the colour of the sky's horizon:
+- Every course is in a cave over lava. `Cave.cs` builds it to fit the course when it's shown: walls, roof, holes that let in daylight, stalactites, spires, columns under platforms, lavafalls and embers. `Race/Lava.cs` is the lava's height along the course: it follows the course up and down, 7 m under the lowest platform nearby, and falling in is what sends a runner back, so what's drawn and what counts are always the same. `Lava.Shore` keeps runners inside the walls.
+- The light, `Shaders/Sky.shader` (the haze, and daylight seen through the holes), reflection and `Settings/Look.asset` (colour grading) are made by `CoursesScene`. The haze is the colour of the sky's horizon: change them together. The ambient ground colour is the lava's light, and `Cave.cs` makes it waver. Tonemapping stays off because it dulls the colours.
+- The cave's shaders (`Rock`, `Lava`, `Shaft`, `Embers`) are made to be cheap: rock is lit at its corners, and all the patterns come from one picture that `Editor/LavaPattern.cs` makes. The cave casts and receives no shadows. Colours are set in the shaders, so delete the material and rebuild the scene after changing one. After changing the look, use Rigger Run > Take Course Pictures (While Playing), then rebuild.
   change them together. Tonemapping stays off because it dulls the colours.
 - Still to test in a real build: Full screen at other sizes and refresh rates, Borderless at a smaller size, Keep and its 15 seconds, VSync, and that every anti-aliasing and
   upscaling choice draws properly there. Tested in one: a saved window size is used from the start, and a size the monitor can't show opens at its own.

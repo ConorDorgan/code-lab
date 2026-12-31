@@ -57,12 +57,14 @@ namespace FootRace
         public const double Tick = 1.0 / 60;
 
         public readonly List<Block> Blocks = new List<Block>();
+        public readonly Lava Lava;
         public double Time { get; private set; }
         public event Action<Block> Crumbled;
 
         public CourseRun(Course course)
         {
             for (int i = 0; i < course.Platforms.Count; i++) Blocks.Add(new Block(course.Platforms[i], i, i == course.Platforms.Count - 1));
+            Lava = new Lava(Blocks);
         }
 
         /// <summary>standing is what anyone is standing on.</summary>

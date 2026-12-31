@@ -24,7 +24,6 @@ namespace FootRace
         private const double Radius = 0.3, Height = 1.5;
         private const double StepUp = 0.3, StepUpInAir = 0.05; // in the air there's no stepping up: a bit too low means the ledge
         private const double EdgeGrace = 0.1;                  // still standing this far past an edge
-        private const double FallDepth = 10;                   // this far below everything nearby counts as fallen
         private const double PlaytestRespawn = 0.32;           // quicker than the game's 2.5 seconds
         private const double HammerGap = 1;                    // seconds between hits
         private const double ShoveTime = 0.35;
@@ -220,7 +219,16 @@ namespace FootRace
                 }
             }
             MeetHazards();
-            if (Y < Floor() && !IsDown) GoDown();
+            if (Math.Abs(X) > Lava.Shore)
+            {
+                X = Math.Clamp(X, -Lava.Shore, Lava.Shore); // the wall of the cave
+                Motor.SetVelocity(new Vector3(0, Motor.Velocity.Y, Motor.Velocity.Z));
+            }
+            if (!IsDown && _course.Lava.Takes(Y, Z))
+            {
+                _show.Burned(new Vector3((float)X, (float)_course.Lava.Height(Z), (float)Z));
+                GoDown();
+            }
         }
 
         /// <summary>Takes health, and pushes the runner if there's a knockback. No health left means back to the checkpoint.</summary>
@@ -311,15 +319,6 @@ namespace FootRace
         {
             Motor.Knockback(Motor.Velocity, 0);
             _held = null;
-        }
-
-        /// <summary>How far down counts as fallen: a bit below the lowest thing nearby, since courses can drop a long way.</summary>
-        private double Floor()
-        {
-            double lowest = Checkpoint.Y;
-            foreach (var b in _course.Blocks)
-                if (Math.Abs(b.Z - Z) < b.Length / 2 + 30) lowest = Math.Min(lowest, b.Y);
-            return lowest - FallDepth;
         }
 
         // ---------- Moving ----------

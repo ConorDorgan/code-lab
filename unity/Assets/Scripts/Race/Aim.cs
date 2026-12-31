@@ -13,6 +13,7 @@ namespace FootRace
         private const float Above = 1.55f;         // shoulder-height orbit pivot
         private const float Lift = 0.08f;          // subtle clearance above the runner so the horizon reads clearly
         private const float LowestOrbit = -0.22f;  // lets you look up at high ledges while staying above the ground
+        private const float OverLava = 1.2f;       // the camera never goes in
         private const float LowestPitch = -0.6f, HighestPitch = 1.2f;
         private const float Far = 250, LingerTime = 0.5f, Catch = 16;
         private const float ShoulderAway = 2.15f, ShoulderRight = 0.78f, ShoulderUp = 1.52f;
@@ -105,6 +106,7 @@ namespace FootRace
             back.Y = Math.Max(back.Y, 0.45f - Above);
             float clear = _race.Run.Cover(pivot, back).Share;
             var eye = pivot + back * (clear < 1f ? Math.Max(0, clear * 1.02f - 0.1f) : 1f);
+            eye.Y = Math.Max(eye.Y, (float)_race.Run.Lava.Height(eye.Z) + OverLava);
             if (k <= 0) return (eye, way);
             Vector3 near;
             if (Weapon != null && Weapon.Scope) near = body + Vector3.UnitY * Weapon.ShootHeight;

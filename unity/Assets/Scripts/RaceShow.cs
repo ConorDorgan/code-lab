@@ -157,6 +157,35 @@ namespace FootRace
             });
         }
 
+        /// <summary>Blobs of lava leap up and fall back, with a hot ring spreading over the surface.</summary>
+        public override void Burned(Point at)
+        {
+            var p = Pass("Splash", CourseView.ToUnity(at), 0.9f, made => Balls(16, _library.Glow, 0.5f, made));
+            for (int i = 0; i < p.Ways.Length; i++)
+            {
+                float turn = i * 2.4f, luck = Mathf.Repeat(i * i * 0.37f + i * 0.11f, 1);
+                p.Ways[i] = new Vector3(Mathf.Sin(turn) * (1.2f + 2.6f * luck), 6 + 5 * (1 - luck), Mathf.Cos(turn) * (1.2f + 2.6f * luck));
+                ModelLibrary.Paint(p.Parts[i], ModelLibrary.Colour(i % 3 == 0 ? "#ffd84a" : i % 3 == 1 ? "#ff8a1c" : "#f2500f"));
+            }
+            Go(p, (q, t) =>
+            {
+                float s = t * q.Life;
+                for (int i = 0; i < q.Parts.Length; i++)
+                {
+                    q.Parts[i].transform.localPosition = q.Ways[i] * s + Vector3.down * (11 * s * s);
+                    q.Parts[i].transform.localScale = Vector3.one * ((0.2f + 0.1f * (i % 5)) * (1 - 0.7f * t));
+                }
+            });
+            var ring = Line("Lava Ring", 0.7f, "#ffc24a", 0.9f, 0.3f, 33, true);
+            Go(ring, (q, t) =>
+            {
+                for (int i = 0; i < 33; i++)
+                    q.Line.SetPosition(i, CourseView.ToUnity(at) + new Vector3(Mathf.Sin(i * Mathf.PI / 16), 0, Mathf.Cos(i * Mathf.PI / 16)) * (0.6f + 4.5f * t) + Vector3.up * 0.35f);
+                ModelLibrary.Paint(q.Line, Faded(q.Colour, 0.9f * (1 - t)));
+            });
+            _shake.Add(0.45f);
+        }
+
         private static Color Faded(Color colour, float alpha) => new Color(colour.r, colour.g, colour.b, alpha);
 
         public override void Beam(Point from, Point to)

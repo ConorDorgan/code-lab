@@ -10,12 +10,11 @@ using UnityEngine.Rendering.Universal;
 
 namespace FootRace.Editor
 {
-    /// <summary>Builds the scene that every course is played in. The clouds copy editor/view.js.</summary>
+    /// <summary>Builds the scene that every course is played in. Cave.cs makes the cave round each course.</summary>
     public static class CoursesScene
     {
         private const string ScenePath = "Assets/Scenes/Courses.unity";
         private const string LibraryPath = "Assets/Settings/ModelLibrary.asset";
-        private const string CloudModel = "Assets/models/scenery/cloud.fbx";
         private const string Hair = "Hair_Spiky";
 
         [MenuItem("Rigger Run/Rebuild Courses Scene")]
@@ -23,7 +22,6 @@ namespace FootRace.Editor
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Light();
-            Clouds();
             Player();
             OutlineLook();
             Console();
@@ -37,32 +35,30 @@ namespace FootRace.Editor
 
         private static void Light()
         {
-            Color horizon = Colour("#c9ecff"), top = Colour("#2f9df2");
+            // Daylight comes in through holes in the cave's roof, and the lava lights everything from below.
+            Color haze = Colour("#6b3338"), day = Colour("#b9dcff");
             var sky = Paint("Sky", "Rigger Run/Sky", false, false);
-            sky.SetColor("_Horizon", horizon);
-            sky.SetColor("_Top", top);
-            sky.SetColor("_Below", Colour("#8fd2fb"));
-            sky.SetColor("_Sun", Colour("#fff0c4"));
-            sky.SetVector("_SunWay", SunWay);
-            sky.SetFloat("_Fall", 2.6f);
+            sky.SetColor("_Horizon", haze);
+            sky.SetColor("_Top", day);
+            sky.SetColor("_Below", haze);
             RenderSettings.skybox = sky;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = horizon;
+            RenderSettings.fogColor = haze;
             RenderSettings.fogStartDistance = 130;
             RenderSettings.fogEndDistance = 380;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Colour("#dcefff") * 0.74f;
-            RenderSettings.ambientEquatorColor = Colour("#c6d6d8") * 0.7f;
-            RenderSettings.ambientGroundColor = Colour("#a9b890") * 0.66f;
+            RenderSettings.ambientSkyColor = Colour("#c9c6f0") * 0.62f;
+            RenderSettings.ambientEquatorColor = Colour("#c9b3bd") * 0.64f;
+            RenderSettings.ambientGroundColor = Cave.GroundLight(0);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = Reflection(horizon, top, Colour("#7fae5e"));
+            RenderSettings.customReflectionTexture = Reflection(haze, Colour("#6f6a94"), Colour("#ff8a2c"));
             RenderSettings.reflectionIntensity = 0.6f;
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = Colour("#fff0d2");
-            sun.intensity = 0.94f;
+            sun.color = Colour("#fff1dc");
+            sun.intensity = 0.86f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.9f;
             sun.transform.rotation = Quaternion.LookRotation(-SunWay);
@@ -70,7 +66,7 @@ namespace FootRace.Editor
             RenderSettings.sun = sun;
         }
 
-        /// <summary>What shiny things reflect: the sky above and grass below, already blurred.</summary>
+        /// <summary>What shiny things reflect: the cave's roof above and lava below, already blurred.</summary>
         private static Cubemap Reflection(Color horizon, Color top, Color ground)
         {
             const string path = "Assets/Settings/SkyReflection.asset";
@@ -91,21 +87,6 @@ namespace FootRace.Editor
             made.Apply(true);
             EditorUtility.SetDirty(made);
             return made;
-        }
-
-        private static void Clouds()
-        {
-            var clouds = new GameObject("Clouds").transform;
-            var random = new System.Random(77);
-            float Next() => (float)random.NextDouble();
-            for (int i = 0; i < 40; i++)
-            {
-                var cloud = Put(CloudModel, "Cloud");
-                cloud.transform.SetParent(clouds);
-                cloud.transform.position = new Vector3((i % 2 == 0 ? 1 : -1) * (60 + Next() * 110), -30 + Next() * 48, -300 + i * 26);
-                cloud.transform.localScale *= 5 + Next() * 8;
-                foreach (var part in cloud.GetComponentsInChildren<Renderer>()) part.shadowCastingMode = ShadowCastingMode.Off;
-            }
         }
 
         private static void Player()
@@ -285,6 +266,11 @@ namespace FootRace.Editor
             library.Smoke = Paint("Smoke", "Universal Render Pipeline/Lit", true, true);
             library.HitRim = Paint("HitRim", "Rigger Run/HitRim", false, false);
             library.Dissolve = Paint("Dissolve", "Rigger Run/Dissolve", false, false);
+            library.Rock = Paint("Rock", "Rigger Run/Rock", false, false);
+            library.Lava = Paint("Lava", "Rigger Run/Lava", false, false);
+            library.Embers = Paint("Embers", "Rigger Run/Embers", false, false);
+            library.Shaft = Paint("Shaft", "Rigger Run/Shaft", false, false);
+            foreach (var patterned in new[] { library.Rock, library.Lava }) patterned.SetTexture("_Pattern", LavaPattern.Get());
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
             return library;

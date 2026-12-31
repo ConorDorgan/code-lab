@@ -10,6 +10,8 @@ namespace FootRace
         public virtual void SoundAt(string name, Vector3 where, float range, float intensity = 1f) => Sound(name, intensity);
         /// <summary>A message for the player.</summary>
         public virtual void Note(string title, string text = "") { }
+        /// <summary>The player fell in the lava, here on its surface.</summary>
+        public virtual void Burned(Vector3 at) { }
         /// <summary>The player lost health. gone means it was the last of it.</summary>
         public virtual void Hurt(float amount, bool gone) { }
         /// <summary>The player landed, going down this fast.</summary>

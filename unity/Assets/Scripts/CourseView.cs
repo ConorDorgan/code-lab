@@ -47,7 +47,15 @@ namespace FootRace
             _run = run;
             _root = new GameObject("Course").transform;
             _root.SetParent(transform, false);
-            foreach (var block in run.Blocks) Add(block);
+            var bottoms = new Dictionary<Block, float>();
+            foreach (var block in run.Blocks)
+            {
+                Add(block);
+                if (block.Kind != PlatformKind.Wall && block.Kind != PlatformKind.Sliding && block.Kind != PlatformKind.Crumbling) bottoms[block] = Bottom(_root.GetChild(_root.childCount - 1).GetChild(0));
+            }
+            var cave = new GameObject("Cave").AddComponent<Cave>();
+            cave.transform.SetParent(_root, false);
+            cave.Build(run, Library, bottoms);
             foreach (var d in course.Decor) Library.Put(d.Model, _root, ToUnity(d.Position), d.Turn, d.Scale);
             _startArch = Library.Put("start_arch", _root, ToUnity(course.Platforms[0].Top), 0, ArchScale);
             Library.Put("finish_arch", _root, ToUnity(course.Platforms[course.Platforms.Count - 1].Top), 0, ArchScale);
@@ -85,6 +93,13 @@ namespace FootRace
             if (plan.IsCheckpoint) Library.Put("checkpoint_flag", body, Vector3.left * (plan.Width / 2 - 1), 0, 2);
             if (plan.HasItem) piece.Box = Library.Put("item_box", body, Vector3.up * BoxUp);
             if (piece.Box || piece.Hammer || piece.Blades || plan.Kind == PlatformKind.Sliding || plan.Kind == PlatformKind.Crumbling) _moving.Add(piece);
+        }
+
+        private static float Bottom(Transform model)
+        {
+            float low = float.MaxValue;
+            foreach (var part in model.GetComponentsInChildren<Renderer>()) low = Mathf.Min(low, part.bounds.min.y);
+            return low;
         }
 
         private static string ModelName(PlacedPlatform p)
