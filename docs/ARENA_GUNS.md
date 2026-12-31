@@ -36,6 +36,8 @@ down its sights.
 | **To finish with** | |
 | Wet Kipper | A fish. Two slaps within 2.6 m, and you run 12% faster with it. Never runs out. |
 
+Everyone also has the **Rubber Chicken** on `F`: two smacks within 2.5 m. It's `GunCatalog.Smacker`, and apart from the guns; see [ARENA.md](ARENA.md).
+
 ## Seconds to win
 
 From pulling the trigger until 100 health is gone, sights up and steady, at the middle of the body, with each gun's real spread and time in the air (the middle one of 40

@@ -44,6 +44,10 @@ namespace FootRace
             Next();
         }
 
+        // Not reset by a new goal: being blocked is about where they are.
+        private const float HopAfter = 0.5f;
+        private float _still;
+
         /// <summary>Forget where it was going, as after a respawn.</summary>
         public void Stop() { _way.Clear(); _at = 0; }
 
@@ -107,6 +111,13 @@ namespace FootRace
             bool slows = _at == _way.Count - 1 || Special(_at + 1) && !Lined(here);
             orders.Move = way * (slows ? Math.Clamp(far / Slow, 0.25f, 1) : 1);
             if (step.Jump && !_jumped) orders.Jump = _jumped = true;
+            // Pushing at something and going nowhere, as on the wrong side of a rail after a climb, so hop over it.
+            _still = _you.Velocity.Length() < 0.3f ? _still + (float)CourseRun.Tick : 0;
+            if (_still > HopAfter)
+            {
+                orders.Jump = true;
+                _still = 0;
+            }
             return orders;
         }
 

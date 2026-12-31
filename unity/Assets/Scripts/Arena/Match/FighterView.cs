@@ -109,7 +109,7 @@ namespace FootRace
             float pitch = Fighter.Pitch * Mathf.Rad2Deg;
             var state = body.Motor.State;
             Gun.Busy = Cheers || body.IsLimp || body.IsDown || state != RunnerState.Normal && state != RunnerState.WallRunning; // hands are full
-            Gun.Draw(Fighter.Held, Fighter.Aimed > 0.5f, pitch, dt);
+            Gun.Draw(Fighter.Held, Fighter.Aimed > 0.5f, pitch, Fighter.Smacks, dt);
             Hide(hidden);
             if (_outlined != outlined) Outlines.Set(_body, (_outlined = outlined) ? Outlines.Target : null);
 

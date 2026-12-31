@@ -47,6 +47,18 @@ namespace FootRace
         /// <summary>Goes up when a different gun comes to hand.</summary>
         public int Changes { get; private set; }
 
+        /// <summary>Seconds a smack takes, and how far into it the chicken lands.</summary>
+        public const float SmackTime = 0.7f, SmackLands = 0.12f;
+        private const double SmackEarly = 0.15; // a press this long before they can still counts
+        /// <summary>Goes up by one at each smack, so it can be drawn.</summary>
+        public int Smacks { get; private set; }
+        /// <summary>The gun is lowered for it.</summary>
+        public bool IsSmacking => _arena.Time - _smackedAt < SmackTime;
+        /// <summary>Both hands are on a ledge, so there's none for a gun. Hopping over something low only takes one.</summary>
+        public bool HandsFull => Body.Motor.State == RunnerState.Hanging || Body.Motor.State == RunnerState.Climbing && !Body.Motor.IsVaulting;
+        private double _smackedAt = double.NegativeInfinity, _smackWanted = double.NegativeInfinity;
+        private bool _landing;
+
         // The score. What it counts depends on the mode.
         public int Score, Kills, Deaths, Assists, Streak, BestStreak;
         /// <summary>How far up Gun Game's ladder.</summary>
@@ -163,11 +175,39 @@ namespace FootRace
         internal void StepAim(bool wants)
         {
             var held = Held;
-            bool up = wants && held != null && held.Gun.Zoom > 1 && held.Reloading <= 0 && IsAlive && (Body.Motor.State == RunnerState.Normal || Body.Motor.State == RunnerState.WallRunning);
+            bool up = wants && !IsSmacking && held != null && held.Gun.Zoom > 1 && held.Reloading <= 0 && IsAlive && (Body.Motor.State == RunnerState.Normal || Body.Motor.State == RunnerState.WallRunning);
             _aimedWas = Aimed;
             Aimed = Math.Clamp(Aimed + (up ? 1 : -1) * Tick / (held?.Gun.RaiseTime ?? 0.16f), 0, 1);
             Body.AimSpeed = (held?.Gun.MoveShare ?? 1) * (1 + (AimedSpeed - 1) * Aimed);
             Body.Sight = Ahead;
+        }
+
+        /// <summary>Once a tick. True when it lands.</summary>
+        internal bool StepSmack(bool pressed)
+        {
+            double now = _arena.Time;
+            if (pressed) _smackWanted = now;
+            var state = Body.Motor.State;
+            bool can = !IsSmacking && !Body.IsLimp && (state == RunnerState.Normal || state == RunnerState.WallRunning);
+            if (can && now - _smackWanted <= SmackEarly)
+            {
+                Smacks++;
+                _smackedAt = now;
+                _smackWanted = double.NegativeInfinity;
+                _landing = true;
+                Held?.Lower();
+            }
+            if (!_landing || now - _smackedAt < SmackLands) return false;
+            _landing = false;
+            return !Body.IsLimp;
+        }
+
+        /// <summary>Another computer says they did, and it's landing now.</summary>
+        internal void ShowSmack()
+        {
+            Smacks++;
+            _smackedAt = _arena.Time - SmackLands;
+            _landing = false;
         }
 
         /// <summary>A bot's eyes go down in a slide as the player's do.</summary>
@@ -193,6 +233,8 @@ namespace FootRace
             LastHurtBy = null;
             LastHurtWith = null;
             LastHurt = double.NegativeInfinity;
+            _smackedAt = _smackWanted = double.NegativeInfinity;
+            _landing = false;
         }
     }
 }

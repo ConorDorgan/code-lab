@@ -74,6 +74,8 @@ namespace FootRace
 
         private readonly CourseRun _course;
         private Block _held;
+        /// <summary>The nearest point on top of the ledge they grabbed last, where their hands go.</summary>
+        public Vector3 LedgeAt { get; private set; }
         private readonly Show _show;
         private double _down, _safe, _steadyUntil, _wallTop;
         private float _limpFor;
@@ -211,6 +213,9 @@ namespace FootRace
             if (Motor.IsSliding && !slid) _show.Sound("belly_slide", 0.6f);
             if (Motor.State != before)
             {
+                if (ledge != null && before != RunnerState.Hanging && (Motor.State == RunnerState.Hanging || Motor.State == RunnerState.Climbing))
+                    LedgeAt = new Vector3((float)Math.Clamp(X, ledge.X - ledge.Width / 2, ledge.X + ledge.Width / 2), (float)ledge.Y,
+                        (float)Math.Clamp(Z, ledge.Z - ledge.Length / 2, ledge.Z + ledge.Length / 2));
                 if (Motor.State == RunnerState.Hanging) { _held = ledge; Standing = null; _show.Sound("ledge_grab"); }
                 if (Motor.State == RunnerState.Diving && before == RunnerState.Normal) _show.Sound("dive");
                 if (Motor.State == RunnerState.Sliding) _show.Sound("belly_slide");

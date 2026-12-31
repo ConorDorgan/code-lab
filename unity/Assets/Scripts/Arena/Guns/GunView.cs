@@ -13,6 +13,10 @@ namespace FootRace
         public float Stride;    // where they are in their run, in radians: two steps to a whole turn
         public float Running;   // and how much of a run it is, 0 to about 1
         public bool Grounded, Sliding;
+        public int Smacks;      // how many times they've hit out with the chicken
+        public bool Climbs;     // both hands are on a ledge
+        public bool Vaults;     // or one is, on the way over something low
+        public Vector3 Ledge, Along; // where that ledge is and the way it runs, to the right, in the world
         public Vector2 Turned;  // degrees the view turned this frame, right and down
     }
 
@@ -62,6 +66,10 @@ namespace FootRace
         private readonly Case[] _cases = new Case[Cases];
         private readonly List<Material> _sleeves = new List<Material>(), _skins = new List<Material>();
         private Transform _lens, _rig, _right, _left;
+        private Transform _swinger, _holdLeft, _holdRight; // whole arms: the left one swinging in a run, and two flat on a ledge
+        private Transform _clubArm, _clubAt;               // the one that swings the chicken, up to the wrist, and the hand that holds it
+        private GunModel _club;
+        private HeldGun _clubHeld;
         private Camera _camera;
         private GunModel _model;
         private HeldGun _held;
@@ -69,7 +77,14 @@ namespace FootRace
         private Color _sleeve = new Color(1, 0.35f, 0.31f), _skin = new Color(0.95f, 0.71f, 0.55f);
         private const float Substep = 1 / 480f;
         private const float Behind = 0.125f, MostRight = 6.5f, MostDown = 5; // the share of a turn it's left behind by at first, and most degrees
-        private const float RunsAfter = 0.35f;                               // seconds after a shot before it's carried for running again
+        private const float RunsAfter = 0.55f;                               // seconds after a shot before it's carried for running again
+        private const float SmackTime = Fighter.SmackTime, SmackLands = Fighter.SmackLands, SmackStays = 0.055f; // the last is how long it stops for when it hits
+        private const float SwatEnds = 0.52f;                                // and when the chicken starts to go away
+        private const float HandsApart = 0.17f, LowestHold = -0.27f;         // metres either side on a ledge, and how low the hands may go in view while they pull
+        private bool _ran, _climbed;
+        private float _climbs, _vaults, _smacked = 99, _stays, _climbing;
+        private int _smacks = -1;
+        private Vector3 _ledge, _along = Vector3.right;
         private Spring _back, _up, _roll, _yaw, _dip, _swayRight, _swayDown, _slides, _lag, _slap;
         private float _drawn, _walk, _runs, _fell, _breath, _far;
         private Vector3 _reloadAt, _reloadTurn, _leftAt;
@@ -93,6 +108,16 @@ namespace FootRace
             _rig.SetParent(_lens, false);
             _right = Hand("mitten_grip");
             _left = Hand("mitten_under");
+            _swinger = Arm("arm_fist", false);
+            _holdLeft = Arm("arm_open", false);
+            _holdRight = Arm("arm_open", true);
+            _clubHeld = new HeldGun(GunCatalog.Smacker);
+            _clubArm = Arm("arm_bare", false);
+            _clubAt = new GameObject("Club").transform;
+            _clubAt.SetParent(_lens, false);
+            Hand("hand_club").SetParent(_clubAt, false);
+            _club = new GunModel(Library, GunCatalog.Smacker, _clubAt, true);
+            _clubAt.gameObject.SetActive(false);
             for (int i = 0; i < Cases; i++)
             {
                 var body = Library.Shape(PrimitiveType.Cylinder, Library.Solid, ModelLibrary.Colour("#f2b632"), _lens, Vector3.zero, new Vector3(0.014f, 0.017f, 0.014f));
@@ -100,6 +125,17 @@ namespace FootRace
                 body.gameObject.SetActive(false);
                 _cases[i].Body = body.transform;
             }
+        }
+
+        /// <summary>A whole arm, held by the camera rather than the gun. They're made as left arms, and turned over for the right.</summary>
+        private Transform Arm(string model, bool right)
+        {
+            var arm = new GameObject(model).transform;
+            arm.SetParent(_lens, false);
+            Hand(model).SetParent(arm, false);
+            if (right) arm.localScale = new Vector3(-1, 1, 1);
+            arm.gameObject.SetActive(false);
+            return arm;
         }
 
         private Transform Hand(string model)
@@ -137,6 +173,9 @@ namespace FootRace
             if (_lens && _lens.gameObject.activeSelf) _lens.gameObject.SetActive(false);
             _shown = false;
             _held = null; // it's drawn again when it comes back
+            _smacked = 99;
+            _smacks = -1;
+            _climbs = _vaults = _stays = 0;
         }
 
         public void Draw(GunPose pose, float dt)
@@ -156,6 +195,7 @@ namespace FootRace
             int fired = _model.Draw(dt);
             for (int i = 0; i < fired; i++) Fired(gun);
             Settle(pose, dt);
+            Busy(pose, dt);
 
             // Where it's held: at the hip, or with the sight in the middle of the view.
             var carry = CourseView.ToUnity(gun.Carry) + Aside;
@@ -169,10 +209,10 @@ namespace FootRace
             at += new Vector3(across * 0.011f, down * 0.0055f, 0) * swing;
             turn *= Quaternion.Euler(down * 0.5f * swing, across * 0.9f * swing, across * -1.1f * swing);
             at += new Vector3(Mathf.Sin(_breath * 0.8f) * 0.0012f, Mathf.Sin(_breath * 1.6f) * 0.002f, 0) * calm;
-            // Tucked in while running flat out, and straight back out to fire.
-            float runs = _runs * hip;
-            at += new Vector3(-0.012f, -0.016f, -0.015f) * runs;
-            turn *= Quaternion.Euler(3 * runs, -7 * runs, 7 * runs);
+            // In one hand while running flat out, tipped up and pumping against the other arm, and straight back into both to fire.
+            float runs = Mathf.SmoothStep(0, 1, _runs) * hip, pump = across * _walk * runs;
+            at += new Vector3(0.012f, -0.030f, -0.045f) * runs + new Vector3(0.006f, -0.016f, -0.030f) * pump;
+            turn *= Quaternion.Euler(-17 * runs + 5 * pump, -15 * runs - 2 * pump, 13 * runs);
             // It comes up to the eye in a curve rather than a straight line.
             float curve = Mathf.Sin(aim * Mathf.PI);
             at += new Vector3(0.006f, -0.012f, 0) * curve;
@@ -195,6 +235,11 @@ namespace FootRace
             Reload(gun, ref at, ref turn, dt);
             if (melee) Swing(ref at, ref turn);
 
+            // Down out of the way for a ledge, or while the other hand is busy.
+            float away = Mathf.SmoothStep(0, 1, _climbs), aside = Mathf.Max(Mathf.SmoothStep(0, 1, _vaults) * 0.6f, Lowered());
+            at += new Vector3(0.05f, -0.55f, -0.10f) * away + new Vector3(0.06f, -0.15f, -0.06f) * aside;
+            turn *= Quaternion.Euler(42 * away - 10 * aside, 12 * aside, -24 * away - 16 * aside);
+
             // Up from below when it's taken out, a little too far and back.
             _drawn = Mathf.Min(1, _drawn + dt / DrawTime);
             float left = 1 - _drawn, low = left * left * (1 - 2.2f * _drawn);
@@ -206,7 +251,142 @@ namespace FootRace
             _rig.localPosition = at;
             _rig.localRotation = turn;
             PlaceLeft(gun, dt);
+            bool gone = away > 0.98f;
+            if (_rig.gameObject.activeSelf == gone) _rig.gameObject.SetActive(!gone);
+            PlaceSwinger(pose, runs, dt);
+            PlaceHolds();
             DrawCases(dt);
+        }
+
+        // ---------- The arms ----------
+
+        /// <summary>It hit someone: it stops for a moment, and its head whips round.</summary>
+        public void Smacked()
+        {
+            if (_smacked > SmackTime) return;
+            _stays = SmackStays;
+            _club.Whip(new Vector2(500, 1500));
+        }
+
+        /// <summary>What the arms have to do besides holding a gun.</summary>
+        private void Busy(GunPose pose, float dt)
+        {
+            if (_smacks >= 0 && pose.Smacks != _smacks)
+            {
+                _smacked = 0;
+                _stays = 0;
+                _club.Show(_clubHeld);
+            }
+            _smacks = pose.Smacks;
+            if (_stays > 0 && _smacked >= SmackLands) _stays -= dt;
+            else _smacked += dt;
+
+            if (pose.Climbs || pose.Vaults)
+            {
+                // The ledge stays where it is in the world while they go up past it.
+                _ledge = pose.Ledge;
+                _along = pose.Along;
+                if (!_climbed) _climbing = 0;
+            }
+            _climbed = pose.Climbs || pose.Vaults;
+            _climbing += dt;
+            _climbs = Mathf.MoveTowards(_climbs, pose.Climbs ? 1 : 0, dt / (pose.Climbs ? 0.09f : 0.22f));
+            _vaults = Mathf.MoveTowards(_vaults, pose.Vaults ? 1 : 0, dt / (pose.Vaults ? 0.07f : 0.16f));
+        }
+
+        /// <summary>How far the gun is lowered for a smack: down at once, and up as the arm goes.</summary>
+        private float Lowered() => _smacked >= SmackTime ? 0 : Mathf.SmoothStep(0, 1, _smacked / 0.08f) * Mathf.SmoothStep(1, 0, (_smacked - SwatEnds) / (SmackTime - SwatEnds));
+
+        private static void Show(Transform arm, bool on) { if (arm.gameObject.activeSelf != on) arm.gameObject.SetActive(on); }
+
+        /// <summary>The hand goes there, and the arm runs back to the elbow.</summary>
+        private static void Reach(Transform arm, Vector3 hand, Vector3 elbow, Quaternion roll) =>
+            arm.SetLocalPositionAndRotation(hand, Quaternion.LookRotation(hand - elbow) * roll);
+
+        /// <summary>The left arm by itself: pumping in a run, or swinging the chicken across.</summary>
+        private void PlaceSwinger(GunPose pose, float runs, float dt)
+        {
+            bool swats = _smacked < SmackTime;
+            Show(_clubArm, swats);
+            Show(_clubAt, swats);
+            if (swats)
+            {
+                Show(_swinger, false);
+                Swat(dt);
+                return;
+            }
+            // It comes in once the hand has let go of the gun.
+            float shown = Mathf.SmoothStep(0, 1, (runs - 0.35f) / 0.65f) * (1 - _climbs) * (1 - _vaults);
+            Show(_swinger, shown > 0.01f);
+            if (shown <= 0.01f) return;
+            // Forwards, up and in, then back, down and out. The elbow goes the other way, as elbows do.
+            float swing = Mathf.Sin(pose.Stride) * _walk, lift = swing > 0 ? swing * swing : 0;
+            var hand = new Vector3(-0.225f + 0.055f * swing, -0.185f + 0.045f * swing + 0.035f * lift, 0.40f + 0.105f * swing);
+            var elbow = new Vector3(-0.34f - 0.02f * swing, -0.40f - 0.05f * swing, 0.10f + 0.07f * swing);
+            var low = new Vector3(-0.05f, -0.30f, -0.08f) * (1 - shown) + Vector3.up * ((_lag.At + _dip.At) * 0.8f);
+            low += new Vector3(-Soft(_swayRight.At, MostRight) * 0.003f, Soft(_swayDown.At, MostDown) * 0.0026f, 0);
+            Reach(_swinger, hand + low, elbow + low, Quaternion.Euler(0, 0, -12 - 10 * swing));
+        }
+
+        private struct Swing3
+        {
+            public float When;
+            public Vector3 Hand, Turn; // where the hand is, and how the chicken in it is turned: tipped forwards, round and over to the left
+        }
+
+        // Up over the left shoulder, through the middle as it lands, a little past and held there while it wobbles, and away.
+        private static readonly Swing3[] Swats =
+        {
+            new Swing3 { When = 0, Hand = new Vector3(-0.40f, -0.40f, 0.34f), Turn = new Vector3(-10, -20, 40) },
+            new Swing3 { When = 0.05f, Hand = new Vector3(-0.31f, -0.09f, 0.40f), Turn = new Vector3(-22, -14, 38) },
+            new Swing3 { When = SmackLands, Hand = new Vector3(-0.09f, -0.15f, 0.54f), Turn = new Vector3(44, 6, -8) },
+            new Swing3 { When = 0.21f, Hand = new Vector3(0.03f, -0.19f, 0.53f), Turn = new Vector3(40, 16, -52) },
+            new Swing3 { When = SwatEnds, Hand = new Vector3(0.0f, -0.185f, 0.52f), Turn = new Vector3(26, 10, -38) },
+            new Swing3 { When = SmackTime, Hand = new Vector3(-0.14f, -0.74f, 0.42f), Turn = new Vector3(50, 0, -20) },
+        };
+        private static readonly Vector3 Wrist = new Vector3(-0.026f, -0.034f, -0.066f); // from the middle of the grip
+
+        /// <summary>The hand and the chicken move as one, so the grip never slips, and the arm follows at the wrist.</summary>
+        private void Swat(float dt)
+        {
+            int i = 0;
+            while (i < Swats.Length - 2 && _smacked >= Swats[i + 1].When) i++;
+            Swing3 from = Swats[i], to = Swats[i + 1];
+            float k = Mathf.Clamp01((_smacked - from.When) / (to.When - from.When));
+            k = i switch { 1 => k * k * (1.5f - 0.5f * k), 2 => 1 - (1 - k) * (1 - k), 4 => k * k, _ => Mathf.SmoothStep(0, 1, k) }; // faster and faster until it lands
+            var hand = Vector3.Lerp(from.Hand, to.Hand, k);
+            var turn = Quaternion.Slerp(Quaternion.Euler(from.Turn), Quaternion.Euler(to.Turn), k);
+            _clubAt.SetLocalPositionAndRotation(hand, turn);
+            Reach(_clubArm, hand + turn * Wrist, new Vector3(-0.27f, -0.47f, 0.10f), Quaternion.identity);
+            _club.Wobble(dt, _smacked <= dt);
+        }
+
+        /// <summary>Both hands on the ledge while they pull themselves up, or the left one on the way over something low.</summary>
+        private void PlaceHolds()
+        {
+            bool left = _climbs > 0.01f || _vaults > 0.01f, right = _climbs > 0.01f;
+            Show(_holdLeft, left);
+            Show(_holdRight, right);
+            if (left) Hold(_holdLeft, -1, Mathf.Max(_climbs, _vaults));
+            if (right) Hold(_holdRight, 1, _climbs);
+        }
+
+        private void Hold(Transform arm, int side, float on)
+        {
+            // Where that is on the screen. The lens is made shallower or deeper than the camera, so how far away it is has to allow for that.
+            var eye = transform;
+            float deep = _lens.localScale.z / _lens.localScale.x;
+            var at = eye.InverseTransformPoint(_ledge + _along * (side * HandsApart));
+            at.z /= deep;
+            // Looking away from the ledge leaves the hands to the side, but still in front of the eyes, and they stay in sight while they pull.
+            at.x = Mathf.Clamp(at.x, side < 0 ? -0.42f : -0.10f, side < 0 ? 0.10f : 0.42f);
+            at.z = Mathf.Clamp(at.z, 0.34f, 0.62f);
+            at.y = Mathf.Clamp(at.y, LowestHold, 0.16f);
+            float gone = 1 - Mathf.SmoothStep(0, 1, on), press = Mathf.Clamp01(_climbing / 0.5f);
+            var low = new Vector3(side * 0.05f, -0.34f, -0.10f) * gone;
+            // The elbows start below and come up beside them as they push.
+            var elbow = new Vector3(side * (0.27f + 0.06f * press), -0.46f + 0.10f * press, 0.06f);
+            Reach(arm, at + low, elbow + low, Quaternion.Euler(0, 0, side * -8));
         }
 
         private void TakeOut(HeldGun held)
@@ -249,7 +429,6 @@ namespace FootRace
             _up.Speed += 105 * gun.Shove;
             _roll.Speed += _side * 56 * gun.Shove;
             _yaw.Speed += Random.Range(-26f, 26) * gun.Shove;
-            _runs = 0;
             if (gun.Shells) Eject(gun);
         }
 
@@ -260,8 +439,11 @@ namespace FootRace
             _swayRight.At = Mathf.Clamp(_swayRight.At + pose.Turned.x * Behind, -3 * MostRight, 3 * MostRight);
             _swayDown.At = Mathf.Clamp(_swayDown.At + pose.Turned.y * Behind, -3 * MostDown, 3 * MostDown);
             _walk += (pose.Running - _walk) * (1 - Mathf.Exp(-9 * dt));
-            bool runs = pose.Grounded && !pose.Sliding && pose.Speed > 6.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _held.Reloading <= 0 && _held.Spin <= 0 && _held.Charge <= 0;
-            _runs += ((runs ? 1 : 0) - _runs) * (1 - Mathf.Exp(-(runs ? 7 : 16) * dt));
+            // A hop doesn't put the hand back on the gun, or it would never stop going to and fro.
+            bool runs = (pose.Grounded ? !pose.Sliding : _ran) && pose.Speed > 5.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _smacked >= SmackTime && !pose.Climbs && !pose.Vaults
+                && _held.Reloading <= 0 && _held.Spin <= 0 && _held.Charge <= 0;
+            _ran = runs;
+            _runs = Mathf.MoveTowards(_runs, runs ? 1 : 0, dt / (runs ? 0.26f : 0.09f));
             float lag = pose.Grounded ? 0 : Mathf.Clamp(-pose.Rising * 0.0045f, -0.035f, 0.05f);
             if (pose.Grounded && !_wasGrounded) _dip.Speed -= Mathf.Clamp(_fell * 0.055f, 0, 0.9f);
             _wasGrounded = pose.Grounded;
@@ -346,7 +528,9 @@ namespace FootRace
         {
             float busy = Mathf.SmoothStep(0, 1, _model.Busy), far = _model.Reloading;
             Vector3 rest = RestLeft(gun), to = rest;
-            bool shown = gun.TwoHanded || busy > 0.02f;
+            // It lets go downwards, to run, climb or swing.
+            float lets = gun.TwoHanded ? Mathf.Max(Mathf.SmoothStep(0, 1, _runs / 0.5f), Mathf.SmoothStep(0, 1, _vaults * 2), Mathf.Min(1, Lowered() * 2)) : 0;
+            bool shown = (gun.TwoHanded || busy > 0.02f) && lets < 0.99f;
             if (_left.gameObject.activeSelf != shown) _left.gameObject.SetActive(shown);
             if (!shown) return;
             if (gun.TwoHanded) rest += _model.PartAt("Pump", Vector3.zero) - PumpRest();
@@ -363,7 +547,7 @@ namespace FootRace
             // Straight there when it's holding the gun, so it never slips.
             to = Vector3.Lerp(rest, to, busy);
             _leftAt = busy > 0 ? Vector3.Lerp(_leftAt, to, 1 - Mathf.Exp(-28 * dt)) : to;
-            _left.localPosition = _leftAt;
+            _left.localPosition = _leftAt + new Vector3(-0.10f, -0.34f, -0.10f) * lets;
         }
 
         private Vector3 RestLeft(GunDef gun) => gun.TwoHanded ? _model.Hold : new Vector3(-0.10f, -0.42f, -0.10f);

@@ -12,6 +12,7 @@ namespace FootRace
     public sealed class GunInHand : MonoBehaviour
     {
         private const float Grip = 0.09f, RaiseSpeed = 14, LeanShare = 0.8f;
+        private const float ClubTip = 65; // degrees: the chicken follows the line of the arm
         private const float SwingFrom = 0.4f; // the throwing clip without its wind-up
 
         public Animator Animator;
@@ -30,7 +31,11 @@ namespace FootRace
         private Transform _chest, _hand, _holder;
         private Hang _oneHanded, _twoHanded;
         private float _pistolTime, _rifleTime, _swingTime;
-        private GunModel _model;
+        private GunModel _model, _club;
+        private HeldGun _clubHeld;
+        private Transform _clubHolder;
+        private float _clubbing;
+        private int _smacks = -1;
         private HeldGun _held;
         private float _raised, _shooting, _pitch, _back, _backSpeed;
         private string _playing;
@@ -60,6 +65,17 @@ namespace FootRace
                 else if (clip.name == "RifleShoot") _rifleTime = clip.length;
                 else if (clip.name == "SpearThrow") _swingTime = clip.length * (1 - SwingFrom);
             }
+
+            // Ready for the first smack.
+            _clubHolder = new GameObject("Club").transform;
+            _clubHolder.SetParent(_hand, false);
+            _clubHolder.localPosition = _oneHanded.At;
+            _clubHolder.localRotation = _oneHanded.Turned * Quaternion.Euler(ClubTip, 0, 0);
+            var size = _hand.lossyScale;
+            _clubHolder.localScale = new Vector3(1 / size.x, 1 / size.y, 1 / size.z);
+            _clubHeld = new HeldGun(GunCatalog.Smacker);
+            _club = new GunModel(Library, GunCatalog.Smacker, _clubHolder, false);
+            _club.Hide();
         }
 
         private Hang See(string clip)
@@ -69,17 +85,20 @@ namespace FootRace
             return new Hang { At = _hand.InverseTransformPoint(_hand.position + _hand.up * Grip), Turned = Quaternion.Inverse(_hand.rotation) * Animator.transform.rotation };
         }
 
-        /// <summary>pitch is how far up they look, in degrees.</summary>
-        public void Draw(HeldGun held, bool aimed, float pitch, float dt)
+        /// <summary>pitch is how far up they look, in degrees. smacks is how many times they've hit out with the chicken.</summary>
+        public void Draw(HeldGun held, bool aimed, float pitch, int smacks, float dt)
         {
             if (held == null) { Hide(); return; }
             if (!_holder) Build();
             if (held != _held) TakeOut(held);
+            if (_smacks >= 0 && smacks != _smacks && !Busy) StartClub();
+            _smacks = smacks;
+            if (_clubbing > 0 && ((_clubbing -= dt) <= 0 || Busy)) EndClub();
             var gun = held.Gun;
             _pitch = pitch;
             _shooting = Mathf.Max(0, _shooting - dt);
 
-            if (_model.Draw(dt) > 0)
+            if (_model.Draw(dt) > 0 && _clubbing <= 0)
             {
                 bool melee = gun.Kind == GunKind.Melee;
                 _playing = melee ? "SpearThrow" : gun.TwoHanded ? "RifleShoot" : "PistolShoot";
@@ -105,8 +124,25 @@ namespace FootRace
             _model.Root.localRotation = Quaternion.Euler(-14 * reload - 60 * Mathf.Min(0, _back), 0, 28 * reload);
         }
 
+        private void StartClub()
+        {
+            _clubbing = _shooting = _swingTime;
+            _holder.gameObject.SetActive(false);
+            _club.Show(_clubHeld);
+            _club.Wobble(0, true);
+            Animator.Play(_playing = "SpearThrow", HandsView.Arms, SwingFrom);
+        }
+
+        private void EndClub()
+        {
+            _clubbing = _shooting = 0;
+            _club.Hide();
+            _holder.gameObject.SetActive(true);
+        }
+
         private void TakeOut(HeldGun held)
         {
+            if (_clubbing > 0) EndClub();
             _model?.Hide();
             _held = held;
             _holder.gameObject.SetActive(true);
@@ -124,6 +160,7 @@ namespace FootRace
         public void Hide()
         {
             if (!_holder || _held == null) return;
+            if (_clubbing > 0) EndClub();
             _holder.gameObject.SetActive(false);
             _held = null;
             _playing = null;
@@ -136,6 +173,7 @@ namespace FootRace
         {
             if (_held == null || _raised < 0.01f) return;
             _chest.rotation = Quaternion.AngleAxis(-_pitch * LeanShare * _raised, Animator.transform.right) * _chest.rotation;
+            if (_clubbing > 0) _club.Wobble(Mathf.Min(Time.deltaTime, 0.05f));
         }
     }
 }

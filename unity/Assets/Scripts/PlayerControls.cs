@@ -96,7 +96,8 @@ namespace FootRace
             var move = Rested(pad.leftStick.ReadValue());
             if (move != Vector2.zero) Stick = move;
             JumpHeld |= pad.buttonSouth.isPressed;
-            SlideHeld |= pad.buttonEast.isPressed || pad.rightStickButton.isPressed;
+            SlideHeld |= pad.buttonEast.isPressed;
+            _shove |= pad.rightStickButton.wasPressedThisFrame;
             _jump |= pad.buttonSouth.wasPressedThisFrame;
             _dive |= pad.leftShoulder.wasPressedThisFrame;
             _reload |= pad.buttonWest.wasPressedThisFrame;

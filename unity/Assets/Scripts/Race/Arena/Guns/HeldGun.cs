@@ -218,6 +218,14 @@ namespace FootRace
             Reloading = Rounds < Gun.Magazine ? 1e-4f : 0;
         }
 
+        /// <summary>Out of the way while the hand does something else: no reload, charge or press carries on.</summary>
+        internal void Lower()
+        {
+            Reloading = Charge = 0;
+            _pressed = _ready = Never;
+            _left = 0;
+        }
+
         /// <summary>Fired on another computer, so only the rounds and the look of it matter here.</summary>
         internal void Spend()
         {

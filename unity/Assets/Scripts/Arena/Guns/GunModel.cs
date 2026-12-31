@@ -25,7 +25,20 @@ namespace FootRace
         public readonly Vector3 Sight, Hold, MuzzleAt;
         public readonly float Back;
 
+        /// <summary>A part that hangs from the one before it and swings: the rubber chicken's body, neck and head.</summary>
+        private struct Flop
+        {
+            public Transform Moves;
+            public Quaternion Rest;
+            public Vector3 Across, Up;   // the gun's own, seen from what it hangs from
+            public Vector2 At, Speed;    // degrees up and round
+        }
+
+        private const float FlopQuick = 31, FlopCalm = 0.085f, FlopShare = 0.3f, MostFlop = 55;
+
         private readonly List<Part> _parts = new List<Part>();
+        private readonly Flop[] _flops = System.Array.Empty<Flop>();
+        private Quaternion _wasTurned;
         private readonly Transform _whole, _flash;
         private readonly Quaternion _into;
         private readonly float _perMetre;
@@ -70,8 +83,10 @@ namespace FootRace
             _into = Quaternion.Inverse(_whole.localRotation);
             _perMetre = 1 / Mathf.Max(1e-6f, Mathf.Abs(_whole.localScale.x));
             Vector3 muzzle = Vector3.forward * 0.3f + Vector3.up * 0.12f, sight = Vector3.up * 0.22f, hold = Vector3.forward * 0.2f;
+            var flops = new List<Transform>();
             foreach (Transform t in _whole)
             {
+                if (t.name.StartsWith("Flop", System.StringComparison.Ordinal)) { flops.Add(t); continue; }
                 var at = _whole.localPosition + _whole.localRotation * Vector3.Scale(_whole.localScale, t.localPosition);
                 if (t.name == "Muzzle") muzzle = at;
                 else if (t.name == "Sight") sight = at;
@@ -79,6 +94,17 @@ namespace FootRace
                 else if (t.name != "Body") _parts.Add(new Part { Name = t.name, Moves = t, Rest = t.localPosition, Turned = t.localRotation });
             }
             (MuzzleAt, Sight, Hold) = (muzzle, sight, hold);
+            if (flops.Count > 0)
+            {
+                flops.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+                _flops = new Flop[flops.Count];
+                for (int i = 0; i < flops.Count; i++)
+                {
+                    if (i > 0) flops[i].SetParent(flops[i - 1], true);
+                    var from = flops[i].parent;
+                    _flops[i] = new Flop { Moves = flops[i], Rest = flops[i].localRotation, Across = from.InverseTransformDirection(Root.right), Up = from.InverseTransformDirection(Root.up) };
+                }
+            }
 
             float back = 0;
             foreach (var r in Root.GetComponentsInChildren<MeshRenderer>())
@@ -114,6 +140,37 @@ namespace FootRace
         }
 
         public void Hide() => Root.gameObject.SetActive(false);
+
+        /// <summary>Whatever flops is left behind when the rest is swung, and wobbles its way back. Call it once the model is in place.</summary>
+        public void Wobble(float dt, bool cut = false)
+        {
+            var turned = Root.rotation;
+            if (cut) _wasTurned = turned;
+            // How far it has been swung since the last time, up and round as it sees it.
+            var was = Quaternion.Inverse(turned) * (_wasTurned * Vector3.forward);
+            _wasTurned = turned;
+            var left = new Vector2(Mathf.Atan2(was.y, was.z), Mathf.Atan2(was.x, was.z)) * (Mathf.Rad2Deg * FlopShare);
+            for (int i = 0; i < _flops.Length; i++)
+            {
+                ref var f = ref _flops[i];
+                if (cut) f.At = f.Speed = Vector2.zero;
+                f.At = Vector2.ClampMagnitude(f.At + left, MostFlop);
+                float quick = FlopQuick - i * 3;
+                int steps = Mathf.Max(1, Mathf.CeilToInt(dt * 240));
+                for (int s = 0; s < steps; s++)
+                {
+                    f.Speed -= (quick * quick * f.At + 2 * FlopCalm * quick * f.Speed) * (dt / steps);
+                    f.At += f.Speed * (dt / steps);
+                }
+                f.Moves.localRotation = Quaternion.AngleAxis(f.At.y, f.Up) * Quaternion.AngleAxis(-f.At.x, f.Across) * f.Rest;
+            }
+        }
+
+        /// <summary>It has hit something, so the end of it whips round. Degrees a second, up and round.</summary>
+        public void Whip(Vector2 speed)
+        {
+            for (int i = 0; i < _flops.Length; i++) _flops[i].Speed += speed * (0.6f + 0.4f * i);
+        }
 
         /// <summary>Moves the parts. Returns how many shots there have been since the last time.</summary>
         public int Draw(float dt)

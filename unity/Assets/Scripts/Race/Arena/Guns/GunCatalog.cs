@@ -247,14 +247,27 @@ namespace FootRace
             "hopscotch", "coffee_grinder", "disc_jockey", "kettle", "woodpecker", "grandad", "bank_shot", "captains_hook", "wet_kipper",
         };
 
+        /// <summary>What everyone can hit people with whatever gun they hold. It isn't a gun to be handed out, so it's not in All.</summary>
+        public static readonly GunDef Smacker = new GunDef
+        {
+            Id = "rubber_chicken", Name = "Rubber Chicken", Blurb = "Purple, floppy and very loud. Two smacks and they're out.",
+            Kind = GunKind.Melee, Mode = FireMode.Single, Rate = 1.4f, Magazine = 1, Endless = true,
+            Damage = 55, HeadShare = 1, FallStart = 10, FallEnd = 11, FallShare = 1, Range = 2.5f, Thick = 0.45f, Push = 8, Lift = 3,
+            HipSpread = 0, AimSpread = 0, MoveSpread = 0, AirSpread = 0, Bloom = 0, MostBloom = 0,
+            Zoom = 1, TwoHanded = false, Shells = false, Flash = false, Colour = "#a855f7", ShotSound = "smack_whoosh",
+        };
+
+        /// <summary>Everything a hit can have come from. A place in this list is how one is sent to other computers.</summary>
+        public static readonly IReadOnlyList<GunDef> Everything = All.Append(Smacker).ToList();
+
         private static readonly Dictionary<string, GunDef> ById = Named();
 
         public static GunDef Get(string id) => ById.TryGetValue(id, out var gun) ? gun : throw new KeyNotFoundException($"There's no gun called {id}.");
 
         private static Dictionary<string, GunDef> Named()
         {
-            foreach (var g in All) g.Model = g.Id;
-            return All.ToDictionary(g => g.Id);
+            foreach (var g in Everything) g.Model = g.Id;
+            return Everything.ToDictionary(g => g.Id);
         }
 
         /// <summary>A recoil pattern from pairs of up and right.</summary>

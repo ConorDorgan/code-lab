@@ -11,6 +11,7 @@ namespace FootRace
         public bool Pressed;  // went down this tick
         public bool Held;
         public bool Reload;   // pressed this tick
+        public bool Smack;    // likewise: hit whoever is close
         public bool Aimed;    // sights up enough for an accurate shot
         public bool InAir, Low; // low is crouching
         public float Pace;      // 0 standing still, 1 at a run

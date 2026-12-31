@@ -16,14 +16,14 @@ namespace GunTests
         private static string Root([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here), "..", "..", ".."));
         private static string Assets => Path.Combine(Root(), "unity", "Assets");
         private static readonly string[] OtherSounds =
-            { "gun_dry", "gun_charge", "gun_spin_up", "gun_bounce", "gun_thunk", "gun_blast", "gun_blast_small", "gun_bubble_pop" };
+            { "gun_dry", "gun_charge", "gun_spin_up", "gun_bounce", "gun_thunk", "gun_blast", "gun_blast_small", "gun_bubble_pop", "smack_squeak" };
 
         [Fact]
         public void Every_gun_has_its_own_id_and_name_and_everything_it_needs()
         {
-            Assert.Equal(GunCatalog.All.Count, GunCatalog.All.Select(g => g.Id).Distinct().Count());
-            Assert.Equal(GunCatalog.All.Count, GunCatalog.All.Select(g => g.Name).Distinct().Count());
-            foreach (var g in GunCatalog.All)
+            Assert.Equal(GunCatalog.Everything.Count, GunCatalog.Everything.Select(g => g.Id).Distinct().Count());
+            Assert.Equal(GunCatalog.Everything.Count, GunCatalog.Everything.Select(g => g.Name).Distinct().Count());
+            foreach (var g in GunCatalog.Everything)
             {
                 Assert.Matches("^[a-z]+(_[a-z]+)*$", g.Id);
                 Assert.False(string.IsNullOrEmpty(g.Blurb));
@@ -38,7 +38,7 @@ namespace GunTests
         public void Every_sound_exists_and_is_in_the_mix()
         {
             string table = File.ReadAllText(Path.Combine(Assets, "Scripts", "Arena", "Guns", "GunSounds.cs"));
-            var sounds = GunCatalog.All.SelectMany(g => new[] { g.ShotSound, g.ReloadSound, g.ReadySound }).Where(s => s != null).Concat(OtherSounds).Distinct();
+            var sounds = GunCatalog.Everything.SelectMany(g => new[] { g.ShotSound, g.ReloadSound, g.ReadySound }).Where(s => s != null).Concat(OtherSounds).Distinct();
             foreach (string s in sounds)
             {
                 Assert.True(File.Exists(Path.Combine(Assets, "sounds", s + ".wav")), $"No sound called {s}");

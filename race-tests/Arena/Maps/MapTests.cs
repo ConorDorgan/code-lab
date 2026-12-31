@@ -186,6 +186,27 @@ namespace FootRace.Tests
             Assert.True(bad.Count == 0, string.Join("\n", bad));
         }
 
+        /// <summary>A climb can end on the strip between a rail and the edge, where the way on is over the rail.</summary>
+        [Theory, InlineData(16.49f, -1.5f), InlineData(-16.3f, -3.5f), InlineData(-16.3f, 1.4f)]
+        public void ABotHopsARailItIsOutsideOf(float x, float z)
+        {
+            var map = ArenaMaps.Get("crystal_hollow");
+            var paths = new ArenaPaths(map, map.Build());
+            var run = map.Build();
+            var you = new RunnerBody(run, new CharacterStats(), new Show());
+            you.Place(new Vector3(x, 3, z), Vector3.Zero);
+            var walker = new ArenaWalker(paths, you);
+            walker.Go(map.Hill);
+            int ticks = 0;
+            for (; ticks < 60 * 20 && !walker.Arrived; ticks++)
+            {
+                run.Step(you.Standing);
+                you.Step(walker.Step());
+            }
+            _out.WriteLine($"{ticks / 60.0:0.0} s, ends at {you.Position}");
+            Assert.True(Vector3.Distance(you.Position, map.Hill) < 1.5f, $"stuck at {you.Position}");
+        }
+
         /// <summary>A bot walks from every spawn to every other spot.</summary>
         [Theory, MemberData(nameof(Ids))]
         public void ABotGetsEverywhere(string id)

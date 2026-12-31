@@ -82,6 +82,10 @@ namespace FootRace
         public bool IsSliding { get; private set; }
         /// <summary>Down low, still or creeping along: what the slide key does without the speed for a slide.</summary>
         public bool IsCrouching { get; private set; }
+        /// <summary>Hopping over something low at a run, rather than climbing up it.</summary>
+        public bool IsVaulting { get; private set; }
+        /// <summary>The way to the ledge they last held, along the ground.</summary>
+        public Vector2 LedgeDirection => _ledgeDirection;
         /// <summary>Well-timed hops in a row.</summary>
         public int Hops { get; private set; }
         /// <summary>Getting over a heavy landing or a tumble, from 1 down to 0.</summary>
@@ -430,6 +434,7 @@ namespace FootRace
         private Vector3 Grab(RunnerInput input, float dt)
         {
             bool vault = input.LedgeHeight <= VaultHeight && Vector2.Dot(input.Move, input.LedgeDirection) > 0.5f;
+            IsVaulting = vault;
             _vaultSpeed = vault ? Vector2.Dot(new Vector2(Velocity.X, Velocity.Z), input.LedgeDirection) * VaultKeeps : 0;
             Velocity = Vector3.Zero;
             Refresh();

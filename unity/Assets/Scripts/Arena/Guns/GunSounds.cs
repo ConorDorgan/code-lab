@@ -33,6 +33,10 @@ namespace FootRace
             ["gun_captains_hook"]    = Shot(-5f, 0.10f, 79),
             ["gun_wet_kipper"]       = Shot(-3f, 0.10f, 78),
 
+            // The rubber chicken
+            ["smack_whoosh"]         = new AudioMix.Entry(AudioBus.Action, -9f, 0.10f, 0.08f, 1.2f, 66),
+            ["smack_squeak"]         = new AudioMix.Entry(AudioBus.Impact, -4f, 0.10f, 0.09f, 1.5f, 80),
+
             // Where they end
             ["gun_blast"]            = new AudioMix.Entry(AudioBus.Impact, -8f, 0.08f, 0.06f, 1f, 86, ducks: true, duckDb: -8f),
             ["gun_blast_small"]      = new AudioMix.Entry(AudioBus.Impact, -9f, 0.08f, 0.07f, 1f, 83, ducks: true, duckDb: -5f),

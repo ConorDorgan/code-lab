@@ -216,7 +216,7 @@ namespace FootRace
 
         private static byte GunAt(GunDef gun)
         {
-            for (int i = 0; i < GunCatalog.All.Count; i++) if (GunCatalog.All[i] == gun) return (byte)i;
+            for (int i = 0; i < GunCatalog.Everything.Count; i++) if (GunCatalog.Everything[i] == gun) return (byte)i;
             return Nobody;
         }
 
@@ -409,8 +409,8 @@ namespace FootRace
             public void Gun(ref GunDef v)
             {
                 byte at = _r.ReadByte();
-                if (at != Nobody && at >= GunCatalog.All.Count) throw new FormatException();
-                v = at == Nobody ? null : GunCatalog.All[at];
+                if (at != Nobody && at >= GunCatalog.Everything.Count) throw new FormatException();
+                v = at == Nobody ? null : GunCatalog.Everything[at];
             }
 
             public void Marks(ref Marks v) => v = (Marks)_r.ReadByte();

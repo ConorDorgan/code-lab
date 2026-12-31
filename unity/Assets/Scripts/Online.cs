@@ -44,7 +44,7 @@ namespace FootRace
         private static string Build(string sections)
         {
             var all = new StringBuilder(sections.Replace("\r", ""));
-            foreach (var g in GunCatalog.All) all.Append(FormattableString.Invariant($"{g.Id} {g.Damage} {g.Pellets} {g.Rate} {g.Magazine} {g.Speed}\n"));
+            foreach (var g in GunCatalog.Everything) all.Append(FormattableString.Invariant($"{g.Id} {g.Damage} {g.Pellets} {g.Rate} {g.Magazine} {g.Speed}\n"));
             foreach (var m in ArenaMaps.All)
             {
                 all.Append(m.Id);

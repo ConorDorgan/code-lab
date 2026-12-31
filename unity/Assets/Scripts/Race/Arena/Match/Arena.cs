@@ -235,8 +235,10 @@ namespace FootRace
             if (!f.IsAlive) return;
             if (!IsGuest) Heal(f);
 
+            if (f.StepSmack(trigger.Smack)) Fire(f, new GunShot { Gun = GunCatalog.Smacker, Power = 1 });
             var held = f.Held;
             if (held == null) return;
+            if (f.IsSmacking || f.HandsFull) trigger = default;
             var v = f.Velocity;
             trigger.Aimed = f.Aimed > 0.7f;
             trigger.Pace = (float)Math.Sqrt(v.X * v.X + v.Z * v.Z) / f.Body.Motor.Stats.MoveSpeed;
@@ -244,16 +246,20 @@ namespace FootRace
             trigger.InAir = f.Body.Standing == null;
             int shots = held.Step(trigger, Time);
             Bullets.Hear(held, f.Eye);
-            for (int i = 0; i < shots; i++)
-            {
-                var (eye, way) = f == You ? Aim.Ray() : (f.Eye, f.Way);
-                f.FiredAt = Time;
-                f.SafeUntil = 0;
-                if (_link == null) { Bullets.Fire(f.Id, held, eye, way, Barrel(f), f == You); continue; }
-                var shot = new GunShot { Gun = held.Gun, Power = held.Power, Spread = held.Spread, Eye = eye, Way = way, Barrel = Barrel(f), Seed = (ushort)Rng.NextInt(ushort.MaxValue) };
-                _link.Fired(f, shot); // before anything it hits is said
-                Bullets.Fire(f.Id, shot, f == You, new Rng(shot.Seed));
-            }
+            for (int i = 0; i < shots; i++) Fire(f, new GunShot { Gun = held.Gun, Power = held.Power, Spread = held.Spread });
+        }
+
+        /// <summary>From where they are, the way they look.</summary>
+        private void Fire(Fighter f, GunShot shot)
+        {
+            (shot.Eye, shot.Way) = f == You ? Aim.Ray() : (f.Eye, f.Way);
+            shot.Barrel = Barrel(f);
+            f.FiredAt = Time;
+            f.SafeUntil = 0;
+            if (_link == null) { Bullets.Fire(f.Id, shot, f == You, Rng); return; }
+            shot.Seed = (ushort)Rng.NextInt(ushort.MaxValue);
+            _link.Fired(f, shot); // before anything it hits is said
+            Bullets.Fire(f.Id, shot, f == You, new Rng(shot.Seed));
         }
 
         /// <summary>Someone another computer runs.</summary>
@@ -276,6 +282,7 @@ namespace FootRace
         private void ShowShot(Fighter f, GunShot shot)
         {
             f.FiredAt = Time;
+            if (shot.Gun == GunCatalog.Smacker) f.ShowSmack();
             Bullets.Fire(f.Id, shot, false, new Rng(shot.Seed));
         }
 

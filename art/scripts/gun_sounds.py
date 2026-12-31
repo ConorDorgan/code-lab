@@ -84,6 +84,10 @@ SOUNDS = {
     "gun_captains_hook": lambda: mix(env(sweep(330, 90, .16, "square", .5), .0008, 7) * .7, env(band(.40, 600, 3000), .02, 5) * .6, after(.02, ding(780, .22, 7)) * .35,
                                      chirps([.10 + .028 * i for i in range(10)], lambda i: tick(1300 - 40 * i, .018, .30))),
     "gun_wet_kipper": lambda: mix(env(band(.17, 400, 1700), .06, 4) * .5, after(.075, mix(env(noise(.11, 2200), .0005, 9), thump(250, 95, .10, 7), env(band(.16, 1500, 5200), .001, 8) * .5))),
+    # The rubber chicken: through the air, and then the squeak it's bought for
+    "smack_whoosh": lambda: env(band(.20, 350, 2300), .035, 4.5),
+    "smack_squeak": lambda: mix(env(noise(.09, 2600), .0005, 9) * .9, thump(260, 90, .10, 7) * .9, after(.018, env(voice(620, 1180, .13, ((1300, 380, 1), (2700, 600, .7)), .05), .006, 2.5)) * .9,
+                                after(.16, env(voice(1120, 520, .30, ((1200, 380, 1), (2500, 600, .6)), .10), .02, 3.2)) * .65),
     # Looking after them
     "gun_reload": lambda: mix(tick(900, .05), after(.16, env(band(.09, 500, 2100), .02, 4)) * .35, after(.62, mix(tick(700, .06), thump(210, 110, .07, 7) * .8)), after(.86, tick(1500, .035, .8)), after(.93, tick(1050, .045))),
     "gun_shell": lambda: mix(tick(1250, .03, .7), after(.045, mix(tick(760, .045), thump(260, 150, .05, 7) * .5))),

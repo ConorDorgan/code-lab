@@ -190,7 +190,7 @@ namespace FootRace
                     break;
                 case MarkKind.Body:
                     for (int i = gun.Pellets > 1 ? 2 : 5; i > 0; i--) _specks.Blob(gun.Colour, at, (to + Random.insideUnitSphere) * Random.Range(1.5f, 3.5f), 0.12f, 0.3f, 2, 6);
-                    _specks.Blob(White, at, Vector3.zero, gun.Kind == GunKind.Melee ? 0.6f : 0.2f, 0.09f);
+                    _specks.Blob(White, at, Vector3.zero, gun.Kind == GunKind.Melee ? 0.28f : 0.2f, 0.07f);
                     break;
                 case MarkKind.Bounce:
                     _specks.Mark(gun.Colour, at, to, 0.3f, 0.16f);

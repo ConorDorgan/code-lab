@@ -58,7 +58,8 @@ namespace FootRace
 
         private Fighter _target;
         private int _looked;                          // whose turn it is to be looked for
-        private double _choose, _rethink, _swapAt, _tapAt, _burstAt, _restUntil, _sideAt, _hopAt, _slideUntil, _nextRun, _driftAt, _hideAt;
+        private double _choose, _rethink, _swapAt, _tapAt, _burstAt, _restUntil, _sideAt, _hopAt, _slideUntil, _nextRun, _driftAt, _hideAt, _smackAt;
+        private const float SmackFrom = 2.6f, ChargeFrom = 6, LungeFrom = 3.5f;       // metres from their eyes to the middle of someone
         private Flat _drift, _miss;                   // the aim's wander, where it's heading and where it is, of length up to 1
         private float _tracked;                       // seconds the aim has been on the target
         private bool _head, _wasHeld, _going, _hiding;
@@ -111,7 +112,11 @@ namespace FootRace
             Hold(ref orders);
             Go(ref orders, sees);
             Turn(sees);
-            if (sees) Fire(ref orders, ref trigger);
+            if (sees)
+            {
+                Fire(ref orders, ref trigger);
+                Smack(ref trigger);
+            }
             else
             {
                 _wasHeld = false;
@@ -282,6 +287,20 @@ namespace FootRace
             if (gun.Kind == GunKind.Sniper && held.Rounds == 0) orders.Aim = false;
         }
 
+        /// <summary>Someone right in front of them is easier to hit than to shoot, above all with an empty gun. They don't always think of it.</summary>
+        private void Smack(ref Trigger trigger)
+        {
+            double now = _arena.Time;
+            var held = _me.Held;
+            if (now < _smackAt || now < _known[_target.Index].ReadyAt || _target.Safe || held != null && held.Gun.Kind == GunKind.Melee) return;
+            var to = _target.Middle - _me.Eye;
+            float far = to.Length();
+            if (far > SmackFrom || Vector3.Dot(to, _me.Way) < far * 0.85f) return;
+            bool empty = held == null || held.Reloading > 0 || held.Rounds == 0 && !held.Gun.Endless;
+            _smackAt = now + Between(0.6f, 1.3f);
+            trigger.Smack = empty || Chance(0.4f);
+        }
+
         // ---------- Turning ----------
 
         private float Miss => _skill.LastMiss + (_skill.FirstMiss - _skill.LastMiss) * (float)Math.Exp(-_tracked / _skill.Settles * 1.6f);
@@ -332,8 +351,12 @@ namespace FootRace
             float far = _target == null ? 99 : Vector3.Distance(_known[_target.Index].At, _me.Position), best = held == null ? 12 : Math.Clamp(held.Gun.BestRange, 4, 28);
             if (held != null && held.Gun.BlastRadius > 1.5f) best = Math.Max(best, held.Gun.BlastRadius * 2);
 
+            // With nothing in the gun, hitting someone close is quicker than reloading. Closer still, they go for it anyway.
+            bool clear = sees && far < 6 && (melee || busy || far < LungeFrom) && Math.Abs(_target.Position.Y - _me.Position.Y) < 0.6f && _arena.Paths.Straight(_me.Position, _target.Position);
+            bool charges = clear && !melee && (busy || far < LungeFrom) && _me.Health > 25;
+
             // Out of sight to reload, or when nearly beaten.
-            if (sees && !melee && (busy || _me.Health < 30) && now >= _hideAt)
+            if (sees && !melee && (busy && !charges || _me.Health < 30) && now >= _hideAt)
             {
                 _hideAt = now + 0.1;
                 if (Hide()) _hideAt = now + 3;
@@ -341,14 +364,14 @@ namespace FootRace
             if (_hiding && (_walk.Arrived || !busy && _me.Health > 45)) _hiding = false;
 
             bool hill = _arena.Mode.Spot is Vector3 spot && !Near(spot, _arena.Map.HillRadius * 0.75f);
-            bool dance = sees && !_hiding && !hill && !melee && !_walk.Busy && far < best * 1.35f;
+            bool dance = sees && !_hiding && !hill && !melee && !charges && !_walk.Busy && far < best * 1.35f;
             if (dance)
             {
                 Dance(ref orders, far, best);
                 _going = false;
                 return;
             }
-            if (melee && sees && far < 6 && Math.Abs(_target.Position.Y - _me.Position.Y) < 0.6f && _arena.Paths.Straight(_me.Position, _target.Position))
+            if (charges || melee && clear)
             {
                 var to = _target.Position - _me.Position;
                 orders.Move = Unit(new Flat(to.X, to.Z)) * (far < 0.9f ? 0.2f : 1);

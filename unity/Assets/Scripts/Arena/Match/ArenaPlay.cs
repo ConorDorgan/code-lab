@@ -18,6 +18,7 @@ namespace FootRace
         private const float ThumpIn = 26, ThumpRound = 0.12f;       // degrees narrower for each metre the gun goes back, and the share of its roll
         private const float Rush = 11;                              // most degrees the view widens by
         private const float ResultsAfter = 2.6f, FallTime = 0.45f;  // seconds until the results, and for the camera to leave a beaten player's eyes
+        private const float SqueakHeard = 28;                       // metres
         private const float Outlined = 14;                          // metres: further off, or behind something, outlines would be clutter
         private const float RoundTheWinner = 14, WinnerAway = 3.6f; // degrees a second, and metres
 
@@ -219,7 +220,7 @@ namespace FootRace
                 Move = new Flat(ahead.Y, -ahead.X) * Controls.Stick.x + ahead * Controls.Stick.y,
                 Jump = Controls.TakeJump(), JumpHeld = Controls.JumpHeld, Dive = Controls.TakeDive(), Slide = Controls.SlideHeld,
                 Switch = Controls.TakeSwitch() || wheel, Aim = Controls.AimHeld
-            }, new Trigger { Pressed = Controls.TakeUse(), Held = Controls.FireHeld, Reload = Controls.TakeReload() });
+            }, new Trigger { Pressed = Controls.TakeUse(), Held = Controls.FireHeld, Reload = Controls.TakeReload(), Smack = Controls.TakeShove() });
         }
 
         /// <summary>Three, two, one.</summary>
@@ -237,7 +238,12 @@ namespace FootRace
         /// <summary>A tick in the ear for each hit that lands.</summary>
         private void Hurt(GunHit hit, Fighter by, Fighter to, float health)
         {
-            if (by == Arena.You && to != by) Sounds.Play("arrow_hit", hit.Head ? 0.8f : 0.45f);
+            bool smack = hit.Gun == GunCatalog.Smacker;
+            if (smack) Sounds.PlayAt("smack_squeak", CourseView.ToUnity(hit.At), SqueakHeard);
+            if (by != Arena.You || to == by) return;
+            if (!smack) { Sounds.Play("arrow_hit", hit.Head ? 0.8f : 0.45f); return; }
+            Gun.Smacked();
+            Shake.Raise(0.4f);
         }
 
         private void Fell(Kill kill)
@@ -403,8 +409,12 @@ namespace FootRace
             if (inView)
             {
                 var v = you.Velocity;
+                var motor = you.Body.Motor;
+                bool climbs = motor.State == RunnerState.Hanging || motor.State == RunnerState.Climbing;
                 Gun.Draw(new GunPose
                 {
+                    Smacks = you.Smacks, Climbs = climbs && !motor.IsVaulting, Vaults = climbs && motor.IsVaulting,
+                    Ledge = CourseView.ToUnity(you.Body.LedgeAt), Along = new Vector3(motor.LedgeDirection.Y, 0, -motor.LedgeDirection.X),
                     Held = you.Held, Aimed = aim.Aimed, Stride = aim.Head.Stride, Running = aim.Head.Running, Speed = Mathf.Sqrt(v.X * v.X + v.Z * v.Z), Rising = v.Y,
                     Grounded = you.Body.Standing != null, Sliding = you.Body.Motor.IsSliding, Turned = _turned
                 }, dt);

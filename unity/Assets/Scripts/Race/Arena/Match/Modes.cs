@@ -97,7 +97,7 @@ namespace FootRace
         internal override void Arm(Fighter f) => f.Arm(ArenaGuns.Any(Rack, Rng));
     }
 
-    /// <summary>Up the ladder a gun at a time. Being hit with the last thing on it knocks you back down one.</summary>
+    /// <summary>Up the ladder a gun at a time. Being smacked, or hit with the last thing on it, knocks you back down one.</summary>
     public sealed class GunGame : Mode
     {
         private readonly IReadOnlyList<GunDef> _ladder = ArenaGuns.Ladder();

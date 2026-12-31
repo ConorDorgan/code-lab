@@ -142,21 +142,36 @@ namespace FootRace.Online.Tests
         public void Guns_health_and_lives_agree_all_the_way_through()
         {
             var gang = new Gang(4, new ArenaSetup { Mode = "free_for_all", Map = "topping_out", Fill = 7, Rounds = 1, Skill = 1 }).Playing();
-            int wrong = 0, checks = 0;
-            for (int i = 0; i < 80; i++)
+            // News takes a moment, so what a guest has must be what the host had, at most this many ticks ago.
+            const int late = 18;
+            var past = new List<(byte Life, bool Alive, string Guns, float Health)[]>();
+            (byte Life, bool Alive, string Guns, float Health)[] Have(Mate m) =>
+                m.Arena.Fighters.Select(f => (f.Life, f.IsAlive, string.Join(",", f.Guns.Select(g => g.Gun.Id)), f.Health)).ToArray();
+            var wrong = new List<string>();
+            int behind = 0, checks = 0;
+            for (int i = 0; i < 80 * 60; i++)
             {
-                gang.Run(1);
+                gang.Run(0.5 / 60); // one tick
+                past.Add(Have(gang.Host));
+                if (past.Count > late) past.RemoveAt(0);
+                if (i % 10 != 0 || past.Count < late) continue;
                 foreach (var m in gang.Mates.Skip(1))
+                {
+                    var here = Have(m);
                     for (int f = 0; f < 7; f++)
                     {
-                        Fighter here = m.Arena.Fighters[f], real = gang.Host.Arena.Fighters[f];
                         checks++;
-                        bool same = here.Life == real.Life && here.IsAlive == real.IsAlive && string.Join(",", here.Guns.Select(g => g.Gun.Id)) == string.Join(",", real.Guns.Select(g => g.Gun.Id)) && Math.Abs(here.Health - real.Health) < 12;
-                        if (!same) wrong++; // something was on its way
+                        var h = here[f];
+                        var now = past[past.Count - 1][f];
+                        if (h.Life != now.Life || h.Alive != now.Alive || h.Guns != now.Guns || Math.Abs(h.Health - now.Health) >= 12) behind++;
+                        if (!past.Any(p => p[f].Life == h.Life && p[f].Alive == h.Alive) || !past.Any(p => p[f].Guns == h.Guns) || !past.Any(p => Math.Abs(p[f].Health - h.Health) < 12))
+                            wrong.Add($"tick {i}, fighter {f}: {h} but the host has {now}");
                     }
-                foreach (var m in gang.Mates.Skip(1)) Assert.Equal(gang.Host.Arena.Items.Count, m.Arena.Items.Count);
+                    Assert.Equal(gang.Host.Arena.Items.Count, m.Arena.Items.Count);
+                }
             }
-            Assert.True(wrong < checks * 0.1, $"{wrong} of {checks}");
+            Assert.True(wrong.Count == 0, $"{wrong.Count} of {checks}, {behind} behind\n" + string.Join("\n", wrong.Take(12)));
+            Assert.True(behind < checks * 0.2, $"{behind} of {checks} behind");
         }
 
         [Fact]
@@ -222,6 +237,26 @@ namespace FootRace.Online.Tests
             Assert.True(Vector3.Distance(guest.You.Position, target.Position) < 0.5f);
             Assert.Equal(100, guest.You.Health);
             Assert.Equal(target.Held.Gun, guest.You.Held.Gun);
+        }
+
+        [Fact]
+        public void A_guest_can_smack_the_host_and_both_see_it()
+        {
+            var gang = Duel();
+            var (host, guest) = (gang.Host, gang.Mates[1]);
+            Fighter target = guest.Arena.Find(host.You.Id), there = host.Arena.Find(guest.You.Id);
+            var heard = new List<GunDef>();
+            host.Arena.Wounded += (hit, by, to, took) => heard.Add(hit.Gun);
+            guest.You.Body.Place(host.You.Position + new Vector3(0, 0, -1.4f), Vector3.Zero);
+            gang.Run(0.5);
+            (guest.You.Yaw, guest.You.Pitch) = Eyes.Towards(target.Middle - guest.You.Eye);
+            bool pressed = false;
+            guest.Plays = a => { bool now = !pressed; pressed = true; return (default, new Trigger { Smack = now }); };
+            gang.Run(0.8);
+            Assert.Equal((1, 1), (guest.You.Smacks, there.Smacks));
+            Assert.Equal(new[] { GunCatalog.Smacker }, heard);
+            Assert.Equal(45, host.You.Health, 0);
+            Assert.Equal(host.You.Health, target.Health, 0);
         }
 
         [Fact]

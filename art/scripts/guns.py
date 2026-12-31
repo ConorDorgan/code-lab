@@ -23,7 +23,7 @@ PALETTE.update({
     "Ink": "23274A", "Plate": "3A4290", "Cream": "FFF3DA", "HiVis": "FF7A1F", "Lime": "9BE34A", "Pea": "C4F56A", "Pod": "4FA83A", "Cyan": "35C8F0", "Teal": "1FA79A",
     "Steel": "B9C4D4", "Gold": "F2B632", "Copper": "DB7F47", "CopperDark": "A9552E", "Walnut": "8A4B2A", "Gum": "F0628C", "Tooth": "FFF9EC", "Violet": "7B4FD8",
     "Rose": "FF9CC2", "Sky": "8FE3FF", "Post": "E2352F", "Vinyl": "1B1D30", "Scale": "7FB2CC", "Belly": "E8F1F2", "Fin": "4C7F9E", "Coffee": "5A3524", "Bean": "3A2118",
-    "Sleeve": "FF5A4F",
+    "Sleeve": "FF5A4F", "Hen": "A03DF0", "HenDark": "7524C4", "HenPale": "C98BFF",
 })
 
 
@@ -523,6 +523,37 @@ def wet_kipper():
     return gun("wet_kipper", fish, tuple(tip), (0, 0, .45))
 
 
+def rubber_chicken():
+    """Held by the legs. The Flops hang from each other, and GunModel lets them swing: the body, then the neck, then the head."""
+    way = Matrix.Rotation(math.radians(-90), 4, "X")   # straight up out of the hand, like a bat
+    legs = []
+    for s in (1, -1):
+        legs.append(rod((s * .012, .085, 0), (s * .028, -.115, .004), .019, "Gold", .017))   # close together, to fill the hand
+        for turn in (-34, 0, 34):   # its toes stick out behind the hand
+            a = math.radians(turn)
+            legs.append(rod((s * .016, .088, 0), (s * .022 + math.sin(a) * .060, .10 + math.cos(a) * .058, -.012), .012, "Gold", .007, 8))
+    body = [tube("Hen", [((0, y, z), a, b) for y, a, b, z in ((-.090, .020, .020, .0), (-.105, .058, .060, -.002), (-.150, .092, .096, -.006), (-.215, .104, .110, -.008), (-.280, .090, .094, .0),
+                                                             (-.330, .064, .066, .010), (-.360, .046, .046, .014), (-.372, .020, .020, .014))], "Hen", 22),
+            tube("Breast", [((0, y, z), a, b) for y, a, b, z in ((-.130, .020, .016, -.078), (-.180, .062, .040, -.088), (-.240, .068, .044, -.084), (-.300, .044, .030, -.058), (-.325, .012, .010, -.040))], "HenPale", 16)]
+    for x, lean in ((0, 0), (.030, 20), (-.030, -20)):   # tail feathers, standing up
+        body.append(box("Tail", (x * 1.5, -.105, .125 - abs(x)), (.020, .046, .110), "HenDark", .009, 2, rot=(-28, lean, 0)))
+    for s in (1, -1):
+        body += [ball("Wing", (s * .104, -.215, .008), (.022, .082, .056), "HenDark", 18, 12, rot=(12, 0, s * -10)),
+                 ball("Tip", (s * .118, -.150, -.010), (.014, .046, .026), "HenDark", 14, 8, rot=(18, 0, s * 14))]
+    neck = [tube("Neck", [((0, y, z), a, a) for y, a, z in ((-.335, .020, .014), (-.345, .046, .014), (-.390, .041, .020), (-.440, .038, .026), (-.470, .036, .030), (-.480, .016, .030))], "Hen", 18)]
+    neck += [ring("Ruff", (0, -.352, .014), .044, .013, "HenPale", (90, 0, 0), 20, 8)]
+    head = [ball("Head", (0, -.505, .036), (.056, .058, .056), "Hen", 22, 14), ball("Under", (0, -.522, -.030), (.017, .017, .034), "Post", 12, 8), ball("Under", (0, -.550, -.020), (.013, .013, .026), "Post", 12, 8),
+            tube("Beak", [((0, y, z), a, b) for y, a, b, z in ((-.545, .030, .022, .040), (-.585, .020, .014, .036), (-.622, .004, .004, .026))], "Gold", 12),
+            tube("Jaw", [((0, y, z), a, b) for y, a, b, z in ((-.545, .024, .012, .010), (-.575, .015, .008, -.002), (-.596, .003, .003, -.010))], "HiVis", 10)]
+    head += [ball("Comb", (0, y, z), (.013, .020, h), "Post", 12, 8) for y, z, h in ((-.475, .096, .026), (-.505, .106, .034), (-.535, .092, .024))]
+    for s in (1, -1):
+        head += [ball("White", (s * .044, -.525, .056), (.017, .022, .024), "Tooth", 14, 10), ball("Pupil", (s * .056, -.536, .056), (.008, .010, .011), "Vinyl", 10, 8)]
+    for o in legs + body + neck + head:
+        o.data.transform(way)
+    at = lambda y, z: tuple(way @ Vector((0, y, z)))
+    return gun("rubber_chicken", legs, at(-.50, .03), (0, 0, .45), Flop1=(body, at(-.095, 0)), Flop2=(neck, at(-.345, .012)), Flop3=(head, at(-.470, .030)))
+
+
 # ---------- What they shoot, and the hands ----------
 
 def alone(name, parts):
@@ -550,14 +581,33 @@ def shift(objs, by):
     return objs
 
 
-def mitten_grip():
-    """The right hand, closed round a grip at the origin. The runner's right is -X, and the arm runs back and down."""
+def closed_hand():
+    """The right hand, closed round a grip at the origin. The runner's right is -X."""
     hand = [ball("Palm", (-.028, .030, -.020), (.040, .056, .062), "Skin", 20, 14, rot=(-12, 0, 0))]
     for i, z in enumerate((.022, -.012, -.046, -.078)):   # fingers round the front
         y, r = -.034 + i * .010, .0205 - i * .0012
         hand.append(tube("Finger", [((-.044, y + .030, z), r, r), ((-.038, y - .008, z), r, r), ((-.004, y - .024, z), r, r), ((.034, y - .008, z), r * .95, r * .95), ((.044, y + .016, z), r * .8, r * .8), ((.045, y + .024, z), r * .4, r * .4)], "Skin", 12))
     hand.append(tube("Thumb", [((-.020, .064, .018), .024, .024), ((.024, .058, .040), .023, .023), ((.046, .020, .044), .021, .021), ((.048, -.016, .040), .017, .017), ((.047, -.026, .038), .008, .008)], "Skin", 12))
-    return alone("mitten_grip", hand + shift(arm((-.10, .80, -.46), .20), Vector((-.026, .064, -.040))))
+    return hand
+
+
+def mitten_grip():
+    """That, with its arm running back and down."""
+    return alone("mitten_grip", closed_hand() + shift(arm((-.10, .80, -.46), .20), Vector((-.026, .064, -.040))))
+
+
+def hand_club():
+    """The left hand closed round the chicken's legs. It turns with them, and arm_bare joins it at the wrist."""
+    hand = closed_hand() + [ball("Wrist", (-.026, .064, -.030), (.038, .038, .038), "Skin", 16, 10)]
+    for o in hand:
+        o.data.transform(Matrix.Diagonal((-1, 1, 1, 1)))
+        o.data.flip_normals()
+    return alone("hand_club", hand)
+
+
+def arm_bare():
+    """An arm from the wrist at the origin, straight back."""
+    return alone("arm_bare", [ball("Wrist", (0, 0, 0), (.037, .037, .037), "Skin", 16, 10)] + arm((0, 1, 0), .20))
 
 
 def mitten_under():
@@ -570,13 +620,34 @@ def mitten_under():
     return alone("mitten_under", hand + shift(arm((.42, .70, -.52), .20), Vector((.022, .050, -.044))))
 
 
+def arm_fist():
+    """The left hand closed, knuckles forwards, with its arm straight behind it. GunView turns both arms over to make the right one."""
+    hand = [ball("Palm", (0, .012, 0), (.044, .050, .046), "Skin", 20, 14)]
+    for i, z in enumerate((.034, .011, -.012, -.034)):
+        r = .0195 - (i == 3) * .002
+        hand.append(tube("Finger", [((-.016, .010, z), r, r), ((-.030, -.026, z), r, r), ((-.006, -.048, z), r, r), ((.024, -.036, z), r, r), ((.032, -.008, z), r * .9, r * .9), ((.026, .006, z), r * .5, r * .5)], "Skin", 12))
+    hand.append(tube("Thumb", [((.012, .040, .034), .022, .022), ((.034, .012, .044), .021, .021), ((.032, -.022, .042), .019, .019), ((.014, -.040, .040), .016, .016), ((.006, -.044, .039), .008, .008)], "Skin", 12))
+    return alone("arm_fist", hand + shift(arm((0, 1, 0), .20), Vector((0, .045, 0))))
+
+
+def arm_open():
+    """The left hand flat on something, its fingers just over the origin, with the arm straight behind it."""
+    hand = [ball("Palm", (0, .062, .004), (.050, .052, .024), "Skin", 20, 12)]
+    for i, x in enumerate((.036, .012, -.012, -.035)):
+        r, far = .0185 - (i == 3) * .002, (.010, 0, .004, .018)[i]
+        hand.append(tube("Finger", [((x * .9, .058, .004), r, r), ((x, .024, .012), r, r), ((x * 1.08, -.006 + far, .004), r * .95, r * .95), ((x * 1.12, -.022 + far, -.012), r * .8, r * .8), ((x * 1.12, -.026 + far, -.020), r * .4, r * .4)], "Skin", 12))
+    hand.append(tube("Thumb", [((.030, .082, 0), .022, .022), ((.062, .056, .002), .020, .020), ((.076, .030, .0), .017, .017), ((.080, .018, -.002), .008, .008)], "Skin", 12))
+    return alone("arm_open", hand + shift(arm((0, 1, 0), .20), Vector((0, .098, .002))))
+
+
 GUNS = [peashooter, grandad, chatterbox, bank_shot, sewing_machine, stapler, foreman, hopscotch, jackhammer, pipe_dream, terrible_twins,
-        long_goodbye, woodpecker, special_delivery, pinball, coffee_grinder, kettle, disc_jockey, bubble_trouble, captains_hook, wet_kipper]
+        long_goodbye, woodpecker, special_delivery, pinball, coffee_grinder, kettle, disc_jockey, bubble_trouble, captains_hook, wet_kipper, rubber_chicken]
 OTHERS = {
     "shot_rocket": lambda: alone("shot_rocket", rocket()), "shot_pinball": lambda: alone("shot_pinball", pinball_ball()), "shot_disc": lambda: alone("shot_disc", record(r=.16)),
     "shot_staple": lambda: alone("shot_staple", staple()), "shot_harpoon": lambda: alone("shot_harpoon", harpoon()), "mitten_grip": mitten_grip, "mitten_under": mitten_under,
+    "arm_fist": arm_fist, "arm_open": arm_open, "hand_club": hand_club, "arm_bare": arm_bare,
 }
-ONE_HANDED = {"peashooter", "grandad", "chatterbox", "bank_shot", "wet_kipper"}
+ONE_HANDED = {"peashooter", "grandad", "chatterbox", "bank_shot", "wet_kipper", "rubber_chicken"}
 CARRY, GUN_VIEW = (.15, -.20, .54), 50   # as in GunDef and GunView: the grip's place from the eye in metres (right, up, forwards), and the picture's height in degrees
 
 
