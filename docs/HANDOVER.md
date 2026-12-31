@@ -119,6 +119,15 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 - `dotnet test race-tests` tests all of this without Unity, with a bot that finishes all 15 courses. After changing a course, run
   `node race-tests/routes.mjs` first, which works out the bot's route.
 
+## Lasso and hands in courses
+
+- `Race/Lasso.cs` is the lasso: its numbers (`LassoRules`), who it'd catch (`Lassos.Target`, who's outlined) and each throw. It's tested by `race-tests/LassoTests.cs`. `LassoView.cs` draws the coil on
+  the hip, the whirl, the flight and the catch, with ropes from `RopeMesh.cs`. After using something up, a click does nothing for 0.8 s, so nobody throws the lasso by mistake.
+- `Arena/Guns/GunView.Courses.cs` is both arms in first person: they pump, reach, brace and carry what's held. They're drawn small and close, so they never go into walls.
+- `Grips.cs` says how each item is held: which hand model, how big the item is, and which point of it sits in the hand. The hands are made already closed round a can, ball or bar by
+  `art/scripts/guns.py` (`hold_can`, `hold_ball`, `hold_bar`). The runner's own hand is a mitten that can't bend, so in third person it's shrunk away and one of these replaces it.
+  To add an item, add its line to `Grip.Of` and look at it in both views.
+
 ## The picture
 
 - `PictureSettings.cs` is what the player has chosen (saved as `Graphics`, on the computer), the presets, and `Suits`, which suggests one from the graphics chip. `Picture.cs`

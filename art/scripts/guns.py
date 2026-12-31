@@ -630,6 +630,40 @@ def hand_club():
     return alone("hand_club", hand)
 
 
+def round_hand(name, radius):
+    """The right hand wrapped round something upright at the origin. radius(z) is how thick that is, this far up: the fingers go round
+    the front, the thumb round the back, where its owner sees it, and arm_bare joins it at the wrist."""
+    def at(degrees, z, out):
+        a, r = math.radians(degrees), radius(z) + out
+        return (math.cos(a) * r, math.sin(a) * r, z)
+    palm = at(163, -.004, .015)
+    hand = [ball("Palm", palm, (.026, .050, .056), "Skin", 20, 14, rot=(0, 0, -17)), ball("Heel", at(146, -.030, .016), (.030, .034, .034), "Skin", 16, 10),
+            ball("Wrist", at(138, -.046, .034), (.038, .038, .038), "Skin", 16, 10)]
+    for i, z in enumerate((.038, .012, -.014, -.039)):
+        r, long = .0185 - i * .0009, (.150, .160, .152, .130)[i]
+        turn = min(195, math.degrees(long / (radius(z) + r)))
+        steps = [178 + turn * k / 9 for k in range(10)]   # it leaves the knuckles a little proud, then lies on what it's holding
+        hand.append(tube("Finger", [(at(a, z, r * (1.15 if k < 2 else .82)), r, r) for k, a in enumerate(steps)] + [(at(steps[-1] + 7, z, r * .80), r * .62, r * .62)], "Skin", 12))
+    long, r = .118, .0215
+    turn = math.degrees(long / (radius(.03) + r))
+    hand.append(tube("Thumb", [(at(150 - turn * k / 7, -.012 + .050 * min(1, k / 4), r * (.9 if k else .5)), r * (1.1 - .035 * k), r * (1.1 - .035 * k)) for k in range(8)]
+                     + [(at(150 - turn - 7, .038, r * .8), r * .45, r * .45)], "Skin", 12))
+    return alone(name, hand)
+
+
+def hold_can():
+    return round_hand("hold_can", lambda z: .052)
+
+
+def hold_ball():
+    return round_hand("hold_ball", lambda z: math.sqrt(.078 ** 2 - z ** 2))
+
+
+def hold_bar():
+    """Closed tight, round a handle or a string."""
+    return alone("hold_bar", closed_hand() + [ball("Wrist", (-.026, .064, -.030), (.038, .038, .038), "Skin", 16, 10)])
+
+
 def arm_bare():
     """An arm from the wrist at the origin, straight back."""
     return alone("arm_bare", [ball("Wrist", (0, 0, 0), (.037, .037, .037), "Skin", 16, 10)] + arm((0, 1, 0), .20))
@@ -671,6 +705,7 @@ OTHERS = {
     "shot_rocket": lambda: alone("shot_rocket", rocket()), "shot_pinball": lambda: alone("shot_pinball", pinball_ball()), "shot_disc": lambda: alone("shot_disc", record(r=.16)),
     "shot_staple": lambda: alone("shot_staple", staple()), "shot_harpoon": lambda: alone("shot_harpoon", harpoon()), "mitten_grip": mitten_grip, "mitten_under": mitten_under,
     "arm_fist": arm_fist, "arm_open": arm_open, "hand_club": hand_club, "arm_bare": arm_bare,
+    "hold_can": hold_can, "hold_ball": hold_ball, "hold_bar": hold_bar,
 }
 ONE_HANDED = {"peashooter", "grandad", "chatterbox", "bank_shot", "wet_kipper", "rubber_chicken"}
 CARRY, GUN_VIEW = (.15, -.20, .54), 50   # as in GunDef and GunView: the grip's place from the eye in metres (right, up, forwards), and the picture's height in degrees

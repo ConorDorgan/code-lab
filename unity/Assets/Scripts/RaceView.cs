@@ -24,6 +24,9 @@ namespace FootRace
         private readonly List<Worn> _worn;
         private readonly Dictionary<OnlineRace.Rope, LineRenderer> _theirRopes = new Dictionary<OnlineRace.Rope, LineRenderer>();
         private readonly Tumbles _tumbles;
+        private readonly LassoView _lassos;
+        private readonly Func<Racer, Vector3> _whereShown;
+        private Vector3 _runner;
         private Transform _marker; // where the player's hook would go
         private Vector3? _spot;
         private float _look;
@@ -42,7 +45,7 @@ namespace FootRace
             public float Shown = -1;
         }
 
-        public RaceView(Race race, ModelLibrary library, Transform parent, RaceShow show)
+        public RaceView(Race race, ModelLibrary library, Transform parent, RaceShow show, GunView eyes)
         {
             _race = race;
             _library = library;
@@ -54,6 +57,9 @@ namespace FootRace
             _tumbles = Tumbles.On(parent, race.Run, library);
             foreach (var d in _dummies) _tumbles.Add(d.Dummy, d.Animator);
             foreach (var g in _ghosts) _tumbles.Add(g.Ghost, g.Animator);
+            _lassos = new LassoView(race, library, parent, eyes);
+            foreach (var g in _ghosts) _lassos.Add(g.Ghost, g.Animator);
+            _whereShown = WhereShown;
         }
 
         public void Remember()
@@ -63,7 +69,20 @@ namespace FootRace
         }
 
         /// <summary>The player's own runner, which outlives the race.</summary>
-        public void Add(Racer racer, Animator animator) => _tumbles.Add(racer, animator);
+        public void Add(Racer racer, Animator animator)
+        {
+            _tumbles.Add(racer, animator);
+            _lassos.Add(racer, animator);
+        }
+
+        /// <summary>Where someone is drawn, which is between where they were and are.</summary>
+        private Vector3 WhereShown(Racer racer)
+        {
+            if (racer == _race.You) return _runner;
+            foreach (var d in _dummies) if (d.Dummy == racer) return d.Shown;
+            foreach (var g in _ghosts) if (g.Ghost == racer) return g.Shown;
+            return CourseView.ToUnity(racer.Position);
+        }
 
         /// <summary>Once everyone is in it.</summary>
         public void Ready() => _tumbles.Ready();
@@ -75,15 +94,18 @@ namespace FootRace
         public void Late()
         {
             _tumbles.Late(_part, Time.deltaTime);
-            foreach (var g in _ghosts) g.Late();
+            foreach (var g in _ghosts) g.Late(_race.Lassos.Of(g.Ghost) != null);
+            _lassos.Late(_part, Time.deltaTime, _whereShown);
         }
 
         /// <summary>runner is where the player is drawn.</summary>
         public void Draw(float part, float dt, Vector3 runner, Vector3 camera, Vector3? barrel)
         {
             _part = part;
-            foreach (var d in _dummies) d.Draw(part, dt, camera, _race.Hands.Lock);
-            foreach (var g in _ghosts) g.Draw(part, dt, camera, _race.Hands.Lock);
+            _runner = runner;
+            var target = _race.Hands.Lock ?? _race.Lassos.Target;
+            foreach (var d in _dummies) d.Draw(part, dt, camera, target);
+            foreach (var g in _ghosts) g.Draw(part, dt, camera, target);
             for (int i = 0; i < _worn.Count; i++) _worn[i].Draw(i == 0 ? runner : i <= _dummies.Count ? _dummies[i - 1].Shown : _ghosts[i - 1 - _dummies.Count].Shown, dt);
             Things();
             Ropes(runner, barrel);

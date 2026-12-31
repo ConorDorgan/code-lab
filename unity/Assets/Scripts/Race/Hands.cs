@@ -31,7 +31,11 @@ namespace FootRace
 
         private readonly Race _race;
         private readonly List<Carried> _pocket = new List<Carried>();
-        private bool _spent; // used up, so clicking again gives an empty click
+        private const double SpentTime = 0.8;
+        private double _spentAt = double.NegativeInfinity; // used up, so clicking again soon gives an empty click, not a lasso nobody meant to throw
+
+        /// <summary>Nothing in hand, and not just now.</summary>
+        public bool IsEmpty => InHand == null && _race.Run.Time - _spentAt > SpentTime;
 
         public Hands(Race race)
         {
@@ -45,7 +49,6 @@ namespace FootRace
             var got = new Carried(item);
             bool pocketed = InHand != null && _pocket.Count + 1 < _race.You.Motor.Stats.ItemSlots;
             if (pocketed) _pocket.Add(got); else InHand = got;
-            _spent = false;
             _race.Show.Note(item.Name, item.Description + (pocketed ? " Press Q to switch to it." : ""));
         }
 
@@ -78,7 +81,7 @@ namespace FootRace
             var you = _race.You;
             if (InHand == null)
             {
-                if (_spent) _race.Show.Sound("empty_click");
+                _race.Show.Sound("empty_click");
                 return;
             }
             var state = you.Motor.State;
@@ -94,7 +97,7 @@ namespace FootRace
                 if (Lucky()) InHand.Weapon.Refund();
                 if (InHand.Uses <= 0) Lose();
             }
-            _spent = InHand == null;
+            if (InHand == null) _spentAt = _race.Run.Time;
         }
 
         /// <summary>A Lucky Clover sometimes makes a use free.</summary>

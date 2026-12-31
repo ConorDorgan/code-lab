@@ -110,7 +110,8 @@ namespace FootRace
             _cut = false;
         }
 
-        private static void Point(Transform bone, Vector3 end, Vector3 way, float on) =>
+        /// <summary>Turns a bone so its far end points that way. on is how much, 0 to 1.</summary>
+        internal static void Point(Transform bone, Vector3 end, Vector3 way, float on) =>
             bone.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(end - bone.position, way), on) * bone.rotation;
     }
 }

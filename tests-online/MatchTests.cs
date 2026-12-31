@@ -308,6 +308,55 @@ namespace FootRace.Online.Tests
         }
 
         [Fact]
+        public void ALassoTripsAFriendAndEveryoneSeesIt()
+        {
+            var party = new Party(3).Begin().Racing();
+            var (a, b, c) = (party.Host, party.Friends[1], party.Friends[2]);
+            var middle = a.Race.Course.Platforms[0].Top;
+            Put(a, middle - Vector3.UnitZ * 4);
+            Put(b, middle + Vector3.UnitZ * 4);
+            Put(c, middle + Vector3.UnitX * 6);
+            party.Run(3);
+            LookAt(a, b.Race.You.Position + Vector3.UnitY);
+            Assert.Equal(a.Ghost(b), a.Race.Lassos.Target);
+            bool seen = false, caught = false, limp = false;
+            Once(party, a, () => new Orders { Lasso = true });
+            for (int i = 0; i < 60; i++)
+            {
+                party.Run(1 / 60.0);
+                var rope = c.Race.Lassos.Of(c.Ghost(a));
+                seen |= rope != null && rope.To == c.Ghost(b) && rope.State == LassoThrow.Phase.Flying;
+                caught |= rope != null && rope.State == LassoThrow.Phase.Caught;
+                limp |= b.Race.You.IsLimp;
+            }
+            Assert.True(seen);
+            Assert.True(caught);
+            Assert.True(limp);
+            Assert.True(b.Race.You.Position.Z < middle.Z + 3.5f); // pulled over towards a
+            Assert.InRange(b.Race.You.Health.Current, 90, 99);
+            Assert.False(c.Race.You.IsLimp);
+            Assert.Contains("lasso_throw", c.Show.Heard);
+            Assert.Contains("lasso_catch", b.Show.Heard);
+            Assert.Contains(b.Show.Heard, s => s.EndsWith("lassoed you!"));
+            Assert.DoesNotContain(c.Show.Heard, s => s.EndsWith("lassoed you!"));
+            Assert.Empty(c.Race.Lassos.Throws); // and the rope is gone afterwards
+        }
+
+        [Fact]
+        public void AFriendsShieldStopsALasso()
+        {
+            var (party, a, b) = Pair(6);
+            party.Run(2);
+            LookAt(a, b.Race.You.Position + Vector3.UnitY);
+            b.Race.You.Effects.Shield(); // too late for a to have seen it
+            Once(party, a, () => new Orders { Lasso = true });
+            party.Run(1);
+            Assert.False(b.Race.You.IsLimp);
+            Assert.Equal(100, b.Race.You.Health.Current);
+            Assert.DoesNotContain(b.Show.Heard, s => s.EndsWith("lassoed you!"));
+        }
+
+        [Fact]
         public void TheirOwnShieldDecides()
         {
             var (party, a, b) = Pair(1.6f);

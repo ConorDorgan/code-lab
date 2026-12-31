@@ -92,7 +92,7 @@ namespace FootRace
                 for (int i = 0; i < 8; i++) race.Step(new Orders { Move = Flat.UnitY, Jump = i == 0, JumpHeld = true, Aim = true, Use = i == 6, Shove = i == 7 });
             }
             race.You.Hurt(1, new System.Numerics.Vector3(3, 7, 5));
-            for (int i = 0; i < 60; i++) race.Step(new Orders { Move = Flat.UnitY, Dive = i == 50 });
+            for (int i = 0; i < 60; i++) race.Step(new Orders { Move = Flat.UnitY, Dive = i == 50, Lasso = i == 0 });
 
             _show.ShowAll(Race.You.Position);
             Outlines.Set(Runner.Animator.transform, Outlines.Pickup);
@@ -200,11 +200,11 @@ namespace FootRace
             _finished = false;
             _left = 0;
             View.Show(course, Race.Run, Race.Dogs);
-            _things = new RaceView(Race, View.Library, View.Root, _show);
+            _things = new RaceView(Race, View.Library, View.Root, _show, Arena.Gun);
             Runner.Follow(Race.You, View.Library.HitRim, View.Library.Dissolve);
             _things.Add(Race.You, Runner.Animator);
             _things.Ready();
-            Hands.Follow(Race);
+            Hands.Follow(Race, Runner.Skin);
             Arena.Gun.Hide();
             Arena.Gun.Wear(Runner.Shirt, Runner.Skin);
             Hud.Begin(section, Match);
@@ -312,7 +312,7 @@ namespace FootRace
             {
                 Move = new Flat(ahead.Y, -ahead.X) * Controls.Stick.x + ahead * Controls.Stick.y,
                 Jump = Controls.TakeJump(), JumpHeld = Controls.JumpHeld, Dive = Controls.TakeDive(), Shove = Controls.TakeShove(),
-                Use = Controls.TakeUse(), Switch = Controls.TakeSwitch(), Aim = Controls.AimHeld, Slide = Controls.SlideHeld, Hook = Controls.TakeHook()
+                Use = Controls.TakeUse(), Switch = Controls.TakeSwitch(), Aim = Controls.AimHeld, Slide = Controls.SlideHeld, Hook = Controls.TakeHook(), Lasso = Controls.TakeLasso()
             };
         }
 
@@ -385,7 +385,7 @@ namespace FootRace
                 },
                 Dives = motor.State == RunnerState.Diving, Belly = motor.State == RunnerState.Sliding,
                 Wall = motor.State != RunnerState.WallRunning ? 0 : wall.X * right.x + wall.Y * right.y > 0 ? -1 : 1,
-                Item = Race.Hands.InHand?.Item, Weapon = Race.Hands.Weapon, Aimed = Race.Aim.Blend
+                Item = Race.Hands.InHand?.Item, Weapon = Race.Hands.Weapon, Aimed = Race.Aim.Blend, Lasso = Race.Lassos.Yours?.State
             }, dt);
             _turned = Vector2.zero;
         }

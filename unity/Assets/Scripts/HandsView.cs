@@ -16,7 +16,7 @@ namespace FootRace
         public const float DrawnAt = 0.4f;
 
         internal const int Arms = 1;
-        private const float RaiseSpeed = 14, Grip = 0.09f, LeanShare = 0.8f, PickupSize = 0.6f;
+        private const float RaiseSpeed = 14, Palm = 0.09f, LeanShare = 0.8f;
 
         public Animator Animator;
         public ModelLibrary Library;
@@ -28,7 +28,7 @@ namespace FootRace
         }
 
         private readonly Dictionary<string, Held> _weapons = new Dictionary<string, Held>();
-        private readonly Dictionary<string, Transform> _pickups = new Dictionary<string, Transform>();
+        private ItemInHand _item;
         private Transform _chest, _right;
         private Renderer[] _renderers;
         private Race _race;
@@ -62,27 +62,11 @@ namespace FootRace
             Animator.SetLayerWeight(Arms, 0);
             Animator.Update(0);
             _renderers = Animator.GetComponentsInChildren<Renderer>(true);
-            foreach (var item in ItemCatalog.All.Where(i => !_weapons.ContainsKey(i.Id)))
-            {
-                var model = Library.Put(ModelOf(item.Id), transform, Vector3.zero, 0, Size(item.Id));
-                model.gameObject.SetActive(false);
-                _pickups[item.Id] = model;
-            }
+            _item = new ItemInHand(Library, Animator, _right, transform, Color.white);
+            foreach (var item in ItemCatalog.All.Where(i => !_weapons.ContainsKey(i.Id))) _item.Prepare(item.Id);
         }
 
         internal static string ModelOf(string item) => item == "swap" ? "swapper" : item;
-
-        /// <summary>The models are made big, so most are shrunk to fit a hand.</summary>
-        internal static float Size(string id)
-        {
-            switch (id)
-            {
-                case "air_horn": return 1;
-                case "freeze_ray": return 0.75f;
-                case "giant_fist": case "balloons": return 0.8f;
-                default: return PickupSize;
-            }
-        }
 
         /// <summary>Poses the runner aiming, then hangs the weapon on their hand so it points forwards in that pose.</summary>
         private void Hang(WeaponDef w, Transform hand)
@@ -98,7 +82,7 @@ namespace FootRace
             animator.SetLayerWeight(Arms, 1);
             animator.Play(AimState(w), Arms, IsDrawn(w) ? DrawnAt : 0);
             animator.Update(0);
-            var model = library.Put(w.Model, null, hand.position + hand.up * Grip);
+            var model = library.Put(w.Model, null, hand.position + hand.up * Palm);
             model.rotation = animator.transform.rotation;
             model.SetParent(hand, true);
             return model;
@@ -107,8 +91,9 @@ namespace FootRace
         internal static bool IsDrawn(WeaponDef w) => w.AimClip == w.ShootClip;
         internal static string AimState(WeaponDef w) => IsDrawn(w) ? BowDrawn : w.AimClip;
 
-        public void Follow(Race race)
+        public void Follow(Race race, Color skin)
         {
+            _item.Skin = skin;
             _race = race;
             _swings = race.You.Swings;
             _club.End();
@@ -150,7 +135,7 @@ namespace FootRace
             _club.Step(dt);
             _club.OnlyShadow(_race.Aim.FirstPerson);
             OnlyShadow(_race.Aim.FirstPerson);
-            bool swings = _club.IsOut;
+            bool swings = _club.IsOut || _race.Lassos.Yours != null; // or that arm is throwing the lasso
             Animator.SetLayerWeight(Arms, up);
             if (_weapon != null && _shooting <= 0 && up > 0.01f && _playing != AimState(_weapon)) Animator.Play(_playing = AimState(_weapon), Arms, IsDrawn(_weapon) ? DrawnAt : 0);
             if (_weapon == null) _playing = null;
@@ -162,7 +147,8 @@ namespace FootRace
                 if (shown && _weapon.LockDegrees > 0 && (_shooting > 0 || _race.Shots.Ropes.Count > 0 || holding == null)) shown = false;
                 pair.Value.Model.gameObject.SetActive(shown);
             }
-            foreach (var pair in _pickups) pair.Value.gameObject.SetActive(!swings && _race.Hands.InHand?.Item.Id == pair.Key);
+            string held = _race.Hands.InHand?.Item.Id;
+            _item.Show(swings || you.Gone || held == null || _weapons.ContainsKey(held) ? null : held);
             foreach (var r in _renderers) r.enabled = !_race.Aim.Scoped;
         }
 
@@ -171,8 +157,9 @@ namespace FootRace
         {
             if (only == _onlyShadow) return;
             _onlyShadow = only;
-            foreach (var model in _weapons.Values.Select(w => w.Model).Concat(_pickups.Values))
-                foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = only ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
+            _item.OnlyShadow = only;
+            foreach (var held in _weapons.Values)
+                foreach (var r in held.Model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = only ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
         }
 
         /// <summary>After the animator has moved the arms: tilts the chest to match the aim, and keeps pick-ups in the hand.</summary>
@@ -183,8 +170,8 @@ namespace FootRace
             float lean = -Mathf.Asin(Mathf.Clamp(way.Y, -1, 1)) * Mathf.Rad2Deg * LeanShare * _race.Aim.Blend;
             if (lean != 0 && !_race.You.IsLimp) _chest.rotation = Quaternion.AngleAxis(lean, Animator.transform.right) * _chest.rotation;
             _club.Late(Time.deltaTime);
-            foreach (var model in _pickups.Values)
-                if (model.gameObject.activeSelf) model.SetPositionAndRotation(_right.position, Animator.transform.rotation);
+            var state = _race.You.Motor.State;
+            _item.Late((state == RunnerState.Normal || state == RunnerState.WallRunning) && !_race.You.IsLimp, Time.deltaTime);
         }
     }
 }

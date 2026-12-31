@@ -24,6 +24,7 @@ namespace FootRace
         public readonly Hands Hands;
         public readonly Pickups Pickups;
         public readonly Shots Shots;
+        public readonly Lassos Lassos;
         public readonly Show Show;
         public readonly Rng Rng;
         public readonly RaceRules Rules;
@@ -63,6 +64,7 @@ namespace FootRace
             Hands = new Hands(this);
             Pickups = new Pickups(this);
             Shots = new Shots(this);
+            Lassos = new Lassos(this);
             Aim = new Aim(this);
         }
 
@@ -91,7 +93,9 @@ namespace FootRace
         {
             if (StartsIn > 0) orders = default;
             if (orders.Switch) Hands.Switch();
-            if (orders.Use) Hands.Use();
+            // The use button throws the lasso when there's nothing in hand.
+            bool lasso = orders.Lasso || orders.Use && Hands.IsEmpty;
+            if (orders.Use && !lasso) Hands.Use();
             if (Net != null) Started = StartsIn <= 0;
             if (Started && !You.Done) Clock += (float)CourseRun.Tick;
             Net?.Before();
@@ -102,6 +106,7 @@ namespace FootRace
             Dogs.Step(You, Show);
             Pickups.Step();
             Shots.Step();
+            Lassos.Step(lasso);
 
             You.AimSpeed = Aim.Speed;
             You.Sight = Aim.Active ? Looking : (Flat?)null;

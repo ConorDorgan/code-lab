@@ -31,8 +31,9 @@ namespace FootRace
         private ItemDef _holding;
         private WeaponDef _weapon;
         private float _raised;
-        private bool _outlined;
+        private bool _outlined, _upright;
         private readonly ClubInHand _club;
+        private readonly ItemInHand _item;
         private int _hits, _swings;
 
         public GhostView(Ghost ghost, ModelLibrary library, Transform parent, TMP_Text label)
@@ -54,6 +55,7 @@ namespace FootRace
             _leftHand = bones.First(b => b.name == "Hand.L");
 
             _club = new ClubInHand(_animator, library);
+            _item = new ItemInHand(library, _animator, _right, parent, Dresser.Colour(ghost.Style, StylePart.Skin));
             _swings = ghost.Swings;
 
             _bar = new GameObject("Health").transform;
@@ -131,7 +133,8 @@ namespace FootRace
             _raised += ((raise ? 1 : 0) - _raised) * Mathf.Min(1, dt * RaiseSpeed);
             if (_swings != Ghost.Swings) _club.Swing();
             _swings = Ghost.Swings;
-            if (!upright || Ghost.IsLimp) _club.End();
+            _upright = upright && !Ghost.IsLimp;
+            if (!_upright) _club.End();
             _club.Step(dt);
             _animator.SetLayerWeight(HandsView.Arms, _raised);
             if (_weapon == null || _raised < 0.01f) { _arms = null; return; }
@@ -149,17 +152,16 @@ namespace FootRace
             _arms = null;
             _weapon = item == null ? null : WeaponCatalog.All.FirstOrDefault(w => w.Id == item.Id);
             if (_weapon != null) _held = HandsView.Hang(_animator, _library, _weapon, _weapon.Id == "bow" ? _leftHand : _right);
-            else if (item != null) _held = _library.Put(HandsView.ModelOf(item.Id), _body.parent, Vector3.zero, 0, HandsView.Size(item.Id));
         }
 
-        /// <summary>After the animator has moved the arms: keeps a pick-up in the hand.</summary>
-        public void Late()
+        /// <summary>After the animator has moved the arms: keeps a pick-up in the hand. throws is while that arm has the lasso.</summary>
+        public void Late(bool throws)
         {
             _club.Late(Time.deltaTime);
-            if (!_held) return;
-            bool shown = _body.gameObject.activeSelf && !_club.IsOut; // the chicken takes its place for a moment
-            if (_held.gameObject.activeSelf != shown) _held.gameObject.SetActive(shown);
-            if (_weapon == null) _held.SetPositionAndRotation(_right.position, _body.rotation);
+            bool shown = _body.gameObject.activeSelf && !_club.IsOut && !throws; // the chicken or the lasso takes its place for a moment
+            _item.Show(shown && _weapon == null ? _holding?.Id : null);
+            _item.Late(_upright, Time.deltaTime);
+            if (_held && _held.gameObject.activeSelf != shown) _held.gameObject.SetActive(shown);
         }
     }
 }

@@ -20,6 +20,8 @@ namespace FootRace
         public virtual void Marker(bool finished) { }
         /// <summary>The player's chicken hit someone.</summary>
         public virtual void Smacked() { }
+        /// <summary>The player's lasso caught someone.</summary>
+        public virtual void Lassoed() { }
         /// <summary>The player fired.</summary>
         public virtual void Fired(string weapon) { }
 

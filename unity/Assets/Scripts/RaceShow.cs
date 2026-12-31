@@ -79,6 +79,8 @@ namespace FootRace
             _shake.Raise(0.4f);
         }
 
+        public override void Lassoed() => _shake.Raise(0.3f);
+
         public override void Fired(string weapon)
         {
             _hands.Kick();

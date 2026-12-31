@@ -47,6 +47,11 @@ namespace FootRace
         public RectTransform HookWait; // covers its picture until it's ready
         public TMP_Text HookText;
 
+        [Header("Lasso")]
+        public CanvasGroup Lasso;
+        public RectTransform LassoWait;
+        public TMP_Text LassoText;
+
         [Header("Messages and hits")]
         public CanvasGroup NotePanel;
         public RectTransform NoteMove;
@@ -56,7 +61,7 @@ namespace FootRace
 
         [Header("Tips")]
         public CanvasGroup Hint;
-        public CanvasGroup WallTip, LimpTip, BoxTip;
+        public CanvasGroup WallTip, LimpTip, BoxTip, LassoTip;
 
         [Header("Aiming")]
         public RectTransform Cross;
@@ -78,8 +83,8 @@ namespace FootRace
         private int _tenths = -1, _seenRespawns;
         private float _noteAge = 99, _flashed = -1, _markLeft, _markTime = 1, _itemPop, _introAge = 99, _calloutAge = 99;
         private string _held;
-        private int _hookLeft = -1;
-        private float _hookPop = 9;
+        private int _hookLeft = -1, _lassoLeft = -1;
+        private float _hookPop = 9, _lassoPop = 9;
         private int _usesWere = -2;
         private FootRace.Race _race;
         private Block _checkpoint;
@@ -194,6 +199,7 @@ namespace FootRace
             DrawTips(race, dt);
             DrawItem(race.Hands, dt);
             DrawHook(race.You, dt);
+            DrawWait(Lasso, LassoWait, LassoText, race.Lassos.Back, (float)LassoRules.Cooldown, ref _lassoLeft, ref _lassoPop, dt);
             DrawAim(race, camera);
         }
 
@@ -267,6 +273,7 @@ namespace FootRace
             // Jumping gets a floored runner up sooner, which nobody would guess.
             LimpTip.alpha = Mathf.MoveTowards(LimpTip.alpha, race.You.IsLimp && Hint.alpha <= 0 ? 1 : 0, dt * 6);
             Tip(WallTip, "Wall Tips", !_tipped.Contains(WallTip) && !race.You.IsLimp && Near(race, true), dt);
+            Tip(LassoTip, "Lasso Tips", !_tipped.Contains(LassoTip) && WallTip.alpha <= 0 && BoxTip.alpha <= 0 && race.Lassos.Target != null && !(race.Lassos.Target is DogBody), dt);
             Tip(BoxTip, "Box Tips", !_tipped.Contains(BoxTip) && WallTip.alpha <= 0 && !race.You.IsLimp && race.Hands.InHand == null && Near(race, false), dt);
         }
 
@@ -334,16 +341,22 @@ namespace FootRace
         {
             if (Hook.gameObject.activeSelf != you.HasHook) Hook.gameObject.SetActive(you.HasHook);
             if (!you.HasHook) return;
-            int left = Mathf.CeilToInt((float)you.HookBack);
-            if (left != _hookLeft)
+            DrawWait(Hook, HookWait, HookText, you.HookBack, (float)GrappleRules.Cooldown, ref _hookLeft, ref _hookPop, dt);
+        }
+
+        /// <summary>Counts down over something's picture until it can be used again, and then it jumps.</summary>
+        private static void DrawWait(CanvasGroup tile, RectTransform cover, TMP_Text seconds, double back, float most, ref int was, ref float pop, float dt)
+        {
+            int left = Mathf.CeilToInt((float)back);
+            if (left != was)
             {
-                HookText.text = left > 0 ? left.ToString() : "";
-                if (left == 0 && _hookLeft > 0) _hookPop = 0;
-                _hookLeft = left;
+                seconds.text = left > 0 ? left.ToString() : "";
+                if (left == 0 && was > 0) pop = 0;
+                was = left;
             }
-            HookWait.anchorMax = new Vector2(1, (float)(you.HookBack / GrappleRules.Cooldown));
-            _hookPop += dt / 0.25f;
-            Hook.transform.localScale = Vector3.one * Mathf.LerpUnclamped(1.3f, 1, Pop(_hookPop));
+            cover.anchorMax = new Vector2(1, (float)back / most);
+            pop += dt / 0.25f;
+            tile.transform.localScale = Vector3.one * Mathf.LerpUnclamped(1.3f, 1, Pop(pop));
         }
 
         private Texture2D Icon(string item)

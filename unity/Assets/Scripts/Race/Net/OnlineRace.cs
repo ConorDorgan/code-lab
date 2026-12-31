@@ -125,6 +125,10 @@ namespace FootRace
         internal void Swung() => Send(new Message { Type = Say.Show, Shown = Shown.Shove, Item = "", P = _race.You.Position });
         internal void Smacked(Vector3 at) => Send(new Message { Type = Say.Show, Shown = Shown.Smack, Item = "", P = at });
 
+        /// <summary>The player threw their lasso at someone, or at nobody.</summary>
+        internal void Lassoed(Racer target, Vector3 way) => Send(new Message { Type = Say.Show, Shown = Shown.Lasso, Item = "", P = _race.You.Position, V = way, To = IdOf(target) });
+        internal void Caught(Racer target) => Send(new Message { Type = Say.Show, Shown = Shown.Caught, Item = "", P = target.Position, To = IdOf(target) });
+
         internal void Hooked(Vector3 to) => Send(new Message { Type = Say.Show, Shown = Shown.Hook, Item = "", P = to });
         internal void Bounced() => Send(new Message { Type = Say.Show, Shown = Shown.Bounce, Item = "", P = _race.You.Position });
 
@@ -212,6 +216,11 @@ namespace FootRace
                 case Shown.Shove:
                     from.Swings++;
                     _race.SoundAt("smack_whoosh", m.P, 25);
+                    break;
+                case Shown.Lasso: _race.Lassos.See(from, target, ahead); break;
+                case Shown.Caught:
+                    _race.Lassos.SeeCaught(from, target, m.P);
+                    if (target == _race.You && _race.You.IsLimp) _race.Show.Note($"{from.Name} lassoed you!"); // unless a shield took it
                     break;
                 case Shown.Smack: _race.SoundAt("smack_squeak", m.P, 28); break;
             }

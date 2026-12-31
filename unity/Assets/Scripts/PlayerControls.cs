@@ -33,7 +33,7 @@ namespace FootRace
 
         private readonly MouseSteady _mouse = new MouseSteady();
         private Vector2 _turn;
-        private bool _jump, _dive, _shove, _use, _switch, _hook, _restart, _reload, _view, _wheel, _padFired;
+        private bool _jump, _dive, _shove, _use, _switch, _hook, _lasso, _restart, _reload, _view, _wheel, _padFired;
         private float _capturedAt;
 
         private void OnDisable() => Capture(false);
@@ -71,6 +71,7 @@ namespace FootRace
                 _shove |= keys.fKey.wasPressedThisFrame;
                 _switch |= keys.qKey.wasPressedThisFrame;
                 _hook |= keys.gKey.wasPressedThisFrame;
+                _lasso |= keys.tKey.wasPressedThisFrame;
                 _restart |= keys.rKey.wasPressedThisFrame;
                 _reload |= keys.rKey.wasPressedThisFrame;
                 _view |= keys.vKey.wasPressedThisFrame;
@@ -100,6 +101,7 @@ namespace FootRace
             _shove |= pad.rightStickButton.wasPressedThisFrame;
             _jump |= pad.buttonSouth.wasPressedThisFrame;
             _dive |= pad.leftShoulder.wasPressedThisFrame;
+            _lasso |= pad.rightShoulder.wasPressedThisFrame;
             _reload |= pad.buttonWest.wasPressedThisFrame;
             _switch |= pad.buttonNorth.wasPressedThisFrame;
             _view |= pad.dpad.down.wasPressedThisFrame;
@@ -129,12 +131,13 @@ namespace FootRace
         public bool TakeUse() => Take(ref _use);
         public bool TakeSwitch() => Take(ref _switch);
         public bool TakeHook() => Take(ref _hook);
+        public bool TakeLasso() => Take(ref _lasso);
         public bool TakeRestart() => Take(ref _restart);
         public bool TakeReload() => Take(ref _reload);
         public bool TakeView() => Take(ref _view);
         /// <summary>The mouse wheel has turned.</summary>
         public bool TakeWheel() => Take(ref _wheel);
-        public void Forget() => _jump = _dive = _shove = _use = _switch = _hook = _restart = _reload = _view = _wheel = false;
+        public void Forget() => _jump = _dive = _shove = _use = _switch = _hook = _lasso = _restart = _reload = _view = _wheel = false;
 
         /// <summary>How far the mouse has turned the view since last asked, right and down.</summary>
         public Vector2 TakeTurn()

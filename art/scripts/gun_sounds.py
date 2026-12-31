@@ -88,6 +88,10 @@ SOUNDS = {
     "smack_whoosh": lambda: env(band(.20, 350, 2300), .035, 4.5),
     "smack_squeak": lambda: mix(env(noise(.09, 2600), .0005, 9) * .9, thump(260, 90, .10, 7) * .9, after(.018, env(voice(620, 1180, .13, ((1300, 380, 1), (2700, 600, .7)), .05), .006, 2.5)) * .9,
                                 after(.16, env(voice(1120, 520, .30, ((1200, 380, 1), (2500, 600, .6)), .10), .02, 3.2)) * .65),
+    # The lasso: once round the head and away, then the rope zips tight and twangs
+    "lasso_throw": lambda: mix(env(band(.15, 300, 1500), .06, 3.0) * .55, after(.13, env(band(.34, 500, 3000), .05, 4.0)), after(.15, env(sweep(300, 720, .22, "sine", .7), .05, 4)) * .10),
+    "lasso_catch": lambda: mix(env(band(.10, 1400, 5200), .012, 5) * .8, chirps([.012 * i for i in range(7)], lambda i: tick(900 + 130 * i, .016, .35)), after(.085, mix(crack(.05, 3200, 9), thump(230, 85, .13, 7),
+                               env(np.sin(2 * np.pi * 38 * t(.26)) * sweep(330, 290, .26, "triangle"), .002, 6) * .35))),
     # Looking after them
     "gun_reload": lambda: mix(tick(900, .05), after(.16, env(band(.09, 500, 2100), .02, 4)) * .35, after(.62, mix(tick(700, .06), thump(210, 110, .07, 7) * .8)), after(.86, tick(1500, .035, .8)), after(.93, tick(1050, .045))),
     "gun_shell": lambda: mix(tick(1250, .03, .7), after(.045, mix(tick(760, .045), thump(260, 150, .05, 7) * .5))),

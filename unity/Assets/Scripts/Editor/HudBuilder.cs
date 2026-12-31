@@ -66,7 +66,7 @@ namespace FootRace.Editor
             Progress(hud, panels);
             hud.Health = Vitals(panels);
             InHand(hud, panels);
-            Hook(hud, panels);
+            Abilities(hud, panels);
             Tips(hud, panels);
             Messages(hud, panels);
         }
@@ -248,23 +248,29 @@ namespace FootRace.Editor
             }
         }
 
-        /// <summary>Above the health, for whoever has a grappling hook.</summary>
-        private static void Hook(Hud hud, Transform race)
+        /// <summary>Above the health: the lasso everyone has, and next to it the grappling hook for whoever has one.</summary>
+        private static void Abilities(Hud hud, Transform race)
         {
-            var hook = Child("Hook", race);
-            Pin(hook, BottomLeft, new Vector2(Side + 16, 128), new Vector2(150, 96));
-            hud.Hook = hook.gameObject.AddComponent<CanvasGroup>();
-            var tile = Child("Tile", hook);
+            hud.Lasso = Ability("Lasso", race, 0, "items/lasso", "T", out hud.LassoWait, out hud.LassoText);
+            hud.Hook = Ability("Hook", race, 164, "upgrades/grappling_hook", "G", out hud.HookWait, out hud.HookText);
+            hud.Hook.gameObject.SetActive(false);
+        }
+
+        private static CanvasGroup Ability(string name, Transform race, float along, string picture, string key, out RectTransform wait, out TMP_Text seconds)
+        {
+            var whole = Child(name, race);
+            Pin(whole, BottomLeft, new Vector2(Side + 16 + along, 128), new Vector2(150, 96));
+            var tile = Child("Tile", whole);
             Pin(tile, Left, Vector2.zero, Vector2.one * 92);
             Slab("Edge", tile, Ink, 18);
             var face = Inset(Slab("Face", tile, Cream, 13), 5, 5, 5, 5);
             var look = Fill("Icon", face, 4).gameObject.AddComponent<RawImage>();
-            look.texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/icons/upgrades/grappling_hook.png");
+            look.texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/icons/{picture}.png");
             look.raycastTarget = false;
-            hud.HookWait = Slab("Wait", face, Ink.With(0.72f), 10);
-            hud.HookText = Text("Seconds", tile, "", 40, Cream, _sign, TextAlignmentOptions.Center, true);
-            Pin(KeyCap(hook, "G", 44), Right, new Vector2(0, 0), Vector2.one * 44);
-            hook.gameObject.SetActive(false);
+            wait = Slab("Wait", face, Ink.With(0.72f), 10);
+            seconds = Text("Seconds", tile, "", 40, Cream, _sign, TextAlignmentOptions.Center, true);
+            Pin(KeyCap(whole, key, 44), Right, new Vector2(0, 0), Vector2.one * 44);
+            return whole.gameObject.AddComponent<CanvasGroup>();
         }
 
         private static CanvasGroup Tip(string name, Transform race, float up, float wide, params string[] parts)
@@ -280,9 +286,10 @@ namespace FootRace.Editor
 
         private static void Tips(Hud hud, Transform race)
         {
-            hud.Hint = Tip("Controls", race, 40, 1010, "#W", "#A", "#S", "#D", "Run", "#Space", "Jump", "#Ctrl", "Slide, crouch", "#E", "Dive", "#F", "Smack");
+            hud.Hint = Tip("Controls", race, 40, 1150, "#W", "#A", "#S", "#D", "Run", "#Space", "Jump", "#Ctrl", "Slide, crouch", "#E", "Dive", "#F", "Smack", "#T", "Lasso");
             hud.WallTip = Tip("Wall Tip", race, 150, 860, "#Space", "Jump at the wall to run along it, and again to leap off");
             hud.LimpTip = Tip("Limp Tip", race, 150, 420, "#Space", "Get up sooner");
+            hud.LassoTip = Tip("Lasso Tip", race, 150, 520, "#T", "Lasso whoever is outlined");
             hud.BoxTip = Tip("Box Tip", race, 150, 640, "@box", "Run through a box to get a pick-up");
         }
 

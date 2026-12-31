@@ -17,7 +17,7 @@ namespace FootRace
 
     public enum Refusal : byte { Full = 1, Started, Version }
     public enum Touch : byte { Shield = 1, Freeze, Drop }
-    public enum Shown : byte { Use = 1, Banana, Slip, Shot, RopeOver, Shove, Hook, Bounce, Smack }
+    public enum Shown : byte { Use = 1, Banana, Slip, Shot, RopeOver, Shove, Hook, Bounce, Smack, Lasso, Caught }
 
     [Flags]
     public enum Looks : ushort
@@ -53,7 +53,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 4, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 5, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 

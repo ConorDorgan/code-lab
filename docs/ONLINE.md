@@ -59,6 +59,7 @@ Each kind has its fields in `ghost.js` (`Online.seen`):
 - `shot` { `w`, `p`, `v`, `to`? }: a tracer, arrow or bullet, with its flash and sound, stopping at platforms. A rope spear (`w` rope_spear) is a line from the thrower to `to` until `rope` says it's over.
 - `rope` { `over`: true }: the rope spear is over. It also ends by itself after ROPE's longest time.
 - `shove`: the whoosh. In Unity it also swings the rubber chicken in their hand, and `Shown.Smack` is the squeak when that lands.
+- `Shown.Lasso` and `Shown.Caught` (Unity only, protocol version 5): a lasso thrown, with who at and which way, and the catch. The thrower's computer decides the catch and sends the hit like any other, so a shield still stops it.
 
 ## Random events
 

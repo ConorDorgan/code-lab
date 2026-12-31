@@ -10,7 +10,7 @@ namespace FootRace
     public struct Orders
     {
         public Flat Move;
-        public bool Jump, JumpHeld, Dive, Shove, Use, Switch, Hook;
+        public bool Jump, JumpHeld, Dive, Shove, Use, Switch, Hook, Lasso;
         public bool Aim, Slide; // held down
     }
 

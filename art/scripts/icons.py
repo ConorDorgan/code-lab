@@ -289,6 +289,15 @@ def bow_and_arrow():
     return join(parts, "bow_and_arrow")
 
 
+def lasso():
+    """A coil with its loop open above it."""
+    def round_(cx, cz, r, start, sweep, n, squash=1.0, y=0.0, drift=0.0):
+        return [(cx + math.cos(start + sweep * i / n) * r, y + drift * i / n, cz + math.sin(start + sweep * i / n) * r * squash) for i in range(n + 1)]
+    path = round_(-.04, -.34, .30, math.radians(70), 2 * math.pi * 3.72, 110, .80, -.16, .30)
+    path += [(.33, .10, -.18), (.42, .02, -.02), (.40, -.02, .12)]
+    path += round_(-.02, .36, .46, math.radians(-28), 2 * math.pi, 48, .58)
+    return join([tube("Rope", [(p, .030, .030) for p in path], "Wood", 14), ball("Knot", path[-1], (.065, .060, .060), "Orange", 18, 12)], "lasso")
+
 def tipped(make, angle, length=1.0):
     """Point a long item up at an angle, and shorten it, so it fills a square picture."""
     obj = make()
@@ -300,7 +309,7 @@ def tipped(make, angle, length=1.0):
 ITEMS = {"banana": props.banana, "freeze_ray": props.freeze_ray, "swap": props.swapper, "energy_drink": props.energy_drink, "giant_fist": props.giant_fist, "bow": bow_and_arrow,
          "pistol": lambda: tipped(props.pistol, 12), "sniper": lambda: tipped(props.sniper, 32, .68), "rope_spear": lambda: tipped(props.rope_spear, 42, .50),
          "first_aid_kit": props.first_aid_kit, "shield_bubble": props.shield_bubble, "smoke_bomb": props.smoke_bomb,
-         "balloons": props.balloons, "air_horn": lambda: tipped(props.air_horn, 10)}
+         "balloons": props.balloons, "air_horn": lambda: tipped(props.air_horn, 10), "lasso": lasso}  # the lasso isn't a pick-up, but is shown with them
 ITEM_YAW = {"bow": -70, "freeze_ray": -65, "giant_fist": -50, "pistol": -62, "sniper": -68, "rope_spear": -72, "air_horn": -55}
 
 
