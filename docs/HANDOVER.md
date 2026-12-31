@@ -118,7 +118,14 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   change them together. Tonemapping stays off because it dulls the colours.
 - Still to test in a real build: Full screen at other sizes and refresh rates, Borderless at a smaller size, Keep and its 15 seconds, VSync, and that every anti-aliasing and
   upscaling choice draws properly there. Tested in one: a saved window size is used from the start, and a size the monitor can't show opens at its own.
-- There's no texture quality, anisotropic filtering or scenery detail setting: the models have no textures and no simpler versions, so they'd do nothing.
+- There's no texture quality or anisotropic filtering setting: the models have no textures, so they'd do nothing.
+- **Low poly** (the first Quality choice) is for trying the movement on a slow computer. It's only an extra choice: High must look exactly as it did. `ModelImport` makes a simple flat-sided version of every
+  model as it's imported (`Editor/LowPoly.cs`, about a tenth of the triangles; the runner goes from 42,097 to 4,919) and puts both on a `Plainer`, which swaps them. `Plainer.Use` also sets `_RigPlain`, which makes
+  our shaders return early with flat colours. It has no shadows, glow, outlines (except on a target) or picture effects, so the Brightness setting does nothing. Collisions never use these models.
+  A new shader of ours should look at `_RigPlain` too. In an arena match with 5 bots on the Intel laptop, in the editor: High 68 fps, Low 108, Low poly 110 in first person and 134 in third, with the graphics chip's
+  work down from 13 ms to 4. What's left is mostly the editor.
+- **Mouse smoothing** (`Race/MouseSteady.cs`, Settings > Controls). A Bluetooth mouse reports about 100 times a second at uneven moments, so some frames get two reports and some none, and the view stutters however
+  fast the game runs. It hands the movement out evenly over the next few frames and never loses any. Auto measures how uneven the mouse is and waits up to 28 ms; a gaming mouse waits under 2 ms.
 - Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm, at Meadow Mile's start: Low 11, Medium 15, High 38, Ultra 44. The game took
   38 before any of this. Other courses take 27 to 37 with High. A real build is faster than the editor. What each change to High does alone:
 

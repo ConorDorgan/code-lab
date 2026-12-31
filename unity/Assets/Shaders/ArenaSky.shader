@@ -31,6 +31,7 @@ Shader "Rigger Run/Arena Sky"
             float4 _SunWay;
             half _Stars;
             CBUFFER_END
+            float _RigPlain; // 1 with the Low poly setting. See Plainer.cs
 
             struct Varyings
             {
@@ -51,6 +52,7 @@ Shader "Rigger Run/Arena Sky"
                 float3 way = normalize(i.way);
                 half up = saturate(way.y), toSun = saturate(dot(way, _SunWay.xyz));
                 half3 sky = lerp(_Horizon.rgb, _Top.rgb, 1 - pow(1 - up, 2.6));
+                [branch] if (_RigPlain > 0.5) return half4(lerp(sky, _Below.rgb, saturate(-way.y * 3)), 1);
                 sky += _Sun.rgb * (0.1 * pow(toSun, 6) + 0.22 * pow(toSun, 60));
                 float2 on = way.xz / (up + 0.13);
                 half stars = 0;

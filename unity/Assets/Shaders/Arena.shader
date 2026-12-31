@@ -18,6 +18,7 @@ Shader "Rigger Run/Arena"
     half4 _Mist, _Under, _Ink, _Cream;
     float4 _MistFrom, _UnderFrom;
     CBUFFER_END
+    float _RigPlain; // 1 with the Low poly setting. See Plainer.cs
     ENDHLSL
 
     SubShader
@@ -96,6 +97,17 @@ Shader "Rigger Run/Arena"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                [branch] if (_RigPlain > 0.5) // only the marks that matter: hazard tape, and where to run along walls
+                {
+                    int mark = (int)(i.grain + 0.5);
+                    half3 flat_ = i.colour.rgb;
+                    if (mark == 5) flat_ = lerp(flat_, _Ink.rgb, step(0.5, frac((i.face.x + i.face.y) * 1.35)));
+                    else if (mark == 10) flat_ = lerp(flat_, _Cream.rgb, 0.7 * step(0.5, frac(i.face.x * 0.62 - abs(frac(i.face.y / 1.5) - 0.5) * 1.1)) * step(abs(i.normal.y), 0.5));
+                    Light day = GetMainLight();
+                    flat_ *= i.soft.rgb + i.lamps.rgb * i.soft.a + day.color * saturate(dot(i.normal.xyz, day.direction)) + i.colour.a * 2.2;
+                    half deep = saturate((_MistFrom.x - i.world.y) / _MistFrom.y);
+                    return half4(MixFog(lerp(flat_, _Mist.rgb, deep * (2 - deep)), i.normal.w), 1);
+                }
                 half3 normal = normalize(i.normal.xyz), steep = abs(normal);
                 float3 p = i.world;
                 float2 on = steep.y > 0.6 ? p.xz : steep.x > steep.z ? p.zy : p.xy;

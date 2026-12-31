@@ -77,6 +77,8 @@ namespace FootRace
             var s = Now;
             _pipeline.renderScale = s.Scale / 100f;
             _pipeline.msaaSampleCount = Stp ? 1 : s.Smoothing == Smoothing.Msaa2 ? 2 : s.Smoothing == Smoothing.Msaa4 ? 4 : s.Smoothing == Smoothing.Msaa8 ? 8 : 1;
+            _pipeline.supportsHDR = !s.Plain;
+            Plainer.Use(s.Plain);
             _pipeline.fsrOverrideSharpness = true;
             _pipeline.fsrSharpness = s.Sharpness / 100f;
             _pipeline.shadowDistance = s.ShadowReach;
@@ -142,6 +144,7 @@ namespace FootRace
                 var data = eye.GetUniversalAdditionalCameraData();
                 data.antialiasing = Stp ? AntialiasingMode.TemporalAntiAliasing : s.Smoothing == Smoothing.Fxaa ? AntialiasingMode.FastApproximateAntialiasing
                     : s.Smoothing == Smoothing.Smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : s.Smoothing == Smoothing.Taa ? AntialiasingMode.TemporalAntiAliasing : AntialiasingMode.None;
+                data.renderPostProcessing = !s.Plain;
                 data.antialiasingQuality = AntialiasingQuality.High;
                 data.taaSettings.quality = TemporalAAQuality.High;
                 data.taaSettings.contrastAdaptiveSharpening = Stp ? 0 : s.Sharpness / 100f;

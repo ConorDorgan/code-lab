@@ -28,6 +28,7 @@ Shader "Rigger Run/Lava"
             half4 _Crust, _Deep, _Melt, _White;
             half _Glow;
             CBUFFER_END
+            float _RigPlain; // 1 with the Low poly setting. See Plainer.cs
 
             struct Attributes
             {
@@ -59,6 +60,7 @@ Shader "Rigger Run/Lava"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                [branch] if (_RigPlain > 0.5) return half4(MixFog(lerp(_Deep.rgb, _Melt.rgb, saturate(0.45 + i.more.x + i.more.z * 0.2)), i.more.y), 1);
                 half4 slow = SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, i.slow);
                 half2 push = (slow.ga - 0.5) * 0.16;
                 half4 plate = SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, i.plates + push);

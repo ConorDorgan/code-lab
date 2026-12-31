@@ -151,8 +151,9 @@ namespace FootRace
 
         private void GraphicsPage()
         {
-            Choose(1, "Quality", "star", () => new[] { Preset.Low, Preset.Medium, Preset.High, Preset.Ultra }, () => P.Preset, q => q.ToString(), q => Picture.Change(p => p.Use(q)),
-                "Sets everything below at once. High is the usual one, and Suggest finds what this computer runs smoothly. Changing anything yourself makes it Custom.", "High");
+            Choose(1, "Quality", "star", () => new[] { Preset.LowPoly, Preset.Low, Preset.Medium, Preset.High, Preset.Ultra }, () => P.Preset, q => q == Preset.LowPoly ? "Low poly" : q.ToString(), q => Picture.Change(p => p.Use(q)),
+                "Sets everything below at once. High is the usual one, and Suggest finds what this computer runs smoothly. Low poly looks very plain but is by far the fastest. Changing anything yourself makes it Custom.", "High");
+            Turn(1, "Low poly models", "star", () => P.Plain, on => Tune(p => p.Plain = on), "Very simple models in flat colours, with no patterns, sparks or colour effects. Brightness does nothing with it on.", "High");
             Slide(1, "Render scale", "screen", PictureSettings.LeastScale, PictureSettings.MostScale, 10, () => P.Scale, () => $"{P.Scale}%", v => Tune(p => p.Scale = Mathf.RoundToInt(v)), "How finely the scene is drawn before it's fitted to the screen. Lower is much faster but softer. Above 100% is the smoothest of all.", "High");
             Choose(1, "Upscaling", "screen", PictureSettings.Upscalers, () => P.Upscaler, u => UpscalerWords[(int)u], u => Tune(p => p.Upscaler = u), "How a smaller picture is made to fit. FSR 1 keeps edges crisp. STP also smooths them over several frames, in place of anti-aliasing.", "Medium", () => P.Scale < 100 || P.Upscaler == Upscaler.Stp);
             Slide(1, "Sharpness", "sliders", 0, 100, 10, () => P.Sharpness, () => $"{P.Sharpness}%", v => Tune(p => p.Sharpness = Mathf.RoundToInt(v)), "Brings back crisp edges after FSR 1 or TAA. It does nothing without one of them.", "None", () => Picture.CanSharpen);
@@ -174,6 +175,7 @@ namespace FootRace
         private void ControlsPage()
         {
             Slide(3, "Mouse speed", "pointer", 2, 30, 1, () => Comfort.MouseSpeed * 10, () => $"{Comfort.MouseSpeed * 100:0}%", v => Comfort.MouseSpeed = v / 10, "How far the view turns when you move the mouse.");
+            Choose(3, "Mouse smoothing", "pointer", () => new[] { MouseSteady.How.Off, MouseSteady.How.Auto, MouseSteady.How.Strong }, () => Comfort.MouseSteady, h => h.ToString(), h => Comfort.MouseSteady = h, "Evens out a mouse that reports unevenly, as Bluetooth ones do. Auto leaves a gaming mouse alone. Off is the quickest to answer.");
             Choose(3, "Screen shake", "shake", () => UpTo(3), () => Comfort.ShakeStep, s => Comfort.ShakeWords, s => Comfort.ShakeStep = s, "How much the view jolts when you're hit. Turn it down if it makes you feel ill.");
             Turn(3, "Head bob", "shake", () => ArenaPrefs.HeadBob, on => ArenaPrefs.HeadBob = on, "In first person, the view bobs as you run, dips as you land and leans in turns. Turn it off if it makes you feel ill.");
             Turn(3, "Damage numbers", "star", () => ArenaPrefs.Numbers, on => ArenaPrefs.Numbers = on, "Shows how much each of your hits took, in the arena.");
@@ -239,7 +241,7 @@ namespace FootRace
             }
             else if (_page == 1) Picture.Change(p => p.Use(Preset.High));
             else if (_page == 2) { Sounds.SetVolume(Comfort.Volume = Comfort.UsualVolume); Comfort.SoundAway = false; }
-            else (Comfort.MouseSpeed, Comfort.ShakeStep, Comfort.Flashes, ArenaPrefs.HeadBob, ArenaPrefs.Numbers) = (1, 2, true, true, true);
+            else (Comfort.MouseSpeed, Comfort.MouseSteady, Comfort.ShakeStep, Comfort.Flashes, ArenaPrefs.HeadBob, ArenaPrefs.Numbers) = (1, MouseSteady.How.Auto, 2, true, true, true);
             ShowSettings();
         }
 
@@ -273,6 +275,7 @@ namespace FootRace
             var changes = new List<string>();
             void Tell(string name, string from, string to) { if (from != to) changes.Add($"{name}: {from} to <color=#ffd11f>{to}</color>"); }
             string OnOff(bool on) => on ? "On" : "Off";
+            Tell("Low poly models", OnOff(now.Plain), OnOff(then.Plain));
             Tell("Render scale", $"{now.Scale}%", $"{then.Scale}%");
             if (now.Scale < 100 && then.Scale < 100) Tell("Upscaling", UpscalerWords[(int)now.Upscaler], UpscalerWords[(int)then.Upscaler]);
             Tell("Anti-aliasing", SmoothingWords[(int)now.Smoothing], SmoothingWords[(int)then.Smoothing]);

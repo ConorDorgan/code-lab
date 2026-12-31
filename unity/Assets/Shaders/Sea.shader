@@ -27,6 +27,7 @@ Shader "Rigger Run/Sea"
             CBUFFER_START(UnityPerMaterial)
             half4 _Deep, _Shallow, _Sky, _Glitter, _Foam;
             CBUFFER_END
+            float _RigPlain; // 1 with the Low poly setting. See Plainer.cs
 
             struct Attributes { float3 at : POSITION; float4 spot : TEXCOORD0; }; // spot.y is how much foam
             struct Varyings { float4 at : SV_POSITION; float3 world : TEXCOORD0; half2 more : TEXCOORD1; };
@@ -43,6 +44,7 @@ Shader "Rigger Run/Sea"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                [branch] if (_RigPlain > 0.5) return half4(MixFog(lerp(_Deep.rgb, _Shallow.rgb, 0.5), i.more.y), 1);
                 float2 on = i.world.xz;
                 half4 a = SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, on * 0.031 + _Time.y * float2(0.006, 0.009));
                 half4 b = SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, on * 0.087 + _Time.y * float2(-0.012, 0.007) + a.g * 0.08);

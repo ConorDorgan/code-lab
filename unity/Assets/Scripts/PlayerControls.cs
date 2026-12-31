@@ -31,6 +31,7 @@ namespace FootRace
 
         private const float PadAcross = 3.6f, PadDown = 2.3f, PadRest = 0.14f; // radians a second, and how far a stick can be off centre
 
+        private readonly MouseSteady _mouse = new MouseSteady();
         private Vector2 _turn;
         private bool _jump, _dive, _shove, _use, _switch, _hook, _restart, _reload, _view, _wheel, _padFired;
         private float _capturedAt;
@@ -47,6 +48,7 @@ namespace FootRace
             Stick = Vector2.zero;
             JumpHeld = AimHeld = SlideHeld = FireHeld = ScoresHeld = _padFired = false;
             _turn = Vector2.zero;
+            _mouse.Clear();
             Forget();
         }
 
@@ -83,7 +85,8 @@ namespace FootRace
             var moved = mouse.delta.ReadValue();
             if (Mathf.Abs(moved.x) + Mathf.Abs(moved.y) >= Jolt && Time.unscaledTime - _capturedAt < Settled) return;
             _use |= mouse.leftButton.wasPressedThisFrame;
-            _turn += new Vector2(moved.x, -moved.y) * (Turn * Comfort.MouseSpeed);
+            var steady = _mouse.Step(new System.Numerics.Vector2(moved.x, moved.y), Time.unscaledDeltaTime, Comfort.MouseSteady);
+            _turn += new Vector2(steady.X, -steady.Y) * (Turn * Comfort.MouseSpeed);
         }
 
         /// <summary>False when it's opened the pause menu.</summary>

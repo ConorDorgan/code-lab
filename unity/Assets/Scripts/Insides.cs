@@ -22,9 +22,16 @@ namespace FootRace
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
+        /// <summary>They're all drawn from outside again.</summary>
+        internal static void Forget()
+        {
+            foreach (var one in All) one._isWhole = false;
+        }
+
         /// <summary>Once a frame, when the camera is where it'll draw from.</summary>
         public static void Look(Vector3 eye)
         {
+            if (Plainer.IsOn) return; // low poly models don't have a version with the insides
             foreach (var one in All)
             {
                 bool whole = one.Drawn.bounds.SqrDistance(eye) < Near * Near;

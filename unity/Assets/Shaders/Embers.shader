@@ -24,6 +24,7 @@ Shader "Rigger Run/Embers"
             half4 _Colour;
             float4 _Box;
             CBUFFER_END
+            float _RigPlain; // 1 with the Low poly setting. See Plainer.cs
 
             struct Attributes
             {
@@ -53,6 +54,7 @@ Shader "Rigger Run/Embers"
                 o.at = TransformWorldToHClip(at + (right * i.corner.x + up * i.corner.y) * size);
                 o.corner = i.corner.xy;
                 o.colour = _Colour.rgb * shown;
+                if (_RigPlain > 0.5) o.at = float4(2, 2, 2, 1); // off the screen
                 return o;
             }
 

@@ -21,6 +21,7 @@ namespace FootRace
         public static float Volume { get => PlayerPrefs.GetInt("Volume", (int)(UsualVolume * 100)) / 100f; set => PlayerPrefs.SetInt("Volume", Mathf.RoundToInt(value * 100)); }
         /// <summary>1 is the usual speed.</summary>
         public static float MouseSpeed { get => PlayerPrefs.GetInt("Mouse Speed", 100) / 100f; set => PlayerPrefs.SetInt("Mouse Speed", Mathf.RoundToInt(value * 100)); }
+        public static MouseSteady.How MouseSteady { get => (MouseSteady.How)PlayerPrefs.GetInt("Mouse Smoothing", (int)FootRace.MouseSteady.How.Auto); set => PlayerPrefs.SetInt("Mouse Smoothing", (int)value); }
         public static string PlayerName { get => PlayerPrefs.GetString("Player Name", ""); set => PlayerPrefs.SetString("Player Name", value); }
 
         /// <summary>The player's fastest time on a course with the usual rules, or null.</summary>

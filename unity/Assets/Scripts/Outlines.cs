@@ -33,12 +33,13 @@ namespace FootRace
         public static void Look(Camera camera)
         {
             bool any = false;
+            uint target = RenderingLayerMask.GetMask(Target); // low poly leaves the rest out
             if (Outlined.Count > 0) GeometryUtility.CalculateFrustumPlanes(camera, Edges);
             for (int i = Outlined.Count - 1; i >= 0 && !any; i--)
             {
                 var part = Outlined[i];
                 if (!part) Outlined.RemoveAt(i); // its course has gone
-                else any = part.enabled && part.gameObject.activeInHierarchy && GeometryUtility.TestPlanesAABB(Edges, part.bounds);
+                else any = (!Plainer.IsOn || (part.renderingLayerMask & target) != 0) && part.enabled && part.gameObject.activeInHierarchy && GeometryUtility.TestPlanesAABB(Edges, part.bounds);
             }
             OutlineRendererFeature.ForceCullPass = !any;
         }

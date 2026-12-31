@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FootRace
 {
-    public enum Preset { Low = 1, Medium, High, Ultra, Custom }
+    public enum Preset { LowPoly, Low, Medium, High, Ultra, Custom }
     public enum Smoothing { Off, Fxaa, Smaa, Taa, Msaa2, Msaa4, Msaa8 }
     public enum Upscaler { Simple, Fsr, Stp }
     public enum ScreenMode { Borderless, FullScreen, Windowed }
@@ -52,6 +52,7 @@ namespace FootRace
         public int Occlusion = 2;                               // 0 to 2
         public bool Bloom = true;
         public int Distance = 2;                                // 0 to 2
+        public bool Plain;                                      // low poly models, flat colours and no effects at all
 
         public PictureSettings Copy()
         {
@@ -68,6 +69,8 @@ namespace FootRace
             // FSR 1 takes longer there than it saves, so the lighter presets stretch the picture the simple way.
             switch (preset)
             {
+                // As fast as it goes, for playing on something slow or trying out how the game feels. It's not meant to look nice.
+                case Preset.LowPoly: Set(LeastScale, Upscaler.Simple, Smoothing.Off, 0, 0, 30, 0, false, 0); Plain = true; break;
                 case Preset.Low: Set(80, Upscaler.Simple, Smoothing.Fxaa, 1, 0, 30, 0, false, 1); break;
                 case Preset.Medium: Set(100, Upscaler.Simple, Smoothing.Fxaa, 2, 1, 50, 0, false, 2); break;
                 // Never let High look worse than this: it's what the game starts with, and the owner asked for no quality to be given up for speed.
@@ -80,6 +83,7 @@ namespace FootRace
         {
             (Scale, Upscaler, Smoothing, Shadows, Softness, ShadowReach, Occlusion, Bloom, Distance) = (scale, upscaler, smoothing, shadows, softness, reach, occlusion, bloom, distance);
             Sharpness = 60;
+            Plain = false;
         }
 
         // ---------- Finding what suits this computer ----------

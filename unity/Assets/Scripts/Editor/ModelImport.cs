@@ -13,11 +13,40 @@ namespace FootRace.Editor
     {
         private const float Deep = 0.001f; // how far inside a face has to be, in metres
 
-        public override uint GetVersion() => 9; // raise it to import every model again
+        public override uint GetVersion() => 10; // raise it to import every model again
 
         private void OnPostprocessModel(GameObject model)
         {
             if (!assetPath.StartsWith("Assets/models/")) return;
+            LeaveOut(model);
+            foreach (var part in model.GetComponentsInChildren<Renderer>(true)) Simplify(part);
+        }
+
+        /// <summary>Adds the version for the Low poly setting. It's made from what's left once the buried faces have gone.</summary>
+        private void Simplify(Renderer part)
+        {
+            var skin = part as SkinnedMeshRenderer;
+            part.TryGetComponent<MeshFilter>(out var filter);
+            var full = skin ? skin.sharedMesh : filter ? filter.sharedMesh : null;
+            var low = full ? LowPoly.Make(full) : null;
+            if (!low) return;
+            low.name = $"{part.name} {low.name}";
+            context.AddObjectToAsset(low.name, low);
+            Forget(low);
+            var plainer = part.gameObject.AddComponent<Plainer>();
+            (plainer.Full, plainer.Low, plainer.Filter, plainer.Skin) = (full, low, filter, skin);
+        }
+
+        /// <summary>The game never reads it, so needn't keep a second copy in memory.</summary>
+        private static void Forget(Mesh mesh)
+        {
+            using var saved = new SerializedObject(mesh);
+            saved.FindProperty("m_IsReadable").boolValue = false;
+            saved.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private void LeaveOut(GameObject model)
+        {
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 if (IsPlain(skin)) DropUnused(skin.sharedMesh);
             // Crumbling platforms come apart, which would show the holes. Skinned models move.
@@ -33,11 +62,7 @@ namespace FootRace.Editor
                 whole.name = mesh.name + " Whole";
                 if (!Clean(mesh, Deep / filter.transform.lossyScale.x)) { Object.DestroyImmediate(whole); continue; }
                 context.AddObjectToAsset(whole.name, whole);
-                using (var saved = new SerializedObject(whole)) // the game never reads it, so needn't keep a second copy in memory
-                {
-                    saved.FindProperty("m_IsReadable").boolValue = false;
-                    saved.ApplyModifiedPropertiesWithoutUndo();
-                }
+                Forget(whole);
                 var insides = filter.gameObject.AddComponent<Insides>();
                 (insides.Outside, insides.Whole, insides.Filter, insides.Drawn) = (mesh, whole, filter, renderer);
             }

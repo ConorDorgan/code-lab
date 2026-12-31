@@ -26,6 +26,7 @@ Shader "Rigger Run/Rock"
             CBUFFER_START(UnityPerMaterial)
             half4 _Rock, _High, _Burnt, _Lava;
             CBUFFER_END
+            float _RigPlain; // 1 with the Low poly setting. See Plainer.cs
 
             struct Attributes
             {
@@ -64,6 +65,7 @@ Shader "Rigger Run/Rock"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                [branch] if (_RigPlain > 0.5) return half4(MixFog(i.colour.rgb + i.glow * (1 + saturate(1 - i.spot.z * 0.7)), i.colour.a), 1);
                 half4 grain = SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, i.spot.xy);
                 half layers = 0.92 + 0.08 * sin(i.spot.z * 1.35 + grain.g * 7);
                 half3 colour = (i.colour.rgb + i.glow) * ((0.78 + 0.44 * grain.g) * (0.9 + 0.2 * grain.a) * layers);
