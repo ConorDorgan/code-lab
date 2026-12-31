@@ -101,6 +101,18 @@ namespace FootRace
             }
         }
 
+        /// <summary>What someone with their feet here is standing on, or null.</summary>
+        public Block Under(Vector3 feet)
+        {
+            Block best = null;
+            foreach (var b in Blocks)
+            {
+                if (b.IsGone || Math.Abs(b.Y - feet.Y) > 0.3 || Math.Abs(feet.X - b.X) > b.Width / 2 + 0.2 || Math.Abs(feet.Z - b.Z) > b.Length / 2 + 0.2) continue;
+                if (best == null || b.Y > best.Y) best = b;
+            }
+            return best;
+        }
+
         /// <summary>The first platform or wall in the way of a step: how far along (1 for none) and which.</summary>
         public (float Share, Block Block) Cover(Vector3 from, Vector3 step)
         {

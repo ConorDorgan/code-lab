@@ -62,6 +62,8 @@ namespace FootRace
         public Func<(Vector3 At, float Yaw)> SpawnAt;
         /// <summary>Seconds they're out for.</summary>
         public double OutFor;
+        /// <summary>They only come back when Restart is called: another computer decides when and where.</summary>
+        public bool Waits;
         /// <summary>Running slower with less health.</summary>
         public bool HurtSlows = true;
         /// <summary>Seconds until they're back.</summary>
@@ -144,8 +146,7 @@ namespace FootRace
             HookBack = Math.Max(0, HookBack - Tick);
             if (IsDown)
             {
-                _down -= Tick;
-                if (_down > 0)
+                if (!CountDown())
                 {
                     if (SpawnAt != null && Motor.IsLimp && !_course.Lava.Takes(Y, Z)) Collide(Motor.Step(new RunnerInput { Grounded = Standing != null }, (float)Tick));
                     return;
@@ -300,6 +301,34 @@ namespace FootRace
             if (damage > 0) _show.Hurt(damage, gone);
             if (gone) GoDown();
             return gone;
+        }
+
+        /// <summary>For someone another computer moves: puts them where it says. Being out is still counted here.</summary>
+        public void Pose(Vector3 at, Vector3 velocity, Flat facing, RunnerState state, bool grounded, bool slides, Flat wall)
+        {
+            (X, Y, Z) = (at.X, at.Y, at.Z);
+            Standing = grounded && !IsDown ? _course.Under(at) : null;
+            _held = null;
+            Motor.Pose(state, velocity, facing, slides, wall);
+            Tell();
+        }
+
+        /// <summary>A tick of being out. True once it's time to come back, which with Waits only Restart does.</summary>
+        public bool CountDown()
+        {
+            _down -= Tick;
+            if (_down > 0) return false;
+            if (!Waits) return true;
+            _down = 1e-6;
+            return false;
+        }
+
+        /// <summary>Out, without being knocked over, as when they fall.</summary>
+        public void PutOut()
+        {
+            if (Gone) return;
+            Standing = _held = null;
+            GoDown();
         }
 
         /// <summary>Straight to a new place with everything back, as at the start of a match.</summary>

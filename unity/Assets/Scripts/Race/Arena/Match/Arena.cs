@@ -26,7 +26,8 @@ namespace FootRace
 
     /// <summary>
     /// One round of a party game in an arena: everyone in it, their shots, health, falls, spawns, the clock and who won. The mode decides
-    /// what scores. Ticks 60 times a second, and like Race it has no Unity in it, so bots can play whole matches in a test.
+    /// what scores. Ticks 60 times a second, and like Race it has no Unity in it, so bots can play whole matches in a test. With friends, every
+    /// computer has one of these, and the host's decides: see ArenaLink.
     /// </summary>
     public sealed class Arena : IGunWorld
     {
@@ -81,11 +82,32 @@ namespace FootRace
 
         private readonly List<IGunTarget> _targets = new List<IGunTarget>();
         private readonly double[] _usedAt;
+        private readonly ArenaLink _link;
+        private readonly int _skill;
         private bool _begun;
+
+        /// <summary>Another computer decides what happens here.</summary>
+        public bool IsGuest => _link != null && !_link.IsHost;
 
         /// <summary>skill is 0 to 2. nameFrom picks which names the bots have, so they can stay the same between rounds.</summary>
         public Arena(ArenaMap map, ModeDef rules, int bots, int skill, Show show, ulong seed, bool player = true, int nameFrom = 0)
+            : this(map, rules, Alone(bots, player, nameFrom), skill, show, seed) { }
+
+        /// <summary>You against bots, or only bots.</summary>
+        private static List<Part> Alone(int bots, bool player, int nameFrom)
         {
+            bots = Math.Clamp(bots, player ? 1 : 2, player ? Most - 1 : Most);
+            var parts = new List<Part>();
+            if (player) parts.Add(new Part { Id = "you", Name = "You", IsYou = true });
+            for (int i = 0; i < bots; i++) parts.Add(new Part { Id = "bot " + i, Name = Bot.Names[(nameFrom + i) % Bot.Names.Length], Colour = parts.Count, IsBot = true });
+            return parts;
+        }
+
+        /// <summary>With friends, the parts, map, rules and seed have to be the same on every computer, apart from who's you.</summary>
+        public Arena(ArenaMap map, ModeDef rules, IReadOnlyList<Part> parts, int skill, Show show, ulong seed, ArenaLink link = null)
+        {
+            _link = link;
+            _skill = skill;
             Map = map;
             Rules = rules;
             Show = show;
@@ -96,15 +118,16 @@ namespace FootRace
             _usedAt = new double[map.Spawns.Count];
             for (int i = 0; i < _usedAt.Length; i++) _usedAt[i] = -99;
 
-            bots = Math.Clamp(bots, player ? 1 : 2, player ? Most - 1 : Most);
-            if (player) You = Add("you", "You", 0, show);
-            for (int i = 0; i < bots; i++)
+            int bots = 0;
+            foreach (var part in parts)
             {
-                var name = Bot.Names[(nameFrom + i) % Bot.Names.Length];
-                var bot = Add("bot " + i, name, player ? i + 1 : i, new Show());
-                bot.Bot = new Bot(this, bot, skill, seed + (ulong)i * 7919);
+                var f = Add(part.Id, part.Name, part.Colour, part.IsYou ? show : new Show());
+                if (part.IsYou) You = f;
+                else if (part.IsBot && !IsGuest) f.Bot = new Bot(this, f, skill, seed + (ulong)bots++ * 7919);
+                else f.Puppet = new Puppet();
+                f.Body.Waits = IsGuest;
             }
-            if (player) Aim = new ArenaAim(this);
+            if (You != null) Aim = new ArenaAim(this);
             if (rules.Kits) foreach (var at in map.HealthSpots) Items.Add(new ArenaItem { At = at });
             Mode = rules.Make();
             Mode.Join(this);
@@ -116,7 +139,6 @@ namespace FootRace
                 Back(f);
             }
             _begun = true;
-            Mode.Begin();
             Rank();
         }
 
@@ -148,29 +170,32 @@ namespace FootRace
             {
                 Orders o = default;
                 Trigger t = default;
+                if (f.IsFar) { ActFar(f); continue; }
                 if (IsOn && f.Bot != null) f.Bot.Think(out o, out t);
                 else if (IsOn && f == You) (o, t) = (orders, trigger);
                 Act(f, o, t);
             }
             Bullets.Step();
-            if (IsOn)
+            if (IsOn && !IsGuest)
             {
                 StepItems();
                 Mode.Step();
             }
             Rank();
+            _link?.Step();
         }
 
         private void StepStage()
         {
             if (Now == Stage.Over) return;
             Left = Math.Max(0, Left - Tick);
+            if (IsGuest) return;
             switch (Now)
             {
                 case Stage.CountIn when Left <= 0:
-                    Now = Stage.Playing;
+                    StartPlaying();
                     Left = Rules.Minutes * 60;
-                    foreach (var f in Fighters) f.SafeUntil = Time + SafeTime;
+                    Mode.Begin();
                     break;
                 case Stage.Playing when ScoreOf(Table[0]) >= Mode.Limit: Finish(); break;
                 case Stage.Playing when Left <= 0:
@@ -181,6 +206,12 @@ namespace FootRace
                     break;
                 case Stage.Sudden when !Tied || Left <= 0: Finish(); break;
             }
+        }
+
+        private void StartPlaying()
+        {
+            Now = Stage.Playing;
+            foreach (var f in Fighters) f.SafeUntil = Time + SafeTime;
         }
 
         private void Finish()
@@ -202,7 +233,7 @@ namespace FootRace
             if (f.WasDown && !f.Body.IsDown) Back(f);
             if (f.Body.IsDown && !f.WasDown) Fell(f);
             if (!f.IsAlive) return;
-            Heal(f);
+            if (!IsGuest) Heal(f);
 
             var held = f.Held;
             if (held == null) return;
@@ -217,8 +248,34 @@ namespace FootRace
                 var (eye, way) = f == You ? Aim.Ray() : (f.Eye, f.Way);
                 f.FiredAt = Time;
                 f.SafeUntil = 0;
-                Bullets.Fire(f.Id, held, eye, way, Barrel(f), f == You);
+                if (_link == null) { Bullets.Fire(f.Id, held, eye, way, Barrel(f), f == You); continue; }
+                var shot = new GunShot { Gun = held.Gun, Power = held.Power, Spread = held.Spread, Eye = eye, Way = way, Barrel = Barrel(f), Seed = (ushort)Rng.NextInt(ushort.MaxValue) };
+                _link.Fired(f, shot); // before anything it hits is said
+                Bullets.Fire(f.Id, shot, f == You, new Rng(shot.Seed));
             }
+        }
+
+        /// <summary>Someone another computer runs.</summary>
+        private void ActFar(Fighter f)
+        {
+            f.Puppet.Step(f);
+            f.StepAim(f.Puppet.Aims);
+            f.StepEyes();
+            while (f.Puppet.Due(out var shot)) ShowShot(f, shot);
+            if (f.Body.IsDown)
+            {
+                if (!f.Body.CountDown()) return;
+                f.Body.Restart();
+                Back(f);
+            }
+            else if (!IsGuest) Heal(f);
+        }
+
+        /// <summary>What it hits was up to their computer. Here it's only seen and heard.</summary>
+        private void ShowShot(Fighter f, GunShot shot)
+        {
+            f.FiredAt = Time;
+            Bullets.Fire(f.Id, shot, false, new Rng(shot.Seed));
         }
 
         /// <summary>A little ahead of the eyes, down and to the right.</summary>
@@ -248,25 +305,41 @@ namespace FootRace
         public void Hit(GunHit hit)
         {
             Fighter by = Find(hit.Shooter), to = Find(hit.Target);
-            if (!IsOn || by == null || to == null || !to.IsAlive) return;
-            bool own = by == to;
-            if (!own && (to.Safe || !AreFoes(by, to))) return;
+            if (!IsOn || by == null || to == null || by.IsFar) return;
+            if (IsGuest) Claim(hit, by, to);
+            else Decide(hit, by, to);
+        }
 
+        private bool Counts(Fighter by, Fighter to) => to.IsAlive && (by == to || !to.Safe && AreFoes(by, to));
+
+        /// <summary>How hard it pushes them, and whether that throws them. A blast, or a gun made for shoving, does. Ordinary bullets only nudge, however many there are.</summary>
+        private (Vector3 Push, bool Throws) PushOf(GunHit hit, Fighter by, Fighter to)
+        {
+            bool own = by == to;
             var push = hit.Push * Mode.PushShare(hit, by, to);
             float hard = push.Length();
-            // A blast, or a gun made for shoving, throws them. Ordinary bullets only nudge, however many there are.
             bool throws = hit.Blast || hard >= LimpRules.LeastKnock;
             float most = throws ? MostPush : own ? MostBulletPush : Math.Max(0, MostBulletPush - to.Pushed);
             if (hard > most) push *= most / hard;
             if (!throws && !own) to.Pushed += Math.Min(hard, most);
+            return (push, throws);
+        }
 
+        private void Decide(GunHit hit, Fighter by, Fighter to)
+        {
+            if (!Counts(by, to)) return;
+            bool own = by == to;
+            var (push, throws) = PushOf(hit, by, to);
             float damage = Mode.DamageOf(hit, by, to), before = to.Health;
             if (own && IsSafeStill(to)) damage = 0;
             if (damage > 0) to.Blame(by, hit.Gun, Math.Min(damage, before), Time);
             if (own && damage > 0) to.LastHurt = Time;
             bool gone = to.Body.Strike(damage, push, throws || own);
             if (damage > 0) Wounded?.Invoke(hit, by, to, before - to.Health);
-            if (gone) Out(new Kill { By = own ? Helped(to) : by, Who = to, Gun = own && Helped(to) == null ? hit.Gun : own ? to.LastHurtWith : hit.Gun, Head = hit.Head });
+            // What they do to themselves has already moved them.
+            var felt = own ? Vector3.Zero : push;
+            if (damage > 0 || felt != Vector3.Zero) _link?.Hurt(hit, by, to, before - to.Health, gone ? Vector3.Zero : felt, throws);
+            if (gone) Out(new Kill { By = own ? Helped(to) : by, Who = to, Gun = own && Helped(to) == null ? hit.Gun : own ? to.LastHurtWith : hit.Gun, Head = hit.Head }, felt);
         }
 
         private bool IsSafeStill(Fighter f) => Time < f.SafeUntil;
@@ -277,13 +350,20 @@ namespace FootRace
         /// <summary>Into the lava.</summary>
         private void Fell(Fighter f)
         {
+            if (IsGuest)
+            {
+                f.WasDown = true;
+                _link.Fell(f);
+                return;
+            }
             var by = Helped(f);
             Out(new Kill { By = by, Who = f, Gun = by == null ? null : f.LastHurtWith, Lava = true });
         }
 
-        private void Out(Kill kill)
+        private void Out(Kill kill, Vector3 push = default)
         {
             var who = kill.Who;
+            _link?.Out(kill, push);
             who.WasDown = true;
             who.LostTo = kill.By;
             who.LostToGun = kill.Gun;
@@ -316,8 +396,165 @@ namespace FootRace
             else if (by.Streak == 12) Call(by, "Site legend!");
         }
 
-        internal void Tell(string title, string text = "") => Told?.Invoke(title, text);
-        internal void Call(Fighter who, string words) => Called?.Invoke(who, words);
+        internal void Tell(string title, string text = "")
+        {
+            Told?.Invoke(title, text);
+            _link?.Told(null, title, text);
+        }
+
+        /// <summary>News about someone: "Mo is the juggernaut!", but "You are" for them.</summary>
+        internal void Tell(Fighter who, string words)
+        {
+            Told?.Invoke(About(who, words), "");
+            _link?.Told(who, words, "");
+        }
+
+        private string About(Fighter who, string words) => who == You ? $"You are {words}" : $"{who.Name} is {words}";
+
+        internal void Call(Fighter who, string words)
+        {
+            Called?.Invoke(who, words);
+            _link?.Called(who, words);
+        }
+
+        // ---------- With friends ----------
+
+        /// <summary>Someone was handed guns, whoever decided it.</summary>
+        internal void Handed(Fighter f, GunDef first, GunDef second, bool take)
+        {
+            if (!take) Mode.Armed(f);
+            if (!IsGuest) _link?.Armed(f, first, second, take);
+        }
+
+        /// <summary>A round more.</summary>
+        internal void Give(Fighter f)
+        {
+            Mode.Given(f);
+            if (!IsGuest) _link?.Given(f);
+        }
+
+        /// <summary>A guest's shot hit: the host decides, but the mark, the push of their own rockets and the flash don't wait for it.</summary>
+        private void Claim(GunHit hit, Fighter by, Fighter to)
+        {
+            if (!Counts(by, to)) return;
+            var (push, _) = PushOf(hit, by, to);
+            if (by == to)
+            {
+                to.Body.Strike(0, push, true);
+                if (hit.Damage > 0) _link.Claimed(hit, by, to);
+                return;
+            }
+            _link.Claimed(hit, by, to);
+            float took = Math.Min(Mode.DamageOf(hit, by, to), to.Health);
+            to.Body.Strike(0, Vector3.Zero, false);
+            if (took > 0) Wounded?.Invoke(hit, by, to, took);
+        }
+
+        /// <summary>The host: a guest says their shot hit someone.</summary>
+        internal void TheyHit(GunHit hit)
+        {
+            Fighter by = Find(hit.Shooter), to = Find(hit.Target);
+            if (!IsOn || IsGuest || !by.IsFar) return;
+            var gun = hit.Gun;
+            hit.Damage = Math.Clamp(hit.Damage, 0, gun.Damage * gun.Pellets * Math.Max(1, gun.HeadShare) * (1 + gun.BounceGain * gun.Bounces) + 0.01f);
+            Decide(hit, by, to);
+        }
+
+        /// <summary>The host: a guest's own computer saw them fall.</summary>
+        internal void TheyFell(Fighter f)
+        {
+            if (IsGuest || !f.IsAlive) return;
+            f.Body.PutOut();
+            Fell(f);
+        }
+
+        internal void TheyFired(Fighter f, GunShot shot)
+        {
+            f.SafeUntil = 0;
+            foreach (var g in f.Guns) if (g.Gun == shot.Gun) g.Spend();
+            if (!f.Puppet.Waits(shot)) ShowShot(f, shot);
+        }
+
+        internal void Heard(uint tick, Pose pose)
+        {
+            var f = Fighters[pose.Who];
+            if (pose.Life != f.Life) return;
+            f.Puppet.Hear(tick, pose);
+            if (pose.Gun != null) f.Hold(pose.Gun);
+        }
+
+        // The rest are a guest doing what the host says.
+
+        internal void SetHealth(Fighter f, float now)
+        {
+            if (!f.IsAlive) return;
+            var health = f.Body.Health;
+            health.Reset();
+            health.Hurt(health.Most - Math.Clamp(now, 0.01f, health.Most));
+        }
+
+        internal void FollowHurt(GunHit hit, Fighter by, Fighter to, float took, float health, Vector3 push, bool lift)
+        {
+            if (!to.IsAlive) return;
+            to.LastHurt = Time;
+            if (to == You || by != You) to.Body.Strike(0, to == You ? push : Vector3.Zero, lift);
+            SetHealth(to, health);
+            if (to == You && took > 0 && health > 0) Show.Hurt(took, false);
+            if (by != You && took > 0) Wounded?.Invoke(hit, by, to, took); // or it's been shown already
+        }
+
+        internal void FollowOut(Kill kill, Vector3 push)
+        {
+            var who = kill.Who;
+            if (kill.Lava) who.Body.PutOut();
+            else who.Body.Strike(10 * who.Body.Health.Most, push, false);
+            who.WasDown = true;
+            who.LostTo = kill.By;
+            who.LostToGun = kill.Gun;
+            Killed?.Invoke(kill);
+        }
+
+        internal void FollowBack(Fighter f, byte life, Vector3 at, float yaw)
+        {
+            f.Sent = (at, yaw);
+            f.Body.Restart();
+            Back(f);
+            f.Life = life;
+            if (f == You && _begun && IsOn) Show.Sound("respawn");
+        }
+
+        internal void FollowItem(ArenaItem item, bool here, GunDef gun, Fighter by)
+        {
+            item.IsHere = here;
+            item.Gun = gun;
+            if (by == null) return;
+            SoundAt(gun == null ? "heal" : "pickup", item.At, 20);
+            Picked?.Invoke(by, item);
+        }
+
+        internal void FollowTold(Fighter who, string words, string text) => Told?.Invoke(who == null ? words : About(who, words), text);
+        internal void FollowCalled(Fighter who, string words) => Called?.Invoke(who, words);
+
+        /// <summary>After the scores have been put in.</summary>
+        internal void FollowStage(Stage stage, float left)
+        {
+            Rank();
+            Left = left;
+            if (stage == Now || Now == Stage.Over) return;
+            if (stage == Stage.Playing) StartPlaying();
+            else if (stage == Stage.Over) Finish();
+            else Now = stage;
+        }
+
+        /// <summary>Someone left, so a bot plays on for them, on the host's computer.</summary>
+        public void TakeOver(Fighter f)
+        {
+            if (f == You) return;
+            if (IsGuest) { f.Puppet = new Puppet(); return; } // the host's clock from now on
+            f.Puppet = null;
+            f.Body.Motor.Knockback(f.Velocity, 0);
+            f.Bot = new Bot(this, f, _skill, Rng.NextULong());
+        }
 
         // ---------- Coming back ----------
 
@@ -328,13 +565,26 @@ namespace FootRace
             f.EyeUp = Eyes.Up;
             f.Forget();
             f.Bot?.Reset();
-            Mode.Arm(f);
+            f.Puppet?.Cut();
+            if (!IsGuest)
+            {
+                f.Life++;
+                _link?.Back(f);
+                Mode.Arm(f);
+            }
             Returned?.Invoke(f);
         }
 
         /// <summary>The spawn that's furthest from trouble: away from enemies, out of their sight, and not where someone has just come back.</summary>
         private (Vector3 At, float Yaw) Spawn(Fighter who)
         {
+            if (who.Sent is var (place, way))
+            {
+                who.Sent = null;
+                who.Yaw = way;
+                who.Pitch = 0;
+                return (place, way);
+            }
             int best = 0;
             float most = float.NegativeInfinity;
             for (int i = 0; i < Map.Spawns.Count; i++)
@@ -381,6 +631,7 @@ namespace FootRace
                     if (Time < item.BackAt) continue;
                     item.IsHere = true;
                     Mode.Restock(item);
+                    _link?.Moved(item, null);
                 }
                 foreach (var f in Fighters)
                 {
@@ -392,6 +643,7 @@ namespace FootRace
                     item.BackAt = Time + (item.Gun == null ? KitBack : GunBack);
                     SoundAt(item.Gun == null ? "heal" : "pickup", item.At, 20);
                     Picked?.Invoke(f, item);
+                    _link?.Moved(item, f);
                     break;
                 }
             }
@@ -439,7 +691,8 @@ namespace FootRace
         private bool Before(Fighter a, Fighter b)
         {
             int by = Compare(a, b);
-            if (by == 0 && a.Team != b.Team) by = a.Team - b.Team; // teams that are level stay together
+            if (by == 0) by = a.Team - b.Team; // teams that are level stay together
+            if (by == 0) by = a.Index - b.Index; // and every computer has the same order
             return by < 0;
         }
 

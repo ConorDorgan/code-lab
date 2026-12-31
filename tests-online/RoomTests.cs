@@ -18,7 +18,10 @@ namespace FootRace.Online.Tests
                 {
                     Type = type, From = 3, To = 2, You = 7, Number = 9, Owner = 1, Race = 4, Name = "Player", Build = "b", Item = "bow", Animation = "Run", Why = Refusal.Full, Touch = Touch.Drop,
                     Shown = Shown.Shot, Seats = seats, Seed = ulong.MaxValue, Setup = Setup(), P = new Vector3(1, 2, 3), V = new Vector3(-4, 5, 6), Facing = 1, Health = 0.5f, Damage = 5, Time = 60.5f,
-                    Safe = 1.5f, Looks = Looks.Grounded | Looks.Limp, Tick = 123456, Stamp = 1.25
+                    Safe = 1.5f, Looks = Looks.Grounded | Looks.Limp, Tick = 123456, Stamp = 1.25,
+                    Arena = new ArenaSetup { Mode = "teams", Map = "toy_box", Fill = 4, Rounds = 3, Skill = 2 }, By = 1, Who = 2, Life = 200, Stage = 1, Marks = Marks.Head | Marks.Call, Q = new Vector3(7, 8, 9),
+                    Power = 0.5f, Spread = 3, Gun = GunCatalog.All[3], Healths = new List<float> { 100, 0.5f }, Tallies = new List<Tally> { new Tally { Score = 4, Kills = 3, Deaths = 2, Assists = 1, Rung = 5 } },
+                    Poses = new List<Pose> { new Pose { Who = 1, Life = 2, At = new Vector3(1, 2, 3), Velocity = new Vector3(4, 5, 6), Yaw = 1, Pitch = -1, Facing = 90, State = Core.RunnerState.WallRunning, Grounded = true, Crouches = true, WallOnLeft = true, Gun = GunCatalog.All[2] } }
                 };
         }
 
@@ -54,7 +57,7 @@ namespace FootRace.Online.Tests
             for (int i = 0; i < 60000; i++)
             {
                 byte[] bytes;
-                if (i % 2 == 0) { bytes = new byte[random.Next(200)]; random.NextBytes(bytes); if (bytes.Length > 0) bytes[0] = (byte)random.Next(1, 21); }
+                if (i % 2 == 0) { bytes = new byte[random.Next(200)]; random.NextBytes(bytes); if (bytes.Length > 0) bytes[0] = (byte)random.Next(1, Enum.GetValues(typeof(Say)).Length + 1); }
                 else { bytes = real[random.Next(real.Count)].ToArray(); for (int k = 0; k < 3; k++) bytes[random.Next(bytes.Length)] = (byte)random.Next(256); }
                 if (!Message.TryRead(bytes, out var m)) continue;
                 Assert.False(float.IsNaN(m.P.X + m.P.Y + m.P.Z + m.V.X + m.V.Y + m.V.Z + m.Health + m.Damage + m.Time + m.Facing + m.Stun + m.Safe));

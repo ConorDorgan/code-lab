@@ -6,7 +6,7 @@ using Flat = System.Numerics.Vector2;
 
 namespace FootRace
 {
-    /// <summary>Someone in an arena, the player or a bot: their body, guns, where they look, and how they're doing.</summary>
+    /// <summary>Someone in an arena, the player, a friend or a bot: their body, guns, where they look, and how they're doing.</summary>
     public sealed class Fighter : IGunTarget
     {
         private const float Tick = (float)CourseRun.Tick;
@@ -23,8 +23,15 @@ namespace FootRace
         /// <summary>1 or 2, or 0 without teams.</summary>
         public int Team;
         public readonly RunnerBody Body;
-        /// <summary>Who plays for them, or null for the player.</summary>
+        /// <summary>Who plays for them, or null for a person.</summary>
         public Bot Bot;
+        /// <summary>Set if another computer runs them.</summary>
+        internal Puppet Puppet;
+        public bool IsFar => Puppet != null;
+        /// <summary>Goes up each time they come back, and round again after 255.</summary>
+        public byte Life { get; internal set; }
+        /// <summary>Where the host says they come back.</summary>
+        internal (Vector3 At, float Yaw)? Sent;
 
         /// <summary>Radians. Up is more pitch.</summary>
         public float Yaw, Pitch;
@@ -107,6 +114,7 @@ namespace FootRace
             if (second != null) Guns.Add(new HeldGun(second));
             _inHand = 0;
             Changes++;
+            _arena.Handed(this, first, second, false);
         }
 
         /// <summary>Picks a gun up in place of the second one, and holds it.</summary>
@@ -116,6 +124,13 @@ namespace FootRace
             else Guns.Add(new HeldGun(gun));
             _inHand = Guns.Count - 1;
             Changes++;
+            _arena.Handed(this, gun, null, true);
+        }
+
+        /// <summary>Another computer says this one is in their hand.</summary>
+        internal void Hold(GunDef gun)
+        {
+            if (Spare != null && Held.Gun != gun && Spare.Gun == gun) Switch();
         }
 
         public bool Has(GunDef gun)

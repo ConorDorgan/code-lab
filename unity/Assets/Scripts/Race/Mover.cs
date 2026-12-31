@@ -634,6 +634,16 @@ namespace FootRace
         /// <summary>When a collision or something else changes it.</summary>
         public void SetVelocity(Vector3 velocity) => Velocity = velocity;
 
+        /// <summary>For someone another computer moves: only what shows.</summary>
+        public void Pose(RunnerState state, Vector3 velocity, Vector2 facing, bool slides, Vector2 wall)
+        {
+            if (state != State) Enter(state);
+            Velocity = velocity;
+            _facing = facing;
+            _wallNormal = wall;
+            IsSliding = slides;
+        }
+
         /// <summary>Clears everything carried over from before a respawn.</summary>
         public void Reset()
         {

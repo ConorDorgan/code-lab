@@ -203,6 +203,13 @@ namespace FootRace
             Reloading = Rounds < Gun.Magazine ? 1e-4f : 0;
         }
 
+        /// <summary>Fired on another computer, so only the rounds and the look of it matter here.</summary>
+        internal void Spend()
+        {
+            if (!Gun.Endless && Rounds > 0) Rounds--;
+            Shots++;
+        }
+
         /// <summary>Full again, for modes that hand out bullets.</summary>
         public void Refill() => Load(Gun.Magazine);
 

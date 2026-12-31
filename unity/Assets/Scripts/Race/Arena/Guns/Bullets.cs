@@ -73,9 +73,14 @@ namespace FootRace
         }
 
         /// <summary>Fires once: every pellet, with its own spread. `way` already has the recoil in it. `yours` is the player on this computer.</summary>
-        public void Fire(string owner, HeldGun held, Vector3 eye, Vector3 way, Vector3 barrel, bool yours)
+        public void Fire(string owner, HeldGun held, Vector3 eye, Vector3 way, Vector3 barrel, bool yours) =>
+            Fire(owner, new GunShot { Gun = held.Gun, Power = held.Power, Spread = held.Spread, Eye = eye, Way = way, Barrel = barrel }, yours, _world.Rng);
+
+        /// <summary>The same with the shot worked out already. rng says where in the spread each pellet goes.</summary>
+        public void Fire(string owner, GunShot shot, bool yours, Rng rng)
         {
-            var gun = held.Gun;
+            var gun = shot.Gun;
+            Vector3 eye = shot.Eye, way = shot.Way, barrel = shot.Barrel;
             way = Unit(way, Vector3.UnitZ);
             // Seen from behind, what's between the camera and the runner doesn't count.
             eye += way * Math.Max(0, Vector3.Dot(barrel - eye, way) - 1);
@@ -83,15 +88,15 @@ namespace FootRace
             float clear = _world.Cover(eye, toBarrel).Share;
             if (clear < 1) barrel = eye + toBarrel * Math.Max(0, clear - 0.05f); // the barrel is poking into something
 
-            float power = 0.15f + 0.85f * held.Power * held.Power;
-            _world.SoundAt(gun.ShotSound, barrel, gun.Kind == GunKind.Melee ? 25 : 75, gun.Mode == FireMode.Charge ? 0.45f + 0.55f * held.Power : 1);
+            float power = 0.15f + 0.85f * shot.Power * shot.Power;
+            _world.SoundAt(gun.ShotSound, barrel, gun.Kind == GunKind.Melee ? 25 : 75, gun.Mode == FireMode.Charge ? 0.45f + 0.55f * shot.Power : 1);
             Mark(MarkKind.Shot, gun, owner, yours, barrel, way);
             if (gun.Kickback > 0) _world.Hit(new GunHit { Shooter = owner, Target = owner, Gun = gun, Push = -way * gun.Kickback, At = barrel, From = barrel });
 
             _wounds.Clear();
             for (int i = 0; i < gun.Pellets; i++)
             {
-                var aim = held.Spread > 0 ? WeaponRules.Spread(way, held.Spread, _world.Rng.NextDouble(), _world.Rng.NextDouble()) : way;
+                var aim = shot.Spread > 0 ? WeaponRules.Spread(way, shot.Spread, rng.NextDouble(), rng.NextDouble()) : way;
                 if (gun.Speed > 0) Launch(owner, gun, power, eye, aim, barrel, yours);
                 else Ray(owner, gun, power, eye, aim, barrel, yours);
             }

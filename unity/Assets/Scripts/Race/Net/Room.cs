@@ -13,7 +13,8 @@ namespace FootRace
         public const ushort HostId = 1;
         public const double PingGap = 2, Silence = 15, JoinWait = 15;
         private const double RefuseWait = 0.5, ByeWait = 0.5;
-        private const int MostEachSecond = 120, Tries = 3, CodeLength = 5;
+        private const int MostEachSecond = 240, // twice what the quickest guns need
+             Tries = 3, CodeLength = 5;
         private const string Letters = "BCDFGHJKLMNPQRSTVWXZ"; // no vowels, so no words, and nothing that looks like a number
         private const string Prefix = "rigger-run-";
 
@@ -46,6 +47,7 @@ namespace FootRace
         private readonly IWire _wire;
         private readonly Func<double> _now;
         private readonly Func<MatchSetup> _setup;
+        private readonly Func<ArenaSetup> _arena;
         private readonly string _build;
         private readonly Func<int, int> _roll;
         private readonly List<LobbyPlayer> _players = new List<LobbyPlayer>();
@@ -56,9 +58,11 @@ namespace FootRace
         private double _since, _heardAt, _pingAt, _closeAt = -1;
         private int _tries;
 
-        /// <summary>build is anything that has to be the same on every computer, or the courses and rules would differ.</summary>
-        public Room(IWire wire, Func<double> now, Func<MatchSetup> setup, string build, Func<int, int> roll = null)
+        /// <summary>build is anything that has to be the same on every computer, or the courses and rules would differ.
+        /// arena is asked when the match starts, and gives null for courses.</summary>
+        public Room(IWire wire, Func<double> now, Func<MatchSetup> setup, string build, Func<int, int> roll = null, Func<ArenaSetup> arena = null)
         {
+            _arena = arena ?? (() => null);
             _wire = wire;
             _now = now;
             _setup = setup;
@@ -114,8 +118,9 @@ namespace FootRace
         {
             if (!IsHost || Status != LobbyStatus.Waiting) return;
             var setup = _setup();
-            if (setup.Courses.Count == 0) return;
-            var start = new Message { Type = Say.Start, From = HostId, Seed = (ulong)_roll(int.MaxValue) << 20 ^ (ulong)_roll(int.MaxValue), Setup = setup, Seats = Seats() };
+            var arena = _arena();
+            if (arena == null && setup.Courses.Count == 0) return;
+            var start = new Message { Type = Say.Start, From = HostId, Seed = (ulong)_roll(int.MaxValue) << 20 ^ (ulong)_roll(int.MaxValue), Setup = setup, Arena = arena, Seats = Seats() };
             var bytes = start.Write();
             Message.TryRead(bytes, out start); // a copy, so changing the setup afterwards can't change the host's match only
             foreach (var peer in Seated()) _wire.Send(peer, bytes, false);
@@ -192,10 +197,11 @@ namespace FootRace
             else _wire.Send(0, m.Write(), m.CanBeLost);
         }
 
-        private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End || type == Say.Picked;
+        private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End || type == Say.Picked ||
+            type == Say.Hurt || type == Say.Out || type == Say.Back || type == Say.Armed || type == Say.Given || type == Say.Item || type == Say.Scores || type == Say.Told;
         private static bool IsForOne(Say type) => type == Say.Hit || type == Say.Pull || type == Say.Place || type == Say.Effect;
-        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done || type == Say.Pick;
-        private static bool IsForOthers(Say type) => type == Say.At || type == Say.Show;
+        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done || type == Say.Pick || type == Say.Claim || type == Say.Fell;
+        private static bool IsForOthers(Say type) => type == Say.At || type == Say.Show || type == Say.Poses || type == Say.Fired;
 
         /// <summary>The host: gives a message to whoever should have it.</summary>
         private void Pass(Message m, byte[] bytes)

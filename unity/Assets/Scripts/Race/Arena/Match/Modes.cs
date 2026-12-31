@@ -54,6 +54,10 @@ namespace FootRace
         public virtual Vector3? Spot => null;
         /// <summary>Whoever is special just now: the juggernaut, or the king.</summary>
         public virtual Fighter Star => null;
+        /// <summary>More than one of them is on the hill.</summary>
+        public virtual bool IsFought => false;
+        /// <summary>Seconds until something changes for everyone.</summary>
+        public virtual float NextIn => 0;
         /// <summary>A line for the player on their screen, or null.</summary>
         public virtual string Note(Fighter you) => null;
 
@@ -61,6 +65,12 @@ namespace FootRace
         internal virtual void Begin() { }
         /// <summary>Gives someone who's just come back their guns.</summary>
         internal abstract void Arm(Fighter f);
+        /// <summary>Someone has just been handed guns, on every computer.</summary>
+        internal virtual void Armed(Fighter f) { }
+        /// <summary>Someone is given a round, on every computer.</summary>
+        internal virtual void Given(Fighter f) { }
+        /// <summary>For a guest's computer, where nothing else of this runs: how the host says things are.</summary>
+        internal virtual void Follow(Fighter star, bool fought, float next) { }
         internal virtual void Step() { }
         internal virtual void Killed(Kill kill)
         {
@@ -107,7 +117,7 @@ namespace FootRace
             var by = kill.By;
             by.Score = ++by.Rung;
             if (by.IsAlive) Arm(by);
-            if (by.Rung == _ladder.Count - 1) Arena.Tell($"{by.Name} {(by == Arena.You ? "are" : "is")} on the last gun!");
+            if (by.Rung == _ladder.Count - 1) Arena.Tell(by, "on the last gun!");
         }
 
         public override string Note(Fighter you) => GunAt(you.Rung + 1) is GunDef next ? $"Next: {next.Name}" : "Last gun!";
@@ -145,33 +155,31 @@ namespace FootRace
         private readonly double[] _emptySince = new double[Arena.Most];
         public override int Limit => 15;
 
-        internal override void Arm(Fighter f)
-        {
-            f.Arm(_gun, _club);
-            Give(f, 1);
-        }
+        internal override void Arm(Fighter f) => f.Arm(_gun, _club);
 
-        private static HeldGun Pistol(Fighter f) => f.Guns[0];
-
-        private static void Give(Fighter f, int rounds)
+        internal override void Armed(Fighter f)
         {
             Pistol(f).NoReload = true;
-            Pistol(f).Load(rounds);
+            Pistol(f).Load(1);
         }
+
+        internal override void Given(Fighter f) => Pistol(f).Load(Math.Min(Pocket, Pistol(f).Rounds + 1));
+
+        private static HeldGun Pistol(Fighter f) => f.Guns[0];
 
         internal override void Step()
         {
             foreach (var f in Arena.Fighters)
             {
                 if (!f.IsAlive || Pistol(f).Rounds > 0) { _emptySince[f.Index] = Arena.Time; continue; }
-                if (Arena.Time - _emptySince[f.Index] > Another) Give(f, 1);
+                if (Arena.Time - _emptySince[f.Index] > Another) Arena.Give(f);
             }
         }
 
         internal override void Killed(Kill kill)
         {
             base.Killed(kill);
-            if (kill.By != null && kill.By.IsAlive) Give(kill.By, Math.Min(Pocket, Pistol(kill.By).Rounds + 1));
+            if (kill.By != null && kill.By.IsAlive) Arena.Give(kill.By);
         }
 
         internal override float DamageOf(GunHit hit, Fighter by, Fighter to) => by == to ? 0 : hit.Damage > 0 ? 1000 : 0;
@@ -208,7 +216,7 @@ namespace FootRace
         private double _next;
         public GunDef Gun { get; private set; }
         /// <summary>Seconds until it changes.</summary>
-        public float NextIn => (float)Math.Max(0, _next - Arena.Time);
+        public override float NextIn => (float)Math.Max(0, _next - Arena.Time);
         public override int Limit => 20;
 
         internal override void Join(Arena arena)
@@ -219,6 +227,7 @@ namespace FootRace
         }
 
         internal override void Arm(Fighter f) => f.Arm(Gun);
+        internal override void Follow(Fighter star, bool fought, float next) => _next = Arena.Time + next;
 
         internal override void Step()
         {
@@ -237,15 +246,17 @@ namespace FootRace
     {
         private const float Tall = 2.6f;
         private float _held;
+        private bool _fought;
         /// <summary>Who's on it alone, or null.</summary>
         public Fighter King { get; private set; }
         /// <summary>More than one of them is on it.</summary>
-        public bool IsFought { get; private set; }
+        public override bool IsFought => _fought;
 
         public Hill() : base(20, GunKind.Rifle, GunKind.Smg, GunKind.Shotgun, GunKind.Pistol) { }
         public override Vector3? Spot => Arena.Map.Hill;
         public override Fighter Star => King;
         internal override void Killed(Kill kill) { } // only the hill counts
+        internal override void Follow(Fighter star, bool fought, float next) => (King, _fought) = (star, fought);
 
         public bool IsOn(Fighter f) => f.IsAlive && f.Position.Y > Arena.Map.Hill.Y - 0.6f && f.Position.Y < Arena.Map.Hill.Y + Tall && Race.Apart(f.Position, Arena.Map.Hill) <= Arena.Map.HillRadius;
 
@@ -254,7 +265,7 @@ namespace FootRace
             Fighter one = null;
             int on = 0;
             foreach (var f in Arena.Fighters) if (IsOn(f)) { one = f; on++; }
-            IsFought = on > 1;
+            _fought = on > 1;
             if (on != 1) { if (on == 0) King = null; return; }
             if (King != one)
             {
@@ -286,7 +297,8 @@ namespace FootRace
             Brute = arena.Fighters[Rng.NextInt(arena.Fighters.Count)];
         }
 
-        internal override void Begin() => Arena.Tell($"{Brute.Name} {(Brute == Arena.You ? "are" : "is")} the juggernaut!");
+        internal override void Begin() => Arena.Tell(Brute, "the juggernaut!");
+        internal override void Follow(Fighter star, bool fought, float next) => Brute = star ?? Brute;
         internal override void Arm(Fighter f) => f.Arm(ArenaGuns.Any(f == Brute ? _big : _rest, Rng), f == Brute ? null : ArenaGuns.Sidearm());
         public override bool AreFoes(Fighter a, Fighter b) => a == Brute || b == Brute;
         internal override float DamageOf(GunHit hit, Fighter by, Fighter to) => hit.Damage * (to == Brute ? Tough : 1);
@@ -304,7 +316,7 @@ namespace FootRace
                 Arm(next);
                 next.Body.Health.Heal(1000);
             }
-            Arena.Tell($"{next.Name} {(next == Arena.You ? "are" : "is")} the juggernaut!");
+            Arena.Tell(next, "the juggernaut!");
         }
 
         public override string Note(Fighter you) => Brute == you ? "You're the juggernaut!" : null;

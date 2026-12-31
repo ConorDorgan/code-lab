@@ -10,18 +10,22 @@ namespace FootRace
     public sealed class ArenaSetup
     {
         public const string Party = "party";
+        public const int MostRounds = 10;
 
         /// <summary>A mode's id, or Party for a few of them in a row.</summary>
         public string Mode = Party;
         /// <summary>A map's id, or empty for any.</summary>
         public string Map = "";
         public int Bots = 5, Rounds = 5;
+        /// <summary>With friends: bots make it up to this many. 0 for none.</summary>
+        public int Fill = 6;
         /// <summary>0 easy, 1 normal, 2 hard.</summary>
         public int Skill = 1;
     }
 
     /// <summary>
     /// What's played from the arena screen: one mode over and over, or a party of different ones, with points for each place added up over the rounds.
+    /// With friends there are always points, and with the same setup, seed and people it goes the same way on every computer.
     /// </summary>
     public sealed class ArenaGame
     {
@@ -37,7 +41,8 @@ namespace FootRace
         }
 
         public readonly ArenaSetup Setup;
-        public bool IsParty => Setup.Mode == ArenaSetup.Party;
+        public bool IsParty => IsMix || _people != null;
+        private bool IsMix => Setup.Mode == ArenaSetup.Party;
         /// <summary>Rounds finished.</summary>
         public int Played { get; private set; }
         /// <summary>The last round of a party has been played. A single mode never is.</summary>
@@ -50,6 +55,7 @@ namespace FootRace
         private readonly Rng _rng;
         private readonly int _nameFrom;
         private readonly bool _player;
+        private readonly List<Part> _people;
         private readonly List<ModeDef> _modes = new List<ModeDef>();
         private readonly List<ArenaMap> _maps = new List<ArenaMap>();
         private Guest[] _guests;
@@ -63,12 +69,32 @@ namespace FootRace
             _player = player;
         }
 
-        /// <summary>Starts the next round, or the same one again.</summary>
-        public Arena Next(Show show, bool again = false)
+        /// <summary>With friends, in the same order on every computer. Bots fill the places left.</summary>
+        public ArenaGame(ArenaSetup setup, ulong seed, IEnumerable<Part> people) : this(setup, seed)
         {
-            var mode = again && Arena != null ? Arena.Rules : IsParty ? Draw(_modes, ArenaModes.All, Arena?.Rules) : ArenaModes.Get(Setup.Mode);
+            _people = people.Take(Arena.Most).ToList();
+            var colours = Enumerable.Range(0, Arena.Most).Except(_people.Select(p => p.Colour)).ToList();
+            for (int i = 0; _people.Count < Math.Clamp(setup.Fill, 2, Arena.Most); i++)
+                _people.Add(new Part { Id = "bot " + i, Name = Bot.Names[(_nameFrom + i) % Bot.Names.Length], Colour = colours[i], IsBot = true });
+        }
+
+        /// <summary>A bot plays for them from now on.</summary>
+        public void Left(string id)
+        {
+            int at = _people.FindIndex(p => p.Id == id);
+            if (at < 0) return;
+            var part = _people[at];
+            part.IsBot = true;
+            _people[at] = part;
+        }
+
+        /// <summary>Starts the next round, or the same one again.</summary>
+        public Arena Next(Show show, bool again = false, ArenaLink link = null)
+        {
+            var mode = again && Arena != null ? Arena.Rules : IsMix ? Draw(_modes, ArenaModes.All, Arena?.Rules) : ArenaModes.Get(Setup.Mode);
             var map = again && Arena != null ? Arena.Map : string.IsNullOrEmpty(Setup.Map) ? Draw(_maps, ArenaMaps.All, Arena?.Map) : ArenaMaps.All.FirstOrDefault(m => m.Id == Setup.Map) ?? ArenaMaps.All[0];
-            Arena = new Arena(map, mode, Setup.Bots, Setup.Skill, show, _rng.NextULong(), _player, _nameFrom);
+            ulong seed = _rng.NextULong();
+            Arena = _people != null ? new Arena(map, mode, _people, Setup.Skill, show, seed, link) : new Arena(map, mode, Setup.Bots, Setup.Skill, show, seed, _player, _nameFrom);
             _counted = false;
             if (_guests == null)
             {
