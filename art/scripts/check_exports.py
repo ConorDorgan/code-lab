@@ -4,7 +4,7 @@ import os
 import bpy
 
 from kit import MODELS, ROOT, reset, triangles
-from runner import ANIMATIONS
+from runner import ANIMATIONS, game_clips
 import clothes
 import dog
 import goblin
@@ -68,8 +68,8 @@ for n in wanted:
     check_weights(bpy.data.objects[n], n)
 assert 1.4 < z[1] - z[0] < 1.9, f"runner height {z}"
 names = {a.name.split("|")[-1] if "|" in a.name else a.name for a in bpy.data.actions}
-found = {n for n in ANIMATIONS if any(n in a.name.split("|") for a in bpy.data.actions)}
-assert found == set(ANIMATIONS), f"animations {names}"
+found = {n for n in game_clips() if any(n in a.name.split("|") for a in bpy.data.actions)}
+assert found == set(game_clips()), f"animations {names}"
 check_weights(mesh, "runner.fbx")
 count, web = 3, set(f[:-4] for f in os.listdir(WEB)) - {"runner", "dog", "goblin"}
 for folder in sorted(os.listdir(MODELS)):

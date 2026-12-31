@@ -207,7 +207,7 @@ def join(objs, name):
     return obj
 
 
-def export(objs, path, animated=False):
+def export(objs, path, animated=False, step=1.0, simplify=0.0):
     """FBX set up so 1 unit is 1 metre and models face +Z in Unity."""
     path = os.path.join(MODELS, path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -220,7 +220,7 @@ def export(objs, path, animated=False):
         apply_scale_options="FBX_SCALE_UNITS", axis_forward="-Z", axis_up="Y",
         bake_space_transform=not animated, add_leaf_bones=False, mesh_smooth_type="FACE",
         bake_anim=animated, bake_anim_use_all_actions=animated, bake_anim_use_nla_strips=False,
-        bake_anim_simplify_factor=0.0)
+        bake_anim_simplify_factor=simplify, bake_anim_step=step)
 
 
 def triangles(obj):

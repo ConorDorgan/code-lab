@@ -65,12 +65,12 @@ namespace FootRace
             if (!IsOn) return;
             _cheering = true;
             _cheer = CheerFor;
-            Runner.CrossFadeInFixedTime("Victory", 0.12f, 0, 0);
         }
 
         private void OnEnable()
         {
             _cheering = false;
+            BodyMotion.On(Runner).Clear();
             Wear(Comfort.Style);
         }
 
@@ -93,11 +93,11 @@ namespace FootRace
             float pop = Mathf.Sin(_popped * 2 * Mathf.PI) * (1 - _popped) * 0.09f;
             _stand.localScale = new Vector3(1 + pop, 1 - pop, 1 + pop);
 
+            BodyMotion.On(Runner).Draw(_cheering ? "Victory" : "Idle", Vector3.zero, _stand.forward, true, Time.deltaTime);
             _cheer -= dt;
             if (_cheer > 0) return;
             _cheering = !_cheering;
             _cheer = _cheering ? CheerFor : CheerEvery;
-            Runner.CrossFadeInFixedTime(_cheering ? "Victory" : "Idle", 0.18f, 0, 0);
         }
     }
 }

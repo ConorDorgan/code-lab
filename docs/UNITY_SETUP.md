@@ -18,9 +18,9 @@ scenery, hazard and item models import correctly; the goblin hasn't been checked
 ## Model notes
 
 - 1 unit is 1 metre. Models should face +Z; check this on the first import.
-- **Runner:** `characters/runner.fbx`. Turn on Loop Time for Idle, Run, Fall, Victory, BellySlide, LedgeHang, WallRunLeft and WallRunRight. Animations play
+- **Runner:** `characters/runner.fbx`. `Editor/CharacterImport.cs` sets which animations loop. They play
   in place, so code moves the character. Recolour a player through the `Shirt`, `Shorts`, `Skin`, `Hair` and `Eye` materials (`Dresser.cs`).
-- **Moves:** pick the animation from `RunnerMotor.State`. When a slide ends, play GetUp blended with running. Each tick, look for
+- **Moves:** `Runner.PickAnimation` names what they're doing and `BodyMotion` plays it. Each tick, look for
   a ledge in front, check it with `LedgeRules.CanGrab`, and pass it in through `RunnerInput`. Only allow shoves and pick-ups while `CanAct` is true.
 - **Wall runs:** each tick, look for a `Wall` piece beside the runner, check it with `WallRules.CanRun`, and pass it in through
   `RunnerInput`. Compare `RunnerMotor.WallNormal` with the way the runner faces to choose WallRunLeft or WallRunRight (the side the wall is on).

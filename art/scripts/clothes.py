@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 
 import props
 from kit import (PALETTE, ROOT, ball, box, capsule_rings, cylinder, extrude, join, render, reset, ring, tube)
-from runner import (ANKLE, ELBOW, HEAD, KNEE, SHOULDER, THIGH, WRIST, Pose, attach, build_rig, flip, hair_cap, idle, limb, rigid, smooth, surface_patch, sweatband, torso, weigh)
+from runner import (ANKLE, ELBOW, HEAD, KNEE, SHOULDER, THIGH, WRIST, Pose, attach, build_rig, flip, hair_cap, hang, heel_to_toe, idle, limb, rigid, smooth, surface_patch, sweatband, torso, weigh)
 import runner
 
 PALETTE.update({"HiVis": "FF7A1F", "Silver": "DDE5EE", "Denim": "3C6EA8", "Leather": "7A4A2B", "Black": "23253A", "Sole": "F4EFE4", "Tongue": "F0628C", "Lip": "D9485F", "Freckle": "C9825C"})
@@ -169,7 +169,7 @@ class Kit:
 
     def shoes(self, mat="Shoe", accent="ShoeAccent", lace="Shirt", toe=True):
         for s, n in SIDES:
-            x, foot = s * .135, rigid(f"Foot.{n}")
+            x, foot = s * .135, heel_to_toe(n)
             shoe = ball("Shoe", (x, -.040, .080), (.093, .165, .082), mat, 24, 14)
             for v in shoe.data.vertices:
                 v.co.z = max(v.co.z, .035)
@@ -193,12 +193,12 @@ class Kit:
             if cuff:
                 self.add(tube("BootCuff", [(Vector((s * .132, .012, high + dz)), r, r * 1.04) for dz, r in [(-.045, .100), (-.042, .118), (.0, .124), (.010, .120), (.012, .09)]], cuff, 22), shin)
             if toe:
-                self.add(ball("ToeCap", (s * .135, -.128, .062), (.080, .082, .056), toe, 20, 10), rigid(f"Foot.{n}"))
+                self.add(ball("ToeCap", (s * .135, -.128, .062), (.080, .082, .056), toe, 20, 10), heel_to_toe(n))
         return self
 
     def bare_feet(self):
         for s, n in SIDES:
-            x, foot = s * .132, rigid(f"Foot.{n}")
+            x, foot = s * .132, heel_to_toe(n)
             f = ball("BareFoot", (x, -.035, .052), (.070, .135, .056), "Skin", 20, 12)
             for v in f.data.vertices:
                 v.co.z = max(v.co.z, .006)
@@ -391,7 +391,7 @@ def karate(k):
     k.belt("Shorts", None, .610, .018)
     k.add(ball("BeltKnot", chest(0, .610, .034), (.032, .022, .028), "Shorts", 14, 10))
     for s in (1, -1):
-        k.add(tube("BeltEnd", [(chest(s * x, z, l), .007, .022) for x, z, l in ((.010, .605, .034), (.035, .565, .036), (.050, .52, .034), (.058, .47, .036))], "Shorts", 10, power=3), rigid("Hips"))
+        k.add(tube("BeltEnd", [(chest(s * x, z, l), .007, .022) for x, z, l in ((.010, .605, .034), (.035, .565, .036), (.050, .52, .034), (.058, .47, .036))], "Shorts", 10, power=3), hang("Sash", .1))
 
 
 def pirate(k):
@@ -433,15 +433,10 @@ def hero(k):
     k.belt("Yellow", "Yellow", .575, .010)
     k.patch(star(.090, 0, .785), "Yellow", .012, name="Emblem")
 
-    def drape(co):
-        t = smooth((.66 - co.z) / .30)
-        w = {b: v * (1 - t * .5) for b, v in torso(co).items()}
-        w["Hips"] = w.get("Hips", 0) + t * .5
-        return w
     n, o = 19, []
     for z, half, back, fold in ((.965, .115, .085, .0), (.93, .165, .125, .003), (.86, .200, .180, .006), (.74, .225, .215, .010), (.60, .250, .245, .015), (.46, .275, .275, .020), (.34, .295, .300, .024), (.30, .298, .306, .025)):
         o.append([Vector(((j / (n - 1) * 2 - 1) * half, back - .085 * abs(j / (n - 1) * 2 - 1) ** 2.4 * (back / .2) + fold * math.cos((j / (n - 1)) * math.pi * 6), z)) for j in range(n)])
-    k.add(shell("Cape", o, [[p + Vector((0, -.014, 0)) for p in row] for row in o], "Shorts"), drape)
+    k.add(shell("Cape", o, [[p + Vector((0, -.014, 0)) for p in row] for row in o], "Shorts"), hang("Cape", .2))
     k.add(ring("CapeCollar", (0, .0, .962), .108, .022, "Shorts"), rigid("Chest"))
     for s in (1, -1):
         k.add(ball("Clasp", (s * .075, -.105, .945), (.020, .014, .020), "Yellow", 12, 8), rigid("Chest"))
@@ -479,7 +474,7 @@ def dino(k):
         half = .110 * math.sqrt(max(0, 1 - ((z - .735) / .19) ** 2))
         k.add(tube("BellyLine", [(chest(x * half, z - .010 * (1 - x * x), .030), .006, .006) for x in (-1, -.6, -.2, .2, .6, 1)], "ShoeAccent", 6))
     for s, n in SIDES:
-        x, foot = s * .135, rigid(f"Foot.{n}")
+        x, foot = s * .135, heel_to_toe(n)
         f = ball("DinoFoot", (x, -.045, .075), (.108, .175, .085), "Shirt", 24, 14)
         for v in f.data.vertices:
             v.co.z = max(v.co.z, .006)
@@ -487,14 +482,14 @@ def dino(k):
         for dx in (-.055, 0, .055):
             k.add(tube("Claw", [((x + dx, y, z), r, r) for y, z, r in ((-.165, .045, .026), (-.200, .040, .022), (-.232, .026, .010), (-.242, .020, .002))], "Trim", 10), foot)
     tail = [((0, .10, .56), .150, .130), ((0, .20, .50), .135, .120), ((0, .31, .43), .110, .100), ((0, .42, .375), .082, .076), ((0, .53, .350), .055, .052), ((0, .62, .355), .030, .030), ((0, .68, .37), .006, .006)]
-    k.add(tube("Tail", tail, "Shirt", 20), rigid("Hips"))
+    k.add(tube("Tail", tail, "Shirt", 20), hang("DinoTail", .3))
 
     def spike(at, way, size, fn):
         k.add(tube("Spike", [(at + way * size * t, size * .20 * (1 - t) + .003, size * .62 * (1 - t) + .003) for t in (-.25, 0, .3, .6, .85, 1)], "Shorts", 12), fn)
     for z, size in ((.92, .075), (.83, .095), (.73, .105), (.63, .100)):
         spike(chest(0, z, .020, True), Vector((0, 1, .25)).normalized(), size, torso)
     for (c, a, b), size in zip(tail[1:5], (.090, .078, .062, .046)):
-        spike(Vector(c) + Vector((0, .02, b * .9)), Vector((0, .35, 1)).normalized(), size, rigid("Hips"))
+        spike(Vector(c) + Vector((0, .02, b * .9)), Vector((0, .35, 1)).normalized(), size, hang("DinoTail", .3))
     k.add(ring("NeckRoll", (0, 0, .966), .105, .034, "Shirt"), rigid("Chest"))
 
 
@@ -770,8 +765,29 @@ def face(name):
     return f.done(f"Face_{name}")
 
 
+def flow(name, part):
+    """The bones a piece of hair follows. What lies on the skull keeps still."""
+    kind = part.name.split(".")[0]
+    if name == "Ponytail" and kind == "Tail":
+        return hang("Tail")
+    if name == "Braids" and kind in ("Plait", "Tie", "End"):
+        return hang("Plait.L" if part.data.vertices[0].co.x > 0 else "Plait.R", .2)
+    if kind in ("Back", "Hang"):
+        return hang("HairBack", .3)
+    if name == "Bob" and kind == "Hair":   # only the ends, at the back and sides
+        swing = hang("HairBack", .3)
+
+        def ends(co):
+            k = .6 * smooth((1.16 - co.z) / .14) * smooth((co.y + .10) / .20)
+            w = {b: v * k for b, v in swing(co).items()}
+            w["Head"] = w.get("Head", 0) + 1 - k
+            return w
+        return ends
+    return rigid("Head")
+
+
 def hair(name):
-    return join([weigh(p, rigid("Head")) for p in HAIR[name]()], f"Hair_{name}")
+    return join([weigh(p, flow(name, p)) for p in HAIR[name]()], f"Hair_{name}")
 
 
 def on_head(kind, name, make):
@@ -780,7 +796,7 @@ def on_head(kind, name, make):
     for i, m in enumerate(o.data.materials):   # its own eyes, not the runner's
         if m.name == "Eye":
             o.data.materials[i] = runner.material("Vinyl")
-    weigh(o, rigid("Head"))
+    weigh(o, hang("HatTip", .3) if name == "Wizard" else rigid("Head"))
     o.name = o.data.name = f"{kind}_{name}"
     return o
 
@@ -858,12 +874,13 @@ def icons(jobs):
                 "Hat": dict(hat_=name, hair_="Short", outfit_=None, turn=-20), "Extra": dict(extra_=name, hair_=None, outfit_=None, turn=-16)}[kind]
         mesh, rig = dressed(**look)
         body = [v for v in mesh.data.vertices]
+        on_top = {"Head"} | {b for d, (parent, _) in runner.DANGLES.items() if parent == "Head" for b in runner.links(d)}
         if kind != "Outfit":   # only the head
             import bmesh
             groups = {g.index: g.name for g in mesh.vertex_groups}
             bm = bmesh.new()
             bm.from_mesh(mesh.data)
-            bmesh.ops.delete(bm, geom=[v for v, src in zip(bm.verts, body) if groups[max(src.groups, key=lambda g: g.weight).group] != "Head"], context="VERTS")
+            bmesh.ops.delete(bm, geom=[v for v, src in zip(bm.verts, body) if groups[max(src.groups, key=lambda g: g.weight).group] not in on_top], context="VERTS")
             bm.to_mesh(mesh.data)
             bm.free()
         target, far = {"Outfit": ((0, 0, .60), 1.42), "Face": ((0, 0, 1.25), .76), "Hair": ((0, .02, 1.27), 1.02), "Hat": ((0, 0, 1.42), 1.22), "Extra": ((0, 0, 1.25), .76)}[kind]
@@ -876,7 +893,7 @@ def icons(jobs):
             groups = {g.index: g.name for g in mesh.vertex_groups}
             bm = bmesh.new()
             bm.from_mesh(mesh.data)
-            bmesh.ops.delete(bm, geom=[v for v, src in zip(bm.verts, body) if groups[max(src.groups, key=lambda g: g.weight).group] == "Head"], context="VERTS")
+            bmesh.ops.delete(bm, geom=[v for v, src in zip(bm.verts, body) if groups[max(src.groups, key=lambda g: g.weight).group] in on_top], context="VERTS")
             bm.to_mesh(mesh.data)
             bm.free()
             target, far = (0, .02, .50), 1.12

@@ -11,7 +11,6 @@ namespace FootRace
     {
         private const float TurnSpeed = 18, GetUpTime = 0.5f, FadeTime = 0.45f, Stride = 2.3f, StepsFrom = 4.5f, StepsHeard = 17;
         private const float NameUp = 1.95f, NameSize = 2.4f, NameGrows = 0.05f, NameNear = 3, NameFar = 32, NameWithin = 5; // the last is degrees from the crosshair
-        private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
 
         public readonly Fighter Fighter;
         /// <summary>Where they're drawn, at their feet.</summary>
@@ -27,12 +26,11 @@ namespace FootRace
         private readonly HitFlash _flash;
         private readonly Sounds _sounds;
         private readonly bool _isYou;
-        private readonly Gait _gait = new Gait();
+        private readonly BodyMotion _motion;
         private readonly List<Renderer> _parts = new List<Renderer>();
         private readonly OwnHat _hat;
         private Quaternion _turned = Quaternion.identity;
         private Vector3 _before;
-        private string _playing;
         private int _hits, _respawns, _changes = -1;
         private float _gettingUp, _walked;
         private bool _wasLimp, _hidden, _fading, _outlined;
@@ -52,6 +50,7 @@ namespace FootRace
             animator.runtimeAnimatorController = library.Runner;
             animator.applyRootMotion = false;
             animator.cullingMode = isYou ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
+            _motion = BodyMotion.On(animator);
             _flash = new HitFlash(_body, library.HitRim, library.Dissolve);
             Gun = _body.gameObject.AddComponent<GunInHand>();
             Gun.Animator = animator;
@@ -95,7 +94,7 @@ namespace FootRace
             if (back)
             {
                 _before = now;
-                _gait.Clear();
+                _motion.Clear();
                 _wasLimp = _fading = false;
                 _gettingUp = 0;
                 _flash.DissolveIn(0.35f, HitFlash.SpawnEdge);
@@ -143,15 +142,13 @@ namespace FootRace
             var velocity = new Vector3(v.X, 0, v.Z);
             float speed = velocity.magnitude;
             Animator.speed = 1;
-            Animator.SetFloat(RunSpeed, Gait.Pace(velocity, facing));
             bool runs = body.Standing != null && body.Motor.State == RunnerState.Normal && !body.Motor.IsSliding && !body.IsLimp;
-            _gait.Draw(velocity, _body.forward, runs, dt);
-            _body.rotation *= _gait.Tip;
             if (_wasLimp && !body.IsLimp) _gettingUp = GetUpTime;
             _wasLimp = body.IsLimp;
             _gettingUp = Mathf.Max(0, _gettingUp - dt);
             string clip = Cheers && body.Standing != null ? "Victory" : Runner.PickAnimation(body, speed, _gettingUp > 0);
-            if (clip != _playing) Animator.CrossFadeInFixedTime(_playing = clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
+            _motion.Draw(clip, CourseView.ToUnity(v), facing, body.Standing != null, dt);
+            _body.rotation *= _motion.Tip;
 
             // Their feet can be heard coming.
             if (_isYou || !runs || speed < StepsFrom || (_walked += speed * dt) < Stride) return;

@@ -310,29 +310,55 @@ namespace FootRace.Editor
             return library;
         }
 
-        /// <summary>One state for each clip. Runner.cs and DogView.cs choose between them.</summary>
+        /// <summary>One state for each clip, except that the runner's ways of walking and running are blended by speed. BodyMotion.cs and DogView.cs choose between them.</summary>
         private static AnimatorController Controller(string model, string name)
         {
             Directory.CreateDirectory("Assets/Animations");
             string path = $"Assets/Animations/{name}.controller";
             AssetDatabase.DeleteAsset(path);
             var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
-            controller.AddParameter(new AnimatorControllerParameter { name = "RunSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1 });
+            controller.AddParameter(new AnimatorControllerParameter { name = BodyMotion.Pace, type = AnimatorControllerParameterType.Float, defaultFloat = 1 });
             var states = controller.layers[0].stateMachine;
-            var clips = AssetDatabase.LoadAllAssetsAtPath(model).OfType<AnimationClip>();
-            if (model == CharacterImport.Runner) clips = clips.Concat(LowPoses.Make(controller));
-            foreach (var clip in clips.Where(c => !c.name.StartsWith("__preview__")).OrderBy(c => c.name))
+            var clips = AssetDatabase.LoadAllAssetsAtPath(model).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).OrderBy(c => c.name).ToList();
+            bool runner = model == CharacterImport.Runner;
+            if (runner)
+            {
+                controller.AddParameter(BodyMotion.Speed, AnimatorControllerParameterType.Float);
+                controller.AddParameter(BodyMotion.Air, AnimatorControllerParameterType.Float);
+                foreach (var gaits in new[] { BodyMotion.Ahead, BodyMotion.Behind })
+                {
+                    var tree = new BlendTree { name = gaits == BodyMotion.Ahead ? "Run" : "RunBack", blendParameter = BodyMotion.Speed, useAutomaticThresholds = false, hideFlags = HideFlags.HideInHierarchy };
+                    AssetDatabase.AddObjectToAsset(tree, controller);
+                    foreach (var (name_, speed, time) in gaits)
+                    {
+                        var clip = clips.First(c => c.name == name_);
+                        if (Mathf.Abs(clip.length - time) > 0.01f) throw new System.InvalidOperationException($"{name_} is {clip.length} s long, not {time}");
+                        tree.AddChild(clip, speed);
+                        clips.Remove(clip);
+                    }
+                    var state = states.AddState(tree.name);
+                    state.motion = tree;
+                    state.writeDefaultValues = state.speedParameterActive = true;
+                    state.speedParameter = BodyMotion.Pace;
+                }
+            }
+            foreach (var clip in clips)
             {
                 var state = states.AddState(clip.name);
                 state.motion = clip;
                 state.writeDefaultValues = true;
                 if (clip.name == "Idle") states.defaultState = state;
                 if (clip.name == "Lunge") state.speed = clip.length / (float)(DogPack.CrouchTime + DogPack.LungeTime);
-                if (clip.name != "Run") continue;
-                state.speedParameter = "RunSpeed";
+                if (runner && clip.name.StartsWith("Jump"))
+                {
+                    state.timeParameter = BodyMotion.Air;
+                    state.timeParameterActive = true;
+                }
+                if (clip.name != "Run" && clip.name != "CrouchWalk" && !clip.name.StartsWith("WallRun")) continue;
+                state.speedParameter = BodyMotion.Pace;
                 state.speedParameterActive = true;
             }
-            if (model == CharacterImport.Runner) Arms(controller);
+            if (runner) Arms(controller);
             AssetDatabase.SaveAssets();
             return controller;
         }

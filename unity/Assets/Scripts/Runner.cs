@@ -3,12 +3,11 @@ using UnityEngine;
 
 namespace FootRace
 {
-    /// <summary>Draws the player's runner, with the animations editor/runner.js picks. RunnerBody decides where it is.</summary>
+    /// <summary>Draws the player's runner, with BodyMotion. RunnerBody decides where it is.</summary>
     public sealed class Runner : MonoBehaviour
     {
         private const float TurnSpeed = 16;
-        private const float MostSquash = 0.3f, FastLanding = 18, SquashTime = 0.32f, GetUpTime = 0.5f;
-        private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
+        private const float MostSquash = 0.13f, FastLanding = 18, SquashTime = 0.32f, GetUpTime = 0.5f;
 
         public Animator Animator;
 
@@ -25,7 +24,7 @@ namespace FootRace
         private SkinnedMeshRenderer[] _skins;
         private float _gettingUp;
         private Quaternion _turned = Quaternion.identity; // before leaning
-        private readonly Gait _gait = new Gait();
+        private BodyMotion _motion;
         private HitFlash _flash;
         private OwnHat _hat;
         private Vector3? _size;
@@ -37,6 +36,7 @@ namespace FootRace
             _hits = body.Hits;
             Animator.keepAnimatorStateOnDisable = true; // it's put away while an arena is played
             _size ??= Animator.transform.localScale;
+            _motion = BodyMotion.On(Animator);
             _flash ??= new HitFlash(Animator.transform, hitRim, dissolve);
             Cut(spawnIn: false);
             Animator.transform.rotation = _turned = Quaternion.LookRotation(Facing());
@@ -82,17 +82,12 @@ namespace FootRace
 
             var motor = _body.Motor;
             var velocity = new Vector3(motor.Velocity.X, 0, motor.Velocity.Z);
-            Animator.SetFloat(RunSpeed, Gait.Pace(velocity, facing));
-            _gait.Draw(velocity, model.forward, _body.Standing != null && motor.State == RunnerState.Normal && !motor.IsSliding && !_body.IsLimp, dt);
-            model.rotation *= _gait.Tip;
-
             if (_wasLimp && !_body.IsLimp) _gettingUp = GetUpTime;
             _wasLimp = _body.IsLimp;
             _gettingUp = Mathf.Max(0, _gettingUp - dt);
-            string clip = PickAnimation(_body, velocity.magnitude, _gettingUp > 0);
-            if (clip == Playing) return;
-            Animator.CrossFadeInFixedTime(clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
-            Playing = clip;
+            Playing = PickAnimation(_body, velocity.magnitude, _gettingUp > 0);
+            _motion.Draw(Playing, CourseView.ToUnity(_body.Velocity), facing, _body.Standing != null, dt);
+            model.rotation *= _motion.Tip;
         }
 
         /// <summary>Leaves only their shadow, for seeing through their eyes.</summary>
@@ -116,7 +111,7 @@ namespace FootRace
             _gettingUp = 0;
             if (spawnIn) _flash.DissolveIn(0.35f, HitFlash.SpawnEdge);
             else _flash.Stop();
-            _gait.Clear();
+            _motion.Clear();
             Cuts++;
         }
 

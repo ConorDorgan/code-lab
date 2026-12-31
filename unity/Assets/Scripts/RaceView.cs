@@ -355,7 +355,8 @@ namespace FootRace
         private readonly Animator _animator;
         private Vector3 _before;
         private readonly HitFlash _flash;
-        private bool _down, _outlined, _wasGone, _dissolvingOut;
+        private bool _outlined, _wasGone, _dissolvingOut;
+        private readonly BodyMotion _motion;
         private float _goneFor;
         private int _hits;
 
@@ -370,6 +371,7 @@ namespace FootRace
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;
             _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms; // out of view they needn't move their bones
+            _motion = BodyMotion.On(_animator);
             _flash = new HitFlash(_body, library.HitRim, library.Dissolve);
 
             _bar = new GameObject("Health").transform;
@@ -411,13 +413,9 @@ namespace FootRace
             if (_body.gameObject.activeSelf != near)
             {
                 _body.gameObject.SetActive(near);
-                _down = false; // the animator starts from Idle again
+                _motion.Clear(); // the animator starts from Idle again
             }
-            if (near && _down != _dummy.IsLimp)
-            {
-                _down = _dummy.IsLimp;
-                _animator.CrossFadeInFixedTime(_down ? "Fall" : "Idle", 0.05f, 0, 0);
-            }
+            if (near) _motion.Draw(_dummy.IsLimp ? "Fall" : "Idle", Vector3.zero, _body.forward, !_dummy.IsLimp, dt);
 
             float health = Mathf.Max(0.001f, _dummy.Health.Current / _dummy.Health.Most);
             bool hurt = near && health < 1;

@@ -10,7 +10,6 @@ namespace FootRace
     {
         private const float Near = 160, TurnSpeed = 16, RaiseSpeed = 14;
         private const float BarWide = 0.9f, BarTall = 0.13f, BarUp = 1.75f, NameUp = 2.05f, NameSize = 2.6f, NameGrows = 0.05f, NameNear = 3.5f; // closer than this the name would only be in the way
-        private static readonly int RunSpeed = UnityEngine.Animator.StringToHash("RunSpeed");
 
         public Vector3 Shown { get; private set; }
         /// <summary>Where the rope they throw starts.</summary>
@@ -24,10 +23,10 @@ namespace FootRace
         private readonly Animator _animator;
         private readonly TextMeshPro _name;
         private readonly HitFlash _flash;
-        private readonly Gait _gait = new Gait();
+        private readonly BodyMotion _motion;
         private Quaternion _turned = Quaternion.identity; // before leaning
         private Vector3 _before;
-        private string _playing, _arms;
+        private string _arms;
         private Transform _held;
         private ItemDef _holding;
         private WeaponDef _weapon;
@@ -48,6 +47,7 @@ namespace FootRace
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;
             _animator.keepAnimatorStateOnDisable = true;
+            _motion = BodyMotion.On(_animator);
             _flash = new HitFlash(_body, library.HitRim, library.Dissolve);
             var bones = _animator.GetComponentsInChildren<Transform>();
             _right = bones.First(b => b.name == "Hand.R");
@@ -92,6 +92,7 @@ namespace FootRace
             if (!near) { _club.End(); _swings = Ghost.Swings; return; }
 
             if (_outlined != (target == Ghost)) Outlines.Set(_body, (_outlined = !_outlined) ? Outlines.Target : null);
+            if (teleported) _motion.Clear();
             if (teleported) _flash.DissolveIn(0.38f, HitFlash.SpawnEdge);
             if (_hits != Ghost.Hits) _flash.Start();
             _hits = Ghost.Hits;
@@ -119,13 +120,10 @@ namespace FootRace
         {
             _animator.speed = Ghost.Effects.Frozen > 0 ? 0 : 1;
             var velocity = CourseView.ToUnity(Ghost.Velocity);
-            velocity.y = 0;
-            _animator.SetFloat(RunSpeed, Gait.Pace(velocity, facing));
             string clip = Ghost.Animation;
-            _gait.Draw(velocity, _body.forward, clip == "Run" || clip == "Idle", dt);
-            _body.rotation *= _gait.Tip;
             if (!_animator.HasState(0, UnityEngine.Animator.StringToHash(clip))) clip = "Idle"; // the name came over the network
-            if (clip != _playing) _animator.CrossFadeInFixedTime(_playing = clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
+            _motion.Draw(clip, velocity, facing, OnGround(clip), dt);
+            _body.rotation *= _motion.Tip;
 
             if (_holding != Ghost.Item) Hold(Ghost.Item);
             bool upright = clip == "Run" || clip == "Idle" || clip == "Jump" || clip == "Fall" || clip == "Slide" || clip == "Crouch" || clip == "CrouchWalk" || clip.StartsWith("WallRun", System.StringComparison.Ordinal);
@@ -140,6 +138,8 @@ namespace FootRace
             string state = HandsView.AimState(_weapon);
             if (_arms != state) _animator.Play(_arms = state, HandsView.Arms, HandsView.IsDrawn(_weapon) ? HandsView.DrawnAt : 0);
         }
+
+        private static bool OnGround(string clip) => clip != "Jump" && clip != "Fall" && clip != "Dive" && !clip.StartsWith("Ledge", System.StringComparison.Ordinal) && !clip.StartsWith("WallRun", System.StringComparison.Ordinal);
 
         private void Hold(ItemDef item)
         {

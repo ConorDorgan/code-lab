@@ -15,7 +15,19 @@ WRIST = Vector((0.515, 0, 0.61))
 THIGH = Vector((0.115, 0, 0.50))
 KNEE = Vector((0.125, -0.005, 0.30))
 ANKLE = Vector((0.13, 0.01, 0.10))
+BALL = Vector((0.133, -0.10, 0.03))   # of the foot, where the toes bend
 HEAD = Vector((0, -0.01, 1.255))
+# What hangs loose, from where it's fixed to its end, and the bone it hangs from. It keeps still in the clips; Dangle.cs swings it in the game.
+DANGLES = {
+    "HairBack": ("Head", [(0, .13, 1.25), (0, .185, 1.06), (0, .20, .87), (0, .20, .69)]),
+    "Tail": ("Head", [(0, .16, 1.50), (0, .33, 1.65), (0, .43, 1.48), (0, .44, 1.25)]),
+    "Plait.L": ("Head", [(.285, -.02, 1.21), (.30, -.035, 1.05), (.31, -.055, .88), (.292, -.08, .67)]),
+    "Plait.R": ("Head", [(-.285, -.02, 1.21), (-.30, -.035, 1.05), (-.31, -.055, .88), (-.292, -.08, .67)]),
+    "HatTip": ("Head", [(0, .01, 1.70), (0, .05, 1.90), (0, .18, 2.07)]),
+    "Cape": ("Chest", [(0, .09, .94), (0, .175, .78), (0, .235, .60), (0, .275, .44), (0, .30, .29)]),
+    "DinoTail": ("Hips", [(0, .10, .55), (0, .31, .43), (0, .50, .355), (0, .68, .37)]),
+    "Sash": ("Hips", [(.012, -.20, .60), (.045, -.215, .53), (.058, -.215, .46)]),
+}
 GRIP = 0.09   # from the wrist to the middle of whatever the hand is holding
 
 
@@ -49,6 +61,48 @@ def limb(a, joint, upper, lower, width):
     def fn(co):
         t = smooth((co - joint).dot(d) / width + 0.5)
         return {upper: 1 - t, lower: t}
+    return fn
+
+
+def heel_to_toe(side):
+    """Feet bend at the ball."""
+    def fn(co):
+        t = smooth((BALL.y + .035 - co.y) / .07)
+        return {f"Foot.{side}": 1 - t, f"Toe.{side}": t}
+    return fn
+
+
+def links(name):
+    """The bones of something that hangs loose, from the top."""
+    kind, _, side = name.partition(".")
+    return [f"{kind}{i + 1}" + ("." + side if side else "") for i in range(len(DANGLES[name][1]) - 1)]
+
+
+def hang(name, stiff=0.0, base=None):
+    """Follow something that hangs loose. The first `stiff` of its first bone keeps with what it hangs from, or with base(position)."""
+    parent, points = DANGLES[name]
+    bones, points = links(name), [Vector(p) for p in points]
+
+    def fn(co):
+        best = None   # how far along, in bones
+        for i, (a, b) in enumerate(zip(points, points[1:])):
+            t = (co - a).dot(b - a) / (b - a).length_squared
+            t = max(-1.0 if i == 0 else 0.0, min(1.0, t))
+            far = (co - a.lerp(b, max(0, t))).length
+            if best is None or far < best[0] - 1e-6:
+                best = far, i + t
+        at = best[1]
+        loose = smooth((at - stiff) / .5 + .5) if at < stiff + .25 else 1
+        w = {b: v * (1 - loose) for b, v in (base(co) if base else {parent: 1}).items()}
+        i = max(0, min(len(bones) - 1, int(at)))
+        past = at - i - .5   # shared half and half at each joint
+        near, share = i + (1 if past > 0 else -1), smooth(abs(past)) if abs(past) < .5 else .5
+        if not 0 <= near < len(bones):
+            near, share = i, 0
+        for b, v in ((bones[i], 1 - share), (bones[near], share)):
+            if v:
+                w[b] = w.get(b, 0) + v * loose
+        return w
     return fn
 
 
@@ -252,7 +306,12 @@ def build_rig():
         bone(f"Hand.{side}", m(WRIST), m(WRIST) + d * .12, f"LowerArm.{side}")
         bone(f"UpperLeg.{side}", m(THIGH), m(KNEE), "Hips")
         bone(f"LowerLeg.{side}", m(KNEE), m(ANKLE), f"UpperLeg.{side}")
-        bone(f"Foot.{side}", m(ANKLE), m(Vector((.13, -.14, .03))), f"LowerLeg.{side}")
+        bone(f"Foot.{side}", m(ANKLE), m(BALL), f"LowerLeg.{side}")
+        bone(f"Toe.{side}", m(BALL), m(Vector((.135, -.20, .03))), f"Foot.{side}")
+    for name, (parent, points) in DANGLES.items():
+        for link, a, b in zip(links(name), points, points[1:]):
+            bone(link, a, b, parent)
+            parent = link
     bpy.ops.object.mode_set(mode="OBJECT")
     for p in rig.pose.bones:
         p.rotation_mode = "QUATERNION"
@@ -287,6 +346,55 @@ class Pose:
         self.turn(f"UpperLeg.{side}", R(math.radians(-swing), 3, "X") @ R(math.radians(-s * out), 3, "Y"))
         self.turn(f"LowerLeg.{side}", R(math.radians(knee), 3, "X"))
         self.turn(f"Foot.{side}", R(math.radians(foot), 3, "X"))
+
+    def toes(self, side, bend=0):
+        self.turn(f"Toe.{side}", Matrix.Rotation(math.radians(bend), 3, "X"))
+
+    def shoulder(self, side, lift=0, ahead=0):
+        s = 1 if side == "L" else -1
+        self.turn(f"Shoulder.{side}", Matrix.Rotation(math.radians(-s * ahead), 3, "Z") @ Matrix.Rotation(math.radians(-s * lift), 3, "Y"))
+
+    def foot(self, side, wide, ahead, high=0.0, point=0.0, out=5, turn=None):
+        """Put a foot somewhere, with the leg bent to reach. Pose the hips first. ahead and wide are where the ball of the foot is from the middle,
+        and high is how far its lowest part is off the ground. point tips the toes down, or up when it's negative, and they stay flat on the ground
+        while the heel lifts. out is the way the knee faces."""
+        s = 1 if side == "L" else -1
+        m = (lambda v: Vector(v)) if s > 0 else flip
+        R = Matrix.Rotation
+        th, kn, an, ball_ = m(THIGH), m(KNEE), m(ANKLE), m(BALL)
+        a = math.radians(point)
+        yaw = R(math.radians(s * (out * .6 if turn is None else turn)), 3, "Z")
+        foot = yaw @ R(a, 3, "X")
+        at = Vector((s * wide, -ahead, BALL.z + high + max(0, .215 * math.sin(-a))))
+        ankle = at + foot @ (an - ball_)
+        knee_way = R(math.radians(s * out), 3, "Z") @ Vector((0, -1, 0))
+        ground = getattr(self, "ground", None)
+        if ground:
+            ankle, knee_way, foot = ground @ ankle, ground.to_3x3() @ knee_way, ground.to_3x3() @ foot
+        hips = self.moved("Hips")
+        hip = hips @ th
+        a_, b_ = (kn - th).length, (an - kn).length
+        far = ankle - hip
+        most = (a_ + b_) * .998
+        self.missed = max(getattr(self, "missed", 0), far.length - most)
+        c = min(far.length, most)
+        far = far.normalized()
+        along = (a_ * a_ - b_ * b_ + c * c) / (2 * c)
+        bend = (knee_way - far * knee_way.dot(far)).normalized()
+        knee = hip + far * along + bend * math.sqrt(max(0, a_ * a_ - along * along))
+        n = bend.cross(far).normalized()   # the hinge
+
+        def frame(d, n):
+            n = (n - d * n.dot(d)).normalized()
+            return Matrix((d, n, d.cross(n))).transposed()
+
+        rest_n = Vector((1, 0, 0))
+        upper = frame((knee - hip).normalized(), n) @ frame((kn - th).normalized(), rest_n).transposed()
+        lower = frame((hip + far * c - knee).normalized(), n) @ frame((an - kn).normalized(), rest_n).transposed()
+        self.turn(f"UpperLeg.{side}", hips.to_3x3().inverted() @ upper)
+        self.turn(f"LowerLeg.{side}", upper.inverted() @ lower)
+        self.turn(f"Foot.{side}", lower.inverted() @ foot)
+        self.toes(side, -point * (1 - .75 * smooth(high / .10)) if point > 0 else 0)
 
     def arm(self, side, swing=0, raise_=0, elbow=0, hand=0):
         """raise_ lifts the arm sideways: 0 hangs straight down, 90 points outwards, 180 straight up."""
@@ -605,13 +713,20 @@ LOOPS = ("Idle", "Run", "Fall", "Victory", "BellySlide", "LedgeHang", "WallRunLe
          "PistolAim", "RifleAim", "SpearAim")
 
 
-def build_animations(rig, clips=ANIMATIONS):
+def game_clips():
+    """What the Unity game plays: the newer moves, and the older clips they don't replace."""
+    from motion import MOVES
+    return {**ANIMATIONS, **MOVES}
+
+
+def build_animations(rig, clips=ANIMATIONS, step=1.0):
+    """step is how many frames there are between keys."""
     rig.animation_data_create()
     for name, (fn, frames) in clips.items():
         action = bpy.data.actions.new(name)
         action.use_fake_user = True
         rig.animation_data.action = action
-        for f in range(frames + 1):
+        for f in (i * step for i in range(round(frames / step) + 1)):
             fn(Pose(rig), f / frames)
             for p in rig.pose.bones:
                 p.keyframe_insert("rotation_quaternion", frame=f)
@@ -658,8 +773,9 @@ if __name__ == "__main__":
     meshes = [build_body()] + clothes.everything()
     for m in meshes:
         attach(m, rig)
-    build_animations(rig)
+    build_animations(rig, game_clips(), .5)
     if "--check" in sys.argv:
-        check_animations(rig)
+        from motion import LOOPS as MOVING
+        check_animations(rig, game_clips(), LOOPS + MOVING)
     print("triangles", {m.name: triangles(m) for m in meshes})
-    export([rig] + meshes, "characters/runner.fbx", animated=True)
+    export([rig] + meshes, "characters/runner.fbx", animated=True, step=.5, simplify=.1)

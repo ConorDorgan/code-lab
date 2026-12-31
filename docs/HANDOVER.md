@@ -30,8 +30,14 @@ For the Claude session that carries on from the browser version. Read this, then
 - `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings (sound and controls in the Settings screen; kept on the computer, not
   part of the match). Landings squash the runner (`Runner.Squash`). All of it is drawing only: the shake never moves the aim, and nothing slows time on a hit,
   because that would put online players out of step.
-- `Gait.cs` sets how fast the Run clip plays and leans runners into starts, stops and bends, for friends online too. The clip itself is `STRIDE` in
-  `art/scripts/runner.py`. The owner hated the first run (short, scuttling steps), so keep the strides long. The browser version still has the old one.
+- `Motion/BodyMotion.cs` is how every runner moves (yours, friends', arena fighters, dummies, the title's). It's told what they're doing (`Runner.PickAnimation`, the
+  names friends send) and picks the clip: walk to sprint by speed, running backwards, skids, which foot a jump leaves from, landings, fidgets. Changes of clip don't
+  cross-fade: the old pose's difference and speed die away (`Flow`). It also turns the hips and stride towards where they go while the chest faces ahead (`Turn`), keeps
+  standing feet planted until they step (`Stand`), bends the knees on landing (`Sink`) and leans. Everything is after the animator and before arms and limp bodies.
+  `Motion/Dangle.cs` swings hair, braids, capes, tails and belts last of all.
+- The clips are made in `art/scripts/motion.py` from where the feet are, so they don't slide. If a gait's speed or time changes there, change `BodyMotion.Ahead` or
+  `Behind` too; rebuilding the scene checks the times. The owner hated an early run (short, scuttling steps), so keep the strides long: 0.53 s for both steps at 8 m/s.
+  The browser version still has the older clips, in `runner.py`.
 - Crumbling platforms fall in the slabs they're modelled with: `Editor/Slabs.cs` takes the models apart when the scene is rebuilt, and `CourseView.Crumble`
   drops the pieces. The Unity Mesh Fracture package was tried for this and left out, because it gives every piece one colour and cuts at random.
 - One thing was added to `core` for this: `RunnerMotor.Facing` can now be set, because aiming and shoving turn the runner.
@@ -104,7 +110,7 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 - Going faster than a run (8 m/s) takes skill, and never passes `Mover.MostSpeed` (1.6 times). Ctrl or C slides feet first: a burst, once every 1.1 s, that wears off and can be let
   go or jumped out of at any time with its speed kept. Jumping within 0.1 s of landing keeps all speed and adds a little (`Hop`). Sliding out of a fall turns some of it into
   speed. Fast turns in the air, vaults and wall runs keep speed too, but a kick off a wall steers as before, because the courses' gaps rely on it. A slide is `Mover.IsSliding` with the state
-  still `Normal`, so shooting and pick-ups work. Held too slow to slide, the same key crouches (`Mover.IsCrouching`). `Editor/LowPoses.cs` makes the animations, and friends see it because animation names are sent.
+  still `Normal`, so shooting and pick-ups work. Held too slow to slide, the same key crouches (`Mover.IsCrouching`). Friends see it because animation names are sent.
 - `Race/LimpRules.cs`: a push of 5 m/s or more knocks someone limp for 0.65 to 1.5 s, by how hard it was, and never over 1.9 s of hits in a row. Pressing jump on the
   ground gets them up sooner. For 1.5 s after getting up, hits only stagger them. Weaker pushes, like a pistol's, always do.
   Someone limp is still only a position, a velocity and `IsLimp`, so that's all online play has to send.
