@@ -78,7 +78,7 @@ namespace FootRace
             var motor = _body.Motor;
             var velocity = new Vector3(motor.Velocity.X, 0, motor.Velocity.Z);
             Animator.SetFloat(RunSpeed, Gait.Pace(velocity, facing));
-            _gait.Draw(velocity, model.forward, _body.Standing != null && motor.State == RunnerState.Normal && !_body.IsLimp, dt);
+            _gait.Draw(velocity, model.forward, _body.Standing != null && motor.State == RunnerState.Normal && !motor.IsSliding && !_body.IsLimp, dt);
             model.rotation *= _gait.Tip;
 
             if (_wasLimp && !_body.IsLimp) _gettingUp = GetUpTime;
@@ -121,6 +121,7 @@ namespace FootRace
             if (_body.IsLimp) return "Fall"; // the body hides it
             if (motor.IsStunned) return "Stumble";
             if (_body.IsShoving) return "Shove";
+            if (motor.IsSliding) return "Slide";
             if (!grounded) return motor.Velocity.Y > 0 ? "Jump" : "Fall";
             return speed > 0.5f ? "Run" : _gettingUp > 0 ? "GetUp" : "Idle";
         }

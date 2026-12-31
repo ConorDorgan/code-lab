@@ -87,6 +87,10 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 - `Race/Mover.cs` replaces core's `RunnerMotor`, with the same jump, dive, ledge and wall reach or a little more, since core's checker decides which gaps
   are allowed. It has speeding up, braking and skids, smooth turns, coyote time, early jump presses, short and long jumps, momentum from sliding
   platforms, vaulting low ledges, heavy landings, and wall runs that rise, hold and kick off. The ground is all flat boxes, so it has nothing for slopes.
+- Going faster than a run (8 m/s) takes skill, and never passes `Mover.MostSpeed` (1.6 times). Ctrl or C slides feet first: a burst, once every 1.1 s, that wears off and can be let
+  go or jumped out of at any time with its speed kept. Jumping within 0.1 s of landing keeps all speed and adds a little (`Hop`). Sliding out of a fall turns some of it into
+  speed. Fast turns in the air, vaults and wall runs keep speed too, but a kick off a wall steers as before, because the courses' gaps rely on it. A slide is `Mover.IsSliding` with the state
+  still `Normal`, so shooting and pick-ups work. `Editor/SlidePose.cs` makes its animation, and friends see it because animation names are sent.
 - `Race/LimpRules.cs`: a push of 5 m/s or more knocks someone limp for 0.65 to 1.5 s, by how hard it was, and never over 1.9 s of hits in a row. Pressing jump on the
   ground gets them up sooner. For 1.5 s after getting up, hits only stagger them. Weaker pushes, like a pistol's, always do.
   Someone limp is still only a position, a velocity and `IsLimp`, so that's all online play has to send.

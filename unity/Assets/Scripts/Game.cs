@@ -269,9 +269,12 @@ namespace FootRace
             {
                 Move = new Flat(ahead.Y, -ahead.X) * Controls.Stick.x + ahead * Controls.Stick.y,
                 Jump = Controls.TakeJump(), JumpHeld = Controls.JumpHeld, Dive = Controls.TakeDive(), Shove = Controls.TakeShove(),
-                Use = Controls.TakeUse(), Switch = Controls.TakeSwitch(), Aim = Controls.AimHeld, Hook = Controls.TakeHook()
+                Use = Controls.TakeUse(), Switch = Controls.TakeSwitch(), Aim = Controls.AimHeld, Slide = Controls.SlideHeld, Hook = Controls.TakeHook()
             };
         }
+
+        private const float Rush = 13; // most degrees the view widens by
+        private float _rush, _dust;
 
         /// <summary>Moves everything on by one tick.</summary>
         public void Step(Orders orders)
@@ -291,8 +294,18 @@ namespace FootRace
             Runner.Draw(part, dt);
             Hands.Draw(dt);
             _things.Draw(part, dt, Runner.Shown, camera, Hands.Barrel);
+            SlideDust(dt);
             _show.Draw(dt);
             Hud.Show(Race.Clock, Race.You.Health.Current, Race.You.Health.Most, !Race.Started);
+        }
+
+        /// <summary>Dust from under their feet while they slide.</summary>
+        private void SlideDust(float dt)
+        {
+            if (!Race.You.Motor.IsSliding || (_dust -= dt) > 0) return;
+            _dust = 0.05f;
+            var v = Race.You.Velocity;
+            _show.Dust(Race.You.Position + new System.Numerics.Vector3(v.X, 0, v.Z) * 0.04f + System.Numerics.Vector3.UnitY * 0.08f);
         }
 
         /// <summary>After the finish, swings the camera round to the runner's face with the course they've just run behind them.</summary>
@@ -316,7 +329,11 @@ namespace FootRace
             _cuts = Runner.Cuts;
             var (eye, way) = Race.Aim.View(runner);
             Camera.transform.SetPositionAndRotation(CourseView.ToUnity(eye), Quaternion.LookRotation(CourseView.ToUnity(way)));
-            Camera.fieldOfView = Mathf.Atan(Mathf.Tan(Picture.Now.View * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
+            // The view widens past running speed, so slides and hops feel as fast as they are.
+            var going = Race.You.Velocity;
+            float over = Mathf.InverseLerp(1.08f, Mover.MostSpeed, Mathf.Sqrt(going.X * going.X + going.Z * going.Z) / Race.You.Motor.Stats.MoveSpeed);
+            _rush = Mathf.Lerp(_rush, over * (1 - Race.Aim.Blend) * Comfort.Shake, 1 - Mathf.Exp(-Time.deltaTime * 6));
+            Camera.fieldOfView = Mathf.Atan(Mathf.Tan((Picture.Now.View + Rush * _rush) * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
             LookBack(at);

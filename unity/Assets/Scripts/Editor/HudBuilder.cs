@@ -277,7 +277,7 @@ namespace FootRace.Editor
 
         private static void Tips(Hud hud, Transform race)
         {
-            hud.Hint = Tip("Controls", race, 40, 850, "#W", "#A", "#S", "#D", "Run", "#Space", "Jump", "#E", "Dive", "#F", "Shove");
+            hud.Hint = Tip("Controls", race, 40, 1010, "#W", "#A", "#S", "#D", "Run", "#Space", "Jump", "#Ctrl", "Slide", "#E", "Dive", "#F", "Shove");
             hud.WallTip = Tip("Wall Tip", race, 150, 860, "#Space", "Jump at the wall to run along it, and again to leap off");
             hud.LimpTip = Tip("Limp Tip", race, 150, 420, "#Space", "Get up sooner");
             hud.BoxTip = Tip("Box Tip", race, 150, 640, "@box", "Run through a box to get a pick-up");

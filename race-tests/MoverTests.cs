@@ -33,8 +33,9 @@ namespace FootRace.Tests
                 Step(default); // standing
             }
 
-            public void Step(Vector2 move, bool press = false, bool held = false, bool dive = false)
+            public void Step(Vector2 move, bool press = false, bool held = false, bool dive = false, bool slide = false)
             {
+                Motor.WantsSlide = slide;
                 At += Motor.Step(new RunnerInput { Move = move, JumpPressed = press, JumpHeld = held, DivePressed = dive, Grounded = Grounded }, Tick, Carried);
                 float floor = At.Z > Edge ? Ground : 0;
                 Grounded = Motor.Velocity.Y <= 0 && At.Y <= floor && At.Y > floor - 0.6f;
@@ -146,6 +147,128 @@ namespace FootRace.Tests
             for (int i = 0; i < 30; i++) f.Step(default, false, true);
             f.Step(default, true, true);
             Assert.True(f.Motor.Velocity.Y > 8, "double jump");
+        }
+
+        /// <summary>Runs up to full speed.</summary>
+        private static Field Running()
+        {
+            var f = new Field();
+            f.Until(() => f.Speed >= 7.95f, North);
+            return f;
+        }
+
+        /// <summary>Jumps, comes down, waits, and says how fast they left the ground.</summary>
+        private static void Hop(Field f, int late = 0)
+        {
+            f.Step(North, true, true);
+            f.Until(() => f.Grounded, North, true);
+            for (int i = 0; i < late; i++) f.Step(North);
+        }
+
+        [Fact]
+        public void ASlideStartsWithABurstAndWearsOff()
+        {
+            var f = Running();
+            f.Step(North, slide: true);
+            Assert.True(f.Motor.IsSliding && f.Motor.CanAct);
+            Assert.InRange(f.Speed, 10, 11.4f);
+            int n = 0;
+            while (f.Motor.IsSliding && n < 300) { f.Step(North, slide: true); n++; }
+            _say.WriteLine($"slid for {n * Tick:0.00} s");
+            Assert.InRange(n * Tick, 1, 1.6f);
+            for (int i = 0; i < 60; i++) f.Step(North, slide: true);
+            Assert.False(f.Motor.IsSliding); // holding on doesn't start another
+            Assert.InRange(f.Speed, 7.9f, 8.1f);
+        }
+
+        [Fact]
+        public void LettingGoOfASlideKeepsItsSpeed()
+        {
+            var f = Running();
+            for (int i = 0; i < 6; i++) f.Step(North, slide: true);
+            float was = f.Speed;
+            f.Step(North);
+            Assert.False(f.Motor.IsSliding);
+            Assert.True(f.Speed > was - 0.2f, $"{was} to {f.Speed}");
+            for (int i = 0; i < 12; i++) f.Step(North);
+            Assert.True(f.Speed > 8.8f, $"{f.Speed}");
+        }
+
+        [Fact]
+        public void JumpingOutOfASlideCarriesItsSpeed()
+        {
+            var f = Running();
+            for (int i = 0; i < 4; i++) f.Step(North, slide: true);
+            f.Step(North, true, true, false, true);
+            Assert.True(f.Motor.Velocity.Y > 8);
+            f.Until(() => f.Grounded, North, true);
+            Assert.True(f.Speed > 9.3f, $"{f.Speed}");
+        }
+
+        [Fact]
+        public void TimedHopsBuildSpeedAndLateOnesDont()
+        {
+            Field good = Running(), late = Running();
+            for (int i = 0; i < 12; i++) { Hop(good, 2); Hop(late, 9); }
+            _say.WriteLine($"12 timed hops {good.Speed:0.0} m/s, late ones {late.Speed:0.0}");
+            Assert.InRange(good.Speed, 10.5f, 8 * Mover.HopMost + 0.1f);
+            Assert.True(good.Motor.Hops >= 10);
+            Assert.InRange(late.Speed, 7.9f, 8.4f);
+        }
+
+        [Fact]
+        public void FastTurnsInTheAirKeepTheirSpeed()
+        {
+            var f = Running();
+            f.Step(North, slide: true);
+            f.Step(North, true, true, false, true);
+            float was = f.Speed;
+            for (int i = 0; i < 24; i++) f.Step(Vector2.Normalize(new Vector2(1, 1)), false, true);
+            Assert.True(f.Speed > was - 0.4f, $"{was} to {f.Speed}");
+            Assert.True(f.Motor.Velocity.X > 6);
+        }
+
+        [Fact]
+        public void SlidingOutOfADropTurnsItIntoSpeed()
+        {
+            float After(bool slide)
+            {
+                var f = new Field { Edge = 3, Ground = -14 };
+                f.Until(() => !f.Grounded, North);
+                while (!f.Grounded) f.Step(North, slide: slide);
+                for (int i = 0; i < 6; i++) f.Step(North, slide: slide);
+                return f.Speed;
+            }
+            _say.WriteLine($"slid {After(true):0.0} m/s, landed {After(false):0.0}");
+            Assert.True(After(true) > 10.5f && After(false) < 6.5f);
+        }
+
+        [Fact]
+        public void NothingGoesPastTheMostSpeed()
+        {
+            // Every trick at once, badly and well timed.
+            for (int each = 7; each < 70; each += 5)
+            {
+                var f = Running();
+                float most = 0;
+                for (int i = 0; i < 1200; i++)
+                {
+                    f.Step(North, i % 7 == 0, i % 14 < 10, i % each == 0, i % each > each / 2);
+                    most = Math.Max(most, f.Speed);
+                }
+                Assert.True(most <= 8 * Mover.MostSpeed + 0.01f, $"{most} at {each}");
+            }
+        }
+
+        [Fact]
+        public void MovingWellBeatsRunning()
+        {
+            Field run = Running(), good = Running();
+            float from = run.At.Z, start = good.At.Z;
+            for (int i = 0; i < 600; i++) run.Step(North);
+            for (int i = 0; i < 600; i++) good.Step(North, good.Motor.IsSliding && i % 5 == 0 || good.Grounded && !good.Motor.IsSliding, true, false, !good.Grounded || good.Motor.IsSliding);
+            _say.WriteLine($"ran {run.At.Z - from:0} m, slid and hopped {good.At.Z - start:0} m");
+            Assert.InRange((good.At.Z - start) / (run.At.Z - from), 1.2f, 1.55f);
         }
 
         [Fact]

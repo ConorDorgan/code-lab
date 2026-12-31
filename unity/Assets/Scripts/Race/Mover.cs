@@ -8,6 +8,7 @@ namespace FootRace
     /// How a runner moves: works out their velocity each tick from what they press and what they touch. RunnerBody does the collisions.
     /// It has the same jump, dive, ledge and wall reach as core's RunnerMotor, which the courses are measured with, but it keeps
     /// momentum: running builds up, turning carries speed round, falls are heavier than rises, and moving platforms throw you.
+    /// Going faster than a run takes skill: slides that are cut short or jumped out of, and hops timed to the landing.
     /// </summary>
     public sealed class Mover
     {
@@ -17,9 +18,20 @@ namespace FootRace
         public const float Brake = 44;          // nothing pressed
         public const float Skid = 74;           // pressing the other way
         public const float TurnRate = 13;       // radians a second at which running speed swings round to a new way
-        public const float FadeFast = 7;        // how quickly speed above their own wears off on the ground
-        public const float AirFadeFast = 1.5f;
+        public const float FadeFast = 4.5f;     // how quickly speed above their own wears off on the ground
+        public const float AirFadeFast = 0.5f, AirTurn = 2.6f; // in the air it lasts, and swings round with the keys at this many radians a second
+        public const float MostSpeed = 1.6f;    // times running speed, however it's gained
         public const float AirLetGo = 0.45f;    // share of the air steering that slows them when nothing is pressed
+
+        // Sliding feet first, for as long as the key is held. It starts with a burst, wears off, and can be let go or jumped out of at any time.
+        public const float SlideBurst = 2.6f, SlideMost = 1.42f; // metres a second more, up to this many times running speed
+        public const float SlideRecharge = 1.1f; // seconds until the next burst. A slide before then only keeps the speed
+        public const float SlideFade = 3.6f, SlideSteer = 1.9f, LongestSlide = 1.5f;
+        public const float SlideStarts = 0.6f, SlideEnds = 0.7f; // share of running speed
+        public const float DropSpeed = 9, DropShare = 0.3f, MostDrop = 3.5f; // sliding out of a fall turns some of it into speed
+
+        // Bunny hops: jumping again just as they land keeps all their speed and adds a little.
+        public const float HopWindow = 0.1f, HopGain = 0.75f, HopMost = 1.45f;
 
         // Jumping. The rise is core's; then they hang for a moment and come down harder.
         public const float CoyoteTime = 0.12f, JumpBuffer = 0.15f;
@@ -30,16 +42,18 @@ namespace FootRace
         // Landing from high up costs a moment. An ordinary jump lands at about 11.
         public const float SoftLanding = 15, HardLanding = 27, StaggerTime = 0.4f, StaggerSpeed = 0.45f;
 
-        // Diving ends in a slide, which steers a little and can be jumped out of, but late enough that diving over and over is no faster than running.
+        // Diving ends in a belly slide, which steers a little and can be jumped out of, but late enough that diving over and over is no faster than running.
         public const float SlideTurn = 1.1f, SlideJumpAfter = 0.65f, SlideJump = 0.85f;
 
         // Ledges.
         public const float SettleTime = 0.07f;  // the hands reach the ledge this fast, not at once
         public const float VaultHeight = 1f, VaultTime = 0.3f; // a low ledge at a run is hopped over
         public const float ClimbOffSpeed = 0.55f; // share of running speed they step off with
+        public const float VaultKeeps = 0.9f;   // share of their own speed after hopping over a low one
 
         // Wall running.
         public const float WallPush = 30;       // speeding up along the wall
+        public const float WallFade = 2;        // speed above that wears off slowly
         public const float WallRise = 2.5f, WallMostRise = 3f;
         public const float WallEasy = 0.6f, WallEasyGravity = 1.7f, WallTired = 5.6f; // gravity is light at first, then grows
         public const float WallStick = 0.12f;   // letting go of the keys for less than this doesn't drop them
@@ -61,6 +75,12 @@ namespace FootRace
         public bool IsStunned => _stun > 0 || IsLimp;
         public bool CanAct => State == RunnerState.Normal && !IsStunned;
         public bool IsGliding { get; private set; }
+        /// <summary>The slide key is held. Set it before each step.</summary>
+        public bool WantsSlide { get; set; }
+        /// <summary>Sliding feet first. They can still shoot, jump and use things, so the state stays Normal.</summary>
+        public bool IsSliding { get; private set; }
+        /// <summary>Well-timed hops in a row.</summary>
+        public int Hops { get; private set; }
         /// <summary>Getting over a heavy landing or a tumble, from 1 down to 0.</summary>
         public float Stagger { get; private set; }
 
@@ -71,10 +91,10 @@ namespace FootRace
 
         private float Speed => Stats.MoveSpeed * SpeedFactor;
 
-        private float _coyote, _buffer, _stun, _stateTime, _regrab, _wallCoyote, _noSteer, _loose, _settle, _climbTime, _fell, _falling;
+        private float _coyote, _buffer, _stun, _stateTime, _regrab, _wallCoyote, _noSteer, _loose, _settle, _climbTime, _fell, _falling, _recharge, _slid, _landed, _vaultSpeed, _dropped;
         private Vector3 _carried;
         private int _airJumpsLeft;
-        private bool _rising, _diveUsed, _wasGrounded, _bounced, _airJumped;
+        private bool _rising, _diveUsed, _wasGrounded, _bounced, _airJumped, _slideSpent, _kicked;
         private Vector2 _facing = Vector2.UnitY, _ledgeDirection, _wallNormal, _wallAlong;
         private Vector2 _lastWall; // can't run on a wall facing this way again until landing
 
@@ -88,7 +108,11 @@ namespace FootRace
             _wallCoyote = Math.Max(0, _wallCoyote - dt);
             _noSteer = Math.Max(0, _noSteer - dt);
             Stagger = Math.Max(0, Stagger - dt / StaggerTime);
+            _recharge = Math.Max(0, _recharge - dt);
+            _landed += dt;
             _stateTime += dt;
+            if (!WantsSlide) _slideSpent = false;
+            if (State != RunnerState.Normal || IsStunned) IsSliding = false;
             _buffer = input.JumpPressed ? JumpBuffer : Math.Max(0, _buffer - dt);
             IsGliding = false;
 
@@ -104,6 +128,11 @@ namespace FootRace
             if (State == RunnerState.Normal && input.DivePressed && !_diveUsed && _stun <= 0) StartDive(input, ref grounded, carried);
             if (State == RunnerState.Diving || State == RunnerState.Sliding)
             {
+                if (State == RunnerState.Sliding && grounded && WantsSlide && !_slideSpent)
+                {
+                    Enter(RunnerState.Normal); // up from their belly onto their feet, still sliding
+                    return Walk(input, true, dt, carried, 1);
+                }
                 if (!(State == RunnerState.Sliding && grounded && _buffer > 0 && _stateTime >= SlideJumpAfter)) return DiveOrSlide(input, grounded, dt);
                 Enter(RunnerState.Normal); // up out of the slide, into a jump
                 _coyote = CoyoteTime;
@@ -122,6 +151,7 @@ namespace FootRace
             if (grounded && Stats.Has(Ability.SpringLanding) && _fell >= LeastBounce && _stun <= 0) grounded = !Bounce();
             if (grounded && !_wasGrounded) Land(carried);
             bool left = _wasGrounded;
+            if (!grounded) IsSliding = _slideSpent = false;
             _wasGrounded = grounded;
             var v = Velocity;
             if (!grounded && left)
@@ -146,7 +176,7 @@ namespace FootRace
             {
                 var move = input.Move.LengthSquared() > 1 ? Vector2.Normalize(input.Move) : input.Move;
                 if (move.LengthSquared() > 0.01f && _noSteer <= 0) _facing = Vector2.Normalize(move);
-                var flat = Steer(new Vector2(v.X, v.Z), move, grounded, dt);
+                var flat = Slide(new Vector2(v.X, v.Z), move, grounded, dt) ?? Steer(new Vector2(v.X, v.Z), move, grounded, dt);
                 v.X = flat.X;
                 v.Z = flat.Y;
                 if (_buffer > 0 && (_coyote > 0 || _airJumpsLeft > 0))
@@ -156,6 +186,7 @@ namespace FootRace
                         _airJumpsLeft--;
                         _airJumped = true;
                     }
+                    else Hop(ref v, move);
                     if (grounded)
                     {
                         // Whatever they stand on throws them.
@@ -165,7 +196,7 @@ namespace FootRace
                     v.Y = up = Stats.JumpVelocity * (float)Math.Sqrt(spring);
                     _buffer = _coyote = Stagger = 0;
                     _rising = true;
-                    grounded = _wasGrounded = false;
+                    grounded = _wasGrounded = IsSliding = false;
                 }
             }
             if (grounded)
@@ -201,6 +232,12 @@ namespace FootRace
             }
             var way = move / wanted;
             float ahead = now > 0.01f ? Vector2.Dot(flat / now, way) : 1;
+            if (!grounded && !_kicked && now > most && wanted > 0.9f && ahead > 0.2f) // a kick off a wall is aimed at the next thing, and has to be easy to rein in
+            {
+                // Faster than they can run: the keys swing it round without losing any.
+                float turn = (float)Math.Atan2(flat.X * way.Y - flat.Y * way.X, Vector2.Dot(flat, way)), step = AirTurn * control * dt;
+                return Turn(flat, Math.Clamp(turn, -step, step)) * (Math.Max(most, now - AirFadeFast * dt) / now);
+            }
             if (!grounded)
             {
                 // Speed from a dive, a kick or a platform lasts in the air, but can only be steered, not added to.
@@ -215,9 +252,58 @@ namespace FootRace
                 flat = Turn(flat, Math.Clamp(turn, -step, step));
             }
             float goal = most * wanted;
+            if (now > Speed && _landed < HopWindow && wanted > 0.9f) return flat; // time to hop again
             if (now > goal) return Towards(flat, way * goal, (now > Speed ? FadeFast : Brake) * Traction * dt);
             float push = Push + (PushAtSpeed - Push) * (most > 0 ? Math.Min(1, now / most) : 1);
             return Towards(flat, way * goal, push * Traction * dt);
+        }
+
+        /// <summary>The new speed along the ground while sliding feet first, or null when they aren't.</summary>
+        private Vector2? Slide(Vector2 flat, Vector2 move, bool grounded, float dt)
+        {
+            float now = flat.Length();
+            if (!grounded) return null;
+            if (!IsSliding)
+            {
+                if (!WantsSlide || _slideSpent || now < Speed * SlideStarts) return null;
+                float fast = now;
+                if (_recharge <= 0)
+                {
+                    fast = Math.Max(now, Math.Min(now + SlideBurst, Speed * SlideMost));
+                    _recharge = SlideRecharge;
+                }
+                if (_landed <= 0) fast += Math.Clamp((_dropped - DropSpeed) * DropShare, 0, MostDrop);
+                fast = Math.Max(now, Math.Min(fast, Speed * MostSpeed));
+                flat *= fast / now;
+                now = fast;
+                IsSliding = _slideSpent = true;
+                _slid = 0;
+            }
+            _slid += dt;
+            if (!WantsSlide || _slid > LongestSlide || now < Speed * SlideEnds)
+            {
+                IsSliding = false;
+                return null;
+            }
+            if (move.LengthSquared() > 0.01f)
+            {
+                float turn = (float)Math.Atan2(flat.X * move.Y - flat.Y * move.X, Vector2.Dot(flat, move));
+                flat = Turn(flat, Math.Clamp(turn, -SlideSteer * dt, SlideSteer * dt));
+            }
+            _facing = Vector2.Normalize(flat);
+            return flat * ((now - SlideFade * Traction * dt) / now);
+        }
+
+        /// <summary>Jumping within a moment of landing, with the keys held the way they're going, adds some speed. Any later and the run of hops is over.</summary>
+        private void Hop(ref Vector3 v, Vector2 move)
+        {
+            var flat = new Vector2(v.X, v.Z);
+            float now = flat.Length();
+            if (_landed > HopWindow || now < Speed * 0.9f || Vector2.Dot(flat, move) < 0.5f * now) { Hops = 0; return; }
+            Hops++;
+            float fast = Math.Max(now, Math.Min(now + HopGain, Speed * HopMost));
+            v.X *= fast / now;
+            v.Z *= fast / now;
         }
 
         private static Vector2 Towards(Vector2 from, Vector2 to, float step)
@@ -235,7 +321,10 @@ namespace FootRace
 
         private void Land(Vector3 carried)
         {
-            Stagger = Math.Max(Stagger, Math.Clamp((_fell - SoftLanding) / (HardLanding - SoftLanding), 0, 1));
+            _landed = 0;
+            _dropped = _fell;
+            if (!WantsSlide || new Vector2(Velocity.X, Velocity.Z).Length() < Speed * SlideStarts) // a slide takes the weight
+                Stagger = Math.Max(Stagger, Math.Clamp((_fell - SoftLanding) / (HardLanding - SoftLanding), 0, 1));
             Velocity -= new Vector3(carried.X, 0, carried.Z); // from through the air to over the platform
             _fell = 0;
         }
@@ -246,6 +335,7 @@ namespace FootRace
             _airJumpsLeft = Stats.AirJumps;
             _diveUsed = false;
             _lastWall = Vector2.Zero;
+            _kicked = false;
         }
 
         // Falling is quicker here than core expects, which would keep bounces going for ages.
@@ -283,7 +373,9 @@ namespace FootRace
         private void StartDive(RunnerInput input, ref bool grounded, Vector3 carried)
         {
             if (input.Move.LengthSquared() > 0.01f) _facing = Vector2.Normalize(input.Move);
-            var flat = _facing * Speed * RunnerMotor.DiveSpeedMultiplier;
+            float ahead = Math.Min(Vector2.Dot(new Vector2(Velocity.X, Velocity.Z), _facing), Speed * MostSpeed); // never slower than they already were
+            IsSliding = false;
+            var flat = _facing * Math.Max(ahead, Speed * RunnerMotor.DiveSpeedMultiplier);
             if (grounded) flat += new Vector2(carried.X, carried.Z);
             Velocity = new Vector3(flat.X, grounded ? RunnerMotor.DiveGroundLift : Math.Max(Velocity.Y, RunnerMotor.DiveAirLift), flat.Y);
             grounded = _wasGrounded = _rising = false;
@@ -333,6 +425,7 @@ namespace FootRace
         private Vector3 Grab(RunnerInput input, float dt)
         {
             bool vault = input.LedgeHeight <= VaultHeight && Vector2.Dot(input.Move, input.LedgeDirection) > 0.5f;
+            _vaultSpeed = vault ? Vector2.Dot(new Vector2(Velocity.X, Velocity.Z), input.LedgeDirection) * VaultKeeps : 0;
             Velocity = Vector3.Zero;
             Refresh();
             _ledgeDirection = _facing = input.LedgeDirection;
@@ -377,7 +470,7 @@ namespace FootRace
             if (now < 1) return moved;
             _settle = 0;
             // Straight into a run if they're holding a way.
-            float on = Math.Clamp(Vector2.Dot(input.Move, _ledgeDirection), 0, 1) * Speed * ClimbOffSpeed;
+            float on = Math.Clamp(Vector2.Dot(input.Move, _ledgeDirection), 0, 1) * Math.Max(Speed * ClimbOffSpeed, _vaultSpeed);
             Velocity = new Vector3(_ledgeDirection.X * on, 0, _ledgeDirection.Y * on);
             _wasGrounded = true;
             Enter(RunnerState.Normal);
@@ -422,7 +515,7 @@ namespace FootRace
         private Vector3 AlongWall(float dt)
         {
             float speed = Vector2.Dot(new Vector2(Velocity.X, Velocity.Z), _wallAlong), goal = Speed * RunnerMotor.WallRunSpeed;
-            speed = speed < goal ? Math.Min(goal, speed + WallPush * dt) : Math.Max(goal, speed - FadeFast * dt);
+            speed = speed < goal ? Math.Min(goal, speed + WallPush * dt) : Math.Max(goal, speed - WallFade * dt);
             float up = Velocity.Y, now = up - (_stateTime < WallEasy ? WallEasyGravity : WallTired) * GravityFactor * dt;
             Velocity = new Vector3(_wallAlong.X * speed, now, _wallAlong.Y * speed);
             return new Vector3(Velocity.X, (up + now) / 2, Velocity.Z) * dt;
@@ -457,6 +550,7 @@ namespace FootRace
             _buffer = _coyote = _wallCoyote = _fell = 0;
             _rising = _wasGrounded = false; // always the full height
             _noSteer = RunnerMotor.WallJumpNoSteer;
+            _kicked = true;
             _facing = Vector2.Normalize(flat);
             Enter(RunnerState.Normal);
             Velocity = new Vector3(flat.X, Fall(up, input.JumpHeld, dt), flat.Y);
@@ -545,10 +639,12 @@ namespace FootRace
         {
             Velocity = Vector3.Zero;
             _coyote = _buffer = _stun = _regrab = _wallCoyote = _noSteer = _loose = _settle = _fell = 0;
-            LimpLeft = Stagger = _falling = 0;
+            LimpLeft = Stagger = _falling = _recharge = _slid = _vaultSpeed = _dropped = 0;
+            _landed = 1;
+            Hops = 0;
             _carried = default;
             _airJumpsLeft = 0;
-            _rising = _diveUsed = _wasGrounded = _bounced = _airJumped = IsGliding = false;
+            _rising = _diveUsed = _wasGrounded = _bounced = _airJumped = IsGliding = IsSliding = _slideSpent = _kicked = WantsSlide = false;
             _lastWall = Vector2.Zero;
             Enter(RunnerState.Normal);
         }

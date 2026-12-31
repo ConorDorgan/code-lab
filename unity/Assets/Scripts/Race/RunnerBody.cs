@@ -11,7 +11,7 @@ namespace FootRace
     {
         public Flat Move;
         public bool Jump, JumpHeld, Dive, Shove, Use, Switch, Hook;
-        public bool Aim; // held down
+        public bool Aim, Slide; // held down
     }
 
     /// <summary>
@@ -171,7 +171,8 @@ namespace FootRace
             if (HookedTo is Vector3 to) input.ToLedge = to - Position;
             var before = Motor.State;
             float rising = Motor.Velocity.Y;
-            bool limp = Motor.IsLimp;
+            bool limp = Motor.IsLimp, slid = Motor.IsSliding;
+            Motor.WantsSlide = orders.Slide;
             if (limp)
             {
                 _limpFor += (float)Tick;
@@ -192,6 +193,7 @@ namespace FootRace
             }
             if (!Motor.IsLimp && Sight is Flat sight && Motor.State == RunnerState.Normal) Motor.Facing = sight;
             if (Motor.State == RunnerState.Normal && before != RunnerState.Climbing && Motor.Velocity.Y > Math.Max(0, rising) + JumpKick && before != RunnerState.Grappling) _show.Sound(airJump ? "air_jump" : "jump");
+            if (Motor.IsSliding && !slid) _show.Sound("belly_slide", 0.6f);
             if (Motor.State != before)
             {
                 if (Motor.State == RunnerState.Hanging) { _held = ledge; Standing = null; _show.Sound("ledge_grab"); }

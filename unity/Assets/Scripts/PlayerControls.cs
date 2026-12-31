@@ -18,6 +18,8 @@ namespace FootRace
         /// <summary>Right and forward, relative to the camera.</summary>
         public Vector2 Stick { get; private set; }
         public bool JumpHeld { get; private set; }
+        /// <summary>Ctrl or C is held.</summary>
+        public bool SlideHeld { get; private set; }
         /// <summary>Right click is held.</summary>
         public bool AimHeld { get; private set; }
 
@@ -35,7 +37,7 @@ namespace FootRace
             Cursor.lockState = on ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !on;
             Stick = Vector2.zero;
-            JumpHeld = AimHeld = false;
+            JumpHeld = AimHeld = SlideHeld = false;
             _turn = Vector2.zero;
             Forget();
         }
@@ -53,6 +55,7 @@ namespace FootRace
                     Axis(keys.dKey.isPressed || keys.rightArrowKey.isPressed, keys.aKey.isPressed || keys.leftArrowKey.isPressed),
                     Axis(keys.wKey.isPressed || keys.upArrowKey.isPressed, keys.sKey.isPressed || keys.downArrowKey.isPressed)), 1);
                 JumpHeld = keys.spaceKey.isPressed;
+                SlideHeld = keys.leftCtrlKey.isPressed || keys.cKey.isPressed;
                 _jump |= keys.spaceKey.wasPressedThisFrame;
                 _dive |= keys.eKey.wasPressedThisFrame;
                 _shove |= keys.fKey.wasPressedThisFrame;

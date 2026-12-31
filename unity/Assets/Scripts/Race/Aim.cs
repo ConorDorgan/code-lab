@@ -13,10 +13,13 @@ namespace FootRace
         private const float Above = 1.55f;         // shoulder-height orbit pivot
         private const float Lift = 0.08f;          // subtle clearance above the runner so the horizon reads clearly
         private const float LowestOrbit = -0.22f;  // lets you look up at high ledges while staying above the ground
+        private const float SlideDip = 0.42f;      // lower while sliding
         private const float OverLava = 1.2f;       // the camera never goes in
         private const float LowestPitch = -0.6f, HighestPitch = 1.2f;
         private const float Far = 250, LingerTime = 0.5f, Catch = 16;
         private const float ShoulderAway = 2.15f, ShoulderRight = 0.78f, ShoulderUp = 1.52f;
+
+        private float _low;
 
         public float Yaw { get; private set; }
         public float Pitch { get; private set; } = 0.18f;
@@ -53,7 +56,11 @@ namespace FootRace
         }
 
         /// <summary>The camera catches up with the runner. Call every frame, with cut after a respawn or swap.</summary>
-        public void Follow(Vector3 runner, float dt, bool cut) => Focus = cut ? runner : Vector3.Lerp(Focus, runner, 1 - (float)Math.Exp(-dt * Catch));
+        public void Follow(Vector3 runner, float dt, bool cut)
+        {
+            Focus = cut ? runner : Vector3.Lerp(Focus, runner, 1 - (float)Math.Exp(-dt * Catch));
+            _low += ((_race.You.Motor.IsSliding ? SlideDip : 0) - _low) * (1 - (float)Math.Exp(-dt * 11));
+        }
 
         public void Step(bool held)
         {
@@ -101,7 +108,7 @@ namespace FootRace
             var body = Vector3.Lerp(focus, runner, k);
             Vector3 ahead = new Vector3((float)Math.Sin(yaw), 0, (float)Math.Cos(yaw)), right = new Vector3(ahead.Z, 0, -ahead.X);
             var way = ahead * (float)Math.Cos(down) - Vector3.UnitY * (float)Math.Sin(down);
-            Vector3 pivot = body + Vector3.UnitY * Above;
+            Vector3 pivot = body + Vector3.UnitY * (Above - _low);
             Vector3 back = right * Right - ahead * ((float)Math.Cos(orbit) * Away) + Vector3.UnitY * ((float)Math.Sin(orbit) * Away);
             back.Y = Math.Max(back.Y, 0.45f - Above);
             float clear = _race.Run.Cover(pivot, back).Share;
