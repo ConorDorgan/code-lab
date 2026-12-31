@@ -177,8 +177,28 @@ namespace FootRace.Tests
             _say.WriteLine($"slid for {n * Tick:0.00} s");
             Assert.InRange(n * Tick, 1, 1.6f);
             for (int i = 0; i < 60; i++) f.Step(North, slide: true);
-            Assert.False(f.Motor.IsSliding); // holding on doesn't start another
+            Assert.False(f.Motor.IsSliding); // holding on doesn't start another, but keeps them low
+            Assert.True(f.Motor.IsCrouching);
+            Assert.InRange(f.Speed, 3.5f, 3.7f);
+            for (int i = 0; i < 60; i++) f.Step(North);
+            Assert.False(f.Motor.IsCrouching);
             Assert.InRange(f.Speed, 7.9f, 8.1f);
+        }
+
+        [Fact]
+        public void TheSlideKeyCrouchesWhenTheyreTooSlowToSlide()
+        {
+            var f = new Field();
+            f.Step(default, slide: true);
+            Assert.True(f.Motor.IsCrouching && !f.Motor.IsSliding && f.Motor.CanAct);
+            for (int i = 0; i < 120; i++) { f.Step(North, slide: true); Assert.False(f.Motor.IsSliding); }
+            Assert.InRange(f.Speed, 3.5f, 3.7f);
+            f.Step(North, true, true, false, true);
+            Assert.False(f.Motor.IsCrouching);
+            Assert.True(f.Motor.Velocity.Y > 8); // a full jump out of it
+            f.Until(() => f.Grounded, North, true);
+            f.Step(North);
+            Assert.False(f.Motor.IsCrouching);
         }
 
         [Fact]

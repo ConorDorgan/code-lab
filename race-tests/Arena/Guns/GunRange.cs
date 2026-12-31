@@ -13,6 +13,7 @@ namespace GunTests
         public Vector3 Position { get; set; }
         public Vector3 Velocity { get; set; }
         public bool Safe { get; set; }
+        public float Tall { get; set; } = WeaponRules.RunnerHeight;
     }
 
     /// <summary>A small world to shoot in: boxes, dummies and a list of what was hit.</summary>

@@ -239,7 +239,8 @@ namespace FootRace
             if (held == null) return;
             var v = f.Velocity;
             trigger.Aimed = f.Aimed > 0.7f;
-            trigger.Moving = v.X * v.X + v.Z * v.Z > 1;
+            trigger.Pace = (float)Math.Sqrt(v.X * v.X + v.Z * v.Z) / f.Body.Motor.Stats.MoveSpeed;
+            trigger.Low = f.Body.Motor.IsCrouching;
             trigger.InAir = f.Body.Standing == null;
             int shots = held.Step(trigger, Time);
             Bullets.Hear(held, f.Eye);

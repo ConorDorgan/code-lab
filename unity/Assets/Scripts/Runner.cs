@@ -135,6 +135,7 @@ namespace FootRace
             if (motor.IsStunned) return "Stumble";
             if (body.IsShoving) return "Shove";
             if (motor.IsSliding) return "Slide";
+            if (motor.IsCrouching) return speed > 0.5f ? "CrouchWalk" : "Crouch";
             if (!grounded) return motor.Velocity.Y > 0 ? "Jump" : "Fall";
             return speed > 0.5f ? "Run" : gettingUp ? "GetUp" : "Idle";
         }

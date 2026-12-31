@@ -321,7 +321,7 @@ namespace FootRace.Editor
             controller.AddParameter(new AnimatorControllerParameter { name = "RunSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1 });
             var states = controller.layers[0].stateMachine;
             var clips = AssetDatabase.LoadAllAssetsAtPath(model).OfType<AnimationClip>();
-            if (model == CharacterImport.Runner) clips = clips.Append(SlidePose.Make(controller));
+            if (model == CharacterImport.Runner) clips = clips.Concat(LowPoses.Make(controller));
             foreach (var clip in clips.Where(c => !c.name.StartsWith("__preview__")).OrderBy(c => c.name))
             {
                 var state = states.AddState(clip.name);

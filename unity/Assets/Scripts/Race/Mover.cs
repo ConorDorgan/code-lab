@@ -28,6 +28,7 @@ namespace FootRace
         public const float SlideRecharge = 1.1f; // seconds until the next burst. A slide before then only keeps the speed
         public const float SlideFade = 3.6f, SlideSteer = 1.9f, LongestSlide = 1.5f;
         public const float SlideStarts = 0.6f, SlideEnds = 0.7f; // share of running speed
+        public const float CrouchSpeed = 0.45f; // the same, with the slide key held and too slow to slide
         public const float DropSpeed = 9, DropShare = 0.3f, MostDrop = 3.5f; // sliding out of a fall turns some of it into speed
 
         // Bunny hops: jumping again just as they land keeps all their speed and adds a little.
@@ -79,6 +80,8 @@ namespace FootRace
         public bool WantsSlide { get; set; }
         /// <summary>Sliding feet first. They can still shoot, jump and use things, so the state stays Normal.</summary>
         public bool IsSliding { get; private set; }
+        /// <summary>Down low, still or creeping along: what the slide key does without the speed for a slide.</summary>
+        public bool IsCrouching { get; private set; }
         /// <summary>Well-timed hops in a row.</summary>
         public int Hops { get; private set; }
         /// <summary>Getting over a heavy landing or a tumble, from 1 down to 0.</summary>
@@ -113,6 +116,7 @@ namespace FootRace
             _stateTime += dt;
             if (!WantsSlide) _slideSpent = false;
             if (State != RunnerState.Normal || IsStunned) IsSliding = false;
+            IsCrouching = false;
             _buffer = input.JumpPressed ? JumpBuffer : Math.Max(0, _buffer - dt);
             IsGliding = false;
 
@@ -179,6 +183,7 @@ namespace FootRace
                 var flat = Slide(new Vector2(v.X, v.Z), move, grounded, dt) ?? Steer(new Vector2(v.X, v.Z), move, grounded, dt);
                 v.X = flat.X;
                 v.Z = flat.Y;
+                IsCrouching = grounded && WantsSlide && !IsSliding;
                 if (_buffer > 0 && (_coyote > 0 || _airJumpsLeft > 0))
                 {
                     if (_coyote <= 0)
@@ -196,7 +201,7 @@ namespace FootRace
                     v.Y = up = Stats.JumpVelocity * (float)Math.Sqrt(spring);
                     _buffer = _coyote = Stagger = 0;
                     _rising = true;
-                    grounded = _wasGrounded = IsSliding = false;
+                    grounded = _wasGrounded = IsSliding = IsCrouching = false;
                 }
             }
             if (grounded)
@@ -223,7 +228,7 @@ namespace FootRace
         private Vector2 Steer(Vector2 flat, Vector2 move, bool grounded, float dt)
         {
             float control = grounded ? Traction : _noSteer <= 0 ? 1 : Math.Clamp(1 - _noSteer / (RunnerMotor.WallJumpNoSteer - WallSteer), 0, 1);
-            float most = Speed * (1 - StaggerSpeed * Stagger), now = flat.Length(), wanted = move.Length();
+            float most = Speed * (1 - StaggerSpeed * Stagger) * (grounded && WantsSlide ? CrouchSpeed : 1), now = flat.Length(), wanted = move.Length();
             if (control <= 0) return flat;
             if (wanted < 0.05f)
             {
@@ -635,13 +640,14 @@ namespace FootRace
         public void SetVelocity(Vector3 velocity) => Velocity = velocity;
 
         /// <summary>For someone another computer moves: only what shows.</summary>
-        public void Pose(RunnerState state, Vector3 velocity, Vector2 facing, bool slides, Vector2 wall)
+        public void Pose(RunnerState state, Vector3 velocity, Vector2 facing, bool slides, bool crouches, Vector2 wall)
         {
             if (state != State) Enter(state);
             Velocity = velocity;
             _facing = facing;
             _wallNormal = wall;
             IsSliding = slides;
+            IsCrouching = crouches;
         }
 
         /// <summary>Clears everything carried over from before a respawn.</summary>
@@ -654,7 +660,7 @@ namespace FootRace
             Hops = 0;
             _carried = default;
             _airJumpsLeft = 0;
-            _rising = _diveUsed = _wasGrounded = _bounced = _airJumped = IsGliding = IsSliding = _slideSpent = _kicked = WantsSlide = false;
+            _rising = _diveUsed = _wasGrounded = _bounced = _airJumped = IsGliding = IsSliding = IsCrouching = _slideSpent = _kicked = WantsSlide = false;
             _lastWall = Vector2.Zero;
             Enter(RunnerState.Normal);
         }

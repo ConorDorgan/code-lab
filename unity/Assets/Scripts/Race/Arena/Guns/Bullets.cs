@@ -38,11 +38,10 @@ namespace FootRace
     /// <summary>Every shot in the arena, whoever fired it: what it hits, what bounces and what blows up.</summary>
     public sealed class Bullets
     {
-        /// <summary>A target is an upright cylinder this wide, and its head is everything from HeadFrom up.</summary>
-        public const float BodyRadius = 0.34f, HeadFrom = 1.02f;
+        /// <summary>A target is an upright cylinder this wide, and its head is this much at the top.</summary>
+        public const float BodyRadius = 0.34f, HeadTall = 0.48f;
 
         private const float Tick = (float)CourseRun.Tick;
-        private const float Height = WeaponRules.RunnerHeight;
         private const float LeastBlast = 0.3f;     // of the damage, at the edge
         private const float Close = 1.2f;          // nearer than this, the barrel is past what's being aimed at
         private const int MostFlying = 140, MostMarks = 256;
@@ -161,7 +160,7 @@ namespace FootRace
             {
                 var target = _world.Targets[i];
                 if (target.Safe || target.Id == owner) continue;
-                float at = Touch(from, step, target.Position, BodyRadius + thick, thick);
+                float at = Touch(from, step, target.Position, BodyRadius + thick, thick, target.Tall);
                 if (at < 0 || at >= share) continue;
                 share = at;
                 hit = target;
@@ -170,9 +169,9 @@ namespace FootRace
         }
 
         /// <summary>How far along a step it enters someone's upright cylinder, 0 if it starts inside, or -1.</summary>
-        public static float Touch(Vector3 from, Vector3 step, Vector3 feet, float radius, float over = 0)
+        public static float Touch(Vector3 from, Vector3 step, Vector3 feet, float radius, float over = 0, float tall = WeaponRules.RunnerHeight)
         {
-            float enter = 0, leave = 1, low = feet.Y - over, high = feet.Y + Height + over;
+            float enter = 0, leave = 1, low = feet.Y - over, high = feet.Y + tall + over;
             if (Math.Abs(step.Y) < 1e-7f) { if (from.Y < low || from.Y > high) return -1; }
             else
             {
@@ -194,7 +193,7 @@ namespace FootRace
             return enter <= leave ? enter : -1;
         }
 
-        private static bool IsHead(IGunTarget target, Vector3 at) => at.Y - target.Position.Y >= HeadFrom;
+        private static bool IsHead(IGunTarget target, Vector3 at) => at.Y - target.Position.Y >= target.Tall - HeadTall;
 
         // ---------- Shots that fly ----------
 
@@ -311,9 +310,9 @@ namespace FootRace
                 var target = _world.Targets[i];
                 if (target.Safe) continue;
                 bool own = target.Id == bolt.Owner;
-                float share = target == struck ? 1 : ShareOf(at, target.Position, gun.BlastRadius);
+                float share = target == struck ? 1 : ShareOf(at, target.Position, target.Tall, gun.BlastRadius);
                 if (share <= 0) continue;
-                var middle = target.Position + Vector3.UnitY * (Height / 2);
+                var middle = target.Position + Vector3.UnitY * (target.Tall / 2);
                 var way = target == struck ? new Vector3(bolt.Way.X, 0, bolt.Way.Z) : middle - at;
                 _world.Hit(new GunHit
                 {
@@ -324,18 +323,18 @@ namespace FootRace
         }
 
         /// <summary>How much of a blast reaches someone: 1 right next to it, LeastBlast at the edge, and 0 past that or behind cover.</summary>
-        private float ShareOf(Vector3 at, Vector3 feet, float radius)
+        private float ShareOf(Vector3 at, Vector3 feet, float tall, float radius)
         {
             float x = at.X - feet.X, z = at.Z - feet.Z, side = Math.Max(0, (float)Math.Sqrt(x * x + z * z) - BodyRadius);
-            float up = at.Y - Math.Clamp(at.Y, feet.Y, feet.Y + Height), away = (float)Math.Sqrt(side * side + up * up);
-            if (away > radius || !Seen(at, feet)) return 0;
+            float up = at.Y - Math.Clamp(at.Y, feet.Y, feet.Y + tall), away = (float)Math.Sqrt(side * side + up * up);
+            if (away > radius || !Seen(at, feet, tall)) return 0;
             return 1 - (1 - LeastBlast) * away / radius;
         }
 
-        private bool Seen(Vector3 at, Vector3 feet)
+        private bool Seen(Vector3 at, Vector3 feet, float tall)
         {
             for (int i = 0; i < 3; i++) // their middle, head and shins
-                if (_world.Cover(at, feet + Vector3.UnitY * (i == 0 ? 0.75f : i == 1 ? 1.35f : 0.25f) - at).Share >= 1) return true;
+                if (_world.Cover(at, feet + Vector3.UnitY * (tall * (i == 0 ? 0.5f : i == 1 ? 0.9f : 0.17f)) - at).Share >= 1) return true;
             return false;
         }
 

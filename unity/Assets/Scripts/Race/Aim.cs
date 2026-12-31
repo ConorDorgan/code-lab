@@ -13,6 +13,7 @@ namespace FootRace
         private const float Above = 1.55f;         // shoulder-height orbit pivot
         private const float Lift = 0.08f;          // subtle clearance above the runner so the horizon reads clearly
         private const float LowestOrbit = -0.22f;  // lets you look up at high ledges while staying above the ground
+        private const float CrouchDip = 0.3f;
         private const float SlideDip = 0.42f;      // lower while sliding
         private const float OverLava = 1.2f;       // the camera never goes in
         private const float LowestPitch = -0.6f, HighestPitch = 1.2f;
@@ -76,7 +77,7 @@ namespace FootRace
         public void Follow(Vector3 runner, float dt, bool cut)
         {
             Focus = cut ? runner : Vector3.Lerp(Focus, runner, 1 - (float)Math.Exp(-dt * Catch));
-            _low += ((_race.You.Motor.IsSliding ? SlideDip : 0) - _low) * (1 - (float)Math.Exp(-dt * 11));
+            _low += ((_race.You.Motor.IsSliding ? SlideDip : _race.You.Motor.IsCrouching ? CrouchDip : 0) - _low) * (1 - (float)Math.Exp(-dt * 11));
             Head.Follow(_race.You, runner, Yaw, dt, cut);
         }
 

@@ -35,6 +35,8 @@ namespace FootRace
         public Arena Arena { get; private set; }
         public ArenaGame Game { get; private set; }
         public bool IsOn => Arena != null;
+        /// <summary>Set while it's with friends. Then nothing waits for this player, and the host's computer says when each round starts.</summary>
+        private OnlineArena _friends;
         public Shake Shake { get; } = new Shake();
 
         /// <summary>
@@ -63,11 +65,30 @@ namespace FootRace
 
         public void Begin(ArenaSetup setup)
         {
+            _friends = null;
             Game = new ArenaGame(setup, (ulong)DateTime.Now.Ticks);
+            Prepare();
+            Next();
+        }
+
+        /// <summary>The next round with friends, or the first.</summary>
+        public void Join(OnlineArena friends)
+        {
+            if (_friends != friends) Prepare();
+            _friends = friends;
+            Game = friends.Game;
+            TakeAway();
+            SetUp();
+            Play(friends.Load(_show));
+            friends.Loaded();
+            Hud.Tell("Waiting for everyone", "");
+        }
+
+        private void Prepare()
+        {
             Gun.Prepare(GunCatalog.All);
             if (_near <= 0) _near = Camera.nearClipPlane;
             Camera.nearClipPlane = NearEye;
-            Next();
         }
 
         /// <summary>Starts the next round, or this one from the beginning.</summary>
@@ -75,12 +96,22 @@ namespace FootRace
         {
             TakeAway();
             if (!again && Game.IsOver) Game = new ArenaGame(Game.Setup, (ulong)DateTime.Now.Ticks);
+            SetUp();
+            Play(Game.Next(_show, again));
+        }
+
+        private void SetUp()
+        {
             _root = new GameObject("Round").transform;
             var root = _root;
             _show = new ArenaShow(Sounds, CourseHud, Hud, Library, () => root, Shake);
             Sounds.ClearRaceAudio();
             Shake.Clear();
-            Arena = Game.Next(_show, again);
+        }
+
+        private void Play(Arena arena)
+        {
+            Arena = arena;
             if (AutoPlay) Arena.AutoPlay();
             Arena.Aim.FirstPerson = ArenaPrefs.FirstPerson;
             Map.Show(Arena.Map, Arena.Run);
@@ -114,6 +145,7 @@ namespace FootRace
         public void Stop()
         {
             TakeAway();
+            _friends = null;
             Map.Clear();
             Camera.nearClipPlane = _near;
             Controls.Pad = false;
@@ -138,12 +170,12 @@ namespace FootRace
         /// <summary>Instead of the race's Update.</summary>
         public void Run()
         {
-            _paused = !Plays;
-            Hud.gameObject.SetActive(!_paused && !_results);
+            _paused = !Plays && _friends == null;
+            Hud.gameObject.SetActive(Plays && !_results);
+            if (!Plays && !Menus.IsOpen) Menus.ShowArenaPause(Arena, Game, _friends != null);
             if (_paused)
             {
                 foreach (var v in _views) v.Freeze();
-                if (!Menus.IsOpen) Menus.ShowArenaPause(Arena, Game);
                 return;
             }
             if (Controls.TakeView()) Arena.Aim.FirstPerson = ArenaPrefs.FirstPerson = !Arena.Aim.FirstPerson;
@@ -152,22 +184,27 @@ namespace FootRace
             if (you.IsAlive && Arena.Now != Arena.Stage.Over) Arena.Aim.Turn(turn.x, turn.y);
             _turned = turn * (Mathf.Rad2Deg / you.Zoom);
 
-            _left = Mathf.Min(_left + Time.deltaTime, LongestFrame);
-            for (; _left >= Tick; _left -= Tick) Step();
-            _part = _left / Tick;
-            Count();
+            if (_friends != null) _part = _friends.Run(Step);
+            else
+            {
+                _left = Mathf.Min(_left + Time.deltaTime, LongestFrame);
+                for (; _left >= Tick; _left -= Tick) Step();
+                _part = _left / Tick;
+            }
+            if (_friends == null || _friends.IsGoing) Count();
             Draw(Time.deltaTime);
+            if (_results && _friends != null) Menus.ArenaWaiting(_friends);
             if (Arena.Now != Arena.Stage.Over || _results || (_over += Time.deltaTime) < ResultsAfter) return;
             _results = true;
             Controls.Capture(false);
             Game.Count();
-            Menus.ShowArenaFinish(Game);
+            Menus.ShowArenaFinish(Game, _friends);
         }
 
         private void Step()
         {
             foreach (var v in _views) v.Remember();
-            var (orders, trigger) = Driver != null ? Driver(Arena) : ReadControls();
+            var (orders, trigger) = Driver != null ? Driver(Arena) : Plays ? ReadControls() : default;
             Arena.Step(orders, trigger);
             _tumbles.Step();
         }
@@ -220,7 +257,7 @@ namespace FootRace
                 v.Draw(_part, dt, Camera, mine && you.IsAlive && !over && (Arena.Aim.FirstPerson || you.Scoped), !mine && v.Fighter.IsAlive && v.Fighter == Arena.Mode.Star, !mine && you.Team > 0 && v.Fighter.Team == you.Team);
             }
             DrawItems(dt);
-            if (_hill) ModelLibrary.Paint(_hill, ((Hill)Arena.Mode).IsFought ? ModelLibrary.Colour("#f23d3d") : Arena.Mode.Star is Fighter king ? FighterView.ColourOf(king) : ModelLibrary.Colour("#ffd11f"));
+            if (_hill) ModelLibrary.Paint(_hill, Arena.Mode.IsFought ? ModelLibrary.Colour("#f23d3d") : Arena.Mode.Star is Fighter king ? FighterView.ColourOf(king) : ModelLibrary.Colour("#ffd11f"));
             SlideDust(dt);
             _show.Draw(dt);
         }

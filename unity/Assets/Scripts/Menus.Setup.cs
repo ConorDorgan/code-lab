@@ -43,7 +43,7 @@ namespace FootRace
         private void FillSetup(IReadOnlyList<Texture2D> icons)
         {
             Leave.onClick.AddListener(GoBack);
-            Begin.onClick.AddListener(() => { if (IsOnline) GoBack(); else _do.Begin(); });
+            Begin.onClick.AddListener(() => { if (IsOnline) ShowLobby(); else _do.Begin(); });
             CoursesTab.onClick.AddListener(() => Tab(false));
             RulesTab.onClick.AddListener(() => Tab(true));
             AddAll.onClick.AddListener(() => Change(() => _setup.Courses.AddRange(_library.Select(s => s.Id).Except(_setup.Courses).ToList())));
@@ -147,7 +147,8 @@ namespace FootRace
             {
                 _open.Clear();
                 _open.Add(Front);
-                if (!IsOnline) _open.Add(PlayScreen);
+                if (IsOnline) _open.Add(LobbyScreen);
+                _open.Add(PlayScreen);
             }
             Words(Begin, IsOnline ? "Done" : "Start match");
             Open(Setup);

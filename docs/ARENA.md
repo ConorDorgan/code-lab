@@ -20,4 +20,26 @@ First person by default; `V` switches to third person and back.
 - Recoil is a pattern to learn, added to the view and settling by itself. It's never written into where the player looks.
 - Shots go from the eye to what's under the crosshair, then from the barrel, so cover in front of the gun still blocks.
 - Maps are boxes along the axes. No slopes: steps up to 0.3 m are walked, ledges up to 2.2 m or so are grabbed (`LedgeRules`).
-- Playing against friends online isn't part of this yet.
+- The slide key also crouches: held when too slow to slide, or after a slide has worn off. Crouching is 0.45 of the running speed, lowers the eyes and makes a smaller target.
+- **Hip fire lands anywhere in a circle, drawn around the crosshair.** It widens with speed and in the air, and shrinks when standing still, more when crouched. Aiming down
+  sights hits the exact middle, except with the two shotguns. The numbers are each gun's `HipSpread`, `MoveSpread`, `AirSpread` and `AimSpread`; `HeldGun.SpreadFor` puts them together,
+  and the ring on the HUD is drawn from the same answer.
+- Every mode works alone with bots and online with friends.
+
+## Online
+
+Same rooms and codes as the courses ([ONLINE_UNITY.md](ONLINE_UNITY.md)). The host picks **Change the game > Arena**, and bots fill the empty places.
+
+- **The host's `Arena` decides** health, knockouts, scores, bots, guns handed out, pick-ups and where people come back. A guest's `Arena` (`IsGuest`) only follows.
+- **Your own computer runs your runner and your shots.** It says what they hit (`Claim`), and the host checks it and caps the damage. Your own hit marks show at once.
+- Others are drawn 0.1 s behind (`Track`, `Puppet`). A life number on each message stops a late shot counting after someone has come back.
+- If a guest leaves, a bot takes over with their score. If the host leaves, the room closes.
+- Pausing doesn't stop the round for anyone.
+- After the last round everyone goes back to the room.
+
+| File | What it does |
+|---|---|
+| `Race/Arena/Match/ArenaLink.cs` | What a match needs from a connection, without knowing about one |
+| `Race/Net/ArenaNet.cs` | That, over a room |
+| `Race/Net/OnlineArena.cs` | Rounds in step: loading, playing, results, the next one |
+| `tests-online/ArenaTests.cs` | Every mode played on three computers over a bad network, ending the same on all |

@@ -54,8 +54,9 @@ namespace FootRace
         public float SelfShare = 0.4f;      // how much of a blast hurts whoever fired it. The push is always whole.
 
         // Aim, in degrees
-        public float HipSpread = 2, AimSpread = 0.3f;
-        public float MoveSpread = 0.8f, AirSpread = 1.2f;            // added
+        public float HipSpread = 2;         // standing still
+        public float AimSpread;             // with the sights up. Only for guns with many pellets
+        public float MoveSpread = 1.5f, AirSpread = 2.5f;           // added at a run, and in the air
         public float Bloom = 0.3f, MostBloom = 2, BloomSettle = 6;   // added by each shot, at most, and lost each second
         /// <summary>Where each shot in a row has thrown the view to: up and to the right. After the last, it goes back and forth over the last `KickLoop`.</summary>
         public Vector2[] Pattern = { new Vector2(0.6f, 0) };

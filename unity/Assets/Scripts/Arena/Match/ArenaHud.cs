@@ -50,6 +50,7 @@ namespace FootRace
         public CanvasGroup HitMark;
         public Image[] Strokes = new Image[0];
         public RectTransform Cross;
+        public CanvasGroup Circle;           // shots from the hip land somewhere in it
         public RectTransform[] Ticks = new RectTransform[0]; // up, down, left, right
         public GameObject Scope;
         public RectTransform ScopeLeft, ScopeRight;
@@ -65,6 +66,8 @@ namespace FootRace
 
         private const float HurtTime = 0.35f, HurtGap = 0.34f, FromTime = 1.1f, NumberTime = 0.75f, NumberJoin = 0.12f, NumberRise = 0.7f;
         private const float CalloutTime = 1.5f, OutTime = 1.6f, ToldTime = 3, IntroTime = 3.4f, CountTime = 0.9f, FeedGap = 46, SpotEdge = 90;
+        private const float CrossRate = 30;
+        public const float CircleShare = 0.96f; // of its picture, to the middle of the line
         private const int LateFrom = 10; // seconds left
 
         private struct Blow { public float Age; public Vector3 At; }
@@ -75,6 +78,7 @@ namespace FootRace
         private Number[] _numbers;
         private Vector2 _toldRest, _introRest;
         private bool _placed;
+        private float _wide;
         private float _flashed = -9, _mark = 9, _markTime = 1, _markSize = 1, _callout = 99, _out = 99, _told = 99, _intro = 99, _count = 99, _gunPop = 9;
         private int _seconds = -1, _yours = int.MinValue, _bests = int.MinValue, _rounds = -1, _changes = -1, _wait = -1, _far = -1, _shots = -1, _teams = -1, _nextBlow, _nextNumber;
         private Fighter _best;
@@ -229,7 +233,7 @@ namespace FootRace
             bool over = _arena.Now == Arena.Stage.Over;
             Panels.alpha = Mathf.MoveTowards(Panels.alpha, over ? 0 : you.Scoped ? 0.35f : 1, dt * 8);
             DrawScores(you);
-            Health.Show(Mathf.Max(0, you.Health), you.Body.Health.Most, dt);
+            Health.Show(you.Body.IsDown ? 0 : Mathf.Max(0, you.Health), you.Body.Health.Most, dt);
             DrawGun(you, dt);
             DrawAim(you, camera, size, over);
             DrawHits(you, camera, size, dt);
@@ -318,7 +322,11 @@ namespace FootRace
             bool cross = you.IsAlive && !scoped && !over;
             if (Cross.gameObject.activeSelf != cross) Cross.gameObject.SetActive(cross);
             if (!cross) return;
-            float gap = held == null ? 0 : Mathf.Tan(held.Spread * Mathf.Deg2Rad) / Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2) * size.y / 2 + 10 - 6 * you.Aimed;
+            float wide = held == null ? 0 : Mathf.Tan(held.Spread * Mathf.Deg2Rad) / Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2) * size.y / 2;
+            _wide = Mathf.Lerp(_wide, wide, 1 - Mathf.Exp(-Time.deltaTime * CrossRate));
+            Circle.alpha = held == null || held.Gun.Kind == GunKind.Melee ? 0 : held.Gun.Pellets > 1 ? 1 : 1 - you.Aimed;
+            ((RectTransform)Circle.transform).sizeDelta = Vector2.one * (2 * _wide / CircleShare);
+            float gap = _wide + 6 - 2 * you.Aimed;
             foreach (var tick in Ticks) if (tick.gameObject.activeSelf != (held != null)) tick.gameObject.SetActive(held != null);
             Ticks[0].anchoredPosition = new Vector2(0, gap + 12);
             Ticks[1].anchoredPosition = new Vector2(0, -gap - 12);
@@ -396,7 +404,7 @@ namespace FootRace
             float past = Mathf.Max(Mathf.Abs(spot.x) / edge.x, Mathf.Abs(spot.y) / edge.y);
             Spot.anchoredPosition = past > 1 ? spot / past : spot;
             var star = _arena.Mode.Star;
-            SpotFace.color = _arena.Mode is Hill hill && hill.IsFought ? SpotFought : star != null ? FighterView.ColourOf(star) : SpotFree;
+            SpotFace.color = _arena.Mode.IsFought ? SpotFought : star != null ? FighterView.ColourOf(star) : SpotFree;
             int far = Mathf.RoundToInt((at - CourseView.ToUnity(you.Position)).magnitude);
             if (far == _far) return;
             _far = far;

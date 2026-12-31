@@ -12,15 +12,18 @@ namespace FootRace
         public bool Held;
         public bool Reload;   // pressed this tick
         public bool Aimed;    // sights up enough for an accurate shot
-        public bool Moving, InAir;
+        public bool InAir, Low; // low is crouching
+        public float Pace;      // 0 standing still, 1 at a run
     }
 
     /// <summary>Someone a shot can hurt.</summary>
     public interface IGunTarget
     {
         string Id { get; }
-        /// <summary>At their feet. They're WeaponRules.RunnerHeight tall.</summary>
+        /// <summary>At their feet.</summary>
         Vector3 Position { get; }
+        /// <summary>Metres from their feet to the top of their head: less when they're down low.</summary>
+        float Tall { get; }
         Vector3 Velocity { get; }
         /// <summary>Not to be hit: out, or only just back.</summary>
         bool Safe { get; }

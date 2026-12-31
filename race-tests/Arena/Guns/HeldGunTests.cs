@@ -185,12 +185,71 @@ namespace GunTests
             float aimed = gun.Spread;
             Step(gun, Nothing);
             float still = gun.Spread;
-            Step(gun, new Trigger { Moving = true });
-            float moving = gun.Spread;
-            Step(gun, new Trigger { InAir = true });
-            Assert.True(aimed < still && still < moving && moving < gun.Spread);
+            Step(gun, new Trigger { Pace = 0.5f }, 1);
+            float walking = gun.Spread;
+            Step(gun, new Trigger { Pace = 1 }, 1);
+            float running = gun.Spread;
+            Step(gun, new Trigger { InAir = true }, 1);
+            Assert.True(aimed < still && still < walking && walking < running && running < gun.Spread);
+            Step(gun, new Trigger { Low = true }, 2);
+            Assert.True(gun.Spread < still);
             Step(gun, Holding, 1);
             Assert.True(gun.Spread > still + 1);
+        }
+
+        [Fact]
+        public void The_circle_shrinks_smoothly_when_they_stop()
+        {
+            var gun = New("foreman");
+            Step(gun, new Trigger { Pace = 1 }, 1);
+            float before = gun.Spread, running = before;
+            for (int i = 0; i < 20; i++)
+            {
+                Step(gun, Nothing);
+                Assert.InRange(before - gun.Spread, 0.001f, 0.5f);
+                before = gun.Spread;
+            }
+            Assert.True(before < running - 2);
+        }
+
+        [Theory, MemberData(nameof(Every))]
+        public void With_the_sights_up_every_shot_goes_dead_centre(string id)
+        {
+            var gun = New(id);
+            for (int i = 0; i < 120; i++)
+            {
+                Step(gun, new Trigger { Held = i % 60 < 50, Pressed = i % 6 == 0, Aimed = true, Pace = 1, InAir = i % 3 == 0 });
+                Assert.Equal(gun.Gun.Pellets > 1 ? gun.Gun.AimSpread : 0, gun.Spread);
+            }
+        }
+
+        /// <summary>A good chance from the hip up close, a fair one across a room when standing still, and a poor one on the run.</summary>
+        [Theory, InlineData("foreman"), InlineData("peashooter"), InlineData("sewing_machine")]
+        public void Hip_fire_is_a_gamble_that_standing_still_improves(string id)
+        {
+            float Chance(Trigger how, float metres)
+            {
+                var range = new GunRange(3);
+                range.Stand("them", new Vector3(0, 0, metres));
+                var gun = New(id);
+                Step(gun, how, 1);
+                int hits = 0;
+                for (int i = 0; i < 600; i++)
+                {
+                    range.Hits.Clear();
+                    range.Bullets.Fire("me", gun, new Vector3(0, 0.85f, 0), Vector3.UnitZ, new Vector3(0, 0.85f, 0.4f), true);
+                    range.Bullets.Marks.Clear();
+                    if (range.Hits.Any(h => h.Target == "them")) hits++;
+                }
+                return hits / 600f;
+            }
+            Trigger still = default, running = new Trigger { Pace = 1 }, aimed = new Trigger { Aimed = true, Pace = 1 }, low = new Trigger { Low = true };
+            Assert.InRange(Chance(still, 5), 0.9f, 1);
+            Assert.InRange(Chance(still, 16), 0.4f, 0.8f);
+            Assert.InRange(Chance(running, 16), 0.15f, 0.5f);
+            Assert.True(Chance(running, 16) < Chance(still, 16) - 0.15f);
+            Assert.True(Chance(low, 16) > Chance(still, 16) + 0.05f);
+            Assert.Equal(1, Chance(aimed, 16));
         }
     }
 }

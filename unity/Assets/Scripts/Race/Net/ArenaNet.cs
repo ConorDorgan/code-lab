@@ -106,7 +106,7 @@ namespace FootRace
             return new Pose
             {
                 Who = (byte)f.Index, Life = f.Life, At = f.Position, Velocity = f.Velocity, Yaw = f.Yaw, Pitch = f.Pitch, State = motor.State, Grounded = f.Body.Standing != null,
-                Facing = (byte)((int)Math.Round(Math.Atan2(facing.X, facing.Y) * 128 / Math.PI) & 255), Slides = motor.IsSliding, Aims = f.Aimed > 0.5f,
+                Facing = (byte)((int)Math.Round(Math.Atan2(facing.X, facing.Y) * 128 / Math.PI) & 255), Slides = motor.IsSliding, Crouches = motor.IsCrouching, Aims = f.Aimed > 0.5f,
                 WallOnLeft = wall.X * facing.Y - wall.Y * facing.X > 0, Gun = f.Held?.Gun
             };
         }

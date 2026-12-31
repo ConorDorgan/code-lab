@@ -58,6 +58,8 @@ namespace FootRace
         public Vector3 Position => Body.Position;
         public Vector3 Velocity => Body.Velocity;
         string IGunTarget.Id => Id;
+        public float Tall => WeaponRules.RunnerHeight - (Slides ? Eyes.SlideDip : Body.Motor.IsCrouching ? Eyes.CrouchDip : 0);
+        private bool Slides => Body.Motor.IsSliding || Body.Motor.State == RunnerState.Sliding;
 
         /// <summary>When they last fired, for whoever could hear it.</summary>
         public double FiredAt { get; internal set; } = double.NegativeInfinity;
@@ -70,7 +72,7 @@ namespace FootRace
         public Vector3 Eye => Eyes.At(_arena.Run, Position, EyeUp);
         /// <summary>Where they look, with recoil.</summary>
         public Vector3 Way => Eyes.Way(Yaw, Pitch, Held?.Kick ?? Flat.Zero);
-        public Vector3 Middle => Position + Vector3.UnitY * (WeaponRules.RunnerHeight / 2);
+        public Vector3 Middle => Position + Vector3.UnitY * (Tall / 2);
         public Flat Ahead => new Flat((float)Math.Sin(Yaw), (float)Math.Cos(Yaw));
         public float Zoom => Held == null ? 1 : (float)Math.Pow(Held.Gun.Zoom, Aimed * Aimed * (3 - 2 * Aimed));
         public bool Scoped => Held != null && Held.Gun.Scope && Aimed > 0.8f;
@@ -160,7 +162,7 @@ namespace FootRace
         /// <summary>A bot's eyes go down in a slide as the player's do.</summary>
         internal void StepEyes()
         {
-            float low = Body.Motor.IsSliding || Body.Motor.State == RunnerState.Sliding ? Eyes.SlideDip : 0;
+            float low = WeaponRules.RunnerHeight - Tall;
             EyeUp += (Eyes.Up - low - EyeUp) * (1 - (float)Math.Exp(-LowerRate * Tick));
         }
 

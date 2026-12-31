@@ -136,7 +136,7 @@ namespace FootRace
             if (clip != _playing) _animator.CrossFadeInFixedTime(_playing = clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
 
             if (_holding != Ghost.Item) Hold(Ghost.Item);
-            bool upright = clip == "Run" || clip == "Idle" || clip == "Jump" || clip == "Fall" || clip == "Slide" || clip.StartsWith("WallRun", System.StringComparison.Ordinal);
+            bool upright = clip == "Run" || clip == "Idle" || clip == "Jump" || clip == "Fall" || clip == "Slide" || clip == "Crouch" || clip == "CrouchWalk" || clip.StartsWith("WallRun", System.StringComparison.Ordinal);
             bool raise = _weapon != null && upright && !Ghost.IsLimp && (Ghost.IsAiming || !HandsView.IsDrawn(_weapon));
             _raised += ((raise ? 1 : 0) - _raised) * Mathf.Min(1, dt * RaiseSpeed);
             _animator.SetLayerWeight(HandsView.Arms, _raised);

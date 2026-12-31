@@ -304,12 +304,12 @@ namespace FootRace
         }
 
         /// <summary>For someone another computer moves: puts them where it says. Being out is still counted here.</summary>
-        public void Pose(Vector3 at, Vector3 velocity, Flat facing, RunnerState state, bool grounded, bool slides, Flat wall)
+        public void Pose(Vector3 at, Vector3 velocity, Flat facing, RunnerState state, bool grounded, bool slides, bool crouches, Flat wall)
         {
             (X, Y, Z) = (at.X, at.Y, at.Z);
             Standing = grounded && !IsDown ? _course.Under(at) : null;
             _held = null;
-            Motor.Pose(state, velocity, facing, slides, wall);
+            Motor.Pose(state, velocity, facing, slides, crouches, wall);
             Tell();
         }
 

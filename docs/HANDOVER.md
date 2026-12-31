@@ -25,7 +25,7 @@ For the Claude session that carries on from the browser version. Read this, then
   The shapes and icons are drawn by `art/scripts/ui.py`, and the look is described in DESIGN.md.
 - `Editor/StageBuilder.cs` sets the 3D scene behind the title and other menus. It has its own camera, and the race's camera is off while it's showing.
 - The course pictures in Match Setup come from **Rigger Run > Take Course Pictures (While Playing)**. Take them again after changing a course, then rebuild the scene.
-- The friends screens only know `ILobby` (`Race/Lobby.cs`). With `Menus.Lobby` not set, Race friends is greyed out. **Rigger Run > Pretend to Be Online**
+- The friends screens only know `ILobby` (`Race/Lobby.cs`). With `Menus.Lobby` not set, Play online is greyed out. **Rigger Run > Pretend to Be Online**
   puts in a made-up room while playing, to look at them alone. It's in the Editor folder, so it never ships.
 - `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings (sound and controls in the Settings screen; kept on the computer, not
   part of the match). Landings squash the runner (`Runner.Squash`). All of it is drawing only: the shake never moves the aim, and nothing slows time on a hit,
@@ -62,6 +62,8 @@ For the Claude session that carries on from the browser version. Read this, then
 Steps 1 and 2 of the build order in `UNITY_SETUP.md` are built, and so are step 5's hazards and pick-ups and step 6's sounds. Get the owner's verdict on the camera (7 m back, the
 browser's is 10) and how the courses and weapons feel.
 
+The arena, a second mode of party shooters, is built for playing alone and online: read [ARENA.md](ARENA.md).
+
 Step 3, racing friends online, is built: read [ONLINE_UNITY.md](ONLINE_UNITY.md). It has been tested with 8 players in one editor over the relay, but **not yet between two real
 computers**, which is the next thing to try. The owner also has to link a PurrNet project before sharing a build, and may want to say who decides hits.
 
@@ -90,7 +92,7 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 - Going faster than a run (8 m/s) takes skill, and never passes `Mover.MostSpeed` (1.6 times). Ctrl or C slides feet first: a burst, once every 1.1 s, that wears off and can be let
   go or jumped out of at any time with its speed kept. Jumping within 0.1 s of landing keeps all speed and adds a little (`Hop`). Sliding out of a fall turns some of it into
   speed. Fast turns in the air, vaults and wall runs keep speed too, but a kick off a wall steers as before, because the courses' gaps rely on it. A slide is `Mover.IsSliding` with the state
-  still `Normal`, so shooting and pick-ups work. `Editor/SlidePose.cs` makes its animation, and friends see it because animation names are sent.
+  still `Normal`, so shooting and pick-ups work. Held too slow to slide, the same key crouches (`Mover.IsCrouching`). `Editor/LowPoses.cs` makes the animations, and friends see it because animation names are sent.
 - `Race/LimpRules.cs`: a push of 5 m/s or more knocks someone limp for 0.65 to 1.5 s, by how hard it was, and never over 1.9 s of hits in a row. Pressing jump on the
   ground gets them up sooner. For 1.5 s after getting up, hits only stagger them. Weaker pushes, like a pistol's, always do.
   Someone limp is still only a position, a velocity and `IsLimp`, so that's all online play has to send.

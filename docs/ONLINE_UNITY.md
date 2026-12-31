@@ -1,6 +1,6 @@
 # Playing online in Unity
 
-Up to 8 friends race together. One hosts and gets a five-letter code, the others type it in. It follows the browser's way ([ONLINE.md](ONLINE.md)), so read that
+Up to 8 friends play together, on the courses or in the arena (what's different there is in [ARENA.md](ARENA.md#online)). One hosts and gets a five-letter code, the others type it in. It follows the browser's way ([ONLINE.md](ONLINE.md)), so read that
 first: this page is about what's different.
 
 **Two real computers have not been tried yet.** Everything below was tested with several players in one editor, over the real relay.
@@ -37,9 +37,9 @@ Everything in `Race/Net` is without Unity. `dotnet test tests-online` plays whol
 ## Rules it keeps
 
 - The host writes who a message is from; what the sender says is ignored. Only the host can give orders, and hits only go to the player they're for.
-- At most 4 KB a message and 120 messages a second from anyone. The rest is dropped.
-- Everyone needs the same version of the game and the same `sections.txt`, or they're told so when joining. **Raise the version in the player settings whenever rules or physics
-  change**, because only `sections.txt` is checked by itself.
+- At most 4 KB a message and 240 messages a second from anyone. The rest is dropped.
+- Everyone needs the same version of the game, `sections.txt`, arena guns and arena maps, or they're told so when joining. **Raise the version in the player settings whenever rules or physics
+  change**, because only those files are checked by themselves.
 - Positions go 20 times a second and may be lost. Everything else always arrives, in order.
 - Race time is the real clock, so a slow computer catches up rather than falling behind. After 15 s of silence someone counts as gone, and after 25 s the race starts without
   whoever is still loading.

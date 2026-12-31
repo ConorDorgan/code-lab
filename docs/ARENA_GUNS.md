@@ -47,20 +47,20 @@ changing a number, run the gun tests with `UPDATE_GUN_TIMES=1`.
 |---|---|---|---|---|---|
 | Peashooter | 0.67 | 0.67 | 0.67 | 0.93 | 0.40 |
 | Grandad | 0.58 | 0.58 | 0.58 | 1.15 | 0.00 |
-| Chatterbox | 0.65 | 0.65 | 0.75 | 1.67 | 0.38 |
+| Chatterbox | 0.65 | 0.65 | 0.75 | 1.40 | 0.38 |
 | Bank Shot | 0.97 | 1.10 | 1.27 | 1.57 | 0.78 |
-| Sewing Machine | 0.60 | 0.60 | 0.80 | 5.22 | 0.47 |
+| Sewing Machine | 0.60 | 0.60 | 0.73 | 1.60 | 0.47 |
 | Office Stapler | 0.67 | 0.75 | 0.87 | 1.07 | 0.53 |
 | The Foreman | 0.63 | 0.63 | 0.63 | 0.63 | 0.32 |
 | Hopscotch | 0.58 | 0.58 | 0.58 | 0.58 | 0.47 |
-| Jackhammer | 0.60 | 0.60 | 0.60 | 1.60 | 0.40 |
+| Jackhammer | 0.60 | 0.60 | 0.60 | 0.80 | 0.40 |
 | Pipe Dream | 0.78 | 0.78 | 1.55 | - | 0.78 |
 | Terrible Twins | 0.00 | 0.25 | - | - | 2.20 |
 | Long Goodbye | 1.25 | 1.25 | 1.25 | 1.25 | 0.00 |
 | Woodpecker | 0.57 | 0.57 | 0.57 | 0.57 | 0.28 |
 | Special Delivery | 0.95 | 1.15 | 1.42 | 1.88 | 1.15 |
 | Pinball | 0.45 | 0.68 | 1.02 | - | 0.68 |
-| Coffee Grinder | 1.28 | 1.28 | 1.28 | 1.68 | 1.13 |
+| Coffee Grinder | 1.28 | 1.28 | 1.28 | 1.43 | 1.13 |
 | The Kettle | 1.02 | 1.02 | 1.02 | 2.43 | 1.02 |
 | Disc Jockey | 0.77 | 0.92 | 1.12 | 1.47 | 0.55 |
 | Bubble Trouble | 0.72 | 1.18 | - | - | 1.18 |

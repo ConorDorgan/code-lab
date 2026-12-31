@@ -6,7 +6,7 @@ namespace FootRace
     /// <summary>The player's view in an arena: through their own eyes, or over their shoulder. Where they look is in their Fighter; this is where from.</summary>
     public sealed class ArenaAim
     {
-        private const float Catch = 16, SlideDip = 0.42f, HighestDown = 1.2f;
+        private const float Catch = 16, SlideDip = 0.42f, CrouchDip = 0.3f, HighestDown = 1.2f;
 
         /// <summary>The head whose eyes they see through in first person.</summary>
         public readonly Head Head = new Head();
@@ -46,7 +46,7 @@ namespace FootRace
             Head.Follow(_you.Body, drawn, _you.Yaw, dt, cut);
             _you.EyeUp = Head.Up;
             _focus = cut ? drawn : Vector3.Lerp(_focus, drawn, 1 - (float)Math.Exp(-dt * Catch));
-            _low += ((_you.Body.Motor.IsSliding ? SlideDip : 0) - _low) * (1 - (float)Math.Exp(-dt * 11));
+            _low += ((_you.Body.Motor.IsSliding ? SlideDip : _you.Body.Motor.IsCrouching ? CrouchDip : 0) - _low) * (1 - (float)Math.Exp(-dt * 11));
         }
 
         /// <summary>The camera's place and direction, with recoil, for the player drawn at `drawn`.</summary>

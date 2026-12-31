@@ -113,7 +113,7 @@ namespace FootRace
             float turn = _last.Facing * (float)Math.PI / 128;
             var facing = _last.State == RunnerState.Normal ? who.Ahead : new Flat((float)Math.Sin(turn), (float)Math.Cos(turn));
             var wall = new Flat(facing.Y, -facing.X) * (_last.WallOnLeft ? 1 : -1);
-            who.Body.Pose(spot.At, spot.Velocity, facing, _last.State, _last.Grounded, _last.Slides, wall);
+            who.Body.Pose(spot.At, spot.Velocity, facing, _last.State, _last.Grounded, _last.Slides, _last.Crouches, wall);
         }
     }
 }

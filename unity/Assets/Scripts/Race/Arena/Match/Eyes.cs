@@ -7,7 +7,7 @@ namespace FootRace
     /// <summary>The sums behind seeing through someone's eyes: where the eyes are, which way they look, and how wide.</summary>
     public static class Eyes
     {
-        public const float Up = 1.4f, SlideDip = 0.6f; // metres above the feet, and how far a slide lowers them
+        public const float Up = 1.4f, SlideDip = 0.6f, CrouchDip = 0.45f; // metres above the feet, and how far a slide and a crouch lower them
         public const float MostPitch = 89 * Rad;
         public const float UsualView = 95, LeastView = 70, MostView = 120; // degrees across, on a 16:9 screen
         public const float Rad = (float)Math.PI / 180;
@@ -92,7 +92,7 @@ namespace FootRace
             float speed = (float)Math.Sqrt(v.X * v.X + v.Z * v.Z), run = Math.Min(1.3f, speed / 8);
             bool slides = body.Motor.IsSliding || body.Motor.State == RunnerState.Sliding;
 
-            _low += ((slides ? Eyes.SlideDip : 0) - _low) * Ease(DipRate, dt);
+            _low += ((slides ? Eyes.SlideDip : body.Motor.IsCrouching ? Eyes.CrouchDip : 0) - _low) * Ease(DipRate, dt);
             // Steps move the feet at once, so the eyes start from where they were and catch up.
             if (stands && _stood) _step = Math.Clamp(_step - (drawn.Y - _was), -MostStep, MostStep);
             _step -= _step * Ease(StepRate, dt);

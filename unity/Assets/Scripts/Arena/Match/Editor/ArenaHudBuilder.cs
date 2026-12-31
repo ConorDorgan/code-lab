@@ -166,7 +166,7 @@ namespace FootRace.Editor
             hud.IntroPlace = place.Fit(19);
             hud.IntroName = TextAt("Name", intro, "", 66, Yellow, Left, new Vector2(238, 20), new Vector2(770, 90), _sign, TextAlignmentOptions.Left).Fit(34);
             hud.IntroRule = TextAt("Rule", intro, "", 29, Cream, Left, new Vector2(240, -44), new Vector2(760, 44), _body, TextAlignmentOptions.Left).Fit(20);
-            var keys = Tip("Controls", intro, 0, 1000, "#R", "Reload", "#Ctrl", "Slide", "#Q", "Swap", "#V", "View", "#Tab", "Scores");
+            var keys = Tip("Controls", intro, 0, 1000, "#R", "Reload", "#Ctrl", "Slide, crouch", "#Q", "Swap", "#V", "View", "#Tab", "Scores");
             keys.alpha = 1;
             Pin((RectTransform)keys.transform, BottomLeft, new Vector2(84, -62), new Vector2(900, 66));
 
@@ -233,6 +233,14 @@ namespace FootRace.Editor
             hud.From = new CanvasGroup[4];
             for (int i = 0; i < hud.From.Length; i++) hud.From[i] = Group(Pin(Seen("Hurt From", whole, arc), Middle, Vector2.zero, Vector2.one * 520));
             (hud.Cross, hud.Ticks) = Crosshair(whole);
+            // Light with a dark edge either side, so it shows on anything.
+            var circle = Drawn("Circle", 512, (x, y) =>
+            {
+                float off = Mathf.Abs(Mathf.Sqrt(x * x + y * y) - FootRace.ArenaHud.CircleShare), light = Mathf.Clamp01((0.012f - off) / 0.006f), dark = Mathf.Clamp01((0.03f - off) / 0.014f);
+                return Color.Lerp(Ink, Color.white, light).With(Mathf.Max(light * 0.85f, dark * 0.4f));
+            });
+            hud.Circle = Group(Pin(Seen("Circle", hud.Cross, circle), Middle, Vector2.zero, Vector2.one * 100));
+            hud.Circle.transform.SetAsFirstSibling();
             hud.HitMark = HitMark(whole);
             hud.Strokes = hud.HitMark.GetComponentsInChildren<Image>().Where(i => i.name == "White").ToArray();
             hud.HitBody = Color.white;

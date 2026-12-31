@@ -14,10 +14,12 @@ namespace FootRace
     {
         private const float Tick = (float)CourseRun.Tick;
         private const int MostTicks = 30; // in a frame, to catch up after a stutter
-        private const float RoomAfter = 10;
+        private const float RoomAfter = 10, RoomAfterRounds = 15;
 
         public readonly Room Room;
         public OnlineMatch Match { get; private set; }
+        /// <summary>Set instead of Match while they're in the arenas.</summary>
+        public OnlineArena Arena { get; private set; }
         /// <summary>A course with friends is loaded, whether or not it has started.</summary>
         public bool IsOn => Match != null;
 
@@ -33,16 +35,23 @@ namespace FootRace
         public Online(Game game, string sections, IWire wire = null)
         {
             _game = game;
-            Room = new Room(wire ?? new PurrWire(), () => Now, () => game.Setup, Build(sections));
-            Room.Started += Begin;
+            Room = new Room(wire ?? new PurrWire(), () => Now, () => game.Setup, Build(sections), null, () => game.Menus.ArenaForFriends);
+            Room.Started += start => { if (start.Arena != null) BeginArena(start); else Begin(start); };
             Room.Changed += () => { if (Room.Status == LobbyStatus.Failed || Room.Status == LobbyStatus.Offline) Stop(); };
         }
 
-        /// <summary>Friends need the same game and courses. Raise the version in the player settings whenever the rules change.</summary>
+        /// <summary>Friends need the same game, courses, guns and arenas. Raise the version in the player settings whenever the rules change.</summary>
         private static string Build(string sections)
         {
+            var all = new StringBuilder(sections.Replace("\r", ""));
+            foreach (var g in GunCatalog.All) all.Append(FormattableString.Invariant($"{g.Id} {g.Damage} {g.Pellets} {g.Rate} {g.Magazine} {g.Speed}\n"));
+            foreach (var m in ArenaMaps.All)
+            {
+                all.Append(m.Id);
+                foreach (var b in m.Build().Blocks) all.Append(FormattableString.Invariant($" {b.X:0.##} {b.Y:0.##} {b.Z:0.##} {b.Width:0.##} {b.Length:0.##}"));
+            }
             uint hash = 2166136261;
-            foreach (byte b in Encoding.UTF8.GetBytes(sections.Replace("\r", ""))) hash = (hash ^ b) * 16777619;
+            foreach (byte b in Encoding.UTF8.GetBytes(all.ToString())) hash = (hash ^ b) * 16777619;
             return $"{Application.version}-{hash:x8}";
         }
 
@@ -65,6 +74,16 @@ namespace FootRace
             match.Picked += who => _game.Menus.Picked();
             match.RaceOver += Over;
             match.Progress = id => Share(id == Room.Me ? _game.Race.You.Position.Z : _game.Race.Ghosts.Find(g => g.Id == id)?.Position.Z ?? 0);
+            match.Begin();
+        }
+
+        private void BeginArena(Message start)
+        {
+            Clear();
+            var match = Arena = new OnlineArena(Room, start, () => Now);
+            match.RoundStarts += () => _game.PlayArenaOnline(match);
+            match.PlayerLeft += who => _game.Arena.Hud.Tell($"{who.Name} left", "A bot is playing for them");
+            match.RoundOver += () => { if (match.Now == OnlineArena.Phase.Over) _roomAt = Now + RoomAfterRounds; };
             match.Begin();
         }
 
@@ -102,7 +121,7 @@ namespace FootRace
         /// <summary>Back to racing alone. Nothing happens if there was no match.</summary>
         private void Stop()
         {
-            if (!IsOn) return;
+            if (!IsOn && Arena == null) return;
             Clear();
             _game.OnlineOver();
         }
@@ -111,8 +130,10 @@ namespace FootRace
         {
             _race?.Dispose();
             Match?.Dispose();
+            Arena?.Dispose();
             _race = null;
             Match = null;
+            Arena = null;
             _started = _roomAt = -1;
         }
 
@@ -121,13 +142,14 @@ namespace FootRace
         {
             Room.Step();
             Match?.Step();
+            Arena?.Step();
             if (_roomAt >= 0 && Now >= _roomAt) ToRoom();
         }
 
         /// <summary>Once the match is over, before it happens by itself.</summary>
         public void ToRoom()
         {
-            if (!IsOn || Match.Now != OnlineMatch.Phase.Over) return;
+            if (Arena != null ? Arena.Now != OnlineArena.Phase.Over : !IsOn || Match.Now != OnlineMatch.Phase.Over) return;
             Clear();
             _game.BackToRoom();
         }

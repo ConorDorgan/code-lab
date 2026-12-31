@@ -10,7 +10,7 @@ namespace FootRace
     // The arenas: choosing between them and the courses, setting a game up, and how a round went.
     public sealed partial class Menus
     {
-        private const int LeastBots = 3, MostBots = Arena.Most - 1, LeastRounds = 3, MostRounds = 10, ModesAcross = 3;
+        private const int LeastBots = 3, MostBots = Arena.Most - 1, LeastRounds = 3, MostRounds = ArenaSetup.MostRounds, ModesAcross = 3;
 
         [Header("Courses or arenas")]
         public GameObject PlayScreen;
@@ -41,21 +41,22 @@ namespace FootRace
         private ArenaSetup _arena;
         private SettingRow _mapRow, _botsRow, _skillRow, _roundsRow, _viewRow;
         private bool _lastArena;
+        private string _went; // how a round went, in a line
 
-        private Button FirstInArenaFinish => ArenaNext;
+        private Button FirstInArenaFinish => ArenaNext.gameObject.activeSelf ? ArenaNext : ArenaMenu;
 
         private void FillArena()
         {
             _arena = ArenaPrefs.Setup;
             PlayCourses.onClick.AddListener(() => { _lastArena = false; ShowSetup(); });
-            PlayArena.onClick.AddListener(() => { _lastArena = true; Open(ArenaScreen); });
+            PlayArena.onClick.AddListener(() => { _lastArena = true; RefreshArena(); Open(ArenaScreen); });
             PlayBack.onClick.AddListener(GoBack);
             ArenaBack.onClick.AddListener(GoBack);
-            ArenaBegin.onClick.AddListener(() => _do.BeginArena(_arena));
+            ArenaBegin.onClick.AddListener(() => { if (IsOnline) ShowLobby(); else _do.BeginArena(_arena); });
             ArenaNext.onClick.AddListener(() => _do.NextRound());
             ArenaAgain.onClick.AddListener(() => _do.Again());
             ArenaChange.onClick.AddListener(() => _do.Leave());
-            ArenaMenu.onClick.AddListener(() => { _do.Leave(); ShowFront(); });
+            ArenaMenu.onClick.AddListener(() => { if (IsOnline) { LeaveRace(); return; } _do.Leave(); ShowFront(); });
 
             void Card(string id, string title, string rule, string icon)
             {
@@ -79,9 +80,13 @@ namespace FootRace
                 int at = (MapAt() + 1 + way + count) % count;
                 _arena.Map = at == 0 ? "" : ArenaMaps.All[at - 1].Id;
             });
-            _botsRow = Row("Opponents", "friends", way => _arena.Bots = Around(_arena.Bots + way, LeastBots, MostBots));
+            _botsRow = Row("Opponents", "friends", way =>
+            {
+                if (!IsOnline) _arena.Bots = Around(_arena.Bots + way, LeastBots, MostBots);
+                else if ((_arena.Fill = Around(_arena.Fill + way, 0, Arena.Most)) is 1 or 2) _arena.Fill = way > 0 ? 3 : 0; // two people need no bots
+            });
             _skillRow = Row("Difficulty", "star", way => _arena.Skill = Around(_arena.Skill + way, 0, Skills.Length - 1));
-            _roundsRow = Row("Rounds", "clock", way => _arena.Rounds = Around(_arena.Rounds + way, LeastRounds, MostRounds));
+            _roundsRow = Row("Rounds", "clock", way => _arena.Rounds = Around(_arena.Rounds + way, IsOnline ? 1 : LeastRounds, MostRounds));
             _viewRow = Row("View", "screen", way => ArenaPrefs.FirstPerson = !ArenaPrefs.FirstPerson);
             RefreshArena();
         }
@@ -110,10 +115,13 @@ namespace FootRace
             var map = at < 0 ? null : ArenaMaps.All[at];
             string called = map == null ? "Any arena" : map.Name;
             _mapRow.ShowChoice(called, false);
-            _botsRow.ShowChoice(_arena.Bots.ToString(), false);
+            bool online = IsOnline;
+            _botsRow.Label.text = online ? "Bots fill up to" : "Opponents";
+            _botsRow.ShowChoice(!online ? _arena.Bots.ToString() : _arena.Fill == 0 ? "No bots" : $"{_arena.Fill} players", false);
+            Words(ArenaBegin, online ? "Done" : "Start");
             _skillRow.ShowChoice(Skills[Mathf.Clamp(_arena.Skill, 0, Skills.Length - 1)], false);
-            _roundsRow.ShowChoice(party ? _arena.Rounds.ToString() : "One at a time", false);
-            _roundsRow.Usable(party);
+            _roundsRow.ShowChoice(party || online ? _arena.Rounds.ToString() : "One at a time", false);
+            _roundsRow.Usable(party || online);
             _viewRow.ShowChoice(ArenaPrefs.FirstPerson ? "First person" : "Third person", false);
 
             var picture = map == null ? null : Array.Find(ArenaPictures, p => p.name == map.Id);
@@ -123,7 +131,7 @@ namespace FootRace
             ArenaMapName.text = called;
             ArenaMapWords.text = map == null ? "A different one each round." : map.Blurb;
             string mode = party ? $"{_arena.Rounds} rounds of anything" : ArenaModes.Get(_arena.Mode).Name;
-            ArenaSummary.text = $"{mode}  •  {called}  •  {_arena.Bots} opponents";
+            ArenaSummary.text = $"{mode}  •  {called}  •  " + (!online ? $"{_arena.Bots} opponents" : party ? _arena.Fill == 0 ? "No bots" : "With bots" : _arena.Rounds == 1 ? "1 round" : $"{_arena.Rounds} rounds");
             WireArena();
         }
 
@@ -152,14 +160,15 @@ namespace FootRace
 
         // ---------- During and after a round ----------
 
-        public void ShowArenaPause(Arena arena, ArenaGame game)
+        /// <summary>With friends the round goes on behind it.</summary>
+        public void ShowArenaPause(Arena arena, ArenaGame game, bool friends)
         {
             PauseTitle.text = arena.Rules.Name;
-            PausePlace.text = RoundOf(arena, game, false);
+            PausePlace.text = RoundOf(arena, game, false) + (friends ? ". The fight goes on!" : "");
             PauseRulesPanel.SetActive(false);
             ShowOwned(null);
             Words(End, "Leave arena");
-            PauseAgain.gameObject.SetActive(true);
+            PauseAgain.gameObject.SetActive(!friends);
             StartWith(Pause);
         }
 
@@ -167,7 +176,7 @@ namespace FootRace
             game.IsParty ? $"Round {game.Played + (counted ? 0 : 1)} of {game.Setup.Rounds}" : arena.Map.Name;
 
         /// <summary>After game.Count().</summary>
-        public void ShowArenaFinish(ArenaGame game)
+        public void ShowArenaFinish(ArenaGame game, OnlineArena friends = null)
         {
             var arena = game.Arena;
             var you = arena.You;
@@ -190,15 +199,24 @@ namespace FootRace
                     Standing(ArenaPartyList, i + 1, guest.Name, $"<size=75%><color=#3ecf5a>+{guest.Last}</color></size>   {guest.Points}", guest.IsYou, RunnerColours.Get(guest.Colour));
                 }
 
-            Words(ArenaNext, !game.IsParty ? "Play again" : game.IsOver ? "New party" : "Next round");
-            ArenaAgain.gameObject.SetActive(!game.IsParty && string.IsNullOrEmpty(game.Setup.Map)); // for the same arena, when it's a different one each time
+            _went = ArenaResultWords.text;
+            bool alone = friends == null;
+            ArenaNext.gameObject.SetActive(alone || game.IsOver);
+            ArenaChange.gameObject.SetActive(alone);
+            Words(ArenaMenu, alone ? "Menu" : "Leave");
+            Words(ArenaNext, !alone ? "Back to the room" : !game.IsParty ? "Play again" : game.IsOver ? "New party" : "Next round");
+            ArenaAgain.gameObject.SetActive(alone && !game.IsParty && string.IsNullOrEmpty(game.Setup.Map)); // for the same arena, when it's a different one each time
             Go(ArenaNext, left: Any(ArenaAgain, ArenaChange));
             Go(ArenaAgain, left: ArenaChange, right: ArenaNext);
             Go(ArenaChange, left: ArenaMenu, right: Any(ArenaAgain, ArenaNext));
-            Go(ArenaMenu, right: ArenaChange);
+            Go(ArenaMenu, right: Any(ArenaChange, ArenaNext));
             StartWith(ArenaFinish);
             MenuButton.Heard("menu_slam");
         }
+
+        /// <summary>What happens next, for everyone who's looking at how it went.</summary>
+        public void ArenaWaiting(OnlineArena friends) =>
+            ArenaResultWords.text = friends.Now == OnlineArena.Phase.Results ? $"{_went}  •  Next round in {Mathf.CeilToInt((float)friends.NextIn)}" : _went;
 
         private void Standing(RectTransform list, int place, string who, string score, bool you, Color badge)
         {

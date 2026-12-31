@@ -83,7 +83,7 @@ namespace FootRace.Editor
                 return button;
             }
             menus.Solo = Item("Solo", "Play solo", "play", Yellow, Ink, 412, new Vector2(560, 124), 54, 0.05f);
-            menus.Friends = Item("Friends", "Race friends", "friends", Orange, Cream, 288, new Vector2(520, 104), 46, 0.1f);
+            menus.Friends = Item("Friends", "Play online", "friends", Orange, Cream, 288, new Vector2(520, 104), 46, 0.1f);
             menus.Settings = Item("Settings", "Settings", "gear", Cyan, Ink, 178, new Vector2(400, 90), 38, 0.15f);
             menus.Quit = Item("Quit", "Quit", "leave", Cream, Ink, 74, new Vector2(300, 84), 36, 0.2f);
             menus.FriendsNote = TextAt("Friends Note", menus.Friends.transform, "Not ready yet", 26, Cream, Right, new Vector2(230, 0), new Vector2(210, 60), _heavy, TextAlignmentOptions.Left, true);
@@ -511,7 +511,7 @@ namespace FootRace.Editor
         {
             var screen = Fill("Race Friends", root);
             menus.FriendsScreen = screen.gameObject;
-            Banner(screen, "RACE FRIENDS", out _);
+            Banner(screen, "PLAY ONLINE", out _);
             var body = Body(screen, 1500);
 
             var name = Board("Name Board", body);
@@ -582,7 +582,7 @@ namespace FootRace.Editor
             Inset(menus.Code.rectTransform, 20, 0, 20, 0);
             menus.CopyCode = Button("Copy Code", sign, "Copy code", Cyan, Ink, Top, new Vector2(0, -326), new Vector2(400, 96), 38, "copy");
             menus.RoomNote = TextAt("Note", sign, "", 29, Muted, Top, new Vector2(0, -436), new Vector2(600, 50), _body);
-            menus.ChangeSetup = Button("Change Setup", sign, "Courses and rules", Plate, Cream, Bottom, new Vector2(0, 98), new Vector2(500, 96), 36, "sliders");
+            menus.ChangeSetup = Button("Change Setup", sign, "Change the game", Plate, Cream, Bottom, new Vector2(0, 98), new Vector2(500, 96), 36, "sliders");
             menus.RoomSetup = TextAt("Setup", sign, "", 27, Cream, Bottom, new Vector2(0, 36), new Vector2(600, 46), _body).Fit(18);
 
             var crew = Column("Crew Board", body, 690, 1110, "Runners", out _);
@@ -597,7 +597,7 @@ namespace FootRace.Editor
 
             var foot = Foot(screen);
             menus.LeaveRoom = Button("Leave Room", foot, "Leave", Cream, Ink, Left, new Vector2(60, 0), new Vector2(240, 86), 36, "leave");
-            menus.Ready = Button("Start Race", foot, "Start race", Green, Ink, Right, new Vector2(-60, 0), new Vector2(380, 94), 42, "play");
+            menus.Ready = Button("Start Race", foot, "Start", Green, Ink, Right, new Vector2(-60, 0), new Vector2(380, 94), 42, "play");
             menus.HostWait = TextAt("Waiting", foot, "Waiting for the host to start", 34, Yellow, Right, new Vector2(-60, 0), new Vector2(700, 80), _heavy, TextAlignmentOptions.Right);
         }
 

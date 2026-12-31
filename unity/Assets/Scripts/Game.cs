@@ -58,7 +58,7 @@ namespace FootRace
                 Begin = BeginMatch,
                 Try = id => { Match = null; Menus.Trying(id); Play(Index(id)); },
                 CarryOn = () => { Menus.Close(); Controls.Capture(true); },
-                BeginArena = BeginArena, NextRound = () => Arena.Next(),
+                BeginArena = BeginArena, NextRound = () => { if (Online.Arena != null) Online.ToRoom(); else Arena.Next(); },
                 Again = () => { if (Arena.IsOn) Arena.Next(again: true); else Again(); },
                 Next = () => { if (Online.IsOn) { Online.ToRoom(); return; } Match.Next(); Play(Index(Match.Current.Id)); },
                 Pick = index => { if (Online.IsOn) Online.Match.PickHere(index); else if (Match.Kit.Take(index)) Menus.Picked(); },
@@ -109,17 +109,26 @@ namespace FootRace
 
         private void BeginArena(ArenaSetup setup)
         {
-            View.Root.gameObject.SetActive(false);
-            Runner.Animator.gameObject.SetActive(false);
+            ShowCourse(false);
             Arena.Begin(setup);
         }
 
         private void LeaveArena()
         {
-            Arena.Stop();
-            View.Root.gameObject.SetActive(true);
-            Runner.Animator.gameObject.SetActive(true);
+            PutArenaAway();
             Menus.ShowArena();
+        }
+
+        private void ShowCourse(bool on)
+        {
+            View.Root.gameObject.SetActive(on);
+            Runner.Animator.gameObject.SetActive(on);
+        }
+
+        private void PutArenaAway()
+        {
+            Arena.Stop();
+            ShowCourse(true);
         }
 
         private int Index(string id) => Courses.ToList().FindIndex(c => c.Id == id);
@@ -201,6 +210,14 @@ namespace FootRace
 
         // ---------- With friends ----------
 
+        /// <summary>A round in an arena is about to be loaded, and drawn instead of a course.</summary>
+        public void PlayArenaOnline(OnlineArena match)
+        {
+            Match = null;
+            ShowCourse(false);
+            Arena.Join(match);
+        }
+
         public void PlayOnline(OnlineMatch match, OnlineRace net, ulong seed)
         {
             Match = null;
@@ -223,7 +240,8 @@ namespace FootRace
         public void BackToRoom()
         {
             _finished = false;
-            Load(Current);
+            if (Arena.IsOn) PutArenaAway();
+            else Load(Current);
             Menus.ShowLobby();
         }
 
@@ -232,7 +250,8 @@ namespace FootRace
         {
             _finished = false;
             Controls.Capture(false);
-            Load(Current);
+            if (Arena.IsOn) PutArenaAway();
+            else Load(Current);
             Menus.ShowFriends();
         }
 

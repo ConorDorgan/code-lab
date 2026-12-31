@@ -60,7 +60,7 @@ namespace FootRace
                 GUIUtility.systemCopyBuffer = _lobby.Code;
                 _copied = Time.unscaledTime + CopiedFor;
             });
-            ChangeSetup.onClick.AddListener(ShowSetup);
+            ChangeSetup.onClick.AddListener(() => Open(PlayScreen));
             Ready.onClick.AddListener(() => { Stage.Cheer(); _lobby.Begin(); });
             LeaveRoom.onClick.AddListener(LeaveLobby);
             LobbyChanged();
@@ -74,6 +74,9 @@ namespace FootRace
             Open(FriendsScreen);
             LobbyChanged();
         }
+
+        /// <summary>What the host has picked to play with friends in the arenas, or null if it's courses.</summary>
+        public ArenaSetup ArenaForFriends => _lastArena ? _arena : null;
 
         /// <summary>The room again, once a match with friends is over.</summary>
         public void ShowLobby()
@@ -133,11 +136,12 @@ namespace FootRace
             }
             bool host = _lobby.IsHost;
             Ready.gameObject.SetActive(host);
-            Ready.interactable = _setup.Courses.Count > 0;
+            Ready.interactable = _lastArena || _setup.Courses.Count > 0;
             ChangeSetup.gameObject.SetActive(host);
             HostWait.gameObject.SetActive(!host);
             RoomNote.text = players < 2 ? "Send the code to your friends" : $"{players} of {_lobby.MostPlayers} runners in";
-            RoomSetup.text = host ? Summary.text : "The host picks the courses and rules";
+            if (host && _lastArena) RefreshArena();
+            RoomSetup.text = !host ? "The host picks the game" : _lastArena ? ArenaSummary.text : Summary.text;
             if (!UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject) UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(First(LobbyScreen));
         }
 
