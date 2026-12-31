@@ -19,7 +19,7 @@ scenery, hazard and item models import correctly; the goblin hasn't been checked
 
 - 1 unit is 1 metre. Models should face +Z; check this on the first import.
 - **Runner:** `characters/runner.fbx`. Turn on Loop Time for Idle, Run, Fall, Victory, BellySlide, LedgeHang, WallRunLeft and WallRunRight. Animations play
-  in place, so code moves the character. Recolour a player through the `Shirt`, `Skin`, `Hair` and `Shorts` materials.
+  in place, so code moves the character. Recolour a player through the `Shirt`, `Shorts`, `Skin`, `Hair` and `Eye` materials (`Dresser.cs`).
 - **Moves:** pick the animation from `RunnerMotor.State`. When a slide ends, play GetUp blended with running. Each tick, look for
   a ledge in front, check it with `LedgeRules.CanGrab`, and pass it in through `RunnerInput`. Only allow shoves and pick-ups while `CanAct` is true.
 - **Wall runs:** each tick, look for a `Wall` piece beside the runner, check it with `WallRules.CanRun`, and pass it in through
@@ -27,8 +27,8 @@ scenery, hazard and item models import correctly; the goblin hasn't been checked
 - **Weapons:** the numbers are in `Weapons.cs`, and the host fires and resolves shots. Play the aim and shoot clips on an upper-body
   layer so the legs keep running. `editor/weapons.js` shows how each one is held: the bow in the left hand, the rest in the right.
 - **Dogs, storm and events:** the host ticks `DogPack`, `Storm` and the events, and the seed gives everyone the same ones.
-- **Hair:** the runner file holds every `Hair_` mesh. Show one at a time. Hide hair under every hat except the crown.
-- **Hats and face accessories:** place at the runner's root plus 0.98 m up, then parent to the `Head` bone keeping world position.
+- **Clothes:** the runner file is a `Body` with every `Outfit_`, `Face_`, `Hair_`, `Hat_` and `Extra_` on the same skeleton. Show one of each. Under every hat but the crown,
+  hair is `Hair_Under` or `Hair_UnderLong`. The browser's hat models still go at the runner's root plus 0.98 m up, on the `Head` bone.
 - **Platforms:** named `kind_WIDTHxLENGTH`, with the origin at the centre of the walkable top. This matches
   `PlacedPlatform.Top`. `Hammer` and `Fan` platforms use the grass model plus the hazard.
 - **Walls:** named `wall_WIDTHxLENGTHxHEIGHT`, with the origin at the middle of the top.

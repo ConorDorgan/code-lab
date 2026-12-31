@@ -10,7 +10,6 @@ namespace FootRace
     {
         private const float Near = 160, TurnSpeed = 16, RaiseSpeed = 14;
         private const float BarWide = 0.9f, BarTall = 0.13f, BarUp = 1.75f, NameUp = 2.05f, NameSize = 2.6f, NameGrows = 0.05f, NameNear = 3.5f; // closer than this the name would only be in the way
-        private const string Hair = "Hair_Spiky";
         private static readonly int RunSpeed = UnityEngine.Animator.StringToHash("RunSpeed");
 
         public Vector3 Shown { get; private set; }
@@ -44,10 +43,7 @@ namespace FootRace
             _before = Shown = CourseView.ToUnity(ghost.Position);
             _body = library.Put("runner", parent, Shown);
             var model = _body.GetChild(0).gameObject;
-            foreach (var part in model.GetComponentsInChildren<Transform>(true))
-                if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == Hair);
-            var colour = RunnerColours.Get(ghost.Colour);
-            Dress(model.transform, colour);
+            Dresser.Dress(model.transform, ghost.Style, Dresser.Shirt(ghost.Style, ghost.Colour), forGood: true);
             if (!model.TryGetComponent(out _animator)) _animator = model.AddComponent<Animator>();
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;
@@ -77,15 +73,7 @@ namespace FootRace
             _name.textWrappingMode = TextWrappingModes.NoWrap;
             _name.rectTransform.sizeDelta = new Vector2(6, 0.5f);
             _name.rectTransform.pivot = new Vector2(0.5f, 0);
-            _name.color = Color.Lerp(colour, Color.white, 0.6f);
-        }
-
-        /// <summary>Someone's own shirt colour.</summary>
-        public static void Dress(Transform model, Color shirt)
-        {
-            foreach (var part in model.GetComponentsInChildren<Renderer>())
-                foreach (var m in part.materials)
-                    if (m.name.StartsWith("Shirt")) m.color = shirt;
+            _name.color = Color.Lerp(RunnerColours.Get(ghost.Colour), Color.white, 0.6f);
         }
 
         public void Remember() => _before = CourseView.ToUnity(Ghost.Position);

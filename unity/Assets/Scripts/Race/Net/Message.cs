@@ -11,7 +11,8 @@ namespace FootRace
     {
         Ping = 1, Pong, Hello, Refused, Room, Start, Next, Ready, Go, At, Hit, Pull, Place, Effect, Show, Done, Finish, End, Left, Bye, Pick, Picked,
         // In an arena
-        Poses, Fired, Claim, Fell, Hurt, Out, Back, Armed, Given, Item, Scores, Told
+        Poses, Fired, Claim, Fell, Hurt, Out, Back, Armed, Given, Item, Scores, Told,
+        Wear
     }
 
     public enum Refusal : byte { Full = 1, Started, Version }
@@ -30,6 +31,7 @@ namespace FootRace
         public ushort Id;
         public string Name;
         public byte Colour;
+        public Style Style;
         public ushort Ping;
         /// <summary>In an End message: how far along the course they got, 0 to 1.</summary>
         public float Progress;
@@ -51,7 +53,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 3, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 4, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
@@ -76,6 +78,8 @@ namespace FootRace
         public float Stun = -1;
         public float Safe;
         public Looks Looks;
+        /// <summary>What the sender's runner wears.</summary>
+        public Style Style;
         /// <summary>The sender's course clock, in ticks.</summary>
         public uint Tick;
         /// <summary>For a ping and its answer.</summary>
@@ -136,7 +140,7 @@ namespace FootRace
             switch (Type)
             {
                 case Say.Ping: case Say.Pong: f.Double(ref Stamp); break;
-                case Say.Hello: f.Short(ref Number); f.Text(ref Build, LongestBuild); f.Text(ref Name, LongestName * 4); break; // Number is the version
+                case Say.Hello: f.Short(ref Number); f.Text(ref Build, LongestBuild); f.Text(ref Name, LongestName * 4); f.Style(ref Style); break; // Number is the version
                 case Say.Refused: f.Kind(ref Why); break;
                 case Say.Room: f.Seats(ref Seats, false); f.Short(ref You); break;
                 case Say.Start: f.Long(ref Seed); f.Setup(ref Setup); f.Arena(ref Arena); f.Seats(ref Seats, false); break;
@@ -178,6 +182,7 @@ namespace FootRace
                     f.Byte(ref Who); f.Number(ref Power, 0, 600); f.Marks(ref Marks); f.Tallies(ref Tallies); // the star, and seconds until the next change
                     break;
                 case Say.Told: f.Byte(ref Race); f.Byte(ref Who); f.Text(ref Name, 40); f.Text(ref Build, 160); f.Marks(ref Marks); break;
+                case Say.Wear: f.Style(ref Style); break;
                 case Say.Bye: break;
                 default: throw new FormatException();
             }
@@ -203,6 +208,7 @@ namespace FootRace
             void Place(ref Vector3 v, float most);
             void Text(ref string v, int most);
             void Looks(ref Looks v);
+            void Style(ref Style v);
             void Kind<T>(ref T v) where T : struct, Enum;
             void Seats(ref List<Seat> v, bool progress);
             void Setup(ref MatchSetup v);
@@ -234,6 +240,7 @@ namespace FootRace
             public void Double(ref double v) => _w.Write(v);
             public void Number(ref float v, float low, float high) => _w.Write(float.IsNaN(v) ? low : Math.Clamp(v, low, high));
             public void Looks(ref Looks v) => _w.Write((ushort)v);
+            public void Style(ref Style v) => _w.Write(v.Number);
             public void Kind<T>(ref T v) where T : struct, Enum => _w.Write(Convert.ToByte(v));
 
             public void Place(ref Vector3 v, float most)
@@ -260,6 +267,7 @@ namespace FootRace
                     if (progress) { _w.Write(Math.Clamp(s.Progress, 0, 1)); continue; }
                     _w.Write(s.Name);
                     _w.Write(s.Colour);
+                    _w.Write(s.Style.Number);
                     _w.Write(s.Ping);
                 }
             }
@@ -361,6 +369,11 @@ namespace FootRace
                 v = (Looks)raw;
             }
 
+            public void Style(ref Style v)
+            {
+                if (!FootRace.Style.TryRead(_r.ReadUInt64(), out v)) throw new FormatException();
+            }
+
             public void Kind<T>(ref T v) where T : struct, Enum
             {
                 v = (T)Enum.ToObject(typeof(T), _r.ReadByte());
@@ -380,6 +393,7 @@ namespace FootRace
                     {
                         seat.Name = Words(LongestName * 2);
                         seat.Colour = _r.ReadByte();
+                        Style(ref seat.Style);
                         seat.Ping = _r.ReadUInt16();
                         if (seat.Colour >= MostPlayers) throw new FormatException();
                     }

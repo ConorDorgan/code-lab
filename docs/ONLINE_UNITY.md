@@ -21,13 +21,13 @@ first: this page is about what's different.
 |---|---|
 | `Race/Net/Message.cs` | Every message, in bytes. Reading never throws: anything malformed, too long or out of range is refused |
 | `Race/Net/IWire.cs` | What a connection has to be able to do |
-| `Race/Net/Room.cs` | The room: codes, names, colours, ping, who may say what, and every way it can go wrong (`ILobby`, which the menus use) |
+| `Race/Net/Room.cs` | The room: codes, names, colours, looks (`Say.Wear`), ping, who may say what, and every way it can go wrong (`ILobby`, which the menus use) |
 | `Race/Net/OnlineMatch.cs` | The match in step: loading, countdown, finish times, points, the next course |
 | `Race/Net/OnlineRace.cs` | One race: says where you are, does what the others send |
 | `Race/Net/Ghost.cs` | Someone else's runner |
 | `PurrWire.cs` | The connection, through PurrNet's relay. The only file that knows about PurrNet |
 | `Online.cs` | Has `Game` load and run each course when the match says so |
-| `GhostView.cs` | Draws a friend: colour, name, animation, health, what they hold. `Tumbles` makes them go limp, from one bit in their messages |
+| `GhostView.cs` | Draws a friend: look, name, animation, health, what they hold. `Tumbles` makes them go limp, from one bit in their messages |
 
 **Upgrades:** every computer rolls the same offers for everyone from the match's seed, so they're never sent. A player asks for one with `Pick`, and it's theirs when the host tells everyone
 with `Picked`. There are 5 seconds to see the results and 20 to choose, then the host picks at random for whoever hasn't. The next course starts 3 seconds after the last pick.

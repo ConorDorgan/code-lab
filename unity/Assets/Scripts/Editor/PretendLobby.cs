@@ -17,6 +17,7 @@ namespace FootRace.Editor
         public int MostPlayers => 8;
         public IReadOnlyList<LobbyPlayer> Players => _players;
         public event Action Changed;
+        public Style Style { get; set; }
 
         private readonly List<LobbyPlayer> _players = new List<LobbyPlayer>();
         private string _name;
@@ -43,7 +44,7 @@ namespace FootRace.Editor
             for (int i = 0; i < players; i++)
             {
                 bool you = i == (IsHost ? 0 : 1);
-                _players.Add(new LobbyPlayer { Id = i.ToString(), Name = you ? _name : Names[i % Names.Length], Colour = i, IsHost = i == 0, IsYou = you, PingMs = you ? 0 : 38 + i * 45 });
+                _players.Add(new LobbyPlayer { Id = i.ToString(), Name = you ? _name : Names[i % Names.Length], Colour = i, IsHost = i == 0, IsYou = you, PingMs = you ? 0 : 38 + i * 45, Style = you ? Style : Style.Of(Names[i % Names.Length]) });
             }
             Set(LobbyStatus.Waiting);
         }

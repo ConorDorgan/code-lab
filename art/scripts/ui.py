@@ -66,6 +66,11 @@ def star(s, x, y, r, inner=.48, points=5, turn=-90, **how):
 def play(s): s.shape((30, 20), (80, 50), (30, 80), round_by=7)
 
 
+def shirt(s):
+    s.shape((34, 14), (8, 32), (20, 54), (30, 48), (30, 86), (70, 86), (70, 48), (80, 54), (92, 32), (66, 14), round_by=4)
+    s.disc(50, 11, 13, False)
+
+
 def friends(s):
     s.disc(66, 32, 14)
     s.shape((46, 80), (50, 60), (66, 54), (84, 60), (90, 80), round_by=5)
@@ -286,7 +291,7 @@ def pad(s):
     s.disc(72, 51, 4.5, False)
 
 
-ICONS = {"play": play, "friends": friends, "gear": gear, "leave": leave, "back": back, "forward": forward, "heart": heart, "clock": clock, "flag": flag,
+ICONS = {"play": play, "friends": friends, "shirt": shirt, "gear": gear, "leave": leave, "back": back, "forward": forward, "heart": heart, "clock": clock, "flag": flag,
          "dice": dice, "plus": plus, "cross": cross, "tick": tick, "star": star_icon, "crown": crown, "copy": copy, "lock": lock, "sound": sound,
          "shake": shake, "flash": flash, "screen": screen, "pointer": pointer, "gun": gun, "bullet": bullet, "scope": scope, "warning": warning, "signal": signal, "box": box_icon, "sliders": sliders,
          "shade": shade, "corner": corner, "grip": grip, "pad": pad, "mouse_left": lambda s: mouse(s, left=True), "mouse_right": lambda s: mouse(s, right=True)}

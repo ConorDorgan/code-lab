@@ -1,4 +1,3 @@
-using System.Linq;
 using FootRace.Core;
 using UnityEngine;
 
@@ -20,7 +19,6 @@ namespace FootRace
         public int Cuts { get; private set; }
 
         private RunnerBody _body;
-        private Color? _usual;
         private Vector3 _before;
         private int _respawns, _hits;
         private bool _wasLimp, _hidden;
@@ -29,6 +27,7 @@ namespace FootRace
         private Quaternion _turned = Quaternion.identity; // before leaning
         private readonly Gait _gait = new Gait();
         private HitFlash _flash;
+        private OwnHat _hat;
         private Vector3? _size;
         private float _squash, _squashed = 1; // how much, and how far through
 
@@ -44,13 +43,15 @@ namespace FootRace
         }
 
         public Color Shirt { get; private set; }
+        public Color Skin { get; private set; }
 
-        /// <summary>Their colour in the room, or null for the usual shirt.</summary>
-        public void Wear(Color? shirt)
+        /// <summary>shirt is their colour in the room if they haven't picked one, or null.</summary>
+        public void Wear(Style style, Color? shirt = null)
         {
             _flash?.Stop(); // it puts back the materials it knows
-            _usual ??= Animator.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).First(m => m.name.StartsWith("Shirt")).color;
-            GhostView.Dress(Animator.transform, Shirt = shirt ?? _usual.Value);
+            (Shirt, Skin) = (shirt ?? Dresser.Colour(style, StylePart.Main), Dresser.Colour(style, StylePart.Skin));
+            Dresser.Dress(Animator.transform, style, shirt);
+            (_hat ??= new OwnHat(Animator.transform)).Wear(style);
         }
 
         /// <summary>Call before each tick.</summary>
@@ -102,6 +103,9 @@ namespace FootRace
             _skins ??= Animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             foreach (var skin in _skins) skin.shadowCastingMode = hide ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
         }
+
+        /// <summary>Once the camera's in place.</summary>
+        public void KeepClear(Vector3 eye) => _hat?.Look(Shown, eye, _hidden);
 
         private void Cut(bool spawnIn)
         {

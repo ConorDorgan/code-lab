@@ -5,7 +5,7 @@ import sys
 import bpy
 from mathutils import Matrix, Vector
 
-from kit import (PALETTE, ball, box, capsule_rings, export, join, material, render, reset, ring, triangles, tube)
+from kit import (ball, box, capsule_rings, export, join, material, render, reset, ring, triangles, tube)
 
 # Joint positions in metres. The runner faces -Y and its left side is +X.
 HIP, WAIST, CHEST, NECK, HEAD_TOP = 0.50, 0.62, 0.82, 0.98, 1.62
@@ -58,33 +58,14 @@ def torso(co):
     return {"Hips": 1 - a, "Spine": a * (1 - b), "Chest": a * b}
 
 
-def build_mesh():
+def build_body():
+    """What's always there: arms, legs, neck and a head with ears and a nose. clothes.py makes everything that goes on it."""
     parts = []
 
     def add(obj, fn):
         parts.append(weigh(obj, fn))
 
-    # Torso: a pear-shaped shirt over shorts.
-    add(tube("Shirt", [((0, 0, z), rx, ry) for z, rx, ry in [
-        (0.545, .185, .150), (0.55, .205, .168), (0.57, .212, .175), (0.63, .212, .178), (0.70, .207, .172),
-        (0.77, .205, .163), (0.84, .205, .152), (0.90, .192, .138), (0.945, .150, .115), (0.975, .100, .090),
-        (0.985, .080, .075)]], "Shirt", 28, power=2.25), torso)
-    add(ring("Collar", (0, 0, 0.968), 0.098, 0.018, "Trim"), rigid("Chest"))
-    add(ring("Hem", (0, 0, 0.560), 0.196, 0.014, "Trim"), torso)
-    add(tube("Pelvis", [((0, 0, z), rx, ry) for z, rx, ry in [
-        (0.425, .090, .085), (0.43, .130, .120), (0.45, .172, .142), (0.49, .194, .158), (0.54, .198, .160),
-        (0.60, .196, .158)]], "Shorts", 28, power=2.3), torso)
     add(tube("Neck", [((0, 0, 0.93), .07, .07), ((0, 0, 1.06), .075, .075)], "Skin", 16), rigid("Head"))
-
-    # A racing bib on the chest and back, wrapped to the shirt.
-    for sign, name in ((-1, "Bib"), (1, "BibBack")):
-        bib = tube(name, [((0, sign * y, z), w, 0.012) for z, w, y in [
-            (0.660, .095, .177), (0.665, .112, .178), (0.74, .118, .171), (0.82, .112, .163), (0.825, .095, .162)]],
-            "Trim", 24, power=6)
-        for v in bib.data.vertices:
-            v.co.y -= sign * 0.55 * v.co.x ** 2 / 0.2
-        add(bib, torso)
-
     for s, side in ((1, "L"), (-1, "R")):
         m = (lambda v: v) if s > 0 else flip
         sh, el, wr = m(SHOULDER), m(ELBOW), m(WRIST)
@@ -98,17 +79,7 @@ def build_mesh():
                 return {f"LowerArm.{side}": 1 - t, f"Hand.{side}": t}
             return limb(sh, el, f"UpperArm.{side}", f"LowerArm.{side}", 0.11)(co)
 
-        def sleeve(co, sh=sh, side=side, d=d_arm):
-            t = smooth((co - sh).dot(d) / 0.10 + 0.55)
-            return {"Chest": 1 - t, f"UpperArm.{side}": t}
-
         add(tube("Arm", capsule_rings(sh, wr, .062, .054, middle=14), "Skin", 18), arm)
-        add(tube("Sleeve", [(sh + d_arm * x, r, r) for x, r in [
-            (-.075, .045), (-.05, .074), (-.02, .088), (.02, .092), (.07, .090), (.115, .088), (.118, .070)]],
-            "Shirt", 20), sleeve)
-        add(ring("Cuff", sh + d_arm * 0.112, 0.080, 0.013, "Trim", rot=(0, s * 135, 0), segments=24), sleeve)
-        add(ring("Wristband", wr - d_arm * 0.045, 0.052, 0.019, "ShoeAccent", rot=(0, s * 135, 0), segments=20),
-            rigid(f"LowerArm.{side}"))
 
         # Mitten hands: palm, thumb and three soft finger bumps.
         hand = f"Hand.{side}"
@@ -125,39 +96,12 @@ def build_mesh():
             rigid(hand))
 
         # Legs.
-        def leg(co, th=th, kn=kn, an=an, side=side):
+        def leg(co, kn=kn, side=side):
             t = smooth((kn.z - co.z) / 0.11 + 0.5)
             return {f"UpperLeg.{side}": 1 - t, f"LowerLeg.{side}": t}
 
-        def short(co, side=side):
-            t = smooth((0.50 - co.z) / 0.12 + 0.35)
-            return {"Hips": 1 - t, f"UpperLeg.{side}": t}
-
         add(tube("Leg", [(th.lerp(kn, i / 6), .086 - .012 * i / 6, .086 - .012 * i / 6) for i in range(7)] +
                  [(kn.lerp(an, i / 6), .074 - .012 * i / 6, .075 - .012 * i / 6) for i in range(1, 7)], "Skin", 18), leg)
-        add(tube("ShortsLeg", [(Vector((s * x, 0, z)), r, r * 1.08) for x, z, r in [
-            (.095, .545, .080), (.100, .52, .108), (.108, .48, .118), (.116, .43, .121), (.122, .375, .124),
-            (.123, .365, .122), (.123, .363, .100)]], "Shorts", 22), short)
-        add(ring("ShortsTrim", (s * .1225, 0, .374), .126, .014, "Trim", segments=24), short)
-        add(tube("Sock", [(Vector((s * .13, .01, z)), r, r) for z, r in
-                          [(.09, .074), (.14, .078), (.190, .080), (.200, .088), (.222, .088), (.230, .080), (.231, .060)]], "Trim", 18),
-            rigid(f"LowerLeg.{side}"))
-
-        # Chunky trainers: upper, sole, toe cap and stripe.
-        foot = f"Foot.{side}"
-        x = s * .135
-        shoe = ball("Shoe", (x, -.040, .080), (.093, .165, .082), "Shoe", 24, 14)
-        for v in shoe.data.vertices:
-            v.co.z = max(v.co.z, .035)
-            if v.co.y > 0.0 and v.co.z > .08:
-                v.co.z += (v.co.z - .08) * 0.35 * smooth(v.co.y / .08)
-        add(shoe, rigid(foot))
-        add(tube("Sole", [((x, -.040, z), r * .100, r * .175) for z, r in
-                          [(.004, .88), (.008, .97), (.020, 1), (.042, 1), (.050, .96)]], "ShoeAccent", 28, power=2.3), rigid(foot))
-        add(ball("ToeCap", (x, -.128, .062), (.078, .080, .052), "ShoeAccent", 20, 10), rigid(foot))
-        for y in (-.075, -.045):
-            add(tube("Lace", capsule_rings((x - .032, y, .150 + (y + .075) * .35), (x + .032, y, .150 + (y + .075) * .35), .010, .010, 2, 2), "Shirt", 8),
-                rigid(foot))
 
     # Head: slightly squared egg with full cheeks.
     head = ball("HeadMesh", (0, 0, 0), (1, 1, 1), "Skin", 36, 24)
@@ -168,35 +112,18 @@ def build_mesh():
         n *= k
         cheek = 1 + 0.07 * math.exp(-((n.z + 0.35) / 0.4) ** 2)
         v.co = HEAD + Vector((n.x * .275 * cheek, n.y * .250 * cheek, n.z * .270))
-    H = rigid("Head")
-    add(head, H)
-
-    def on_face(x, z, lift=0.0):
-        """Front surface point of the head at the given x and z offset."""
-        nx, nz = x / .275, z / .270
-        for _ in range(3):
-            cheek = 1 + 0.07 * math.exp(-((nz + 0.35) / 0.4) ** 2)
-            nx = x / .275 / cheek
-        ny = max(0.0, 1 - abs(nx) ** 2.35 - abs(nz) ** 2.35) ** (1 / 2.35)
-        return HEAD + Vector((x, -ny * .250 * cheek - lift, z))
-
+    add(head, rigid("Head"))
     for s in (1, -1):
-        add(ball("Ear", HEAD + Vector((s * .283, .015, -.035)), (.036, .050, .062), "Skin", 14, 10), H)
-        add(ball("EyeWhite", on_face(s * .095, .020, -.012), (.066, .030, .084), "White", 20, 12, (0, 0, s * 12)), H)
-        add(ball("Pupil", on_face(s * .084, .014, .012), (.037, .016, .052), "Eye", 18, 10, (0, 0, s * 10)), H)
-        add(ball("Glint", on_face(s * .084 + .014, .036, .026), (.012, .007, .015), "White", 10, 8), H)
-        brow = tube("Brow", capsule_rings(on_face(s * .050, .118, .004), on_face(s * .140, .128, .002), .017, .013, 4, 3), "Hair", 10)
-        add(brow, H)
-        add(ball("Cheek", on_face(s * .170, -.075, -.010), (.040, .016, .026), "Pink", 14, 8, (0, 0, s * 35)), H)
-    add(ball("Nose", on_face(0, -.045, .006), (.036, .034, .029), "Skin", 16, 10), H)
-    # Open grin with teeth.
-    grin = [(math.cos(t) * .074, -.105 - max(0, math.sin(t)) * .060) for t in [i * math.pi / 14 for i in range(15)]]
-    mouth_bm_pts = [on_face(x, z, .004) for x, z in grin]
-    add(surface_patch("Mouth", mouth_bm_pts, "Mouth"), H)
-    teeth = [on_face(x, z, .009) for x, z in [(.058, -.108), (.050, -.126), (.02, -.131), (-.02, -.131), (-.050, -.126), (-.058, -.108)]]
-    add(surface_patch("Teeth", teeth, "White"), H)
-
+        add(ball("Ear", HEAD + Vector((s * .283, .015, -.035)), (.036, .050, .062), "Skin", 14, 10), rigid("Head"))
+    from clothes import on_face
+    add(ball("Nose", on_face(0, -.045, .006), (.036, .034, .029), "Skin", 16, 10), rigid("Head"))
     return join(parts, "Body")
+
+
+def build_mesh():
+    """The usual runner in one piece, as the browser version has it."""
+    import clothes
+    return join([build_body(), clothes.outfit("Racer"), clothes.face("Happy")], "Body")
 
 
 def hair_cap(front=.60, back=-.35, size=1.075):
@@ -720,34 +647,15 @@ def check_animations(rig, clips=ANIMATIONS, loops=LOOPS, folder="check", **view)
             render(f"{folder}/{name}_{i}.png", **view)
 
 
-def line_up_hair():
-    colours = ["5B3A29", "E8B04A", "2B2430", "C8553D", "3FA7F5", "7ED957"]
-    skins = ["F2B48C", "F6C9A6", "8D5A3B", "FAD7BD", "D99A6C", "5E3B28"]
-    for i, style in enumerate(HAIR):
-        mesh, rig = build(style)
-        for slot, colour in (("Hair", colours[i]), ("Skin", skins[i])):
-            PALETTE[slot + style] = colour
-            for j, m in enumerate(mesh.data.materials):
-                if m.name == slot:
-                    mesh.data.materials[j] = material(slot + style)
-        idle(Pose(rig), .2)
-        rig.location.x = (i - 2.5) * 1.0
-        rig.rotation_euler.z = math.radians(-22)
-
-
 if __name__ == "__main__":
-    if "--hair" in sys.argv:
-        reset()
-        line_up_hair()
-        render("hairstyles.png", (0, 0, .85), 11, (1600, 560), yaw=0, pitch=7, lens=65)
-        sys.exit()
     reset()
     build()
     render("runner.png", (0, 0, .82), 3.9, (900, 1000), yaw=-28, pitch=8)
     reset()
-    # Export the body and every hairstyle separately so the game can switch between them.
+    # The body and everything it can wear are separate, so the game can switch between them.
     rig = build_rig()
-    meshes = [build_mesh()] + [build_hair(style) for style in HAIR]
+    import clothes
+    meshes = [build_body()] + clothes.everything()
     for m in meshes:
         attach(m, rig)
     build_animations(rig)

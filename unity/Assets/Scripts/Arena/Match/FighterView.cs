@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using FootRace.Core;
 using TMPro;
 using UnityEngine;
@@ -12,7 +11,6 @@ namespace FootRace
     {
         private const float TurnSpeed = 18, GetUpTime = 0.5f, FadeTime = 0.45f, Stride = 2.3f, StepsFrom = 4.5f, StepsHeard = 17;
         private const float NameUp = 1.95f, NameSize = 2.4f, NameGrows = 0.05f, NameNear = 3, NameFar = 32, NameWithin = 5; // the last is degrees from the crosshair
-        private const string Hair = "Hair_Spiky";
         private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
 
         public readonly Fighter Fighter;
@@ -31,6 +29,7 @@ namespace FootRace
         private readonly bool _isYou;
         private readonly Gait _gait = new Gait();
         private readonly List<Renderer> _parts = new List<Renderer>();
+        private readonly OwnHat _hat;
         private Quaternion _turned = Quaternion.identity;
         private Vector3 _before;
         private string _playing;
@@ -46,10 +45,8 @@ namespace FootRace
             _before = Shown = CourseView.ToUnity(fighter.Position);
             _body = library.Put("runner", parent, Shown);
             var model = _body.GetChild(0).gameObject;
-            foreach (var part in model.GetComponentsInChildren<Transform>(true))
-                if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == Hair);
-            var colour = ColourOf(fighter);
-            GhostView.Dress(model.transform, colour);
+            Dresser.Dress(model.transform, StyleOf(fighter, isYou), ShirtOf(fighter, isYou), forGood: !isYou);
+            if (isYou) (_hat = new OwnHat(model.transform)).Wear(StyleOf(fighter, true));
             if (!model.TryGetComponent(out Animator animator)) animator = model.AddComponent<Animator>();
             Animator = animator;
             animator.runtimeAnimatorController = library.Runner;
@@ -73,11 +70,15 @@ namespace FootRace
             _name.textWrappingMode = TextWrappingModes.NoWrap;
             _name.rectTransform.sizeDelta = new Vector2(6, 0.5f);
             _name.rectTransform.pivot = new Vector2(0.5f, 0);
-            _name.color = Color.Lerp(colour, Color.white, 0.55f);
+            _name.color = Color.Lerp(ColourOf(fighter), Color.white, 0.55f);
             _name.gameObject.SetActive(false);
         }
 
-        /// <summary>Their shirt: their team's if there are teams, or their own.</summary>
+        /// <summary>You wear what you've picked even before anyone else is told.</summary>
+        public static Style StyleOf(Fighter f, bool isYou) => isYou ? Comfort.Style : f.Style;
+        /// <summary>Their team's shirt if there are teams. Bots wear their seat's colour, and people the one they picked.</summary>
+        public static Color ShirtOf(Fighter f, bool isYou) => f.Team > 0 || !isYou && f.Bot != null ? ColourOf(f) : Dresser.Shirt(StyleOf(f, isYou), f.Colour) ?? Dresser.Colour(StyleOf(f, isYou), StylePart.Main);
+        /// <summary>Their name's colour: their team's if there are teams, or their seat's.</summary>
         public static Color ColourOf(Fighter f) => f.Team > 0 ? TeamColour(f.Team) : RunnerColours.Get(f.Colour);
         public static Color TeamColour(int team) => ModelLibrary.Colour(team == 1 ? "#ff6b1a" : "#2f7bff");
 
@@ -167,6 +168,9 @@ namespace FootRace
             _body.GetComponentsInChildren(true, _parts);
             foreach (var p in _parts) p.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
         }
+
+        /// <summary>Once the camera's in place, for the player's own runner.</summary>
+        public void KeepClear(Vector3 eye) => _hat?.Look(Shown, eye, _hidden);
 
         /// <summary>Holds still while the game's paused.</summary>
         public void Freeze() => Animator.speed = 0;

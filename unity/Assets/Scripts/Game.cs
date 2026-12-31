@@ -165,7 +165,7 @@ namespace FootRace
 
         public void Load(int index)
         {
-            Runner.Wear(null);
+            Runner.Wear(Comfort.Style);
             Load(index, Setup, null, (ulong)DateTime.Now.Ticks, Match?.Kit.Has);
         }
 
@@ -175,7 +175,7 @@ namespace FootRace
         internal void PlayAgain(string course, ulong seed)
         {
             Match = null;
-            Runner.Wear(null);
+            Runner.Wear(Comfort.Style);
             Load(Index(course), MatchSetup.Usual(Courses), null, seed);
             Menus.Close();
         }
@@ -206,7 +206,7 @@ namespace FootRace
             _things.Ready();
             Hands.Follow(Race);
             Arena.Gun.Hide();
-            Arena.Gun.Wear(Runner.Shirt, ModelLibrary.Colour("#f2b48c"));
+            Arena.Gun.Wear(Runner.Shirt, Runner.Skin);
             Hud.Begin(section, Match);
             Draw(1, 0);
         }
@@ -224,7 +224,7 @@ namespace FootRace
         public void PlayOnline(OnlineMatch match, OnlineRace net, ulong seed)
         {
             Match = null;
-            Runner.Wear(RunnerColours.Get(match.You.Colour));
+            Runner.Wear(Comfort.Style, Dresser.Shirt(Comfort.Style, match.You.Colour));
             Load(Index(match.Course.Id), match.Setup, net, seed, match.You.Kit.Has);
             Hud.Begin(match.Course, match.Race + 1, match.Courses.Count);
             Menus.Close();
@@ -392,6 +392,7 @@ namespace FootRace
             if (first && !Race.You.Gone) Arena.Gun.DrawClub(Race.You.Swings, Time.deltaTime);
             else Arena.Gun.Hide();
             LookBack(at);
+            Runner.KeepClear(Camera.transform.position);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
             _things.Late();
             Outlines.Look(Camera);

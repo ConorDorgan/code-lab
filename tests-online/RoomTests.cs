@@ -12,13 +12,13 @@ namespace FootRace.Online.Tests
 
         private static IEnumerable<Message> One()
         {
-            var seats = new List<Seat> { new Seat { Id = 1, Name = "Player", Colour = 0, Ping = 40, Progress = 0.5f }, new Seat { Id = 7, Name = "Ænn 2", Colour = 7 } };
+            var seats = new List<Seat> { new Seat { Id = 1, Name = "Player", Colour = 0, Ping = 40, Progress = 0.5f }, new Seat { Id = 7, Name = "Ænn 2", Colour = 7, Style = Style.Of("Ænn") } };
             foreach (Say type in Enum.GetValues(typeof(Say)))
                 yield return new Message
                 {
                     Type = type, From = 3, To = 2, You = 7, Number = 9, Owner = 1, Race = 4, Name = "Player", Build = "b", Item = "bow", Animation = "Run", Why = Refusal.Full, Touch = Touch.Drop,
                     Shown = Shown.Shot, Seats = seats, Seed = ulong.MaxValue, Setup = Setup(), P = new Vector3(1, 2, 3), V = new Vector3(-4, 5, 6), Facing = 1, Health = 0.5f, Damage = 5, Time = 60.5f,
-                    Safe = 1.5f, Looks = Looks.Grounded | Looks.Limp, Tick = 123456, Stamp = 1.25,
+                    Safe = 1.5f, Looks = Looks.Grounded | Looks.Limp, Tick = 123456, Stamp = 1.25, Style = Style.Of("Player"),
                     Arena = new ArenaSetup { Mode = "teams", Map = "toy_box", Fill = 4, Rounds = 3, Skill = 2, View = ViewRule.Third }, By = 1, Who = 2, Life = 200, Stage = 1, Marks = Marks.Head | Marks.Call, Q = new Vector3(7, 8, 9),
                     Power = 0.5f, Spread = 3, Gun = GunCatalog.All[3], Healths = new List<float> { 100, 0.5f }, Tallies = new List<Tally> { new Tally { Score = 4, Kills = 3, Deaths = 2, Assists = 1, Rung = 5 } },
                     Poses = new List<Pose> { new Pose { Who = 1, Life = 2, At = new Vector3(1, 2, 3), Velocity = new Vector3(4, 5, 6), Yaw = 1, Pitch = -1, Facing = 90, State = Core.RunnerState.WallRunning, Grounded = true, Crouches = true, WallOnLeft = true, Gun = GunCatalog.All[2] } }
@@ -121,6 +121,31 @@ namespace FootRace.Online.Tests
             Assert.Contains("already started", Try(two, new Friend(two.Net), two.Host.Room.Code));
             two.Net.IsDown = true;
             Assert.Contains("internet", Try(two, new Friend(two.Net), two.Host.Room.Code));
+        }
+
+        [Fact]
+        public void EveryoneSeesWhatTheOthersWear()
+        {
+            var party = new Party(3);
+            Style[] Seen(Friend f) => f.Room.Players.Select(p => p.Style).ToArray();
+            Assert.All(party.Friends, f => Assert.All(Seen(f), s => Assert.True(s.IsUsual)));
+
+            var looks = new[] { "Winch", "Bolt", "Rivet" }.Select(Style.Of).ToArray();
+            for (int i = 0; i < 3; i++) party.Friends[i].Room.Style = looks[i];
+            party.Run(1);
+            Assert.All(party.Friends, f => Assert.Equal(looks, Seen(f)));
+
+            // Someone who has already picked brings it with them.
+            var late = new Friend(party.Net);
+            late.Room.Style = Style.Of("Davit");
+            party.Friends.Add(late);
+            late.Room.Join(party.Host.Room.Code, "Late");
+            party.Run(1);
+            Assert.All(party.Friends, f => Assert.Equal(looks.Append(Style.Of("Davit")), Seen(f)));
+
+            party.Begin();
+            Assert.All(party.Friends, f => Assert.Equal(looks.Append(Style.Of("Davit")), f.Match.Players.Select(p => p.Style)));
+            Assert.Equal(looks[1], party.Host.Ghost(party.Friends[1]).Style);
         }
 
         [Fact]

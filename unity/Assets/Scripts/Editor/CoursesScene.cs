@@ -15,7 +15,6 @@ namespace FootRace.Editor
     {
         private const string ScenePath = "Assets/Scenes/Courses.unity";
         private const string LibraryPath = "Assets/Settings/ModelLibrary.asset";
-        private const string Hair = "Hair_Spiky";
 
         [MenuItem("Rigger Run/Rebuild Courses Scene")]
         public static void Build()
@@ -95,8 +94,7 @@ namespace FootRace.Editor
             var runner = new GameObject("Runner").AddComponent<Runner>();
 
             var model = Put(CharacterImport.Runner, "Runner Model");
-            foreach (var part in model.GetComponentsInChildren<Transform>(true))
-                if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == Hair);
+            Dresser.Show(model.transform, default);
             var animator = model.GetComponent<Animator>();
             if (!animator) animator = model.AddComponent<Animator>();
             var library = Library();
@@ -135,6 +133,7 @@ namespace FootRace.Editor
             game.Menus.Sounds = sounds;
             game.Arena = Arena(game, library);
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
+            game.Menus.LookPictures = All<Texture2D>("t:Texture2D", "Assets/icons/looks");
             game.Hud.UpgradeIcons = All<Texture2D>("t:Texture2D", "Assets/icons/upgrades");
 
             var picture = new GameObject("Picture").AddComponent<Picture>();

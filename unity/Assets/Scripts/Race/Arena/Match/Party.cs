@@ -76,7 +76,10 @@ namespace FootRace
             _people = people.Take(Arena.Most).ToList();
             var colours = Enumerable.Range(0, Arena.Most).Except(_people.Select(p => p.Colour)).ToList();
             for (int i = 0; _people.Count < Math.Clamp(setup.Fill, 2, Arena.Most); i++)
-                _people.Add(new Part { Id = "bot " + i, Name = Bot.Names[(_nameFrom + i) % Bot.Names.Length], Colour = colours[i], IsBot = true });
+            {
+                string name = Bot.Names[(_nameFrom + i) % Bot.Names.Length];
+                _people.Add(new Part { Id = "bot " + i, Name = name, Colour = colours[i], Style = Style.Of(name), IsBot = true });
+            }
         }
 
         /// <summary>A bot plays for them from now on.</summary>

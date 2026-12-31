@@ -36,7 +36,8 @@ namespace FootRace.Editor
             Finish(menus, root.transform);
             Draft(menus, root.transform);
             ArenaScreens(menus, root.transform);
-            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen, menus.PlayScreen, menus.ArenaScreen, menus.ArenaFinish }) screen.SetActive(false);
+            Wardrobe(menus, root.transform);
+            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen, menus.PlayScreen, menus.ArenaScreen, menus.ArenaFinish, menus.WardrobeScreen }) screen.SetActive(false);
         }
 
         // ---------- Title ----------
@@ -82,10 +83,11 @@ namespace FootRace.Editor
                 button.Comes(new Vector2(-760, 0), delay);
                 return button;
             }
-            menus.Solo = Item("Solo", "Play solo", "play", Yellow, Ink, 412, new Vector2(560, 124), 54, 0.05f);
-            menus.Friends = Item("Friends", "Play online", "friends", Orange, Cream, 288, new Vector2(520, 104), 46, 0.1f);
-            menus.Settings = Item("Settings", "Settings", "gear", Cyan, Ink, 178, new Vector2(400, 90), 38, 0.15f);
-            menus.Quit = Item("Quit", "Quit", "leave", Cream, Ink, 74, new Vector2(300, 84), 36, 0.2f);
+            menus.Solo = Item("Solo", "Play solo", "play", Yellow, Ink, 464, new Vector2(560, 116), 52, 0.05f);
+            menus.Friends = Item("Friends", "Play online", "friends", Orange, Cream, 354, new Vector2(520, 98), 44, 0.09f);
+            menus.Wardrobe = Item("Wardrobe", "Your runner", "shirt", Green, Ink, 250, new Vector2(470, 92), 40, 0.13f);
+            menus.Settings = Item("Settings", "Settings", "gear", Cyan, Ink, 152, new Vector2(400, 86), 37, 0.17f);
+            menus.Quit = Item("Quit", "Quit", "leave", Cream, Ink, 60, new Vector2(300, 80), 35, 0.21f);
             menus.FriendsNote = TextAt("Friends Note", menus.Friends.transform, "Not ready yet", 26, Cream, Right, new Vector2(230, 0), new Vector2(210, 60), _heavy, TextAlignmentOptions.Left, true);
             menus.FriendsNote.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
 
@@ -171,6 +173,8 @@ namespace FootRace.Editor
             menus.CourseRow = PlayingRow(store);
             menus.Slot = SlotRow(store);
             menus.ScoreRow = ScoreLine(store);
+            menus.LookOriginal = PieceTile(store);
+            menus.ColourOriginal = ColourTile(store);
             menus.Pictures = AssetDatabase.IsValidFolder("Assets/UI/Courses") ? AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/UI/Courses" })
                 .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p, System.StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<Texture2D>).ToArray() : new Texture2D[0];
         }
@@ -599,6 +603,7 @@ namespace FootRace.Editor
 
             var foot = Foot(screen);
             menus.LeaveRoom = Button("Leave Room", foot, "Leave", Cream, Ink, Left, new Vector2(60, 0), new Vector2(240, 86), 36, "leave");
+            menus.RoomWardrobe = Button("Wardrobe", foot, "Your runner", Green, Ink, Left, new Vector2(326, 0), new Vector2(340, 86), 36, "shirt");
             menus.Ready = Button("Start Race", foot, "Start", Green, Ink, Right, new Vector2(-60, 0), new Vector2(380, 94), 42, "play");
             menus.HostWait = TextAt("Waiting", foot, "Waiting for the host to start", 34, Yellow, Right, new Vector2(-60, 0), new Vector2(700, 80), _heavy, TextAlignmentOptions.Right);
         }

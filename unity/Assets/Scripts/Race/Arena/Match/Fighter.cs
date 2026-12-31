@@ -15,8 +15,10 @@ namespace FootRace
 
         public readonly string Id;
         public readonly string Name;
-        /// <summary>Their shirt, as in RunnerColours.</summary>
+        /// <summary>Their name's colour, as in RunnerColours.</summary>
         public readonly int Colour;
+        /// <summary>What their runner wears.</summary>
+        public Style Style;
         /// <summary>Their place in Arena.Fighters.</summary>
         public readonly int Index;
         /// <summary>1 or 2, or 0 without teams.</summary>

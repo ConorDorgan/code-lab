@@ -65,7 +65,7 @@ namespace FootRace
                 var p = _players[i];
                 var spot = start + Vector3.UnitX * ((i - (_players.Count - 1) / 2f) * Apart);
                 if (p.IsYou) race.You.Place(spot, Vector3.Zero);
-                else _ghosts.Add(new Ghost(p.Id, p.Name, p.Colour, _match.StatsOf(p), race.Run, spot, Send));
+                else _ghosts.Add(new Ghost(p.Id, p.Name, p.Colour, _match.StatsOf(p), race.Run, spot, Send) { Style = p.Style });
             }
             return _ghosts;
         }

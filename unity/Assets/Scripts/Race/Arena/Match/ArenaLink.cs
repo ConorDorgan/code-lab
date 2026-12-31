@@ -11,6 +11,7 @@ namespace FootRace
     {
         public string Id, Name;
         public int Colour;
+        public Style Style;
         public bool IsYou, IsBot;
     }
 

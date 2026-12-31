@@ -365,14 +365,7 @@ namespace FootRace
             _before = Shown = CourseView.ToUnity(dummy.Position);
             _body = library.Put("runner", parent, Shown, 180);
             var model = _body.GetChild(0).gameObject;
-            foreach (var part in model.GetComponentsInChildren<Transform>(true))
-                if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == "Hair_Spiky");
-            foreach (var part in model.GetComponentsInChildren<Renderer>())
-            {
-                var materials = part.materials;
-                foreach (var m in materials)
-                    if (m.name.StartsWith("Shirt")) m.color = ModelLibrary.Colour("#3fa7f5");
-            }
+            Dresser.Dress(model.transform, default, ModelLibrary.Colour("#3fa7f5"), forGood: true);
             if (!model.TryGetComponent(out _animator)) _animator = model.AddComponent<Animator>();
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;

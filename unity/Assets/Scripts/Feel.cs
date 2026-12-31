@@ -24,6 +24,13 @@ namespace FootRace
         public static MouseSteady.How MouseSteady { get => (MouseSteady.How)PlayerPrefs.GetInt("Mouse Smoothing", (int)FootRace.MouseSteady.How.Auto); set => PlayerPrefs.SetInt("Mouse Smoothing", (int)value); }
         public static string PlayerName { get => PlayerPrefs.GetString("Player Name", ""); set => PlayerPrefs.SetString("Player Name", value); }
 
+        /// <summary>What their runner wears.</summary>
+        public static Style Style
+        {
+            get => ulong.TryParse(PlayerPrefs.GetString("Style", ""), out ulong number) && Style.TryRead(number, out var style) ? style : default;
+            set => PlayerPrefs.SetString("Style", value.Number.ToString());
+        }
+
         /// <summary>The player's fastest time on a course with the usual rules, or null.</summary>
         public static float? Best(string course) => PlayerPrefs.HasKey("Best " + course) ? PlayerPrefs.GetFloat("Best " + course) : (float?)null;
         public static void KeepBest(string course, float seconds) => PlayerPrefs.SetFloat("Best " + course, seconds);
@@ -142,7 +149,7 @@ namespace FootRace
                     Colours = new Color[usual.Length],
                     Smoothness = new float[usual.Length]
                 });
-                if (part.sharedMesh)
+                if (part.sharedMesh && part.name == "Body") // a tall hat would stretch it
                 {
                     var b = part.sharedMesh.bounds;
                     minH = Mathf.Min(minH, b.min.z);

@@ -128,7 +128,7 @@ namespace FootRace
             _tumbles.Ready();
             foreach (var item in Arena.Items) _items.Add((item, null, null, false));
             _hill = Arena.Mode is Hill ? Ring(Arena.Map) : null;
-            Gun.Wear(FighterView.ColourOf(Arena.You), ModelLibrary.Colour("#f2b48c"));
+            Gun.Wear(FighterView.ShirtOf(Arena.You, true), Dresser.Colour(Comfort.Style, StylePart.Skin));
             Arena.Killed += Fell;
             Arena.Wounded += Hurt;
             Arena.Ended += () => { _over = 0; Sounds.Play("finish"); };
@@ -358,6 +358,7 @@ namespace FootRace
             Camera.fieldOfView = Eyes.Zoomed(view + Rush * _rush - Gun.Thump * ThumpIn * thump, you.IsAlive && !over ? aim.Zoom : 1);
             Camera.transform.rotation *= Quaternion.Euler(0, 0, Gun.Twist * ThumpRound * thump) * Shake.Turn(dt, Mathf.Lerp(1, 0.3f, aim.Aimed) / aim.Zoom);
 
+            _you.KeepClear(Camera.transform.position);
             _tumbles.Late(_part, dt);
             DrawGun(you, aim, over, dt);
             Map.Draw(dt, Camera.transform.position);

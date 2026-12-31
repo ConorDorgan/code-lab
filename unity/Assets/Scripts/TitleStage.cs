@@ -20,12 +20,30 @@ namespace FootRace
         public Transform[] Spinning = new Transform[0];
         public Shot[] Shots = new Shot[0];
 
-        private const float Glide = 3.2f, Sway = 0.12f, CheerEvery = 9, CheerFor = 2.4f;
+        private const float Glide = 3.2f, Sway = 0.023f, Pop = 0.28f, TurnSpeed = 12, CheerEvery = 9, CheerFor = 2.4f;
 
         private Shot _goal;
         private Vector3 _eye, _look;
         private float _view, _cheer = 1.5f;
         private bool _cheering;
+        private Transform _stand;
+        private Quaternion _facing;
+        private float _turn, _turned, _popped = 1;
+
+        /// <summary>How far round the runner has been turned, in degrees.</summary>
+        public float Turn { get => _turn; set => _turn = value; }
+
+        private void Awake()
+        {
+            _stand = Runner.transform.parent;
+            _facing = _stand.localRotation;
+        }
+
+        public void Wear(Style style, bool pop = false)
+        {
+            Dresser.Dress(Runner.transform, style);
+            if (pop) _popped = 0;
+        }
 
         public bool IsOn => gameObject.activeSelf;
 
@@ -50,7 +68,11 @@ namespace FootRace
             Runner.CrossFadeInFixedTime("Victory", 0.12f, 0, 0);
         }
 
-        private void OnEnable() => _cheering = false;
+        private void OnEnable()
+        {
+            _cheering = false;
+            Wear(Comfort.Style);
+        }
 
         private void Update()
         {
@@ -58,12 +80,18 @@ namespace FootRace
             _eye = Vector3.Lerp(_eye, _goal.Eye, k);
             _look = Vector3.Lerp(_look, _goal.LookAt, k);
             _view = Mathf.Lerp(_view, _goal.View, k);
-            var drift = new Vector3(Mathf.Sin(now * 0.37f), Mathf.Sin(now * 0.51f) * 0.6f, 0) * Sway;
+            var drift = new Vector3(Mathf.Sin(now * 0.37f), Mathf.Sin(now * 0.51f) * 0.6f, 0) * (Sway * Vector3.Distance(_eye, _look));
             Camera.transform.localPosition = _eye + drift;
             Camera.transform.localRotation = Quaternion.LookRotation(_look - Camera.transform.localPosition);
             Camera.fieldOfView = Mathf.Max(_view, Camera.VerticalToHorizontalFieldOfView(_view, 1) / Mathf.Max(0.1f, Camera.aspect) * 1.2f);
             if (Hammer) Hammer.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(now * 1.7f) * 52);
             foreach (var s in Spinning) s.Rotate(0, 70 * dt, 0, Space.World);
+
+            _turned = Mathf.Lerp(_turned, _turn, 1 - Mathf.Exp(-dt * TurnSpeed));
+            _stand.localRotation = _facing * Quaternion.Euler(0, _turned, 0);
+            _popped = Mathf.Min(1, _popped + dt / Pop);
+            float pop = Mathf.Sin(_popped * 2 * Mathf.PI) * (1 - _popped) * 0.09f;
+            _stand.localScale = new Vector3(1 + pop, 1 - pop, 1 + pop);
 
             _cheer -= dt;
             if (_cheer > 0) return;

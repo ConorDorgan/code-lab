@@ -82,6 +82,18 @@ One of three after every course but the last, alone or with friends, and all 22 
 - Trampoline Butt makes Leap of Faith and Downhill Dash clearly harder, because bounces come on small or crumbling platforms. Diving lands without one.
 - The screen is `Menus.Draft.cs`, laid out by `Draft` in `MenuBuilder.cs`.
 
+## Your runner
+
+Players dress their runner from the title or a room: outfit, two colours, face, skin, eyes, hair and its colour, hat, and an extra. It's only for show.
+
+- `Race/Style.cs` is a look as one number, and lists everything there is to pick. The order is what's saved and sent, so **only add to the end of a list**, and raise the
+  version. `Comfort.Style` keeps the player's, `Room.Style` tells friends (`Say.Wear`), and entrants, ghosts and fighters carry everyone's. `Style.Of(name)` is a bot's.
+- `Dresser.cs` puts one on a model. People wear the main colour they picked, or their colour in the room if they've picked nothing at all. Teams wear their team's shirt and bots their
+  seat's. Names and marks always have the seat's colour.
+- `OwnHat` leaves only the shadow of the player's own hat when the camera's right behind it, or it'd cover the crosshair.
+- The screen is `Menus.Wardrobe.cs`, laid out by `Editor/WardrobeBuilder.cs`. The runner on it is the one from the title, `TitleStage`.
+- To add something: make it in `art/scripts/clothes.py`, run `runner.py` and `clothes.py icon Hat_Name`, copy `runner.fbx` over Unity's, add the name to `Style.cs`, and rebuild the scene.
+
 ## Movement and tumbling
 
 Unity runners no longer move like the browser's. The owner asked for it to be redone, without changing `core`.

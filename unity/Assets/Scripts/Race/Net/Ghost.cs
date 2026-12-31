@@ -43,6 +43,9 @@ namespace FootRace
         private Vector3? _hook;
         private double _clock, _pulledAt = double.NegativeInfinity, _hitAt = double.NegativeInfinity;
 
+        /// <summary>What their runner wears.</summary>
+        public Style Style;
+
         public Ghost(ushort id, string name, int colour, CharacterStats stats, CourseRun run, Vector3 at, Action<Message> send) : base("p" + id, stats)
         {
             Id = id;

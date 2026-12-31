@@ -11,6 +11,7 @@ namespace FootRace
         public ushort Id;
         public string Name;
         public int Colour;
+        public Style Style;
         public bool IsYou, HasLeft;
         public int Points, LastPoints, LastPlace;
         public readonly Kit Kit = new Kit();
@@ -93,7 +94,7 @@ namespace FootRace
             Setup.Tidy(library);
             Seed = start.Seed;
             Courses = new MatchRun(Setup, library, new Rng(Seed)).Courses;
-            Players = start.Seats.Select(s => new Entrant { Id = s.Id, Name = Room.CleanName(s.Name), Colour = s.Colour, IsYou = s.Id == room.Me }).ToList();
+            Players = start.Seats.Select(s => new Entrant { Id = s.Id, Name = Room.CleanName(s.Name), Colour = s.Colour, Style = s.Style, IsYou = s.Id == room.Me }).ToList();
             _deals = new Rng(Seed ^ 0x9e3779b97f4a7c15);
             _pool = Setup.Upgrades(false);
             room.Heard += Hear;

@@ -10,6 +10,8 @@ namespace FootRace
         public string Id, Name;
         /// <summary>Which of the runner colours they have, from 0.</summary>
         public int Colour;
+        /// <summary>What their runner wears.</summary>
+        public Style Style;
         public bool IsHost, IsYou;
         public int PingMs;
     }
@@ -27,6 +29,9 @@ namespace FootRace
         IReadOnlyList<LobbyPlayer> Players { get; }
         /// <summary>Any of the above is different.</summary>
         event Action Changed;
+
+        /// <summary>What this player's runner wears. It can change at any time, and the others see it from the next match.</summary>
+        Style Style { get; set; }
 
         void Host(string name);
         void Join(string code, string name);

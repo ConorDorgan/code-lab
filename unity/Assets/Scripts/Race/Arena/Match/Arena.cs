@@ -99,7 +99,11 @@ namespace FootRace
             bots = Math.Clamp(bots, player ? 1 : 2, player ? Most - 1 : Most);
             var parts = new List<Part>();
             if (player) parts.Add(new Part { Id = "you", Name = "You", IsYou = true });
-            for (int i = 0; i < bots; i++) parts.Add(new Part { Id = "bot " + i, Name = Bot.Names[(nameFrom + i) % Bot.Names.Length], Colour = parts.Count, IsBot = true });
+            for (int i = 0; i < bots; i++)
+            {
+                string name = Bot.Names[(nameFrom + i) % Bot.Names.Length];
+                parts.Add(new Part { Id = "bot " + i, Name = name, Colour = parts.Count, Style = Style.Of(name), IsBot = true });
+            }
             return parts;
         }
 
@@ -122,6 +126,7 @@ namespace FootRace
             foreach (var part in parts)
             {
                 var f = Add(part.Id, part.Name, part.Colour, part.IsYou ? show : new Show());
+                f.Style = part.Style;
                 if (part.IsYou) You = f;
                 else if (part.IsBot && !IsGuest) f.Bot = new Bot(this, f, skill, seed + (ulong)bots++ * 7919);
                 else f.Puppet = new Puppet();

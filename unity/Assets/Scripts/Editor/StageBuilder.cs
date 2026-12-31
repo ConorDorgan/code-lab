@@ -31,8 +31,7 @@ namespace FootRace.Editor
 
             var runner = Put("runner", new Vector3(0.1f, 0, -0.4f), 196);
             var model = runner.GetChild(0).gameObject;
-            foreach (var part in model.GetComponentsInChildren<Transform>(true))
-                if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == "Hair_Spiky");
+            Dresser.Show(model.transform, default);
             if (!model.TryGetComponent(out Animator animator)) animator = model.AddComponent<Animator>();
             animator.runtimeAnimatorController = library.Runner;
             animator.applyRootMotion = false;
@@ -52,6 +51,10 @@ namespace FootRace.Editor
                 new TitleStage.Shot { Name = "Title", Eye = new Vector3(-0.9f, 1.15f, -5.2f), LookAt = new Vector3(-1.25f, 1.05f, 0), View = 38 },
                 new TitleStage.Shot { Name = "Aside", Eye = new Vector3(3.4f, 2.4f, -6.4f), LookAt = new Vector3(0, 1.2f, 2), View = 46 },
                 new TitleStage.Shot { Name = "Friends", Eye = new Vector3(-3.2f, 1.6f, -4.6f), LookAt = new Vector3(0.6f, 1.1f, 0.4f), View = 42 },
+                // Straight ahead and off to one side, so the runner stands in the gap beside the board.
+                new TitleStage.Shot { Name = "Look", Eye = new Vector3(-1.4f, 1.05f, -5.4f), LookAt = new Vector3(-1.4f, 0.93f, -0.4f), View = 30 },
+                new TitleStage.Shot { Name = "Look Close", Eye = new Vector3(-0.92f, 1.38f, -4.1f), LookAt = new Vector3(-0.92f, 1.3f, -0.4f), View = 26 },
+                new TitleStage.Shot { Name = "Look Hat", Eye = new Vector3(-1.1f, 1.5f, -4.8f), LookAt = new Vector3(-1.1f, 1.48f, -0.4f), View = 27 },
             };
             stage.gameObject.SetActive(false);
             return stage;

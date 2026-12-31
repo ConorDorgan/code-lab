@@ -4,10 +4,12 @@ import os
 import bpy
 
 from kit import MODELS, ROOT, reset, triangles
-from runner import ANIMATIONS, HAIR
+from runner import ANIMATIONS
+import clothes
 import dog
 import goblin
 
+WORN = ("Outfit_", "Face_", "Hair_", "Hat_", "Extra_")
 WEB = os.path.join(ROOT, "..", "editor", "models")
 TIPS = {"arrow": 0, "pistol": -.335, "sniper": -.87, "rope_spear": -.86, "air_horn": -.285}   # how far forward each one points
 
@@ -21,7 +23,7 @@ def load(path):
     else:
         bpy.ops.import_scene.fbx(filepath=os.path.join(MODELS, path))
     bpy.context.view_layer.update()
-    return next(o for o in bpy.context.scene.objects if o.type == "MESH" and not o.name.startswith("Hair_"))
+    return next(o for o in bpy.context.scene.objects if o.type == "MESH" and not o.name.startswith(WORN))
 
 
 def bounds(o):
@@ -59,8 +61,11 @@ check_clips(ANIMATIONS, "runner.glb")
 
 mesh = load("characters/runner.fbx")
 x, y, z = bounds(mesh)
-missing = [h for h in HAIR if f"Hair_{h}" not in bpy.data.objects]
-assert not missing, f"missing hair {missing}"
+wanted = [f"{kind}_{n}" for kind, names in (("Outfit", clothes.OUTFITS), ("Face", clothes.FACES), ("Hair", clothes.HAIR), ("Hat", clothes.HATS), ("Extra", clothes.EXTRAS)) for n in names]
+missing = [n for n in wanted if n not in bpy.data.objects]
+assert not missing, f"missing clothes {missing}"
+for n in wanted:
+    check_weights(bpy.data.objects[n], n)
 assert 1.4 < z[1] - z[0] < 1.9, f"runner height {z}"
 names = {a.name.split("|")[-1] if "|" in a.name else a.name for a in bpy.data.actions}
 found = {n for n in ANIMATIONS if any(n in a.name.split("|") for a in bpy.data.actions)}
