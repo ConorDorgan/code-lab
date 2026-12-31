@@ -45,7 +45,7 @@ namespace FootRace
                     case PlatformKind.Wall: return Plan.Height;
                     case PlatformKind.Crumbling: return 0.6;
                     case PlatformKind.Sliding: return 0.5;
-                    default: return 1.4;
+                    default: return Plan.Height > 0 ? Plan.Height : 1.4; // arenas have solid blocks of any height
                 }
             }
         }
@@ -61,10 +61,11 @@ namespace FootRace
         public double Time { get; private set; }
         public event Action<Block> Crumbled;
 
-        public CourseRun(Course course)
+        /// <summary>An arena has level lava of its own.</summary>
+        public CourseRun(Course course, Lava lava = null)
         {
             for (int i = 0; i < course.Platforms.Count; i++) Blocks.Add(new Block(course.Platforms[i], i, i == course.Platforms.Count - 1));
-            Lava = new Lava(Blocks);
+            Lava = lava ?? new Lava(Blocks);
         }
 
         /// <summary>standing is what anyone is standing on.</summary>

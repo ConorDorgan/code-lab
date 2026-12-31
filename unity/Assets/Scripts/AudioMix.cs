@@ -152,6 +152,6 @@ namespace FootRace
             ["wind"] = new Entry(AudioBus.Ambience, -18f, 0f, 0f, 0f, 10, muffleInMenu: true)
         };
 
-        public static Entry Get(string sound) => Table.TryGetValue(sound, out var entry) ? entry : Fallback;
+        public static Entry Get(string sound) => Table.TryGetValue(sound, out var entry) || GunSounds.Table.TryGetValue(sound, out entry) ? entry : Fallback;
     }
 }

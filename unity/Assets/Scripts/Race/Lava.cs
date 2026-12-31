@@ -12,6 +12,9 @@ namespace FootRace
         private const double Reach = 50, Blur = 20; // the level is the lowest for this far around, then smoothed
         private const double Step = 4, Beyond = 260;
 
+        /// <summary>Nobody gets further out than this, either way.</summary>
+        public readonly double HalfWidth = Shore, HalfLength = double.PositiveInfinity;
+
         private readonly double _from;
         private readonly double[] _levels;
 
@@ -36,10 +39,18 @@ namespace FootRace
             }
         }
 
+        /// <summary>Level lava, for an arena around (0, 0).</summary>
+        public Lava(double level, double halfWidth, double halfLength)
+        {
+            _levels = new[] { level, level };
+            HalfWidth = halfWidth;
+            HalfLength = halfLength;
+        }
+
         /// <summary>How high the lava is this far along the course.</summary>
         public double Height(double z)
         {
-            double at = Math.Clamp((z - _from) / Step, 0, _levels.Length - 1.001);
+            double at = Math.Clamp((z - _from) / Step, 0, _levels.Length - 1.001); // just short of the end, so there's always a next one
             int i = (int)at;
             return _levels[i] + (_levels[i + 1] - _levels[i]) * (at - i);
         }

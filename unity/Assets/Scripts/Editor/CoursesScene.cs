@@ -253,7 +253,7 @@ namespace FootRace.Editor
                 library = ScriptableObject.CreateInstance<ModelLibrary>();
                 AssetDatabase.CreateAsset(library, LibraryPath);
             }
-            library.Models = AssetDatabase.FindAssets("t:Model", new[] { "Assets/models/platforms", "Assets/models/scenery", "Assets/models/hazards", "Assets/models/items" })
+            library.Models = AssetDatabase.FindAssets("t:Model", new[] { "Assets/models/platforms", "Assets/models/scenery", "Assets/models/hazards", "Assets/models/items", "Assets/models/guns", "Assets/models/arena" })
                 .Select(AssetDatabase.GUIDToAssetPath).Append(CharacterImport.Dog).Append(CharacterImport.Runner).OrderBy(p => p, System.StringComparer.Ordinal)
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
             library.Slabs = Slabs.Make(library.Models);

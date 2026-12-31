@@ -221,10 +221,16 @@ namespace FootRace
                 }
             }
             MeetHazards();
-            if (Math.Abs(X) > Lava.Shore)
+            double wide = _course.Lava.HalfWidth, far = _course.Lava.HalfLength;
+            if (Math.Abs(X) > wide)
             {
-                X = Math.Clamp(X, -Lava.Shore, Lava.Shore); // the wall of the cave
+                X = Math.Clamp(X, -wide, wide); // the wall of the cave
                 Motor.SetVelocity(new Vector3(0, Motor.Velocity.Y, Motor.Velocity.Z));
+            }
+            if (Math.Abs(Z) > far)
+            {
+                Z = Math.Clamp(Z, -far, far);
+                Motor.SetVelocity(new Vector3(Motor.Velocity.X, Motor.Velocity.Y, 0));
             }
             if (!IsDown && _course.Lava.Takes(Y, Z))
             {
