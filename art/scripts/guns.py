@@ -71,6 +71,25 @@ def trigger(mat="Gold", guard=None, y=-.06):
     return parts
 
 
+def upright(y, low, high, long, wide, mat, x=0, bevel=.003):
+    """A block standing between two heights."""
+    return block(y, (low + high) / 2, long, high - low, wide, mat, bevel=bevel, x=x)
+
+
+def rear_sight(y, base, z, mat="Ink"):
+    """Two blades with a gap to look through, on a stand if they have far to go. z is the line of sight."""
+    parts = both(lambda s: upright(y, max(base, z - .034), z, .016, .010, mat, s * .015))
+    foot = max(base, z - .036)
+    parts.append(upright(y, foot, max(foot + .008, z - .026), .018, .040, mat))
+    return parts + ([upright(y, base, z - .030, .016, .020, mat)] if foot > base else [])
+
+
+def front_sight(y, base, z, mat="Ink"):
+    """A red post. Its tip is where the shot goes."""
+    parts = [upright(y, max(base, z - .034), z, .014, .012, "Post")]
+    return parts + ([upright(y, base, z - .030, .016, .016, mat)] if z - base > .040 else [])
+
+
 def both(make):
     """The same thing on each side."""
     return [make(s) for s in (1, -1)]
@@ -107,7 +126,7 @@ def peashooter():
         side([(.175, .150), (.235, .172), (.290, .160), (.240, .128)], .016, "Lime", x=.012, bevel=.005)]
     peas = [ball("Pea", (0, y, .160 - abs(y + .03) * .10), (r, r, r), "Pea", 14, 10) for y, r in ((.085, .032), (.025, .039), (-.045, .042), (-.115, .036))]
     lips = both(lambda s: tube("Lip", [((s * w, y, z), .012, .016) for y, w, z in ((.135, .012, .160), (.08, .040, .158), (-.02, .050, .152), (-.11, .044, .150), (-.17, .012, .154))], "Lime", 8))
-    return gun("peashooter", body, (0, -.34, .127), (0, .05, .222), Slide=(peas + lips + [block(-.145, .186, .020, .026, .014, "Gold", bevel=.006)], (0, 0, .15)))
+    return gun("peashooter", body, (0, -.34, .127), (0, .085, .226), Slide=(peas + lips + rear_sight(.085, .176, .226, "Pod") + front_sight(-.130, .172, .226, "Pod"), (0, 0, .15)))
 
 
 def grandad():
@@ -140,7 +159,7 @@ def chatterbox():
         return [gum] + teeth + [block(-.075, z + s * .054, .13, .050, .150, "Gum", bevel=.022)]
     body = grip("Ink", "Gold", .19) + trigger("Gold", "Ink") + jaw(True) + [
         block(.035, .140, .13, .125, .094, "Plate", bevel=.035), pipe(.135, "Ink", (-.05, .026), (-.285, .026)), bore(-.287, .135, .017),
-        block(.03, .222, .020, .030, .055, "Gold", bevel=.007), block(-.17, .232, .026, .030, .014, "Gold", bevel=.005)]
+        block(.03, .222, .020, .030, .055, "Gold", bevel=.007)] + rear_sight(.03, .225, .286, "Gold") + front_sight(-.125, .215, .286, "Gold")
     for s in (1, -1):   # googly eyes on top
         body += [ball("Eye", (s * .042, -.105, .236), (.034, .034, .034), "Tooth", 16, 10), ball("Pupil", (s * .044, -.133, .243), (.016, .012, .016), "Vinyl", 10, 7)]
     key = [rod((.045, .055, .14), (.105, .055, .14), .012, "Gold")] + [ring("Key", (.118, .055, .14 + s * .030), .024, .010, "Gold", (90, 0, 0), 16, 8) for s in (1, -1)]
@@ -153,7 +172,7 @@ def chatterbox():
     for o in mag:
         o.data.transform(o.matrix_world.copy())
         o.matrix_world = Matrix.Identity(4)
-    return gun("chatterbox", body, (0, -.30, .135), (0, .03, .250), Jaw=(jaw(False), (0, .0, .115)), Key=(key, (.08, .055, .14)), Magazine=(mag, (0, .04, -.05)))
+    return gun("chatterbox", body, (0, -.30, .135), (0, .03, .286), Jaw=(jaw(False), (0, .0, .115)), Key=(key, (.08, .055, .14)), Magazine=(mag, (0, .04, -.05)))
 
 
 def bank_shot():
@@ -162,7 +181,9 @@ def bank_shot():
         block(-.045, .092, .23, .080, .092, "Post", bevel=.030), cylinder("Collar", (0, -.035, .142), .076, .064, .034, "Gold", 24, .010),
         pipe(.098, "Cream", (-.13, .046), (-.21, .046), (-.255, .058), (-.29, .074), (-.300, .074), (-.305, .062)), bore(-.303, .098, .052),
         ring("Band", (0, -.185, .098), .046, .010, "Post", (90, 0, 0), 20, 8), wheel(.02, .092, .030, .030, "Gold", x=.046), block(.02, .092, .046, .012, .014, "Cream", 35, .004, x=.064),
-        wheel(.02, .092, .030, .030, "Gold", x=-.046)]
+        wheel(.02, .092, .030, .030, "Gold", x=-.046),
+        tube("Strap", [((0, -.035 + math.cos(a) * .106, .222 + math.sin(a) * .110), .012, .006) for a in (math.radians(d) for d in range(-50, 231, 14))], "Gold", 10)]   # over the globe, for the sights
+    body += rear_sight(.020, .312, .358, "Post") + front_sight(-.090, .312, .358, "Gold")
     rnd = np.random.default_rng(4)
     colours = ("Yellow", "Cyan", "Lime", "Gum", "HiVis")
     at = []
@@ -172,8 +193,8 @@ def bank_shot():
             at.append(p)
     balls = [ball("Gumball", (p[0], -.035 + p[1], .216 + p[2] - .008), (.020, .020, .020), colours[i % 5], 10, 7) for i, p in enumerate(at)]
     globe = [ball("Globe", (0, -.035, .222), (.088, .088, .084), "Bubble", 24, 16)]
-    lid = [cylinder("Lid", (0, -.035, .302), .050, .036, .026, "Post", 20, .009), ball("Knob", (0, -.035, .322), (.015, .015, .013), "Gold", 12, 8)]
-    return gun("bank_shot", body, (0, -.31, .098), (0, .0, .355), Globe=(balls + globe + lid, (0, -.035, .14)))
+    lid = [cylinder("Lid", (0, -.035, .302), .050, .036, .026, "Post", 20, .009)]
+    return gun("bank_shot", body, (0, -.31, .098), (0, .02, .358), Globe=(balls + globe + lid, (0, -.035, .14)))
 
 
 # ---------- Small and quick ----------
@@ -186,26 +207,27 @@ def sewing_machine():
         arm, block(-.10, .025, .42, .036, .100, "Walnut", bevel=.012), block(-.24, .046, .13, .014, .070, "Steel", bevel=.004),
         pipe(.105, "Steel", (-.29, .024), (-.40, .021), (-.405, .031), (-.44, .031), (-.445, .024)), bore(-.445, .105, .014),
         block(.19, .110, .18, .034, .034, "Steel", 8, .012), block(.285, .095, .036, .135, .062, "Walnut", 0, .014),
-        block(-.20, .245, .022, .030, .012, "Gold", bevel=.004)]
+        ] + rear_sight(.045, .228, .314, "Gold") + front_sight(-.185, .228, .314, "Gold")
     for s in (1, -1):   # gold scrolls
         body += [tube("Scroll", [((s * .046, -.03 - i * .0165, .195 + math.sin(i * .9) * .016), .005, .005) for i in range(11)], "Gold", 6),
                  wheel(-.252, .165, .022, .008, "Gold", x=s * .046, bevel=.003)]
     hand = [ring("Rim", (-.066, .058, .150), .062, .015, "Post", (0, 90, 0), 24, 8), wheel(.058, .150, .024, .05, "Gold", x=-.058)] + [
         rod((-.066, .058, .150), (-.066, .058 + math.cos(a) * .058, .150 + math.sin(a) * .058), .009, "Post", sides=6) for a in (math.radians(d) for d in (90, 210, 330))]
-    spool = [cylinder("Thread", (0, -.065, .278), .026, .026, .052, "Cyan", 16, .006), cylinder("Foot", (0, -.065, .246), .034, .034, .012, "Cream", 16, .004), cylinder("Top", (0, -.065, .310), .034, .034, .012, "Cream", 16, .004)]
+    spool = [cylinder("Thread", (0, -.065, .267), .026, .026, .032, "Cyan", 16, .006), cylinder("Foot", (0, -.065, .246), .034, .034, .012, "Cream", 16, .004), cylinder("Top", (0, -.065, .287), .034, .034, .012, "Cream", 16, .004)]
     needle = [rod((0, -.325, .20), (0, -.325, .045), .009, "Steel", .003, 8), cylinder("Clamp", (0, -.325, .165), .019, .019, .030, "Gold", 12, .005)]
-    return gun("sewing_machine", body, (0, -.45, .105), (0, .02, .345), (0, -.20, .0), Wheel=(hand, (-.066, .058, .150)), Spool=(spool, (0, -.065, .278)), Needle=(needle, (0, -.325, .12)))
+    return gun("sewing_machine", body, (0, -.45, .105), (0, .045, .314), (0, -.20, .0), Wheel=(hand, (-.066, .058, .150)), Spool=(spool, (0, -.065, .267)), Needle=(needle, (0, -.325, .12)))
 
 
 def stapler():
     """Office equipment, much too big."""
     top = [side([(.155, .115), (.150, .165), (.10, .196), (-.22, .186), (-.335, .168), (-.375, .135), (-.375, .108), (-.30, .106)], .092, "Post", bevel=.012),
-           side([(.02, .187), (-.17, .184), (-.17, .197), (.02, .200)], .050, "Cream", bevel=.005), block(-.348, .178, .022, .026, .012, "Gold", bevel=.004)]
+           side([(.02, .187), (-.17, .184), (-.17, .197), (.02, .200)], .050, "Cream", bevel=.005)]
+    top += rear_sight(.085, .188, .230) + front_sight(-.340, .155, .230)
     body = grip("Ink", "Post", .19) + trigger("Steel", "Ink") + [
         block(-.10, .086, .50, .040, .066, "Steel", bevel=.010), side([(.165, .035), (.165, .075), (-.34, .062), (-.40, .045), (-.40, .028), (-.02, .030)], .100, "Ink", bevel=.012),
         wheel(.135, .110, .034, .112, "Steel"), block(-.358, .090, .042, .044, .078, "Steel", bevel=.008), bore(-.381, .090, .015), block(-.372, .054, .038, .010, .060, "Steel", bevel=.003)]
     mag = [block(-.09, .098, .40, .020, .030, "Gold", bevel=.003)]
-    return gun("stapler", body, (0, -.40, .090), (0, .08, .226), (0, -.21, .005), Slide=(top, (0, .135, .110)), Magazine=(mag, (0, -.09, .098)))
+    return gun("stapler", body, (0, -.40, .090), (0, .085, .230), (0, -.21, .005), Slide=(top, (0, .135, .110)), Magazine=(mag, (0, -.09, .098)))
 
 
 # ---------- Rifles ----------
@@ -267,15 +289,15 @@ def pipe_dream():
         pipe(.058, "Copper", (-.05, .026), (-.52, .026)), tube("Bend", [((0, -.50, .058), .026, .026), ((0, -.545, .064), .027, .027), ((0, -.565, .090), .027, .027), ((0, -.565, .130), .026, .026)], "Copper", 16),
         block(-.03, .098, .15, .100, .070, "CopperDark", bevel=.022),
         tube("Stock", [((0, .09, .135), .034, .034), ((0, .15, .130), .034, .034), ((0, .19, .100), .034, .034), ((0, .245, .085), .034, .034), ((0, .28, .085), .034, .034)], "Copper", 16),
-        pipe(.085, "Steel", (.27, .046), (.275, .074), (.305, .074), (.31, .062)),
-        ball("Bead", (0, -.60, .186), (.011, .011, .011), "Post", 10, 7)]
+        pipe(.085, "Steel", (.27, .046), (.275, .074), (.305, .074), (.31, .062))]
+    body += rear_sight(.055, .182, .266, "Steel") + front_sight(-.640, .190, .266, "Steel")
     body += [pipe(.135, "Steel", (y + .018, .040), (y + .015, .054), (y - .015, .054), (y - .018, .040), sides=6) for y in (.055, -.13, -.53)]
     body += [cylinder("Gauge", (-.0, -.045, .205), .036, .036, .022, "Cream", 20, .006, (68, 0, 0)), ring("Rim", (0, -.045, .205), .036, .008, "Gold", (68, 0, 0), 20, 8), rod((0, -.045, .15), (0, -.045, .19), .012, "Gold", sides=8),
              rod((0, -.033, .208), (.016, -.036, .222), .004, "Post", sides=6)]
     tap = [rod((-.03, -.03, .10), (-.085, -.03, .10), .012, "Steel", sides=8), ring("Tap", (-.088, -.03, .10), .036, .011, "Post", (0, 90, 0), 20, 8), wheel(-.03, .10, .014, .020, "Post", x=-.088)] + [
         rod((-.088, -.03, .10), (-.088, -.03 + math.cos(a) * .034, .10 + math.sin(a) * .034), .007, "Post", sides=6) for a in (0, math.pi / 2, math.pi, math.pi * 1.5)]
     pump = [pipe(.058, "Teal", (-.23, .034), (-.235, .048), (-.41, .048), (-.415, .034))] + [ring("Rib", (0, y, .058), .046, .009, "Teal", (90, 0, 0), 20, 8) for y in (-.26, -.29, -.32, -.35, -.38)]
-    return gun("pipe_dream", body, (0, -.67, .135), (0, .05, .262), (0, -.32, .015), Pump=(pump, (0, -.32, .058)), Wheel=(tap, (-.088, -.03, .10)))
+    return gun("pipe_dream", body, (0, -.67, .135), (0, .055, .266), (0, -.32, .015), Pump=(pump, (0, -.32, .058)), Wheel=(tap, (-.088, -.03, .10)))
 
 
 def terrible_twins():
@@ -283,14 +305,15 @@ def terrible_twins():
     body = [tube("Stock", [((0, y, z), a, b) for y, z, a, b in ((-.02, .105, .050, .046), (.03, .065, .042, .042), (.055, .0, .037, .042), (.075, -.065, .042, .050), (.085, -.105, .046, .056), (.087, -.120, .036, .044))], "Walnut", 18, power=2.5),
             block(-.055, .105, .13, .100, .118, "Ink", bevel=.024), block(-.155, .052, .12, .040, .090, "Walnut", bevel=.018), wheel(-.10, .085, .017, .128, "Gold")] + trigger("Gold", "Ink", -.050)
     body += both(lambda s: side([(-.005, .150), (.030, .190), (.052, .186), (.036, .140)], .018, "Gold", x=s * .030, bevel=.005))
-    barrels = [block(-.255, .150, .27, .022, .030, "Ink", bevel=.006)]
+    body += rear_sight(-.035, .148, .230)
+    barrels = [block(-.255, .150, .27, .022, .030, "Ink", bevel=.006)] + front_sight(-.395, .120, .230)
     for s, mat in ((1, "Post"), (-1, "Cyan")):
         x = s * .052
         barrels += [pipe(.128, mat, (-.115, .050), (-.37, .048), (-.375, .060), (-.425, .062), (-.432, .052), x=x), bore(-.431, .128, .040, x=x), ring("Hoop", (x, -.20, .128), .049, .009, "Gold", (90, 0, 0), 22, 8),
                     ball("Eye", (x, -.350, .185), (.032, .028, .030), "Tooth", 16, 10), ball("Pupil", (x - s * .006, -.375, .190), (.013, .010, .013), "Vinyl", 10, 7),
                     box("Brow", (x, -.354, .212), (.070, .046, .018), "Ink", .007, 2, rot=(0, s * -24, 0)),
                     tube("Horn", [((x + s * .040, -.40, .168), .016, .016), ((x + s * .066, -.405, .196), .012, .012), ((x + s * .070, -.412, .232), .003, .003)], "Cream", 10)]
-    return gun("terrible_twins", body, (0, -.435, .128), (0, .0, .250), (0, -.17, .02), Barrels=(barrels, (0, -.10, .085)))
+    return gun("terrible_twins", body, (0, -.435, .128), (0, -.035, .230), (0, -.17, .02), Barrels=(barrels, (0, -.10, .085)))
 
 
 # ---------- From a long way off ----------
@@ -378,7 +401,7 @@ def pinball():
         side([(.09, .150), (.09, .085), (.23, .050), (.265, .055), (.265, .145)], .040, "Plate", bevel=.014), block(.272, .100, .024, .125, .056, "Gold", bevel=.010)]
     for i, (y, mat) in enumerate(((-.21, "Post"), (-.13, "Cyan"), (-.05, "Lime"))):   # bumpers
         body += [cylinder("Bumper", (0, y, .238), .032, .026, .022, "Cream", 18, .006), cylinder("Cap", (0, y, .253), .022, .018, .014, mat, 16, .005)]
-    body.append(block(-.375, .246, .016, .034, .014, "Gold", bevel=.004))
+    body += rear_sight(.015, .222, .288, "Gold") + front_sight(-.378, .222, .288, "Gold")
     drum = [cylinder("Drum", (0, -.095, .122), .094, .094, .15, "Cream", 28, .014, (90, 0, 0)), cylinder("Hub", (0, -.095, .122), .026, .026, .17, "Gold", 14, .006, (90, 0, 0))]
     for i in range(6):
         a = math.radians(i * 60 + 30)
@@ -386,7 +409,7 @@ def pinball():
             drum.append(ball("Shot", (math.cos(a) * .060, y, .122 + math.sin(a) * .060), (.025, .018, .025), "Steel", 12, 8))
         drum.append(cylinder("Lamp", (math.cos(a + .52) * .088, -.095, .122 + math.sin(a + .52) * .088), .013, .013, .10, ("Post", "Lime", "Cyan")[i % 3], 8, .004, (90, 0, 0)))
     plunger = [pipe(.150, "Steel", (.09, .011), (.20, .011)), ball("Pull", (0, .205, .150), (.026, .020, .026), "Post", 14, 9)] + [ring("Coil", (0, y, .150), .019, .006, "Gold", (90, 0, 0), 14, 6) for y in (.118, .134, .150, .166)]
-    return gun("pinball", body, (0, -.41, .150), (0, .04, .266), (0, -.24, .055), Cylinder=(drum, (0, -.095, .122)), Plunger=(plunger, (0, .15, .150)))
+    return gun("pinball", body, (0, -.41, .150), (0, .015, .288), (0, -.24, .055), Cylinder=(drum, (0, -.095, .122)), Plunger=(plunger, (0, .15, .150)))
 
 
 # ---------- Heavy ----------
@@ -398,20 +421,21 @@ def coffee_grinder():
     body = grip("Walnut", "Gold", .19) + trigger("Gold", "Ink") + [
         block(.045, .120, .25, .185, .175, "Walnut", bevel=.020), block(.045, .024, .28, .026, .200, "Coffee", bevel=.009), block(.045, .216, .28, .026, .200, "Coffee", bevel=.009),
         block(.178, .105, .022, .105, .130, "Coffee", bevel=.008), ball("Knob", (0, .197, .105), (.018, .018, .018), "Gold", 12, 8),
-        spun(((.225, .070), (.235, .040), (.255, .040), (.300, .095), (.310, .098), (.318, .088)), "Gold", .045),
-        ball("Beans", (0, .045, .306), (.086, .086, .028), "Bean", 20, 10),
+        spun(((.225, .070), (.235, .040), (.243, .040), (.268, .095), (.276, .098), (.284, .088)), "Gold", .045),
+        ball("Beans", (0, .045, .272), (.086, .086, .028), "Bean", 20, 10),
         pipe(.120, "Gold", (-.07, .070), (-.075, .092), (-.115, .092), (-.12, .070)), tube("Carry", [((0, -.095, .20), .014, .014), ((0, -.10, .268), .015, .015), ((0, -.14, .285), .017, .017), ((0, -.235, .285), .017, .017), ((0, -.265, .262), .013, .013), ((0, -.265, .215), .013, .013)], "Ink", 10),
-        ring("Collar", (0, -.265, .120), .086, .014, "Ink", (90, 0, 0), 26, 8), block(-.18, .034, .17, .024, .044, "Ink", bevel=.008), block(-.255, .312, .014, .030, .012, "Post", bevel=.004)]
+        ring("Collar", (0, -.265, .120), .086, .014, "Ink", (90, 0, 0), 26, 8), block(-.18, .034, .17, .024, .044, "Ink", bevel=.008)]
+    body += rear_sight(.165, .225, .378, "Gold") + front_sight(-.225, .295, .378, "Gold")
     for x, y in ((.05, .06), (-.045, .03), (.01, .095), (-.02, -.01), (.045, .005)):
-        body.append(ball("Bean", (x, .02 + y * .6, .332), (.017, .023, .012), "Bean", 10, 7, rot=(0, 0, x * 900)))
+        body.append(ball("Bean", (x, .02 + y * .6, .298), (.017, .023, .012), "Bean", 10, 7, rot=(0, 0, x * 900)))
     barrels = [cylinder("Axle", (0, -.33, .120), .022, .022, .44, "Ink", 12, .004, (90, 0, 0))]
     for i in range(6):
         a = math.radians(i * 60)
         x, z = math.cos(a) * .054, .120 + math.sin(a) * .054
         barrels += [pipe(z, "Steel", (-.11, .020), (-.56, .020), (-.565, .014), x=x, sides=12), bore(-.565, z, .011, x=x)]
     barrels += [cylinder("Plate", (0, y, .120), .083, .083, .022, "Gold", 26, .006, (90, 0, 0)) for y in (-.36, -.52)]
-    crank = [rod((0, .045, .335), (0, .045, .375), .014, "Steel", sides=8), rod((0, .045, .375), (-.135, .045, .385), .013, "Steel", sides=8), cylinder("Handle", (-.140, .045, .418), .022, .018, .056, "Post", 14, .010)]
-    return gun("coffee_grinder", body, (0, -.57, .120), (0, .0, .440), (0, -.185, .275), Barrels=(barrels, (0, -.33, .120)), Crank=(crank, (0, .045, .37)))
+    crank = [rod((0, .045, .290), (0, .045, .318), .014, "Steel", sides=8), rod((0, .045, .318), (-.076, .045, .322), .013, "Steel", sides=8), cylinder("Handle", (-.080, .045, .340), .020, .017, .040, "Post", 14, .010)]
+    return gun("coffee_grinder", body, (0, -.57, .120), (0, .165, .378), (0, -.185, .275), Barrels=(barrels, (0, -.33, .120)), Crank=(crank, (0, .045, .318)))
 
 
 # ---------- Odd ----------
@@ -426,9 +450,10 @@ def kettle():
         pipe(.172, "Copper", (-.39, .026), (-.395, .037), (-.43, .037), (-.436, .028)), bore(-.436, .172, .019),
         tube("Handle", [((0, -.05 + math.cos(a) * .125, .205 + math.sin(a) * .130), .016, .020) for a in (math.radians(d) for d in range(5, 176, 17))], "Ink", 12),
         ball("Whistle", (0, -.330, .208), (.016, .024, .016), "Post", 12, 8), rod((0, -.33, .19), (0, -.33, .205), .010, "Copper", sides=8)]
+    body += rear_sight(.010, .325, .382, "Gold") + front_sight(-.110, .325, .382, "Gold")
     body += both(lambda s: wheel(-.05, .138, .046, .012, "Cream", x=s * .143, bevel=.005)) + both(lambda s: block(-.05, .150, .008, .030, .008, "Post", 25, .003, x=s * .151)) + both(lambda s: ball("Pin", (s * .150, -.05, .138), (.006, .008, .008), "Ink", 8, 6))
     lid = [spun(((.228, .066), (.234, .072), (.246, .066), (.258, .036), (.262, .014)), "Copper"), rod((0, -.05, .26), (0, -.05, .274), .010, "Ink", sides=8), ball("Knob", (0, -.05, .288), (.020, .020, .017), "Post", 14, 9)]
-    return gun("kettle", body, (0, -.44, .172), (0, .06, .368), (0, -.17, .045), Lid=(lid, (0, -.05, .235)))
+    return gun("kettle", body, (0, -.44, .172), (0, .01, .382), (0, -.17, .045), Lid=(lid, (0, -.05, .235)))
 
 
 def record(at=(0, 0, 0), r=.13):
@@ -446,12 +471,11 @@ def disc_jockey():
         cylinder("Platter", (0, -.155, .146), .118, .118, .020, "Steel", 32, .006),
         block(-.325, .150, .050, .010, .25, "Steel", bevel=.003), block(-.325, .108, .050, .010, .25, "Steel", bevel=.003),
         tube("Arm", [((-.115, .025, .176), .009, .009), ((-.112, -.05, .182), .009, .009), ((-.085, -.10, .180), .009, .009)], "Steel", 8), box("Needle", (-.080, -.112, .176), (.024, .034, .020), "Post", .006, 2), cylinder("Pivot", (-.115, .032, .156), .023, .023, .042, "Steel", 16, .006),
-        side([(.06, .115), (.06, .070), (.20, .035), (.235, .035), (.235, .130), (.20, .130)], .046, "Violet", bevel=.014), block(.242, .083, .024, .115, .060, "Ink", bevel=.010),
-        block(-.335, .180, .014, .040, .012, "Yellow", bevel=.004)]
-    body += [cylinder("Dial", (x, .038, .148), .015, .013, .022, mat, 12, .004) for x, mat in ((.105, "Gum"), (.062, "Yellow"), (.02, "Cyan"))] + both(lambda s: block(.05, .168, .014, .052, .010, "Yellow", bevel=.003, x=s * .016))
+        side([(.06, .115), (.06, .070), (.20, .035), (.235, .035), (.235, .130), (.20, .130)], .046, "Violet", bevel=.014), block(.242, .083, .024, .115, .060, "Ink", bevel=.010)]
+    body += [cylinder("Dial", (x, .038, .148), .015, .013, .022, mat, 12, .004) for x, mat in ((.105, "Gum"), (.062, "Yellow"), (.02, "Cyan"))] + rear_sight(.055, .136, .214, "Yellow") + front_sight(-.330, .150, .214, "Yellow")
     body += both(lambda s: wheel(-.12, .098, .022, .010, "Cyan", x=s * .147, bevel=.004)) + both(lambda s: wheel(-.20, .098, .022, .010, "Gum", x=s * .147, bevel=.004)) + both(lambda s: wheel(-.04, .098, .022, .010, "Yellow", x=s * .147, bevel=.004))
     crate = [block(-.12, .020, .13, .050, .11, "Gum", bevel=.012)] + [block(-.165 + i * .022, -.008, .012, .040, .10, ("Vinyl", "Cyan", "Yellow")[i % 3], bevel=.003) for i in range(5)]
-    return gun("disc_jockey", body, (0, -.36, .130), (0, .05, .200), (0, -.20, .035), Record=(record((0, -.155, .164)), (0, -.155, .164)), Magazine=(crate, (0, -.12, .04)))
+    return gun("disc_jockey", body, (0, -.36, .130), (0, .055, .214), (0, -.20, .035), Record=(record((0, -.155, .164)), (0, -.155, .164)), Magazine=(crate, (0, -.12, .04)))
 
 
 def bubble_trouble():
@@ -461,9 +485,10 @@ def bubble_trouble():
     body = grip("Rose", "Violet", .19) + trigger("Yellow", "Violet") + [
         tube("Shell", [((0, y, .115), a, b) for y, a, b in ((.125, .030, .030), (.11, .058, .058), (.03, .076, .070), (-.10, .076, .070), (-.17, .060, .058), (-.20, .046, .046))], "Rose", 22),
         pipe(.115, "Violet", (-.19, .044), (-.27, .050), (-.275, .062), (-.30, .062), (-.305, .050)), bore(-.303, .115, .044),
-        spun(((.170, .040), (.182, .044), (.200, .044), (.206, .036)), "Violet"), spun(((.205, .032), (.225, .050), (.250, .070), (.350, .072), (.372, .056), (.380, .030)), "Bubble"),
-        spun(((.208, .028), (.226, .044), (.250, .062), (.308, .064), (.310, .058)), "Cyan"), cylinder("Base", (0, -.02, .382), .044, .038, .018, "Violet", 20, .006)]
-    body += [ball("Fizz", (x, -.02 + y, z), (r, r, r), "Sky", 10, 7) for x, y, z, r in ((.02, .01, .322, .015), (-.03, -.02, .330, .011), (.0, -.035, .345, .009), (.035, -.02, .340, .008))]
+        spun(((.170, .040), (.182, .044), (.200, .044), (.206, .036)), "Violet"), spun(((.205, .032), (.218, .050), (.233, .070), (.295, .072), (.309, .056), (.314, .030)), "Bubble"),
+        spun(((.208, .028), (.219, .044), (.234, .062), (.268, .064), (.270, .058)), "Cyan"), cylinder("Base", (0, -.02, .316), .044, .038, .018, "Violet", 20, .006)]
+    body += rear_sight(.004, .318, .360, "Violet") + front_sight(-.355, .235, .360, "Yellow")
+    body += [ball("Fizz", (x, -.02 + y, z), (r, r, r), "Sky", 10, 7) for x, y, z, r in ((.02, .01, .278, .015), (-.03, -.02, .283, .011), (.0, -.035, .295, .009), (.035, -.02, .290, .008))]
     # The wand stands in front of the fan: a big ring with a star of ridges.
     body += [ring("Wand", (0, -.355, .150), .078, .012, "Yellow", (90, 0, 0), 28, 8), rod((0, -.355, .072), (0, -.28, .058), .011, "Yellow", sides=8), rod((0, -.28, .058), (0, -.24, .075), .011, "Yellow", sides=8)]
     body += [ball("Ridge", (math.cos(a) * .078, -.355, .150 + math.sin(a) * .078), (.017, .017, .017), "Yellow", 8, 6) for a in (math.radians(i * 45) for i in range(8))]
@@ -472,7 +497,7 @@ def bubble_trouble():
     fan = [ball("Boss", (0, -.300, .115), (.014, .014, .014), "Yellow", 10, 7)]
     for i in range(3):
         fan.append(box("Blade", (math.cos(i * 2.094) * .024, -.300, .115 + math.sin(i * 2.094) * .024), (.036, .006, .020), "Cream", .002, 1, rot=(0, -math.degrees(i * 2.094), 0)))
-    return gun("bubble_trouble", body, (0, -.36, .150), (0, .05, .410), (0, -.15, .035), Fan=(fan, (0, -.300, .115)))
+    return gun("bubble_trouble", body, (0, -.36, .150), (0, .004, .360), (0, -.15, .035), Fan=(fan, (0, -.300, .115)))
 
 
 def harpoon(y=0, z=0):
@@ -718,6 +743,7 @@ def sheet(names, folder):
 
 def paste(folder, path, across=3):
     cells = [np.concatenate([pixels(os.path.join(folder, f"{g.__name__}_{view}.png")) for view in ("side", "own", "aim")], axis=1) for g in GUNS]
+    cells += [np.ones_like(cells[0])] * (-len(cells) % across)   # fills up the last row
     rows = [np.concatenate(cells[i:i + across], axis=1) for i in range(0, len(cells), across)]
     whole = np.concatenate(rows, axis=0)[::-1]
     h, w, _ = whole.shape
