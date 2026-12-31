@@ -26,7 +26,7 @@ namespace FootRace
     /// any view setting and while zoomed. It's also made small and close, which looks no different but keeps it out of walls. A near plane of
     /// 0.05 is best for that. It works with others, but the gun then reaches further into walls.
     /// </summary>
-    public sealed class GunView : MonoBehaviour
+    public sealed partial class GunView : MonoBehaviour
     {
         private const float Lens = 60;                       // degrees from top to bottom
         private const float Nearest = 0.115f;                // no part of a gun is closer to the eye than this, before it's made small
@@ -258,25 +258,6 @@ namespace FootRace
             DrawCases(dt);
         }
 
-        /// <summary>For the courses, where there's no gun in view: only the arm that swings the chicken. Call it instead of Draw.</summary>
-        public void DrawClub(int smacks, float dt)
-        {
-            if (!_lens) Build();
-            dt = Mathf.Min(dt, 0.05f);
-            Swats(smacks, dt);
-            bool on = _smacked < SmackTime;
-            if (_lens.gameObject.activeSelf != on) _lens.gameObject.SetActive(on);
-            if (!on) return;
-            _held = null;
-            _shown = false;
-            foreach (var arm in new[] { _rig, _swinger, _holdLeft, _holdRight }) Show(arm, false);
-            foreach (var c in _cases) Show(c.Body, false);
-            Show(_clubArm, true);
-            Show(_clubAt, true);
-            FitLens();
-            Swat(dt);
-        }
-
         // ---------- The arms ----------
 
         /// <summary>It hit someone: it stops for a moment, and its head whips round.</summary>
@@ -464,8 +445,8 @@ namespace FootRace
             _swayDown.At = Mathf.Clamp(_swayDown.At + pose.Turned.y * Behind, -3 * MostDown, 3 * MostDown);
             _walk += (pose.Running - _walk) * (1 - Mathf.Exp(-9 * dt));
             // A hop doesn't put the hand back on the gun, or it would never stop going to and fro.
-            bool runs = (pose.Grounded ? !pose.Sliding : _ran) && pose.Speed > 5.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _smacked >= SmackTime && !pose.Climbs && !pose.Vaults
-                && _held.Reloading <= 0 && _held.Spin <= 0 && _held.Charge <= 0;
+            bool free = _held == null || pose.Speed > 5.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _smacked >= SmackTime && _held.Reloading <= 0 && _held.Spin <= 0 && _held.Charge <= 0;
+            bool runs = free && (pose.Grounded ? !pose.Sliding : _ran) && pose.Speed > 2 && !pose.Climbs && !pose.Vaults;
             _ran = runs;
             _runs = Mathf.MoveTowards(_runs, runs ? 1 : 0, dt / (runs ? 0.26f : 0.09f));
             float lag = pose.Grounded ? 0 : Mathf.Clamp(-pose.Rising * 0.0045f, -0.035f, 0.05f);

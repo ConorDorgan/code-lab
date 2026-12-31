@@ -266,6 +266,7 @@ namespace FootRace
             if (!Controls.Playing && !_finished && !Menus.IsOpen && Driver == null) Menus.ShowPause(Courses[Current].Name, null, Online.Match);
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
+            _turned += turn * Mathf.Rad2Deg;
             Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
             Draw(Online.Run(() => Driver != null ? Driver() : Controls.Playing ? ReadControls() : default), Time.deltaTime);
             if (Online.IsOn) Menus.WaitingFor(Online.Match, Online.Waiting);
@@ -293,6 +294,7 @@ namespace FootRace
             Hud.Race.SetActive(!_finished);
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
+            _turned += turn * Mathf.Rad2Deg;
             _left = Mathf.Min(_left + Time.deltaTime, LongestFrame);
             for (; _left >= Tick; _left -= Tick) Step(Driver != null ? Driver() : ReadControls());
             Draw(_left / Tick, Time.deltaTime);
@@ -317,6 +319,7 @@ namespace FootRace
         private ViewRule _view; // of the match being played
         private const float Rush = 13; // most degrees the view widens by
         private float _rush, _dust;
+        private Vector2 _turned; // degrees the view has turned since the arms were last drawn, right and down
 
         /// <summary>Moves everything on by one tick.</summary>
         public void Step(Orders orders)
@@ -335,7 +338,7 @@ namespace FootRace
             View.Draw(part, dt, camera);
             Runner.Draw(part, dt);
             Hands.Draw(dt);
-            _things.Draw(part, dt, Runner.Shown, camera, Hands.Barrel);
+            _things.Draw(part, dt, Runner.Shown, camera, Race.Aim.FirstPerson ? Arena.Gun.RopeFrom : Hands.Barrel);
             SlideDust(dt);
             _show.Draw(dt);
             Hud.Show(Race.Clock, Race.You.Health.Current, Race.You.Health.Most, !Race.Started);
@@ -360,6 +363,31 @@ namespace FootRace
             eye = Vector3.Lerp(eye, new Vector3(eye.x, 0, eye.z).normalized * 4.2f + Vector3.up * 1.55f, k);
             Camera.transform.position = runner + eye;
             Camera.transform.rotation = Quaternion.Slerp(Camera.transform.rotation, Quaternion.LookRotation(Vector3.up * 1.6f - eye), k);
+        }
+
+        /// <summary>The player's own arms, seen through their eyes.</summary>
+        private void DrawArms(float dt)
+        {
+            var you = Race.You;
+            var motor = you.Motor;
+            var v = you.Velocity;
+            bool climbs = motor.State == RunnerState.Hanging || motor.State == RunnerState.Climbing;
+            var wall = motor.WallNormal; // away from it
+            var right = new Vector2(Race.Aim.Ahead.Z, -Race.Aim.Ahead.X);
+            Arena.Gun.DrawArms(new ArmsPose
+            {
+                Body = new GunPose
+                {
+                    Smacks = you.Swings, Climbs = climbs && !motor.IsVaulting, Vaults = climbs && motor.IsVaulting,
+                    Ledge = CourseView.ToUnity(you.LedgeAt), Along = new Vector3(motor.LedgeDirection.Y, 0, -motor.LedgeDirection.X),
+                    Stride = Race.Aim.Head.Stride, Running = Race.Aim.Head.Running, Speed = Mathf.Sqrt(v.X * v.X + v.Z * v.Z), Rising = v.Y,
+                    Grounded = you.Standing != null, Sliding = motor.IsSliding, Turned = _turned
+                },
+                Dives = motor.State == RunnerState.Diving, Belly = motor.State == RunnerState.Sliding,
+                Wall = motor.State != RunnerState.WallRunning ? 0 : wall.X * right.x + wall.Y * right.y > 0 ? -1 : 1,
+                Item = Race.Hands.InHand?.Item, Weapon = Race.Hands.Weapon, Aimed = Race.Aim.Blend
+            }, dt);
+            _turned = Vector2.zero;
         }
 
         /// <summary>The camera, once the runner has been drawn.</summary>
@@ -389,7 +417,7 @@ namespace FootRace
             Camera.fieldOfView = Mathf.Atan(Mathf.Tan(((first ? Eyes.Vertical(ArenaPrefs.View) : Picture.Now.View) + Rush * _rush) * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
-            if (first && !Race.You.Gone) Arena.Gun.DrawClub(Race.You.Swings, Time.deltaTime);
+            if (first && !Race.You.Gone) DrawArms(Time.deltaTime);
             else Arena.Gun.Hide();
             LookBack(at);
             Runner.KeepClear(Camera.transform.position);

@@ -37,6 +37,7 @@ namespace FootRace
         private string _playing;
         private ClubInHand _club;
         private int _swings;
+        private bool _onlyShadow;
 
         /// <summary>Where the end of the barrel is drawn, or null without a weapon.</summary>
         public Vector3? Barrel
@@ -148,6 +149,7 @@ namespace FootRace
             if (state != RunnerState.Normal && state != RunnerState.WallRunning || you.IsLimp || you.Gone) _club.End();
             _club.Step(dt);
             _club.OnlyShadow(_race.Aim.FirstPerson);
+            OnlyShadow(_race.Aim.FirstPerson);
             bool swings = _club.IsOut;
             Animator.SetLayerWeight(Arms, up);
             if (_weapon != null && _shooting <= 0 && up > 0.01f && _playing != AimState(_weapon)) Animator.Play(_playing = AimState(_weapon), Arms, IsDrawn(_weapon) ? DrawnAt : 0);
@@ -162,6 +164,15 @@ namespace FootRace
             }
             foreach (var pair in _pickups) pair.Value.gameObject.SetActive(!swings && _race.Hands.InHand?.Item.Id == pair.Key);
             foreach (var r in _renderers) r.enabled = !_race.Aim.Scoped;
+        }
+
+        /// <summary>For seeing through their eyes, where GunView holds everything instead.</summary>
+        private void OnlyShadow(bool only)
+        {
+            if (only == _onlyShadow) return;
+            _onlyShadow = only;
+            foreach (var model in _weapons.Values.Select(w => w.Model).Concat(_pickups.Values))
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = only ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
         }
 
         /// <summary>After the animator has moved the arms: tilts the chest to match the aim, and keeps pick-ups in the hand.</summary>

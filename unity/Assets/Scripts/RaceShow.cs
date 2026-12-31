@@ -82,6 +82,7 @@ namespace FootRace
         public override void Fired(string weapon)
         {
             _hands.Kick();
+            _arms.Kick(weapon == "sniper" ? 1.6f : weapon == "pistol" ? 0.9f : 0.4f);
             _shake.Add(weapon == "sniper" ? 0.5f : weapon == "pistol" ? 0.3f : 0);
         }
 
