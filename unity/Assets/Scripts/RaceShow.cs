@@ -5,8 +5,8 @@ using Point = System.Numerics.Vector3;
 
 namespace FootRace
 {
-    /// <summary>Plays a race's sounds, shows its messages, and draws the things that flash by.</summary>
-    public sealed class RaceShow : Show
+    /// <summary>Plays a race's sounds, shows its messages, and draws the things that flash by. An arena's is ArenaShow.</summary>
+    public class RaceShow : Show
     {
         private const float FistReach = 4.5f * 0.7f, RingReach = 11;
         private const float BigHit = 50;                         // health
@@ -160,6 +160,12 @@ namespace FootRace
         /// <summary>Blobs of lava leap up and fall back, with a hot ring spreading over the surface.</summary>
         public override void Burned(Point at)
         {
+            Splash(at);
+            _shake.Add(0.45f);
+        }
+
+        public void Splash(Point at)
+        {
             var p = Pass("Splash", CourseView.ToUnity(at), 0.9f, made => Balls(16, _library.Glow, 0.5f, made));
             for (int i = 0; i < p.Ways.Length; i++)
             {
@@ -183,7 +189,6 @@ namespace FootRace
                     q.Line.SetPosition(i, CourseView.ToUnity(at) + new Vector3(Mathf.Sin(i * Mathf.PI / 16), 0, Mathf.Cos(i * Mathf.PI / 16)) * (0.6f + 4.5f * t) + Vector3.up * 0.35f);
                 ModelLibrary.Paint(q.Line, Faded(q.Colour, 0.9f * (1 - t)));
             });
-            _shake.Add(0.45f);
         }
 
         private static Color Faded(Color colour, float alpha) => new Color(colour.r, colour.g, colour.b, alpha);
@@ -197,7 +202,7 @@ namespace FootRace
 
         public override void Tracer(Point from, Point to, bool yours = true)
         {
-            Vector3 start = yours && _hands.Barrel is Vector3 barrel ? barrel : CourseView.ToUnity(from), end = CourseView.ToUnity(to);
+            Vector3 start = yours && _hands && _hands.Barrel is Vector3 barrel ? barrel : CourseView.ToUnity(from), end = CourseView.ToUnity(to);
             // From the scope the line would fill the view, so start it a little way out.
             if (yours && _hud.Scoped) start = Vector3.Lerp(start, end, 0.15f) + Vector3.down * 0.05f;
             var p = Line("Tracer", 0.3f, "#ffc93c", 1, 0.05f, 2);
@@ -221,7 +226,7 @@ namespace FootRace
 
         public override void Flash(Point at, bool yours = true)
         {
-            var p = Pass("Flash", yours && _hands.Barrel is Vector3 barrel ? barrel : CourseView.ToUnity(at), 0.07f,
+            var p = Pass("Flash", yours && _hands && _hands.Barrel is Vector3 barrel ? barrel : CourseView.ToUnity(at), 0.07f,
                 made => new[] { _library.Shape(PrimitiveType.Cube, _library.Glow, ModelLibrary.Colour("#ffc93c"), made, Vector3.zero, Vector3.one * 0.2f) });
             p.Parts[0].transform.localRotation = UnityEngine.Random.rotation;
             Go(p, (q, t) => q.Made.localScale = Vector3.one * (0.6f + t));

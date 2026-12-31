@@ -1,89 +1,94 @@
-using System.Collections.Generic;
-using System.Linq;
+using System;
 using System.Numerics;
 
 namespace FootRace
 {
     public enum GunKind { Pistol, Smg, Rifle, Shotgun, Sniper, Launcher, Heavy, Odd, Melee }
     public enum FireMode { Single, Burst, Automatic, Charge }
+    /// <summary>How a reload is drawn and heard.</summary>
+    public enum ReloadStyle { Magazine, Shells, Break, Cylinder, Hopper, Shake }
 
     /// <summary>One gun. Everything that makes it different is a number here.</summary>
     public sealed class GunDef
     {
         public string Id, Name, Blurb;
         public GunKind Kind;
+
+        // Firing
         public FireMode Mode;
-        public float Rate = 5;              // shots a second
+        public float Rate = 5;              // shots a second, or bursts for Burst
+        public int BurstCount = 3;
+        public float BurstRate = 15;        // shots a second within one burst
+        public float SpinUp;                // seconds the trigger is held before the first shot
+        public float ChargeTime;            // seconds to a full charge
+        public float LeastCharge = 0.25f;   // let go before this much and nothing happens
+
+        // Rounds
         public int Magazine = 12;
-        public float ReloadTime = 1.5f;
+        public float ReloadTime = 1.5f;     // for all of it, or for each round if ReloadEach
+        public bool ReloadEach;             // one at a time, and firing stops it
+        public bool Endless;                // never uses rounds up
+        public ReloadStyle Reload;
+
+        // Damage
         public float Damage = 20;           // each pellet. Everyone has 100 health.
         public float HeadShare = 1.5f;      // head shots do this many times as much
         public int Pellets = 1;
+        public float FallStart = 25, FallEnd = 50, FallShare = 0.6f; // full damage up to here, this share of it from there on
+        public float Range = 120;           // metres
+        public float Push;                  // metres per second for the whole shot. Below 0 pulls. 5 or more knocks people over.
+        public float Lift;                  // the part of it that goes upwards, metres per second
+        public float Kickback;              // how hard it pushes whoever fires it, backwards
+
+        // Shots that fly
         public float Speed;                 // metres per second, or 0 to hit instantly
+        public float Gravity;               // metres per second squared. Below 0 floats up.
+        public float Drag;                  // share of its speed lost each second
+        public float Thick;                 // added to the target's size, metres
+        public float Life = 4;              // seconds in the air. One with a blast goes off then.
+        public int Bounces;
+        public float BounceKeep = 0.8f;     // speed kept in a bounce
+        public float BounceGain;            // damage added by each bounce, as a share
+        public float StickTime;             // seconds it's left stuck in a wall
         public float BlastRadius;           // metres, or 0
+        public float SelfShare = 0.4f;      // how much of a blast hurts whoever fired it. The push is always whole.
+
+        // Aim, in degrees
+        public float HipSpread = 2, AimSpread = 0.3f;
+        public float MoveSpread = 0.8f, AirSpread = 1.2f;            // added
+        public float Bloom = 0.3f, MostBloom = 2, BloomSettle = 6;   // added by each shot, at most, and lost each second
+        /// <summary>Where each shot in a row has thrown the view to: up and to the right. After the last, it goes back and forth over the last `KickLoop`.</summary>
+        public Vector2[] Pattern = { new Vector2(0.6f, 0) };
+        public int KickLoop = 1;
+        public float KickSettle = 9;        // how quickly it comes back: the share a second
+        public float AimKick = 0.8f;        // how much of it is left with the sights up
+
         public float Zoom = 1.3f;
         public float MoveShare = 1;         // running speed with it in hand
         public bool Scope;
+
+        // Drawing and sound
         public string Model;                // in Assets/models/guns
-    }
+        public string Bolt;                 // the model of what it shoots, or null for a ball
+        public string Colour = "#ffc93c";   // of its tracer, flash and blast
+        public float BoltSize = 0.1f;       // metres across, for a ball
+        public bool TwoHanded = true;
+        public bool Shells = true, Flash = true; // empty cases fly out, and it flashes
+        public Vector3 Carry = new Vector3(0.15f, -0.2f, 0.54f); // where its grip is in first person: right, up and forwards of the eye
+        public float Shove = 1;             // how far a shot throws the gun back in the hands
+        public string ShotSound, ReloadSound = "gun_reload", ReadySound; // ReadySound follows a shot: a pump or bolt
 
-    /// <summary>Every gun in the arena.</summary>
-    public static class GunCatalog
-    {
-        public static readonly IReadOnlyList<GunDef> All = new[]
+        /// <summary>Each pellet's damage this far from the barrel.</summary>
+        public float DamageAt(float metres)
         {
-            new GunDef { Id = "popper", Name = "Popper", Blurb = "A placeholder.", Kind = GunKind.Pistol, Model = "popper" },
-        };
+            float far = FallEnd <= FallStart ? 0 : Math.Clamp((metres - FallStart) / (FallEnd - FallStart), 0, 1);
+            return Damage * (1 + (FallShare - 1) * far);
+        }
 
-        public static GunDef Get(string id) => All.First(g => g.Id == id);
-    }
+        /// <summary>Bots do well to fight about this far away.</summary>
+        public float BestRange => Kind == GunKind.Melee ? 1.5f : Math.Clamp(FallStart * 0.7f, 5, 35);
 
-    /// <summary>A gun in someone's hands: rounds left, reloading, how far the recoil has thrown it, and when it can fire again.</summary>
-    public sealed class HeldGun
-    {
-        public readonly GunDef Gun;
-        public int Rounds { get; private set; }
-        /// <summary>0 when not reloading, then up to 1.</summary>
-        public float Reloading { get; private set; }
-        /// <summary>How far charged, 0 to 1.</summary>
-        public float Charge { get; private set; }
-        /// <summary>Goes up by one at each shot, so it can be drawn.</summary>
-        public int Shots { get; private set; }
-        /// <summary>Degrees the view is thrown off, up and to the right. It settles by itself, so it's added to where the player looks and never written into it.</summary>
-        public Vector2 Kick { get; private set; }
-        /// <summary>Degrees either side of the aim right now, for the crosshair.</summary>
-        public float Spread { get; private set; }
-
-        public HeldGun(GunDef gun) { Gun = gun; Rounds = gun.Magazine; }
-
-        /// <summary>Once a tick. Returns how many times it fires in this one.</summary>
-        public int Step(Trigger trigger, double now) => 0;
-
-        /// <summary>Full again, for modes that hand out bullets.</summary>
-        public void Refill() => Rounds = Gun.Magazine;
-        /// <summary>Exactly this many rounds and no reloading: One in the Chamber.</summary>
-        public void Load(int rounds) => Rounds = rounds;
-        public bool NoReload;
-    }
-
-    /// <summary>A rocket, bolt, disc or other slow shot in the air.</summary>
-    public sealed class Bolt
-    {
-        public GunDef Gun;
-        public string Owner;
-        public Vector3 At, Way;
-        public int Id;
-        public bool Over;
-    }
-
-    /// <summary>Every shot in the arena, whoever fired it: what it hits, what bounces and what blows up.</summary>
-    public sealed class Bullets
-    {
-        public readonly List<Bolt> Flying = new List<Bolt>();
-        public Bullets(IGunWorld world) { }
-        /// <summary>Fires once: every pellet, with its own spread. `way` already has the recoil in it. `yours` is the player on this computer.</summary>
-        public void Fire(string owner, HeldGun gun, Vector3 eye, Vector3 way, Vector3 barrel, bool yours) { }
-        public void Step() { }
-        public void Clear() => Flying.Clear();
+        /// <summary>Does holding the trigger keep it firing? Others need a press for each shot.</summary>
+        public bool Holds => Mode == FireMode.Automatic || Mode == FireMode.Burst;
     }
 }

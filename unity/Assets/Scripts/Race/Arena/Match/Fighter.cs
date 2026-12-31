@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using FootRace.Core;
+using Flat = System.Numerics.Vector2;
+
+namespace FootRace
+{
+    /// <summary>Someone in an arena, the player or a bot: their body, guns, where they look, and how they're doing.</summary>
+    public sealed class Fighter : IGunTarget
+    {
+        private const float Tick = (float)CourseRun.Tick;
+        private const float RaiseTime = 0.16f;  // seconds to raise or lower the sights
+        private const float AimedSpeed = 0.75f; // running, with them up
+        private const float LowerRate = 13;
+
+        public readonly string Id;
+        public readonly string Name;
+        /// <summary>Their shirt, as in RunnerColours.</summary>
+        public readonly int Colour;
+        /// <summary>Their place in Arena.Fighters.</summary>
+        public readonly int Index;
+        /// <summary>1 or 2, or 0 without teams.</summary>
+        public int Team;
+        public readonly RunnerBody Body;
+        /// <summary>Who plays for them, or null for the player.</summary>
+        public Bot Bot;
+
+        /// <summary>Radians. Up is more pitch.</summary>
+        public float Yaw, Pitch;
+        /// <summary>How far up the sights are, 0 to 1.</summary>
+        public float Aimed { get; private set; }
+
+        public readonly List<HeldGun> Guns = new List<HeldGun>(2);
+        public HeldGun Held => Guns.Count > 0 ? Guns[_inHand] : null;
+        /// <summary>The other one, or null.</summary>
+        public HeldGun Spare => Guns.Count > 1 ? Guns[1 - _inHand] : null;
+        /// <summary>Goes up when a different gun comes to hand.</summary>
+        public int Changes { get; private set; }
+
+        // The score. What it counts depends on the mode.
+        public int Score, Kills, Deaths, Assists, Streak, BestStreak;
+        /// <summary>How far up Gun Game's ladder.</summary>
+        public int Rung;
+
+        /// <summary>Nothing hurts them until then, or until they fire.</summary>
+        public double SafeUntil;
+        public bool Safe => Body.Gone || _arena.Time < SafeUntil;
+        public bool IsAlive => !Body.Gone;
+        public float Health => Body.Health.Current;
+        public Vector3 Position => Body.Position;
+        public Vector3 Velocity => Body.Velocity;
+        string IGunTarget.Id => Id;
+
+        /// <summary>When they last fired, for whoever could hear it.</summary>
+        public double FiredAt { get; internal set; } = double.NegativeInfinity;
+        /// <summary>Who last got them, and with what.</summary>
+        public Fighter LostTo { get; internal set; }
+        public GunDef LostToGun { get; internal set; }
+
+        /// <summary>Eyes above their feet. The player's own view sets it, so shots start where they look from.</summary>
+        public float EyeUp = Eyes.Up;
+        public Vector3 Eye => Eyes.At(_arena.Run, Position, EyeUp);
+        /// <summary>Where they look, with recoil.</summary>
+        public Vector3 Way => Eyes.Way(Yaw, Pitch, Held?.Kick ?? Flat.Zero);
+        public Vector3 Middle => Position + Vector3.UnitY * (WeaponRules.RunnerHeight / 2);
+        public Flat Ahead => new Flat((float)Math.Sin(Yaw), (float)Math.Cos(Yaw));
+        public float Zoom => Held == null ? 1 : (float)Math.Pow(Held.Gun.Zoom, Aimed * Aimed * (3 - 2 * Aimed));
+        public bool Scoped => Held != null && Held.Gun.Scope && Aimed > 0.8f;
+
+        // Who has hurt them lately, for assists and falls.
+        internal readonly float[] HurtBy = new float[Arena.Most];
+        internal readonly double[] HurtAt = new double[Arena.Most];
+        internal Fighter LastHurtBy;
+        internal GunDef LastHurtWith;
+        internal double LastHurt = double.NegativeInfinity, LastKill = double.NegativeInfinity;
+        internal int Quick;         // kills close together
+        internal bool WasDown;
+        internal float Pushed;      // by bullets this tick, metres a second
+
+        private readonly Arena _arena;
+        private int _inHand;
+
+        internal Fighter(Arena arena, int index, string id, string name, int colour, Show show)
+        {
+            _arena = arena;
+            Index = index;
+            Id = id;
+            Name = name;
+            Colour = colour;
+            Body = new RunnerBody(arena.Run, CharacterStats.From(Array.Empty<UpgradeDef>()), show, id) { HurtSlows = false };
+        }
+
+        /// <summary>right and down in radians on the screen, before the sights slow it.</summary>
+        public void Turn(float right, float down)
+        {
+            float share = 1 / Zoom;
+            Yaw = (float)Math.IEEERemainder(Yaw + right * share, 2 * Math.PI);
+            Pitch = Math.Clamp(Pitch - down * share, -Eyes.MostPitch, Eyes.MostPitch);
+        }
+
+        /// <summary>Hands them these and nothing else.</summary>
+        public void Arm(GunDef first, GunDef second = null)
+        {
+            Guns.Clear();
+            if (first != null) Guns.Add(new HeldGun(first));
+            if (second != null) Guns.Add(new HeldGun(second));
+            _inHand = 0;
+            Changes++;
+        }
+
+        /// <summary>Picks a gun up in place of the second one, and holds it.</summary>
+        public void Take(GunDef gun)
+        {
+            if (Guns.Count > 1) Guns[1] = new HeldGun(gun);
+            else Guns.Add(new HeldGun(gun));
+            _inHand = Guns.Count - 1;
+            Changes++;
+        }
+
+        public bool Has(GunDef gun)
+        {
+            foreach (var g in Guns) if (g.Gun == gun) return true;
+            return false;
+        }
+
+        public void Switch()
+        {
+            if (Guns.Count < 2) return;
+            _inHand = 1 - _inHand;
+            Aimed = 0;
+            Changes++;
+        }
+
+        /// <summary>The sights, and how they move and face because of them.</summary>
+        internal void StepAim(bool wants)
+        {
+            var held = Held;
+            bool up = wants && held != null && held.Gun.Zoom > 1 && held.Reloading <= 0 && IsAlive && (Body.Motor.State == RunnerState.Normal || Body.Motor.State == RunnerState.WallRunning);
+            Aimed = Math.Clamp(Aimed + (up ? 1 : -1) * Tick / RaiseTime, 0, 1);
+            Body.AimSpeed = (held?.Gun.MoveShare ?? 1) * (1 + (AimedSpeed - 1) * Aimed);
+            Body.Sight = Ahead;
+        }
+
+        /// <summary>A bot's eyes go down in a slide as the player's do.</summary>
+        internal void StepEyes()
+        {
+            float low = Body.Motor.IsSliding || Body.Motor.State == RunnerState.Sliding ? Eyes.SlideDip : 0;
+            EyeUp += (Eyes.Up - low - EyeUp) * (1 - (float)Math.Exp(-LowerRate * Tick));
+        }
+
+        internal void Blame(Fighter by, GunDef gun, float damage, double now)
+        {
+            if (by == this) return;
+            if (now - HurtAt[by.Index] > Arena.AssistTime) HurtBy[by.Index] = 0;
+            HurtBy[by.Index] += damage;
+            HurtAt[by.Index] = LastHurt = now;
+            LastHurtBy = by;
+            LastHurtWith = gun;
+        }
+
+        internal void Forget()
+        {
+            Array.Clear(HurtBy, 0, HurtBy.Length);
+            LastHurtBy = null;
+            LastHurtWith = null;
+            LastHurt = double.NegativeInfinity;
+        }
+    }
+}

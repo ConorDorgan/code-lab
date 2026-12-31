@@ -1,0 +1,380 @@
+using System;
+using System.Collections.Generic;
+using FootRace.Core;
+using UnityEngine;
+using Flat = System.Numerics.Vector2;
+using Point = System.Numerics.Vector3;
+
+namespace FootRace
+{
+    /// <summary>
+    /// Plays rounds in the arenas: the player's controls go in, 60 ticks a second go by, and everyone is drawn. Game hands over to it, and it hands
+    /// back when they leave.
+    /// </summary>
+    public sealed class ArenaPlay : MonoBehaviour
+    {
+        private const float Tick = Arena.Tick, LongestFrame = 0.1f;
+        private const float NearEye = 0.05f;                        // the near plane, so the gun in view stays out of walls
+        private const float Rush = 11;                              // most degrees the view widens by
+        private const float ResultsAfter = 2.6f, FallTime = 0.45f;  // seconds until the results, and for the camera to leave a beaten player's eyes
+        private const float Outlined = 14;                          // metres: further off, or behind something, outlines would be clutter
+        private const float RoundTheWinner = 14, WinnerAway = 3.6f; // degrees a second, and metres
+
+        public PlayerControls Controls;
+        public ModelLibrary Library;
+        public Sounds Sounds;
+        public Menus Menus;
+        public Hud CourseHud;
+        public ArenaHud Hud;
+        public Camera Camera;
+        public ArenaMapView Map;
+        public BulletsView Shots;
+        public GunView Gun;
+
+        /// <summary>The round being played, or null.</summary>
+        public Arena Arena { get; private set; }
+        public ArenaGame Game { get; private set; }
+        public bool IsOn => Arena != null;
+        public Shake Shake { get; } = new Shake();
+
+        /// <summary>
+        /// Plays instead of the player, and carries on whatever they do. Only for trying things out: it's asked every tick, and can turn
+        /// Arena.You by setting Yaw and Pitch. For a bot in the player's place, see AutoPlay.
+        /// </summary>
+        internal Func<Arena, (Orders, Trigger)> Driver;
+        /// <summary>A bot plays for the player.</summary>
+        internal bool AutoPlay;
+
+        private readonly List<FighterView> _views = new List<FighterView>();
+        private readonly List<(ArenaItem Item, Transform Model, GunDef Gun, bool Outlined)> _items = new List<(ArenaItem, Transform, GunDef, bool)>();
+        private Transform _root;
+        private Tumbles _tumbles;
+        private ArenaShow _show;
+        private FighterView _you;
+        private LineRenderer _hill;
+        private float _near, _left, _part, _rush, _dead, _over, _round, _dust;
+        private int _cuts, _second;
+        private bool _results, _paused;
+        private Vector2 _turned;
+        private Vector3 _lastEye;
+        private Quaternion _lastTurn = Quaternion.identity;
+
+        private bool Plays => Controls.Playing || Driver != null || AutoPlay || _results;
+
+        public void Begin(ArenaSetup setup)
+        {
+            Game = new ArenaGame(setup, (ulong)DateTime.Now.Ticks);
+            Gun.Prepare(GunCatalog.All);
+            if (_near <= 0) _near = Camera.nearClipPlane;
+            Camera.nearClipPlane = NearEye;
+            Next();
+        }
+
+        /// <summary>Starts the next round, or this one from the beginning.</summary>
+        public void Next(bool again = false)
+        {
+            TakeAway();
+            if (!again && Game.IsOver) Game = new ArenaGame(Game.Setup, (ulong)DateTime.Now.Ticks);
+            _root = new GameObject("Round").transform;
+            var root = _root;
+            _show = new ArenaShow(Sounds, CourseHud, Hud, Library, () => root, Shake);
+            Sounds.ClearRaceAudio();
+            Shake.Clear();
+            Arena = Game.Next(_show, again);
+            if (AutoPlay) Arena.AutoPlay();
+            Arena.Aim.FirstPerson = ArenaPrefs.FirstPerson;
+            Map.Show(Arena.Map, Arena.Run);
+            _tumbles = Tumbles.On(_root, Arena.Run, Library);
+            foreach (var f in Arena.Fighters)
+            {
+                var view = new FighterView(f, f == Arena.You, Library, _root, CourseHud.Course, Sounds);
+                _views.Add(view);
+                _tumbles.Add(f.Body, view.Animator);
+                if (f == Arena.You) _you = view;
+            }
+            _tumbles.Ready();
+            foreach (var item in Arena.Items) _items.Add((item, null, null, false));
+            _hill = Arena.Mode is Hill ? Ring(Arena.Map) : null;
+            Gun.Wear(FighterView.ColourOf(Arena.You), ModelLibrary.Colour("#f2b48c"));
+            Arena.Killed += Fell;
+            Arena.Wounded += Hurt;
+            Arena.Ended += () => { _over = 0; Sounds.Play("finish"); };
+            _left = _part = _dead = _over = _rush = 0;
+            _second = Mathf.CeilToInt(Arena.CountIn) + 1;
+            _results = _paused = false;
+            _cuts = -1;
+            Hud.gameObject.SetActive(true);
+            Hud.Begin(Arena, Game);
+            Menus.Close();
+            Controls.Pad = true;
+            Controls.Capture(true);
+        }
+
+        /// <summary>Puts everything away, for Game to go back to the courses.</summary>
+        public void Stop()
+        {
+            TakeAway();
+            Map.Clear();
+            Camera.nearClipPlane = _near;
+            Controls.Pad = false;
+            Controls.Capture(false);
+            Hud.gameObject.SetActive(false);
+        }
+
+        private void TakeAway()
+        {
+            Shots.Clear();
+            Gun.Hide();
+            _views.Clear();
+            _items.Clear();
+            Arena = null;
+            if (!_root) return;
+            _root.gameObject.SetActive(false); // Destroy waits until the end of the frame
+            Destroy(_root.gameObject);
+        }
+
+        // ---------- Every frame ----------
+
+        /// <summary>Instead of the race's Update.</summary>
+        public void Run()
+        {
+            _paused = !Plays;
+            Hud.gameObject.SetActive(!_paused && !_results);
+            if (_paused)
+            {
+                foreach (var v in _views) v.Freeze();
+                if (!Menus.IsOpen) Menus.ShowArenaPause(Arena, Game);
+                return;
+            }
+            if (Controls.TakeView()) Arena.Aim.FirstPerson = ArenaPrefs.FirstPerson = !Arena.Aim.FirstPerson;
+            var turn = Controls.TakeTurn();
+            var you = Arena.You;
+            if (you.IsAlive && Arena.Now != Arena.Stage.Over) Arena.Aim.Turn(turn.x, turn.y);
+            _turned = turn * (Mathf.Rad2Deg / you.Zoom);
+
+            _left = Mathf.Min(_left + Time.deltaTime, LongestFrame);
+            for (; _left >= Tick; _left -= Tick) Step();
+            _part = _left / Tick;
+            Count();
+            Draw(Time.deltaTime);
+            if (Arena.Now != Arena.Stage.Over || _results || (_over += Time.deltaTime) < ResultsAfter) return;
+            _results = true;
+            Controls.Capture(false);
+            Game.Count();
+            Menus.ShowArenaFinish(Game);
+        }
+
+        private void Step()
+        {
+            foreach (var v in _views) v.Remember();
+            var (orders, trigger) = Driver != null ? Driver(Arena) : ReadControls();
+            Arena.Step(orders, trigger);
+            _tumbles.Step();
+        }
+
+        private (Orders, Trigger) ReadControls()
+        {
+            var ahead = Arena.You.Ahead;
+            bool wheel = Controls.TakeWheel();
+            return (new Orders
+            {
+                Move = new Flat(ahead.Y, -ahead.X) * Controls.Stick.x + ahead * Controls.Stick.y,
+                Jump = Controls.TakeJump(), JumpHeld = Controls.JumpHeld, Dive = Controls.TakeDive(), Slide = Controls.SlideHeld,
+                Switch = Controls.TakeSwitch() || wheel, Aim = Controls.AimHeld
+            }, new Trigger { Pressed = Controls.TakeUse(), Held = Controls.FireHeld, Reload = Controls.TakeReload() });
+        }
+
+        /// <summary>Three, two, one.</summary>
+        private void Count()
+        {
+            if (_second < 0) return;
+            int now = Arena.Now == Arena.Stage.CountIn ? Mathf.CeilToInt(Arena.Left) : 0;
+            if (now >= _second) return;
+            _second = now;
+            Sounds.Play(now > 0 ? "countdown" : "go");
+            Hud.Count(now);
+            if (now == 0) _second = -1;
+        }
+
+        /// <summary>A tick in the ear for each hit that lands.</summary>
+        private void Hurt(GunHit hit, Fighter by, Fighter to, float health)
+        {
+            if (by == Arena.You && to != by) Sounds.Play("arrow_hit", hit.Head ? 0.8f : 0.45f);
+        }
+
+        private void Fell(Kill kill)
+        {
+            var at = kill.Who.Position;
+            if (kill.Lava && kill.Who != Arena.You && Arena.Map.HasLava) _show.Splash(new Point(at.X, Arena.Map.LavaLevel, at.Z));
+            if (kill.By == Arena.You) Sounds.Play("shield_break", 0.7f);
+        }
+
+        private void Draw(float dt)
+        {
+            var you = Arena.You;
+            bool over = Arena.Now == Arena.Stage.Over;
+            foreach (var v in _views)
+            {
+                v.Cheers = over && v.Fighter.IsAlive && Arena.PlaceOf(v.Fighter) == 1;
+                bool mine = v == _you;
+                v.Draw(_part, dt, Camera, mine && you.IsAlive && !over && (Arena.Aim.FirstPerson || you.Scoped), !mine && v.Fighter.IsAlive && v.Fighter == Arena.Mode.Star, !mine && you.Team > 0 && v.Fighter.Team == you.Team);
+            }
+            DrawItems(dt);
+            if (_hill) ModelLibrary.Paint(_hill, ((Hill)Arena.Mode).IsFought ? ModelLibrary.Colour("#f23d3d") : Arena.Mode.Star is Fighter king ? FighterView.ColourOf(king) : ModelLibrary.Colour("#ffd11f"));
+            SlideDust(dt);
+            _show.Draw(dt);
+        }
+
+        /// <summary>Guns and health lying about turn slowly, and go while someone has them.</summary>
+        private void DrawItems(float dt)
+        {
+            for (int i = 0; i < _items.Count; i++)
+            {
+                var (item, model, gun, outlined) = _items[i];
+                if (!model || gun != item.Gun)
+                {
+                    if (model) Destroy(model.gameObject);
+                    gun = item.Gun;
+                    model = item.Gun != null ? Library.Put(item.Gun.Model, _root, CourseView.ToUnity(item.At), 0, 1.5f) : Kit(item);
+                    _items[i] = (item, model, item.Gun, outlined = false);
+                }
+                if (model.gameObject.activeSelf != item.IsHere) model.gameObject.SetActive(item.IsHere);
+                if (!item.IsHere) continue;
+                model.position = CourseView.ToUnity(item.At) + Vector3.up * (0.75f + 0.08f * Mathf.Sin(Time.time * 2.4f + i));
+                model.Rotate(0, 70 * dt, 0);
+                Point eye = Rules(Camera.transform.position), at = Rules(model.position);
+                bool near = Point.Distance(eye, at) < Outlined && Arena.Run.Clear(eye, at);
+                if (near == outlined) continue;
+                Outlines.Set(model, near ? Outlines.Pickup : null);
+                _items[i] = (item, model, gun, near);
+            }
+        }
+
+        /// <summary>A white box with a red cross on every side.</summary>
+        private Transform Kit(ArenaItem item)
+        {
+            var kit = new GameObject("Health").transform;
+            kit.SetParent(_root, false);
+            kit.position = CourseView.ToUnity(item.At);
+            Library.Shape(PrimitiveType.Cube, Library.Solid, ModelLibrary.Colour("#fff3da"), kit, Vector3.zero, new Vector3(0.52f, 0.4f, 0.52f));
+            foreach (var size in new[] { new Vector3(0.3f, 0.1f, 0.55f), new Vector3(0.1f, 0.3f, 0.55f), new Vector3(0.55f, 0.1f, 0.3f), new Vector3(0.55f, 0.3f, 0.1f) })
+                Library.Shape(PrimitiveType.Cube, Library.Solid, ModelLibrary.Colour("#f23d3d"), kit, Vector3.zero, size);
+            return kit;
+        }
+
+        /// <summary>Where the hill ends, a little above its floor.</summary>
+        private LineRenderer Ring(ArenaMap map)
+        {
+            const int points = 48;
+            var line = Library.Line(Color.white, 0.14f, _root, points, true);
+            for (int i = 0; i < points; i++)
+            {
+                float turn = i * Mathf.PI * 2 / points;
+                line.SetPosition(i, CourseView.ToUnity(map.Hill) + new Vector3(Mathf.Sin(turn) * map.HillRadius, 0.12f, Mathf.Cos(turn) * map.HillRadius));
+            }
+            return line;
+        }
+
+        private void SlideDust(float dt)
+        {
+            if ((_dust -= dt) > 0) return;
+            _dust = 0.06f;
+            foreach (var f in Arena.Fighters)
+            {
+                if (!f.Body.Motor.IsSliding) continue;
+                _show.Dust(f.Position + new Point(f.Velocity.X, 0, f.Velocity.Z) * 0.04f + Point.UnitY * 0.08f);
+            }
+        }
+
+        // ---------- The camera ----------
+
+        /// <summary>Instead of the race's LateUpdate, once everyone has been drawn.</summary>
+        public void Look()
+        {
+            float dt = _paused ? 0 : Time.deltaTime;
+            var you = Arena.You;
+            var aim = Arena.Aim;
+            var feet = Rules(_you.Shown);
+            aim.Head.Calm = !ArenaPrefs.HeadBob;
+            aim.Follow(feet, dt, _cuts != you.Body.Respawns);
+            _cuts = you.Body.Respawns;
+            bool over = Arena.Now == Arena.Stage.Over;
+            float view = Place(aim, feet, over, dt);
+
+            // The view widens past running speed, so slides and hops feel as fast as they are.
+            var going = you.Velocity;
+            float fast = Mathf.InverseLerp(1.08f, Mover.MostSpeed, Mathf.Sqrt(going.X * going.X + going.Z * going.Z) / you.Body.Motor.Stats.MoveSpeed);
+            _rush = Mathf.Lerp(_rush, fast * (1 - you.Aimed) * Comfort.Shake, 1 - Mathf.Exp(-dt * 6));
+            Camera.fieldOfView = Eyes.Zoomed(view + Rush * _rush, you.IsAlive && !over ? you.Zoom : 1);
+            Camera.transform.rotation *= Shake.Turn(dt, Mathf.Lerp(1, 0.3f, you.Aimed) / you.Zoom);
+
+            _tumbles.Late(_part, dt);
+            DrawGun(you, aim, over, dt);
+            Map.Draw(dt, Camera.transform.position);
+            if (!_paused && !_results) Hud.Draw(Camera, dt, Controls.ScoresHeld);
+            Outlines.Look(Camera);
+            Insides.Look(Camera.transform.position);
+            Sounds.SetContext(Camera.transform.position, Camera.transform.right, Mathf.Sqrt(going.X * going.X + going.Z * going.Z), Mathf.Max(0, -going.Y), _paused || _results);
+        }
+
+        /// <summary>Puts the camera in place, and returns how wide it sees, up and down.</summary>
+        private float Place(ArenaAim aim, Point feet, bool over, float dt)
+        {
+            float outside = Picture.Now.View;
+            if (over)
+            {
+                _round += RoundTheWinner * dt;
+                Circle(Arena.Winner);
+                return outside;
+            }
+            var (eye, way) = aim.View(feet);
+            if (Arena.You.IsAlive)
+            {
+                _dead = 0;
+                var turn = Quaternion.LookRotation(CourseView.ToUnity(way));
+                if (aim.FirstPerson) turn *= Quaternion.Euler(0, 0, -aim.Head.Lean);
+                Camera.transform.SetPositionAndRotation(_lastEye = CourseView.ToUnity(eye), _lastTurn = turn);
+                return aim.FirstPerson ? Eyes.Vertical(ArenaPrefs.View) : outside;
+            }
+            // Out of their eyes and back, to see them fall.
+            _dead += dt;
+            float k = Mathf.SmoothStep(0, 1, _dead / FallTime);
+            var from = CourseView.ToUnity(Aim.Behind(Arena.Run, feet, Arena.You.Yaw, 0.55f, 0));
+            var to = Vector3.Lerp(_lastEye, from, k);
+            var towards = Quaternion.LookRotation(_you.Shown + Vector3.up * 0.7f - from);
+            Camera.transform.SetPositionAndRotation(to, Quaternion.Slerp(_lastTurn, towards, k));
+            return Mathf.Lerp(aim.FirstPerson ? Eyes.Vertical(ArenaPrefs.View) : outside, outside, k);
+        }
+
+        /// <summary>Slowly round whoever won.</summary>
+        private void Circle(Fighter winner)
+        {
+            var at = _views[winner.Index].Shown + Vector3.up * 1.05f;
+            float turn = (winner.Yaw * Mathf.Rad2Deg + 160 + _round) * Mathf.Deg2Rad;
+            var step = new Vector3(Mathf.Sin(turn) * WinnerAway, 0.75f, Mathf.Cos(turn) * WinnerAway);
+            float clear = Arena.Run.Cover(Rules(at), Rules(step)).Share;
+            var eye = at + step * (clear < 1 ? Mathf.Max(0.2f, clear - 0.08f) : 1);
+            Camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at - eye));
+        }
+
+        private void DrawGun(Fighter you, ArenaAim aim, bool over, float dt)
+        {
+            bool inView = aim.FirstPerson && you.IsAlive && !over && !you.Scoped && you.Held != null;
+            if (inView)
+            {
+                var v = you.Velocity;
+                Gun.Draw(new GunPose
+                {
+                    Held = you.Held, Aimed = you.Aimed, Speed = Mathf.Sqrt(v.X * v.X + v.Z * v.Z), Rising = v.Y,
+                    Grounded = you.Body.Standing != null, Sliding = you.Body.Motor.IsSliding, Turned = _turned
+                }, dt);
+            }
+            else Gun.Hide();
+            _turned = Vector2.zero;
+            Shots.YourBarrel = inView ? Gun.Barrel : you.Scoped ? Camera.transform.TransformPoint(0.05f, -0.14f, 0.6f) : _you.Gun.Barrel;
+            if (!_paused) Shots.Draw(Arena.Bullets, _part, dt);
+        }
+
+        private static Point Rules(Vector3 v) => new Point(v.x, v.y, v.z);
+    }
+}

@@ -1,0 +1,174 @@
+using System.Collections.Generic;
+using System.Linq;
+using FootRace.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace FootRace
+{
+    /// <summary>Draws someone in an arena: their runner, the gun in their hands, their name, and a bubble while nothing can hurt them.</summary>
+    public sealed class FighterView
+    {
+        private const float TurnSpeed = 18, GetUpTime = 0.5f, FadeTime = 0.45f, Stride = 2.3f, StepsFrom = 4.5f, StepsHeard = 17;
+        private const float NameUp = 1.95f, NameSize = 2.4f, NameGrows = 0.05f, NameNear = 3, NameFar = 32, NameWithin = 5; // the last is degrees from the crosshair
+        private const string Hair = "Hair_Spiky";
+        private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");
+
+        public readonly Fighter Fighter;
+        /// <summary>Where they're drawn, at their feet.</summary>
+        public Vector3 Shown { get; private set; }
+        public Animator Animator { get; }
+        public GunInHand Gun { get; }
+        /// <summary>They've won, and are pleased about it.</summary>
+        public bool Cheers;
+
+        private readonly Transform _body;
+        private readonly TextMeshPro _name;
+        private readonly Renderer _bubble;
+        private readonly HitFlash _flash;
+        private readonly Sounds _sounds;
+        private readonly bool _isYou;
+        private readonly Gait _gait = new Gait();
+        private readonly List<Renderer> _parts = new List<Renderer>();
+        private Quaternion _turned = Quaternion.identity;
+        private Vector3 _before;
+        private string _playing;
+        private int _hits, _respawns, _changes = -1;
+        private float _gettingUp, _walked;
+        private bool _wasLimp, _hidden, _fading, _outlined;
+
+        public FighterView(Fighter fighter, bool isYou, ModelLibrary library, Transform parent, TMP_Text label, Sounds sounds)
+        {
+            Fighter = fighter;
+            _isYou = isYou;
+            _sounds = sounds;
+            _before = Shown = CourseView.ToUnity(fighter.Position);
+            _body = library.Put("runner", parent, Shown);
+            var model = _body.GetChild(0).gameObject;
+            foreach (var part in model.GetComponentsInChildren<Transform>(true))
+                if (part.name.StartsWith("Hair_")) part.gameObject.SetActive(part.name == Hair);
+            var colour = ColourOf(fighter);
+            GhostView.Dress(model.transform, colour);
+            if (!model.TryGetComponent(out Animator animator)) animator = model.AddComponent<Animator>();
+            Animator = animator;
+            animator.runtimeAnimatorController = library.Runner;
+            animator.applyRootMotion = false;
+            animator.cullingMode = isYou ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
+            _flash = new HitFlash(_body, library.HitRim, library.Dissolve);
+            Gun = _body.gameObject.AddComponent<GunInHand>();
+            Gun.Animator = animator;
+            Gun.Library = library;
+
+            _bubble = library.Shape(PrimitiveType.Sphere, library.Faint, ModelLibrary.Colour("#7fe3ff", 0.2f), parent, Vector3.zero, new Vector3(1.35f, 1.95f, 1.35f));
+            _bubble.gameObject.SetActive(false);
+
+            _name = new GameObject("Name").AddComponent<TextMeshPro>();
+            _name.transform.SetParent(parent, false);
+            _name.text = fighter.Name;
+            _name.fontSize = NameSize;
+            _name.font = label.font;
+            _name.fontSharedMaterial = label.fontSharedMaterial;
+            _name.alignment = TextAlignmentOptions.Bottom;
+            _name.textWrappingMode = TextWrappingModes.NoWrap;
+            _name.rectTransform.sizeDelta = new Vector2(6, 0.5f);
+            _name.rectTransform.pivot = new Vector2(0.5f, 0);
+            _name.color = Color.Lerp(colour, Color.white, 0.55f);
+            _name.gameObject.SetActive(false);
+        }
+
+        /// <summary>Their shirt: their team's if there are teams, or their own.</summary>
+        public static Color ColourOf(Fighter f) => f.Team > 0 ? TeamColour(f.Team) : RunnerColours.Get(f.Colour);
+        public static Color TeamColour(int team) => ModelLibrary.Colour(team == 1 ? "#ff6b1a" : "#2f7bff");
+
+        /// <summary>Call before each tick.</summary>
+        public void Remember() => _before = CourseView.ToUnity(Fighter.Position);
+
+        /// <summary>hidden leaves only their shadow, for seeing through their eyes.</summary>
+        public void Draw(float part, float dt, Camera camera, bool hidden, bool outlined, bool friend)
+        {
+            var body = Fighter.Body;
+            var now = CourseView.ToUnity(Fighter.Position);
+            bool back = _respawns != body.Respawns;
+            _respawns = body.Respawns;
+            if (back)
+            {
+                _before = now;
+                _gait.Clear();
+                _wasLimp = _fading = false;
+                _gettingUp = 0;
+                _flash.DissolveIn(0.35f, HitFlash.SpawnEdge);
+            }
+            Shown = Vector3.Lerp(_before, now, part);
+            if (_hits != body.Hits && Fighter.IsAlive) _flash.Start();
+            _hits = body.Hits;
+            if (body.IsDown && !_fading && body.BackIn < FadeTime) { _fading = true; _flash.DissolveOut(FadeTime, HitFlash.KoEdge); }
+            _flash.Draw(dt);
+            Animate(dt);
+
+            float pitch = Fighter.Pitch * Mathf.Rad2Deg;
+            var state = body.Motor.State;
+            Gun.Busy = Cheers || body.IsLimp || body.IsDown || state != RunnerState.Normal && state != RunnerState.WallRunning; // hands are full
+            Gun.Draw(Fighter.Held, Fighter.Aimed > 0.5f, pitch, dt);
+            Hide(hidden);
+            if (_outlined != outlined) Outlines.Set(_body, (_outlined = outlined) ? Outlines.Target : null);
+
+            bool safe = Fighter.IsAlive && Fighter.Safe && !hidden;
+            if (_bubble.gameObject.activeSelf != safe) _bubble.gameObject.SetActive(safe);
+            if (safe) _bubble.transform.position = Shown + Vector3.up * 0.8f;
+            DrawName(camera, hidden, friend);
+        }
+
+        private void DrawName(Camera camera, bool hidden, bool friend)
+        {
+            var from = camera.transform.position;
+            var away = Shown + Vector3.up - from;
+            float far = away.magnitude;
+            // Someone's name shows when they're looked at. Walls hide it, as they do everything else.
+            bool shown = !hidden && Fighter.IsAlive && far > NameNear && (friend || far < NameFar && Vector3.Angle(camera.transform.forward, away) < NameWithin);
+            if (_name.gameObject.activeSelf != shown) _name.gameObject.SetActive(shown);
+            if (!shown) return;
+            _name.transform.SetPositionAndRotation(Shown + Vector3.up * NameUp, Quaternion.LookRotation(away));
+            _name.transform.localScale = Vector3.one * Mathf.Max(1, far * NameGrows);
+        }
+
+        private void Animate(float dt)
+        {
+            var body = Fighter.Body;
+            var facing = new Vector3(body.Motor.Facing.X, 0, body.Motor.Facing.Y);
+            _body.position = Shown;
+            _body.rotation = _turned = Quaternion.Slerp(_turned, Quaternion.LookRotation(facing), Mathf.Min(1, dt * TurnSpeed));
+            var v = body.Velocity;
+            var velocity = new Vector3(v.X, 0, v.Z);
+            float speed = velocity.magnitude;
+            Animator.speed = 1;
+            Animator.SetFloat(RunSpeed, Gait.Pace(velocity, facing));
+            bool runs = body.Standing != null && body.Motor.State == RunnerState.Normal && !body.Motor.IsSliding && !body.IsLimp;
+            _gait.Draw(velocity, _body.forward, runs, dt);
+            _body.rotation *= _gait.Tip;
+            if (_wasLimp && !body.IsLimp) _gettingUp = GetUpTime;
+            _wasLimp = body.IsLimp;
+            _gettingUp = Mathf.Max(0, _gettingUp - dt);
+            string clip = Cheers && body.Standing != null ? "Victory" : Runner.PickAnimation(body, speed, _gettingUp > 0);
+            if (clip != _playing) Animator.CrossFadeInFixedTime(_playing = clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
+
+            // Their feet can be heard coming.
+            if (_isYou || !runs || speed < StepsFrom || (_walked += speed * dt) < Stride) return;
+            _walked = 0;
+            _sounds.PlayAt((Fighter.Index & 1) == 0 ? "footstep_1" : "footstep_2", Shown, StepsHeard);
+        }
+
+        /// <summary>Their gun is made when it's first held, so this looks again whenever that changes.</summary>
+        private void Hide(bool hide)
+        {
+            if (hide == _hidden && _changes == Fighter.Changes) return;
+            _hidden = hide;
+            _changes = Fighter.Changes;
+            _body.GetComponentsInChildren(true, _parts);
+            foreach (var p in _parts) p.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+        }
+
+        /// <summary>Holds still while the game's paused.</summary>
+        public void Freeze() => Animator.speed = 0;
+    }
+}

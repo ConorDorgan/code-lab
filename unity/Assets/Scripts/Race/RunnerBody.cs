@@ -58,6 +58,15 @@ namespace FootRace
         public Flat? Sight;
         public event Action Dropped;
 
+        /// <summary>In an arena: where to come back, and facing which way, instead of at a checkpoint.</summary>
+        public Func<(Vector3 At, float Yaw)> SpawnAt;
+        /// <summary>Seconds they're out for.</summary>
+        public double OutFor;
+        /// <summary>Running slower with less health.</summary>
+        public bool HurtSlows = true;
+        /// <summary>Seconds until they're back.</summary>
+        public double BackIn => Math.Max(0, _down);
+
         /// <summary>Goes up by one at each respawn or swap, so nothing gets smoothed across the jump.</summary>
         public int Respawns { get; private set; }
 
@@ -70,12 +79,13 @@ namespace FootRace
         private Vector3 _hookAt;
         private double _hookWas; // where that platform was then
 
-        public RunnerBody(CourseRun course, CharacterStats stats, Show show) : base("you", stats)
+        public RunnerBody(CourseRun course, CharacterStats stats, Show show, string id = "you") : base(id, stats)
         {
             _course = course;
             _show = show;
             Motor = new Mover(stats);
             Health = new Health(stats);
+            OutFor = stats.RespawnTime * PlaytestRespawn;
             Respawn(course.Blocks[0]);
         }
 
@@ -135,14 +145,18 @@ namespace FootRace
             if (IsDown)
             {
                 _down -= Tick;
-                if (_down > 0) return;
+                if (_down > 0)
+                {
+                    if (SpawnAt != null && Motor.IsLimp && !_course.Lava.Takes(Y, Z)) Collide(Motor.Step(new RunnerInput { Grounded = Standing != null }, (float)Tick));
+                    return;
+                }
                 Respawn(Checkpoint);
                 _show.Sound("respawn");
                 return;
             }
             if (Done) orders = default;
             Health.Tick((float)Tick);
-            Motor.SpeedFactor = Health.SpeedFactor * Effects.SpeedFactor * AimSpeed;
+            Motor.SpeedFactor = (HurtSlows ? Health.SpeedFactor : 1) * Effects.SpeedFactor * AimSpeed;
             if (Effects.Frozen > 0)
             {
                 X += (Standing ?? _held)?.Moved ?? 0;
@@ -261,6 +275,36 @@ namespace FootRace
             if (gone) GoDown();
         }
 
+        /// <summary>
+        /// A hit in an arena: it shoves without taking control away or knocking them over, until the last one. True if this was that.
+        /// lift is for pushes that should throw them, like a rocket's.
+        /// </summary>
+        public bool Strike(float damage, Vector3 push, bool lift)
+        {
+            if (Gone) return false;
+            Hits++;
+            bool gone = damage > 0 && Health.Hurt(damage);
+            if (gone)
+            {
+                Motor.GoLimp(Motor.Velocity + push + Vector3.UnitY * 3, (float)OutFor + 1);
+                Standing = _held = null;
+            }
+            else if (lift)
+            {
+                Motor.Knockback(Motor.Velocity + push, 0);
+                _held = null;
+                if (Motor.Velocity.Y > 0) Standing = null;
+            }
+            else if (push != Vector3.Zero && (Motor.State == RunnerState.Normal || Motor.State == RunnerState.Diving))
+                Motor.SetVelocity(Motor.Velocity + new Vector3(push.X, Standing != null ? 0 : push.Y, push.Z));
+            if (damage > 0) _show.Hurt(damage, gone);
+            if (gone) GoDown();
+            return gone;
+        }
+
+        /// <summary>Straight to a new place with everything back, as at the start of a match.</summary>
+        public void Restart() => Respawn(Checkpoint);
+
         /// <summary>A real knock takes them off their feet, but not again just after they've got up.</summary>
         private void Knock(ShoveHit hit)
         {
@@ -299,7 +343,7 @@ namespace FootRace
 
         private void GoDown()
         {
-            _down = Motor.Stats.RespawnTime * PlaytestRespawn;
+            _down = OutFor;
             _show.Sound("fall");
         }
 
@@ -312,6 +356,13 @@ namespace FootRace
             _held = null;
             _down = 0;
             Motor.Reset();
+            if (SpawnAt != null)
+            {
+                var (spot, yaw) = SpawnAt();
+                (X, Y, Z) = (spot.X, spot.Y, spot.Z);
+                Standing = null; // the first tick finds the ground
+                Motor.Facing = new Flat((float)Math.Sin(yaw), (float)Math.Cos(yaw));
+            }
             _limpFor = 0;
             _steadyUntil = 0;
             Health.Reset();

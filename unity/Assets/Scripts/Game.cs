@@ -24,6 +24,8 @@ namespace FootRace
         public Hud Hud;
         public Menus Menus;
         public Camera Camera;
+        /// <summary>The shooter. While it's on, it runs instead of the race.</summary>
+        public ArenaPlay Arena;
 
         public IReadOnlyList<SectionDef> Courses { get; private set; }
         public int Current { get; private set; } = -1;
@@ -56,10 +58,11 @@ namespace FootRace
                 Begin = BeginMatch,
                 Try = id => { Match = null; Menus.Trying(id); Play(Index(id)); },
                 CarryOn = () => { Menus.Close(); Controls.Capture(true); },
-                Again = Again,
+                BeginArena = BeginArena, NextRound = () => Arena.Next(),
+                Again = () => { if (Arena.IsOn) Arena.Next(again: true); else Again(); },
                 Next = () => { if (Online.IsOn) { Online.ToRoom(); return; } Match.Next(); Play(Index(Match.Current.Id)); },
                 Pick = index => { if (Online.IsOn) Online.Match.PickHere(index); else if (Match.Kit.Take(index)) Menus.Picked(); },
-                Leave = () => { Match = null; _finished = false; Load(Current); Menus.ShowSetup(); },
+                Leave = () => { if (Arena.IsOn) { LeaveArena(); return; } Match = null; _finished = false; Load(Current); Menus.ShowSetup(); },
                 Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup))
             });
             // The ` key opens the console, and the mouse has to be free to use it.
@@ -102,6 +105,21 @@ namespace FootRace
             RenderTexture.ReleaseTemporary(small);
             Outlines.Set(Runner.Animator.transform, null);
             _show.Clear();
+        }
+
+        private void BeginArena(ArenaSetup setup)
+        {
+            View.Root.gameObject.SetActive(false);
+            Runner.Animator.gameObject.SetActive(false);
+            Arena.Begin(setup);
+        }
+
+        private void LeaveArena()
+        {
+            Arena.Stop();
+            View.Root.gameObject.SetActive(true);
+            Runner.Animator.gameObject.SetActive(true);
+            Menus.ShowArena();
         }
 
         private int Index(string id) => Courses.ToList().FindIndex(c => c.Id == id);
@@ -239,6 +257,7 @@ namespace FootRace
         {
             Online.Step();
             Camera.enabled = !Menus.Stage.IsOn; // the menus have their own
+            if (Arena.IsOn) { Hud.Race.SetActive(false); Arena.Run(); return; }
             if (Online.IsOn) { UpdateOnline(); return; }
             bool playing = Controls.Playing || _finished || Driver != null; // the course carries on behind the finish
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;
@@ -323,17 +342,24 @@ namespace FootRace
         /// <summary>The camera, once the runner has been drawn.</summary>
         private void LateUpdate()
         {
+            if (Arena.IsOn) { Arena.Look(); return; }
             var at = Runner.Shown;
             var runner = new System.Numerics.Vector3(at.x, at.y, at.z);
+            if (Controls.TakeView()) ArenaPrefs.FirstPersonCourses = !ArenaPrefs.FirstPersonCourses;
+            bool first = ArenaPrefs.FirstPersonCourses && !_finished && !Race.You.IsLimp;
+            if (Race.Aim.FirstPerson != first) Race.Aim.FirstPerson = first;
+            Race.Aim.Head.Calm = !ArenaPrefs.HeadBob;
+            Runner.Hide(first);
             Race.Aim.Follow(runner, Time.deltaTime, _cuts != Runner.Cuts);
             _cuts = Runner.Cuts;
             var (eye, way) = Race.Aim.View(runner);
             Camera.transform.SetPositionAndRotation(CourseView.ToUnity(eye), Quaternion.LookRotation(CourseView.ToUnity(way)));
+            if (first) Camera.transform.rotation *= Quaternion.Euler(0, 0, -Race.Aim.Head.Lean);
             // The view widens past running speed, so slides and hops feel as fast as they are.
             var going = Race.You.Velocity;
             float over = Mathf.InverseLerp(1.08f, Mover.MostSpeed, Mathf.Sqrt(going.X * going.X + going.Z * going.Z) / Race.You.Motor.Stats.MoveSpeed);
             _rush = Mathf.Lerp(_rush, over * (1 - Race.Aim.Blend) * Comfort.Shake, 1 - Mathf.Exp(-Time.deltaTime * 6));
-            Camera.fieldOfView = Mathf.Atan(Mathf.Tan((Picture.Now.View + Rush * _rush) * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
+            Camera.fieldOfView = Mathf.Atan(Mathf.Tan(((first ? Eyes.Vertical(ArenaPrefs.View) : Picture.Now.View) + Rush * _rush) * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
             LookBack(at);

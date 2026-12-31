@@ -36,7 +36,8 @@ namespace FootRace
         /// <summary>What the buttons do. Game fills these in.</summary>
         public sealed class Actions
         {
-            public Action Begin, CarryOn, Again, Next, Leave, Changed;
+            public Action Begin, CarryOn, Again, Next, Leave, Changed, NextRound;
+            public Action<ArenaSetup> BeginArena;
             public Action<string> Try;
             /// <summary>Takes one of the upgrades on offer.</summary>
             public Action<int> Pick;
@@ -54,7 +55,7 @@ namespace FootRace
         private float _openedAt;
 
         private GameObject Top => _open.Count > 0 ? _open[_open.Count - 1] : null;
-        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish, DraftScreen };
+        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish, DraftScreen, PlayScreen, ArenaScreen, ArenaFinish };
 
         public void Fill(IReadOnlyList<SectionDef> library, MatchSetup setup, IReadOnlyList<Texture2D> icons, IReadOnlyList<Texture2D> upgradeIcons, Actions actions)
         {
@@ -63,7 +64,7 @@ namespace FootRace
             _do = actions;
             MenuButton.Heard = Sounds.Play;
 
-            Solo.onClick.AddListener(() => { Stage.Cheer(); ShowSetup(); });
+            Solo.onClick.AddListener(() => { Stage.Cheer(); Open(PlayScreen); });
             Friends.onClick.AddListener(ShowFriends);
             Settings.onClick.AddListener(OpenSettings);
             Quit.onClick.AddListener(Application.Quit);
@@ -77,6 +78,7 @@ namespace FootRace
             FillFriends();
             FillFinish();
             FillDraft(upgradeIcons);
+            FillArena();
             foreach (var screen in Screens) screen.SetActive(false);
             Curtain.alpha = 0;
         }
@@ -128,7 +130,7 @@ namespace FootRace
         {
             if (Top == Pause) { _do.CarryOn(); return; }
             if (Top == LobbyScreen) { LeaveLobby(); return; }
-            if (Top == Finish || _open.Count < 2) return;
+            if (Top == Finish || Top == ArenaFinish || _open.Count < 2) return;
             var left = Top;
             _chosen.Remove(left);
             _open.RemoveAt(_open.Count - 1);
@@ -143,7 +145,7 @@ namespace FootRace
             foreach (var screen in Screens) screen.SetActive(screen == top);
             _openedAt = Time.unscaledTime;
             Picture.InMenu = top;
-            bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish) || top == DraftScreen;
+            bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish) || _open.Contains(ArenaFinish) || top == DraftScreen;
             if (racing) Stage.Hide();
             else Stage.Show(top == Front || top == SettingsScreen || top == KeepScreen || top == SuggestScreen ? "Title" : top == LobbyScreen || top == FriendsScreen ? "Friends" : "Aside");
             var events = EventSystem.current;
@@ -159,6 +161,9 @@ namespace FootRace
         {
             Button first = screen == Front ? Solo : screen == Setup ? (Begin.interactable ? Begin : CoursesPage.activeSelf ? AddAll : RulesTab) : screen == Pause ? CarryOn : screen == Finish ? (Next.gameObject.activeSelf ? Next : Again.gameObject.activeSelf ? Again : Back)
                 : screen == DraftScreen ? FirstInDraft : screen == LobbyScreen ? (Ready.gameObject.activeSelf && Ready.interactable ? Ready : CopyCode) : null;
+            if (screen == PlayScreen) return (_lastArena ? PlayArena : PlayCourses).gameObject;
+            if (screen == ArenaScreen) return ArenaBegin.gameObject;
+            if (screen == ArenaFinish) return FirstInArenaFinish.gameObject;
             if (screen == SettingsScreen) return FirstSetting;
             if (screen == KeepScreen) return PutBack.gameObject; // so pressing the same button twice can't keep a screen that can't be read
             if (screen == SuggestScreen) return LeaveSuggested.gameObject;
@@ -169,7 +174,7 @@ namespace FootRace
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            float dark = Top == null || Top == Front || Top == Finish || Top == SettingsScreen ? 0 : Top == Pause ? 0.35f : 1;
+            float dark = Top == null || Top == Front || Top == Finish || Top == SettingsScreen ? 0 : Top == Pause || Top == ArenaFinish ? 0.35f : 1;
             Curtain.alpha = Mathf.MoveTowards(Curtain.alpha, dark, dt * 5);
             if (!Top) return;
             if (Top == LobbyScreen) UpdateLobby();

@@ -20,6 +20,21 @@ namespace FootRace
         private const float ShoulderAway = 2.15f, ShoulderRight = 0.78f, ShoulderUp = 1.52f;
 
         private float _low;
+        private bool _firstPerson;
+
+        /// <summary>The head whose eyes the player sees through in first person.</summary>
+        public readonly Head Head = new Head();
+        /// <summary>Seeing through the runner's eyes, rather than from behind them. It keeps looking the same way when it changes.</summary>
+        public bool FirstPerson
+        {
+            get => _firstPerson;
+            set
+            {
+                _firstPerson = value;
+                _turnYaw = _turnPitch = 0;
+                Pitch = Limited(Pitch);
+            }
+        }
 
         public float Yaw { get; private set; }
         public float Pitch { get; private set; } = 0.18f;
@@ -52,14 +67,17 @@ namespace FootRace
         public void Turn(float right, float down)
         {
             Yaw += right / Zoom;
-            Pitch = Math.Clamp(Pitch + down / Zoom, LowestPitch, HighestPitch);
+            Pitch = Limited(Pitch + down / Zoom);
         }
+
+        private float Limited(float pitch) => FirstPerson ? Math.Clamp(pitch, Lift - Eyes.MostPitch, Lift + Eyes.MostPitch) : Math.Clamp(pitch, LowestPitch, HighestPitch);
 
         /// <summary>The camera catches up with the runner. Call every frame, with cut after a respawn or swap.</summary>
         public void Follow(Vector3 runner, float dt, bool cut)
         {
             Focus = cut ? runner : Vector3.Lerp(Focus, runner, 1 - (float)Math.Exp(-dt * Catch));
             _low += ((_race.You.Motor.IsSliding ? SlideDip : 0) - _low) * (1 - (float)Math.Exp(-dt * 11));
+            Head.Follow(_race.You, runner, Yaw, dt, cut);
         }
 
         public void Step(bool held)
@@ -76,7 +94,7 @@ namespace FootRace
             Blend = Math.Clamp(before + (want ? 1 : -1) * Tick / BlendTime, 0, 1);
             float moved = Math.Abs(Blend - before);
             Yaw += _turnYaw * moved;
-            Pitch = Math.Clamp(Pitch + _turnPitch * moved, LowestPitch, HighestPitch);
+            Pitch = Limited(Pitch + _turnPitch * moved);
             if (!want && Blend <= 0) Weapon = null;
         }
 
@@ -84,6 +102,7 @@ namespace FootRace
         private void Settle(bool up)
         {
             _turnYaw = _turnPitch = 0;
+            if (FirstPerson) return; // the eyes stay where they are
             var point = Point();
             float goal = up ? 1 : 0, left = Math.Abs(goal - Blend);
             if (left <= 0 || Race.Apart(point, _race.You.Position) < 5) return;
@@ -104,27 +123,38 @@ namespace FootRace
 
         private (Vector3 Eye, Vector3 Way) View(Vector3 runner, float yaw, float pitch, float blend, Vector3 focus)
         {
-            float k = Smooth(blend), down = pitch - Lift, orbit = Math.Max(pitch, LowestOrbit);
+            if (FirstPerson) return (Eyes.At(_race.Run, runner, Head.Up), Eyes.Way(yaw, Lift - pitch));
+            float k = Smooth(blend);
             var body = Vector3.Lerp(focus, runner, k);
+            var way = Eyes.Way(yaw, Lift - pitch);
+            var eye = Behind(_race.Run, body, yaw, pitch, _low);
+            if (k <= 0) return (eye, way);
+            var near = Weapon != null && Weapon.Scope ? body + Vector3.UnitY * Weapon.ShootHeight : Shoulder(_race.Run, body, yaw, way);
+            return (Vector3.Lerp(eye, near, k), way);
+        }
+
+        /// <summary>The camera's usual place, in front of any wall behind the runner. pitch grows downwards, and low is how far a slide lowers it.</summary>
+        internal static Vector3 Behind(CourseRun run, Vector3 body, float yaw, float pitch, float low)
+        {
+            float orbit = Math.Max(pitch, LowestOrbit);
             Vector3 ahead = new Vector3((float)Math.Sin(yaw), 0, (float)Math.Cos(yaw)), right = new Vector3(ahead.Z, 0, -ahead.X);
-            var way = ahead * (float)Math.Cos(down) - Vector3.UnitY * (float)Math.Sin(down);
-            Vector3 pivot = body + Vector3.UnitY * (Above - _low);
+            Vector3 pivot = body + Vector3.UnitY * (Above - low);
             Vector3 back = right * Right - ahead * ((float)Math.Cos(orbit) * Away) + Vector3.UnitY * ((float)Math.Sin(orbit) * Away);
             back.Y = Math.Max(back.Y, 0.45f - Above);
-            float clear = _race.Run.Cover(pivot, back).Share;
+            float clear = run.Cover(pivot, back).Share;
             var eye = pivot + back * (clear < 1f ? Math.Max(0, clear * 1.02f - 0.1f) : 1f);
-            eye.Y = Math.Max(eye.Y, (float)_race.Run.Lava.Height(eye.Z) + OverLava);
-            if (k <= 0) return (eye, way);
-            Vector3 near;
-            if (Weapon != null && Weapon.Scope) near = body + Vector3.UnitY * Weapon.ShootHeight;
-            else
-            {
-                Vector3 head = body + Vector3.UnitY * ShoulderUp, step = right * ShoulderRight - way * ShoulderAway;
-                step.Y = Math.Max(step.Y, 0.4f - ShoulderUp);
-                float nearClear = _race.Run.Cover(head, step).Share;
-                near = head + step * (nearClear < 1f ? Math.Max(0, nearClear * 1.02f - 0.12f) : 1f);
-            }
-            return (Vector3.Lerp(eye, near, k), way);
+            eye.Y = Math.Max(eye.Y, (float)run.Lava.Height(eye.Z) + OverLava);
+            return eye;
+        }
+
+        /// <summary>And with the sights up, close over their shoulder.</summary>
+        internal static Vector3 Shoulder(CourseRun run, Vector3 body, float yaw, Vector3 way)
+        {
+            var right = new Vector3((float)Math.Cos(yaw), 0, -(float)Math.Sin(yaw));
+            Vector3 head = body + Vector3.UnitY * ShoulderUp, step = right * ShoulderRight - way * ShoulderAway;
+            step.Y = Math.Max(step.Y, 0.4f - ShoulderUp);
+            float clear = run.Cover(head, step).Share;
+            return head + step * (clear < 1f ? Math.Max(0, clear * 1.02f - 0.12f) : 1f);
         }
 
         /// <summary>What's under the crosshair, looking past anything nearer the camera than the runner.</summary>
@@ -133,7 +163,7 @@ namespace FootRace
             var runner = _race.You.Position;
             bool jumped = Vector3.Distance(Focus, runner) > 4; // the camera is still catching up
             var (eye, way) = View(runner, Yaw, Pitch, Blend, jumped ? runner : Focus);
-            Vector3 middle = runner + Vector3.UnitY * (WeaponRules.RunnerHeight / 2), start = eye + way * Math.Max(0, Vector3.Dot(middle - eye, way)), step = way * Far;
+            Vector3 middle = runner + Vector3.UnitY * (WeaponRules.RunnerHeight / 2), start = eye + way * (FirstPerson ? 0 : Math.Max(0, Vector3.Dot(middle - eye, way))), step = way * Far;
             float share = _race.Run.Cover(start, step).Share;
             foreach (var r in _race.Seen())
             {

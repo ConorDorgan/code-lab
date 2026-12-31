@@ -189,6 +189,28 @@ def screen(s):
 def pointer(s): s.shape((26, 12), (26, 76), (42, 62), (54, 86), (64, 81), (53, 57), (74, 55), round_by=3)
 
 
+def gun(s):
+    s.box(12, 26, 90, 50, 5)
+    s.shape((22, 46), (44, 46), (37, 82), (17, 82), round_by=4)
+    s.arc(50, 53, 12, -20, 170, wide=6)
+    s.box(76, 18, 84, 30, 2)
+
+
+def bullet(s):
+    s.box(32, 46, 68, 78, 3)
+    s.disc(50, 40, 18)
+    s.shape((35, 38), (50, 12), (65, 38), round_by=3)
+    s.box(27, 82, 73, 92, 4)
+    s.box(20, 48, 80, 53, 0, on=False)
+
+
+def scope(s):
+    s.arc(50, 50, 30, 0, 360, wide=9)
+    for a, b in (((50, 8), (50, 34)), ((50, 66), (50, 92)), ((8, 50), (34, 50)), ((66, 50), (92, 50))):
+        s.line(a, b, wide=9)
+    s.disc(50, 50, 6)
+
+
 def warning(s):
     s.shape((50, 16), (88, 80), (12, 80), round_by=7)
     s.box(44, 34, 56, 60, 5, False)
@@ -266,7 +288,7 @@ def pad(s):
 
 ICONS = {"play": play, "friends": friends, "gear": gear, "leave": leave, "back": back, "forward": forward, "heart": heart, "clock": clock, "flag": flag,
          "dice": dice, "plus": plus, "cross": cross, "tick": tick, "star": star_icon, "crown": crown, "copy": copy, "lock": lock, "sound": sound,
-         "shake": shake, "flash": flash, "screen": screen, "pointer": pointer, "warning": warning, "signal": signal, "box": box_icon, "sliders": sliders,
+         "shake": shake, "flash": flash, "screen": screen, "pointer": pointer, "gun": gun, "bullet": bullet, "scope": scope, "warning": warning, "signal": signal, "box": box_icon, "sliders": sliders,
          "shade": shade, "corner": corner, "grip": grip, "pad": pad, "mouse_left": lambda s: mouse(s, left=True), "mouse_right": lambda s: mouse(s, right=True)}
 
 

@@ -147,6 +147,7 @@ namespace FootRace
             {
                 _open.Clear();
                 _open.Add(Front);
+                if (!IsOnline) _open.Add(PlayScreen);
             }
             Words(Begin, IsOnline ? "Done" : "Start match");
             Open(Setup);

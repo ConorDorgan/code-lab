@@ -35,7 +35,8 @@ namespace FootRace.Editor
             Pause(menus, root.transform);
             Finish(menus, root.transform);
             Draft(menus, root.transform);
-            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen }) screen.SetActive(false);
+            ArenaScreens(menus, root.transform);
+            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen, menus.PlayScreen, menus.ArenaScreen, menus.ArenaFinish }) screen.SetActive(false);
         }
 
         // ---------- Title ----------

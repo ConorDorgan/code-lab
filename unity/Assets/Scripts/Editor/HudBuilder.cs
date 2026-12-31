@@ -37,6 +37,7 @@ namespace FootRace.Editor
             Menus(root);
             Counter(root.transform);
             hud.Race.SetActive(false);
+            ArenaHud(root.transform).gameObject.SetActive(false);
             return hud;
         }
 
@@ -63,7 +64,7 @@ namespace FootRace.Editor
 
             Heading(hud, panels);
             Progress(hud, panels);
-            Vitals(hud, panels);
+            hud.Health = Vitals(panels);
             InHand(hud, panels);
             Hook(hud, panels);
             Tips(hud, panels);
@@ -139,19 +140,20 @@ namespace FootRace.Editor
             edge.effectDistance = Vector2.one * 3;
         }
 
-        private static void Vitals(Hud hud, Transform race)
+        private static HealthMeter Vitals(Transform race)
         {
             var health = Child("Health", race);
+            var meter = health.gameObject.AddComponent<HealthMeter>();
             Pin(health, BottomLeft, new Vector2(Side + 10, 36), new Vector2(470, 74));
             var bar = Slab("Edge", health, Ink, 14, Lean);
             Inset(bar, 46, 10, 0, 10);
             var track = Slab("Track", bar, Deep, 9, Lean);
             Inset(track, 6, 6, 6, 6);
             var room = Fill("Room", track);
-            hud.HealthLost = Slab("Lost", room, Color.white, 9, Lean);
-            hud.HealthBar = Slab("Left", room, Green, 9, Lean);
-            hud.HealthColour = hud.HealthBar.GetComponent<Image>();
-            hud.HealthColours = new Gradient
+            meter.Lost = Slab("Lost", room, Color.white, 9, Lean);
+            meter.Bar = Slab("Left", room, Green, 9, Lean);
+            meter.Colour = meter.Bar.GetComponent<Image>();
+            meter.Colours = new Gradient
             {
                 mode = GradientMode.Fixed,
                 colorKeys = new[] { new GradientColorKey(Red, 0.3f), new GradientColorKey(Orange, 0.55f), new GradientColorKey(Green, 1) },
@@ -171,15 +173,16 @@ namespace FootRace.Editor
                 look.raycastTarget = false;
                 notch.gameObject.AddComponent<Slant>().Lean = Lean;
             }
-            hud.Health = Text("Number", bar, "100", 32, Cream, _heavy, TextAlignmentOptions.Right, true);
-            Inset(hud.Health.rectTransform, 0, 0, 22, 0);
+            meter.Number = Text("Number", bar, "100", 32, Cream, _heavy, TextAlignmentOptions.Right, true);
+            Inset(meter.Number.rectTransform, 0, 0, 22, 0);
 
             var heart = Child("Heart", health);
             Pin(heart, Left, new Vector2(42, 0), Vector2.one * 92);
             heart.pivot = Middle;
-            hud.Heart = heart;
+            meter.Heart = heart;
             Icon("heart", heart, Ink, Middle, new Vector2(0, -3), 100);
             Icon("heart", heart, Red, Middle, Vector2.zero, 78);
+            return meter;
         }
 
         private static void InHand(Hud hud, Transform race)
@@ -337,18 +340,40 @@ namespace FootRace.Editor
 
         private static void Aiming(Hud hud, Transform race)
         {
+            hud.Hurt = RedEdges(race);
+            (hud.Scope, hud.ScopeLeft, hud.ScopeRight) = Glass(race);
+            (hud.Cross, hud.Ticks) = Crosshair(race);
+            hud.HitMark = HitMark(race);
+
+            // Four hooks round whoever is locked on to.
+            hud.Lock = Seen("Lock", race, Drawn("Lock", 256, (x, y) =>
+            {
+                float away = Mathf.Sqrt(x * x + y * y), turn = Mathf.Repeat(Mathf.Atan2(y, x) * Mathf.Rad2Deg, 90);
+                bool edge = turn > 18 && turn < 72 && away > 0.7f && away < 0.98f;
+                if (!edge) return Fade("#ff5a36", 0);
+                return turn > 22 && turn < 68 && away > 0.76f && away < 0.92f ? Fade("#ff6b1a", 1) : Fade("#14172e", 1);
+            }));
+            Pin(hud.Lock, Vector2.one / 2, Vector2.zero, new Vector2(80, 80));
+        }
+
+        private static CanvasGroup RedEdges(Transform race)
+        {
             var hurt = Seen("Hurt", race, Drawn("Edges", 128, (x, y) =>
             {
                 float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y));
                 return Fade("#d3221a", Mathf.InverseLerp(0.6f, 1, edge));
             }));
             Stretch(hurt);
-            hud.Hurt = hurt.gameObject.AddComponent<CanvasGroup>();
-            hud.Hurt.alpha = 0;
+            var group = hurt.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0;
+            return group;
+        }
 
+        /// <summary>The view through a scope. The two sides fill whatever the screen has beyond a square.</summary>
+        private static (GameObject Scope, RectTransform Left, RectTransform Right) Glass(Transform race)
+        {
             // Seen from the middle, in halves of the screen's height. A yellow ring with marks round it, like a site level.
             var scope = Fill("Scope", race);
-            hud.Scope = scope.gameObject;
             var glass = Seen("Glass", scope, Drawn("Scope", 1024, (x, y) =>
             {
                 float away = Mathf.Sqrt(x * x + y * y), turn = Mathf.Repeat(Mathf.Atan2(y, x) * Mathf.Rad2Deg + 2, 30), near = Mathf.Min(Mathf.Abs(x), Mathf.Abs(y)), along = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y));
@@ -366,14 +391,19 @@ namespace FootRace.Editor
             var square = glass.gameObject.AddComponent<UnityEngine.UI.AspectRatioFitter>();
             square.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.HeightControlsWidth;
             square.aspectRatio = 1;
-            hud.ScopeLeft = Blank("Left", scope, 0);
-            hud.ScopeRight = Blank("Right", scope, 1);
+            return (scope.gameObject, Blank("Left", scope, 0), Blank("Right", scope, 1));
+        }
 
-            hud.Cross = Child("Crosshair", race);
-            Pin(hud.Cross, Vector2.one / 2, Vector2.zero, Vector2.zero);
-            Bar("Dot", hud.Cross, 10, 10, 0);
-            hud.Ticks = new[] { Bar("Up", hud.Cross, 7, 22, 0), Bar("Down", hud.Cross, 7, 22, 0), Bar("Left", hud.Cross, 22, 7, 0), Bar("Right", hud.Cross, 22, 7, 0) };
+        private static (RectTransform Cross, RectTransform[] Ticks) Crosshair(Transform race)
+        {
+            var cross = Child("Crosshair", race);
+            Pin(cross, Vector2.one / 2, Vector2.zero, Vector2.zero);
+            Bar("Dot", cross, 10, 10, 0);
+            return (cross, new[] { Bar("Up", cross, 7, 22, 0), Bar("Down", cross, 7, 22, 0), Bar("Left", cross, 22, 7, 0), Bar("Right", cross, 22, 7, 0) });
+        }
 
+        private static CanvasGroup HitMark(Transform race)
+        {
             var mark = Child("Hit Mark", race);
             Pin(mark, Vector2.one / 2, Vector2.zero, Vector2.zero);
             for (int i = 0; i < 4; i++)
@@ -383,18 +413,9 @@ namespace FootRace.Editor
                 stroke.anchoredPosition = Quaternion.Euler(0, 0, turn) * Vector2.up * 34;
                 stroke.GetChild(0).GetComponent<Image>().color = Yellow;
             }
-            hud.HitMark = mark.gameObject.AddComponent<CanvasGroup>();
-            hud.HitMark.alpha = 0;
-
-            // Four hooks round whoever is locked on to.
-            hud.Lock = Seen("Lock", race, Drawn("Lock", 256, (x, y) =>
-            {
-                float away = Mathf.Sqrt(x * x + y * y), turn = Mathf.Repeat(Mathf.Atan2(y, x) * Mathf.Rad2Deg, 90);
-                bool edge = turn > 18 && turn < 72 && away > 0.7f && away < 0.98f;
-                if (!edge) return Fade("#ff5a36", 0);
-                return turn > 22 && turn < 68 && away > 0.76f && away < 0.92f ? Fade("#ff6b1a", 1) : Fade("#14172e", 1);
-            }));
-            Pin(hud.Lock, Vector2.one / 2, Vector2.zero, new Vector2(80, 80));
+            var group = mark.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0;
+            return group;
         }
 
         private static RectTransform Blank(string name, Transform parent, float x)

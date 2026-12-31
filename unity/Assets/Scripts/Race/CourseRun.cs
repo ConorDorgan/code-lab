@@ -104,18 +104,47 @@ namespace FootRace
         /// <summary>The first platform or wall in the way of a step: how far along (1 for none) and which.</summary>
         public (float Share, Block Block) Cover(Vector3 from, Vector3 step)
         {
+            var (share, block, _) = First(from, step);
+            return (share, block);
+        }
+
+        /// <summary>The same, with the way that surface faces.</summary>
+        public (float Share, Vector3 Normal) Face(Vector3 from, Vector3 step)
+        {
+            var (share, block, side) = First(from, step);
+            if (block == null) return (1, Vector3.UnitY);
+            return (share, side == 0 ? new Vector3(-Math.Sign(step.X), 0, 0) : side == 1 ? new Vector3(0, -Math.Sign(step.Y), 0) : side == 2 ? new Vector3(0, 0, -Math.Sign(step.Z)) : Vector3.UnitY);
+        }
+
+        private (float Share, Block Block, int Side) First(Vector3 from, Vector3 step)
+        {
             float share = 1;
+            int side = -1;
             Block first = null;
             foreach (var b in Blocks)
             {
                 if (b.IsGone) continue;
-                float k = WeaponRules.Cover(from, step, new Vector3((float)(b.X - b.Width / 2), (float)b.Bottom, (float)(b.Z - b.Length / 2)),
-                    new Vector3((float)(b.X + b.Width / 2), (float)b.Y, (float)(b.Z + b.Length / 2)));
-                if (k >= share) continue;
-                share = k;
+                float enter = 0, leave = 1;
+                int into = -1;
+                if (!Between(from.X, step.X, (float)(b.X - b.Width / 2), (float)(b.X + b.Width / 2), 0, ref enter, ref leave, ref into)
+                    || !Between(from.Y, step.Y, (float)b.Bottom, (float)b.Y, 1, ref enter, ref leave, ref into)
+                    || !Between(from.Z, step.Z, (float)(b.Z - b.Length / 2), (float)(b.Z + b.Length / 2), 2, ref enter, ref leave, ref into)) continue;
+                if (enter >= leave || enter >= share) continue;
+                share = enter;
+                side = into;
                 first = b;
             }
-            return (share, first);
+            return (share, first, side);
+        }
+
+        /// <summary>WeaponRules.Cover in core, one direction at a time: it makes a list for every box, and shots look at every box in the arena.</summary>
+        private static bool Between(float p, float d, float lo, float hi, int side, ref float enter, ref float leave, ref int into)
+        {
+            if (Math.Abs(d) < 1e-9f) return p > lo && p < hi;
+            float a = (lo - p) / d, b = (hi - p) / d, near = Math.Min(a, b), far = Math.Max(a, b);
+            if (near > enter) { enter = near; into = side; }
+            if (far < leave) leave = far;
+            return enter < leave;
         }
 
         public bool Clear(Vector3 from, Vector3 to) => Cover(from, to - from).Share >= 1;

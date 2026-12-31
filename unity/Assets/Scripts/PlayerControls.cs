@@ -22,9 +22,17 @@ namespace FootRace
         public bool SlideHeld { get; private set; }
         /// <summary>Right click is held.</summary>
         public bool AimHeld { get; private set; }
+        /// <summary>Left click is held.</summary>
+        public bool FireHeld { get; private set; }
+        /// <summary>Tab is held.</summary>
+        public bool ScoresHeld { get; private set; }
+        /// <summary>A gamepad works too: sticks to move and look, triggers to aim and fire. Only arenas ask for it.</summary>
+        public bool Pad { get; set; }
+
+        private const float PadAcross = 3.6f, PadDown = 2.3f, PadRest = 0.14f; // radians a second, and how far a stick can be off centre
 
         private Vector2 _turn;
-        private bool _jump, _dive, _shove, _use, _switch, _hook, _restart;
+        private bool _jump, _dive, _shove, _use, _switch, _hook, _restart, _reload, _view, _wheel, _padFired;
         private float _capturedAt;
 
         private void OnDisable() => Capture(false);
@@ -37,7 +45,7 @@ namespace FootRace
             Cursor.lockState = on ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !on;
             Stick = Vector2.zero;
-            JumpHeld = AimHeld = SlideHeld = false;
+            JumpHeld = AimHeld = SlideHeld = FireHeld = ScoresHeld = _padFired = false;
             _turn = Vector2.zero;
             Forget();
         }
@@ -62,14 +70,52 @@ namespace FootRace
                 _switch |= keys.qKey.wasPressedThisFrame;
                 _hook |= keys.gKey.wasPressedThisFrame;
                 _restart |= keys.rKey.wasPressedThisFrame;
+                _reload |= keys.rKey.wasPressedThisFrame;
+                _view |= keys.vKey.wasPressedThisFrame;
+                ScoresHeld = keys.tabKey.isPressed;
             }
+            AimHeld = mouse != null && mouse.rightButton.isPressed;
+            FireHeld = mouse != null && mouse.leftButton.isPressed && Time.unscaledTime - _capturedAt >= Settle;
+            if (Pad && Gamepad.current != null && !ReadPad(Gamepad.current)) return;
             if (mouse == null) return;
-            AimHeld = mouse.rightButton.isPressed;
+            _wheel |= mouse.scroll.ReadValue().y != 0;
             if (Time.unscaledTime - _capturedAt < Settle) return;
             var moved = mouse.delta.ReadValue();
             if (Mathf.Abs(moved.x) + Mathf.Abs(moved.y) >= Jolt) return;
             _use |= mouse.leftButton.wasPressedThisFrame;
             _turn += new Vector2(moved.x, -moved.y) * (Turn * Comfort.MouseSpeed);
+        }
+
+        /// <summary>False when it's opened the pause menu.</summary>
+        private bool ReadPad(Gamepad pad)
+        {
+            if (pad.startButton.wasPressedThisFrame) { Capture(false); return false; }
+            var move = Rested(pad.leftStick.ReadValue());
+            if (move != Vector2.zero) Stick = move;
+            JumpHeld |= pad.buttonSouth.isPressed;
+            SlideHeld |= pad.buttonEast.isPressed || pad.rightStickButton.isPressed;
+            _jump |= pad.buttonSouth.wasPressedThisFrame;
+            _dive |= pad.leftShoulder.wasPressedThisFrame;
+            _reload |= pad.buttonWest.wasPressedThisFrame;
+            _switch |= pad.buttonNorth.wasPressedThisFrame;
+            _view |= pad.dpad.down.wasPressedThisFrame;
+            ScoresHeld |= pad.selectButton.isPressed;
+            AimHeld |= pad.leftTrigger.ReadValue() > 0.4f;
+            bool fires = pad.rightTrigger.ReadValue() > 0.4f;
+            _use |= fires && !_padFired;
+            _padFired = fires;
+            FireHeld |= fires;
+            // Gentle near the middle, for small corrections. A stick says how fast to turn, so unlike the mouse it depends on the time.
+            var look = Rested(pad.rightStick.ReadValue());
+            look *= look.magnitude;
+            _turn += new Vector2(look.x * PadAcross, -look.y * PadDown) * Time.unscaledDeltaTime;
+            return true;
+        }
+
+        private static Vector2 Rested(Vector2 stick)
+        {
+            float far = stick.magnitude;
+            return far <= PadRest ? Vector2.zero : stick / far * Mathf.Min(1, (far - PadRest) / (0.95f - PadRest));
         }
 
         // A press counts until a tick uses it, since a frame can have no tick.
@@ -80,7 +126,11 @@ namespace FootRace
         public bool TakeSwitch() => Take(ref _switch);
         public bool TakeHook() => Take(ref _hook);
         public bool TakeRestart() => Take(ref _restart);
-        public void Forget() => _jump = _dive = _shove = _use = _switch = _hook = _restart = false;
+        public bool TakeReload() => Take(ref _reload);
+        public bool TakeView() => Take(ref _view);
+        /// <summary>The mouse wheel has turned.</summary>
+        public bool TakeWheel() => Take(ref _wheel);
+        public void Forget() => _jump = _dive = _shove = _use = _switch = _hook = _restart = _reload = _view = _wheel = false;
 
         /// <summary>How far the mouse has turned the view since last asked, right and down.</summary>
         public Vector2 TakeTurn()

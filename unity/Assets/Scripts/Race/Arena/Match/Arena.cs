@@ -1,0 +1,457 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using FootRace.Core;
+using Flat = System.Numerics.Vector2;
+
+namespace FootRace
+{
+    /// <summary>Someone was knocked out. By is null when it was all their own work.</summary>
+    public struct Kill
+    {
+        public Fighter By, Who;
+        /// <summary>Null for a fall nobody helped with.</summary>
+        public GunDef Gun;
+        public bool Head, Lava;
+    }
+
+    /// <summary>A gun or some health lying about.</summary>
+    public sealed class ArenaItem
+    {
+        public Vector3 At;
+        public GunDef Gun; // null for health
+        internal double BackAt;
+        public bool IsHere { get; internal set; } = true;
+    }
+
+    /// <summary>
+    /// One round of a party game in an arena: everyone in it, their shots, health, falls, spawns, the clock and who won. The mode decides
+    /// what scores. Ticks 60 times a second, and like Race it has no Unity in it, so bots can play whole matches in a test.
+    /// </summary>
+    public sealed class Arena : IGunWorld
+    {
+        public const int Most = 8;              // people
+        public const float Tick = (float)CourseRun.Tick;
+        public const double AssistTime = 8, FallTime = 6, SafeTime = 1.5, QuickTime = 4; // seconds
+        public const float CountIn = 3, SuddenTime = 60, OutTime = 2, HealAfter = 4, HealRate = 22, KitHeals = 60;
+        private const float AssistDamage = 30, MostBulletPush = 3.5f, MostPush = 24;
+        private const float Reach = 1.3f, GunBack = 12, KitBack = 16;
+
+        public enum Stage { CountIn, Playing, Sudden, Over }
+
+        public readonly ArenaMap Map;
+        public readonly CourseRun Run;
+        public readonly ArenaPaths Paths;
+        public readonly ModeDef Rules;
+        public readonly Mode Mode;
+        public readonly Bullets Bullets;
+        public readonly List<Fighter> Fighters = new List<Fighter>();
+        /// <summary>The player, or null when only bots are playing.</summary>
+        public readonly Fighter You;
+        /// <summary>The player's camera, or null.</summary>
+        public readonly ArenaAim Aim;
+        public readonly List<ArenaItem> Items = new List<ArenaItem>();
+
+        public Stage Now { get; private set; } = Stage.CountIn;
+        /// <summary>Seconds left of this stage.</summary>
+        public float Left { get; private set; } = CountIn;
+        public bool IsOn => Now == Stage.Playing || Now == Stage.Sudden;
+        /// <summary>Best first.</summary>
+        public readonly List<Fighter> Table = new List<Fighter>();
+        public readonly int[] TeamScores = new int[3];
+        /// <summary>Whoever won, once it's over. With teams it's one of the winners.</summary>
+        public Fighter Winner => Now == Stage.Over ? Table[0] : null;
+
+        public double Time => Run.Time;
+        public Rng Rng { get; }
+        public Show Show { get; }
+        public IReadOnlyList<IGunTarget> Targets => _targets;
+
+        public event Action<Kill> Killed;
+        /// <summary>Someone was hurt: the hit, who did it, to whom, and the health it took.</summary>
+        public event Action<GunHit, Fighter, Fighter, float> Wounded;
+        /// <summary>Someone came back.</summary>
+        public event Action<Fighter> Returned;
+        public event Action<Fighter, ArenaItem> Picked;
+        /// <summary>Words for everyone, like a new gun in Gun Roulette.</summary>
+        public event Action<string, string> Told;
+        /// <summary>Words for one of them, like a streak.</summary>
+        public event Action<Fighter, string> Called;
+        public event Action Ended;
+
+        private readonly List<IGunTarget> _targets = new List<IGunTarget>();
+        private readonly double[] _usedAt;
+        private bool _begun;
+
+        /// <summary>skill is 0 to 2. nameFrom picks which names the bots have, so they can stay the same between rounds.</summary>
+        public Arena(ArenaMap map, ModeDef rules, int bots, int skill, Show show, ulong seed, bool player = true, int nameFrom = 0)
+        {
+            Map = map;
+            Rules = rules;
+            Show = show;
+            Rng = new Rng(seed);
+            Run = map.Build();
+            Paths = new ArenaPaths(map, Run);
+            Bullets = new Bullets(this);
+            _usedAt = new double[map.Spawns.Count];
+            for (int i = 0; i < _usedAt.Length; i++) _usedAt[i] = -99;
+
+            bots = Math.Clamp(bots, player ? 1 : 2, player ? Most - 1 : Most);
+            if (player) You = Add("you", "You", 0, show);
+            for (int i = 0; i < bots; i++)
+            {
+                var name = Bot.Names[(nameFrom + i) % Bot.Names.Length];
+                var bot = Add("bot " + i, name, player ? i + 1 : i, new Show());
+                bot.Bot = new Bot(this, bot, skill, seed + (ulong)i * 7919);
+            }
+            if (player) Aim = new ArenaAim(this);
+            if (rules.Kits) foreach (var at in map.HealthSpots) Items.Add(new ArenaItem { At = at });
+            Mode = rules.Make();
+            Mode.Join(this);
+            foreach (var f in Fighters)
+            {
+                f.Body.OutFor = OutTime;
+                f.Body.SpawnAt = () => Spawn(f);
+                f.Body.Restart();
+                Back(f);
+            }
+            _begun = true;
+            Mode.Begin();
+            Rank();
+        }
+
+        private Fighter Add(string id, string name, int colour, Show show)
+        {
+            var f = new Fighter(this, Fighters.Count, id, name, colour, show);
+            if (Rules.Teams) f.Team = 1 + f.Index % 2;
+            Fighters.Add(f);
+            Table.Add(f);
+            _targets.Add(f);
+            return f;
+        }
+
+        /// <summary>A bot plays for the player from now on, for trying things out by themselves.</summary>
+        public void AutoPlay(int skill = 1) => You.Bot = new Bot(this, You, skill, 99);
+
+        public Fighter Find(string id)
+        {
+            foreach (var f in Fighters) if (f.Id == id) return f;
+            return null;
+        }
+
+        /// <summary>orders and trigger are the player's.</summary>
+        public void Step(Orders orders = default, Trigger trigger = default)
+        {
+            Run.Step(null);
+            StepStage();
+            foreach (var f in Fighters)
+            {
+                Orders o = default;
+                Trigger t = default;
+                if (IsOn && f.Bot != null) f.Bot.Think(out o, out t);
+                else if (IsOn && f == You) (o, t) = (orders, trigger);
+                Act(f, o, t);
+            }
+            Bullets.Step();
+            if (IsOn)
+            {
+                StepItems();
+                Mode.Step();
+            }
+            Rank();
+        }
+
+        private void StepStage()
+        {
+            if (Now == Stage.Over) return;
+            Left = Math.Max(0, Left - Tick);
+            switch (Now)
+            {
+                case Stage.CountIn when Left <= 0:
+                    Now = Stage.Playing;
+                    Left = Rules.Minutes * 60;
+                    foreach (var f in Fighters) f.SafeUntil = Time + SafeTime;
+                    break;
+                case Stage.Playing when ScoreOf(Table[0]) >= Mode.Limit: Finish(); break;
+                case Stage.Playing when Left <= 0:
+                    if (!Tied) { Finish(); break; }
+                    Now = Stage.Sudden;
+                    Left = SuddenTime;
+                    Tell("Sudden finish!", "The next point wins");
+                    break;
+                case Stage.Sudden when !Tied || Left <= 0: Finish(); break;
+            }
+        }
+
+        private void Finish()
+        {
+            Now = Stage.Over;
+            Left = 0;
+            Ended?.Invoke();
+        }
+
+        // ---------- What each of them does ----------
+
+        private void Act(Fighter f, Orders orders, Trigger trigger)
+        {
+            f.Pushed = 0;
+            if (orders.Switch && f.IsAlive) f.Switch();
+            f.StepAim(orders.Aim);
+            f.Body.Step(orders);
+            if (f != You) f.StepEyes();
+            if (f.WasDown && !f.Body.IsDown) Back(f);
+            if (f.Body.IsDown && !f.WasDown) Fell(f);
+            if (!f.IsAlive) return;
+            Heal(f);
+
+            var held = f.Held;
+            if (held == null) return;
+            var v = f.Velocity;
+            trigger.Aimed = f.Aimed > 0.7f;
+            trigger.Moving = v.X * v.X + v.Z * v.Z > 1;
+            trigger.InAir = f.Body.Standing == null;
+            int shots = held.Step(trigger, Time);
+            Bullets.Hear(held, f.Eye);
+            for (int i = 0; i < shots; i++)
+            {
+                var (eye, way) = f == You ? Aim.Ray() : (f.Eye, f.Way);
+                f.FiredAt = Time;
+                f.SafeUntil = 0;
+                Bullets.Fire(f.Id, held, eye, way, Barrel(f), f == You);
+            }
+        }
+
+        /// <summary>A little ahead of the eyes, down and to the right.</summary>
+        private static Vector3 Barrel(Fighter f)
+        {
+            Vector3 way = f.Way, right = new Vector3(f.Ahead.Y, 0, -f.Ahead.X);
+            return f.Eye + way * 0.45f + right * 0.18f - Vector3.UnitY * 0.16f; // Bullets keeps it out of walls
+        }
+
+        private void Heal(Fighter f)
+        {
+            if (Time - f.LastHurt > HealAfter && f.Health < f.Body.Health.Most) f.Body.Health.Heal(HealRate * Tick);
+        }
+
+        // ---------- Hits and falls ----------
+
+        (float Share, Vector3 Normal) IGunWorld.Cover(Vector3 from, Vector3 step) => Run.Face(from, step);
+
+        /// <summary>Things far away get quieter, and make no sound past range.</summary>
+        public void SoundAt(string name, Vector3 where, double range, float intensity = 1)
+        {
+            if (You != null && Race.Apart(where, You.Position) < range) Show.SoundAt(name, where, (float)range, intensity);
+        }
+
+        public bool AreFoes(Fighter a, Fighter b) => a != b && (a.Team == 0 || a.Team != b.Team) && Mode.AreFoes(a, b);
+
+        public void Hit(GunHit hit)
+        {
+            Fighter by = Find(hit.Shooter), to = Find(hit.Target);
+            if (!IsOn || by == null || to == null || !to.IsAlive) return;
+            bool own = by == to;
+            if (!own && (to.Safe || !AreFoes(by, to))) return;
+
+            var push = hit.Push * Mode.PushShare(hit, by, to);
+            float hard = push.Length();
+            // A blast, or a gun made for shoving, throws them. Ordinary bullets only nudge, however many there are.
+            bool throws = hit.Blast || hard >= LimpRules.LeastKnock;
+            float most = throws ? MostPush : own ? MostBulletPush : Math.Max(0, MostBulletPush - to.Pushed);
+            if (hard > most) push *= most / hard;
+            if (!throws && !own) to.Pushed += Math.Min(hard, most);
+
+            float damage = Mode.DamageOf(hit, by, to), before = to.Health;
+            if (own && IsSafeStill(to)) damage = 0;
+            if (damage > 0) to.Blame(by, hit.Gun, Math.Min(damage, before), Time);
+            if (own && damage > 0) to.LastHurt = Time;
+            bool gone = to.Body.Strike(damage, push, throws || own);
+            if (damage > 0) Wounded?.Invoke(hit, by, to, before - to.Health);
+            if (gone) Out(new Kill { By = own ? Helped(to) : by, Who = to, Gun = own && Helped(to) == null ? hit.Gun : own ? to.LastHurtWith : hit.Gun, Head = hit.Head });
+        }
+
+        private bool IsSafeStill(Fighter f) => Time < f.SafeUntil;
+
+        /// <summary>Whoever hurt them not long ago, who gets the credit when they finish the job themselves.</summary>
+        private Fighter Helped(Fighter who) => Time - who.LastHurt < FallTime ? who.LastHurtBy : null;
+
+        /// <summary>Into the lava.</summary>
+        private void Fell(Fighter f)
+        {
+            var by = Helped(f);
+            Out(new Kill { By = by, Who = f, Gun = by == null ? null : f.LastHurtWith, Lava = true });
+        }
+
+        private void Out(Kill kill)
+        {
+            var who = kill.Who;
+            who.WasDown = true;
+            who.LostTo = kill.By;
+            who.LostToGun = kill.Gun;
+            if (IsOn)
+            {
+                who.Deaths++;
+                foreach (var f in Fighters)
+                    if (f != kill.By && f != who && who.HurtBy[f.Index] >= AssistDamage && Time - who.HurtAt[f.Index] < AssistTime) f.Assists++;
+                if (kill.By != null) Count(kill.By);
+                Mode.Killed(kill);
+                Rank();
+            }
+            Killed?.Invoke(kill);
+            who.Streak = 0;
+            who.Forget();
+        }
+
+        private static readonly string[] Quickly = { "", "", "Double!", "Triple!", "Quadruple!", "Pile-up!" };
+
+        private void Count(Fighter by)
+        {
+            by.Kills++;
+            by.BestStreak = Math.Max(by.BestStreak, ++by.Streak);
+            by.Quick = Time - by.LastKill < QuickTime ? by.Quick + 1 : 1;
+            by.LastKill = Time;
+            if (by.Quick > 1) Call(by, Quickly[Math.Min(by.Quick, Quickly.Length - 1)]);
+            else if (by.Streak == 3) Call(by, "On a roll!");
+            else if (by.Streak == 5) Call(by, "Red hot!");
+            else if (by.Streak == 8) Call(by, "Unstoppable!");
+            else if (by.Streak == 12) Call(by, "Site legend!");
+        }
+
+        internal void Tell(string title, string text = "") => Told?.Invoke(title, text);
+        internal void Call(Fighter who, string words) => Called?.Invoke(who, words);
+
+        // ---------- Coming back ----------
+
+        private void Back(Fighter f)
+        {
+            f.WasDown = false;
+            f.SafeUntil = Time + SafeTime;
+            f.EyeUp = Eyes.Up;
+            f.Forget();
+            f.Bot?.Reset();
+            Mode.Arm(f);
+            Returned?.Invoke(f);
+        }
+
+        /// <summary>The spawn that's furthest from trouble: away from enemies, out of their sight, and not where someone has just come back.</summary>
+        private (Vector3 At, float Yaw) Spawn(Fighter who)
+        {
+            int best = 0;
+            float most = float.NegativeInfinity;
+            for (int i = 0; i < Map.Spawns.Count; i++)
+            {
+                var spot = Map.Spawns[i];
+                float score = (float)Rng.NextDouble() * 4 + SpawnScore(who, spot);
+                if (Time - _usedAt[i] < 3) score -= 10;
+                if (score <= most) continue;
+                most = score;
+                best = i;
+            }
+            _usedAt[best] = Time;
+            var at = Map.Spawns[best];
+            who.Yaw = at.Yaw;
+            who.Pitch = 0;
+            return (at.At, at.Yaw);
+        }
+
+        private float SpawnScore(Fighter who, ArenaSpot spot)
+        {
+            float score = 0, nearest = 35;
+            if (who.Team > 0 && spot.Team > 0) score += spot.Team == who.Team ? _begun ? 6 : 60 : _begun ? 0 : -60;
+            foreach (var f in Fighters)
+            {
+                if (f == who || !f.IsAlive || !_begun && f.Index > who.Index) continue; // at the start they're put out one by one
+                float far = Vector3.Distance(f.Position, spot.At);
+                if (far < 1.5f) score -= 100;
+                if (!AreFoes(f, who)) continue;
+                nearest = Math.Min(nearest, far);
+                score -= Math.Max(0, 9 - far) * 5;
+                if (_begun && far < 60 && Run.Clear(f.Eye, spot.At + Vector3.UnitY)) score -= 18 * (1 - far / 80);
+            }
+            return score + nearest;
+        }
+
+        // ---------- Things lying about ----------
+
+        private void StepItems()
+        {
+            foreach (var item in Items)
+            {
+                if (!item.IsHere)
+                {
+                    if (Time < item.BackAt) continue;
+                    item.IsHere = true;
+                    Mode.Restock(item);
+                }
+                foreach (var f in Fighters)
+                {
+                    if (!f.IsAlive || Math.Abs(f.Position.Y - item.At.Y) > 1.5f || Race.Apart(f.Position, item.At) > Reach) continue;
+                    if (item.Gun == null ? f.Health >= f.Body.Health.Most : f.Has(item.Gun)) continue;
+                    if (item.Gun == null) f.Body.Health.Heal(KitHeals);
+                    else f.Take(item.Gun);
+                    item.IsHere = false;
+                    item.BackAt = Time + (item.Gun == null ? KitBack : GunBack);
+                    SoundAt(item.Gun == null ? "heal" : "pickup", item.At, 20);
+                    Picked?.Invoke(f, item);
+                    break;
+                }
+            }
+        }
+
+        // ---------- The score ----------
+
+        public int ScoreOf(Fighter f) => f.Team > 0 ? TeamScores[f.Team] : f.Score;
+
+        /// <summary>1 for the best. People on the same team, or dead level, share a place.</summary>
+        public int PlaceOf(Fighter f)
+        {
+            if (f.Team > 0) return TeamScores[f.Team] >= TeamScores[3 - f.Team] && (TeamScores[1] != TeamScores[2] || f.Team == Table[0].Team) ? 1 : 2;
+            int place = 1;
+            foreach (var o in Table) if (Compare(o, f) < 0) place++;
+            return place;
+        }
+
+        private bool Tied
+        {
+            get
+            {
+                if (Rules.Teams) return TeamScores[1] == TeamScores[2];
+                return Table.Count > 1 && Table[0].Score == Table[1].Score;
+            }
+        }
+
+        private int Compare(Fighter a, Fighter b)
+        {
+            int by = ScoreOf(b) - ScoreOf(a);
+            if (by == 0) by = b.Score - a.Score;
+            if (by == 0) by = b.Kills - a.Kills;
+            if (by == 0) by = a.Deaths - b.Deaths;
+            return by;
+        }
+
+        /// <summary>It's nearly in order already, so this costs next to nothing.</summary>
+        private void Rank()
+        {
+            if (Now == Stage.Over) return;
+            for (int i = 1; i < Table.Count; i++)
+                for (int j = i; j > 0 && Before(Table[j], Table[j - 1]); j--) (Table[j], Table[j - 1]) = (Table[j - 1], Table[j]);
+        }
+
+        private bool Before(Fighter a, Fighter b)
+        {
+            int by = Compare(a, b);
+            if (by == 0 && a.Team != b.Team) by = a.Team - b.Team; // teams that are level stay together
+            return by < 0;
+        }
+
+        // ---------- For bots ----------
+
+        /// <summary>The top of whatever is under a place, or minus infinity over the lava. Things up to a step higher count.</summary>
+        public float Ground(Vector3 at, float grow = 0)
+        {
+            double best = double.NegativeInfinity;
+            foreach (var b in Run.Blocks)
+                if (b.Y <= at.Y + 0.35 && b.Y > best && Math.Abs(at.X - b.X) <= b.Width / 2 + grow && Math.Abs(at.Z - b.Z) <= b.Length / 2 + grow) best = b.Y;
+            return (float)best;
+        }
+    }
+}

@@ -144,6 +144,7 @@ namespace FootRace
             Choose(0, "Limit in menus", "clock", () => PictureSettings.MenuLimits, () => P.MenuLimit, l => Limited(l, "Same"), l => Picture.Change(p => p.MenuLimit = l), "The most pictures drawn each second while a menu is open.");
             Choose(0, "Limit when away", "clock", () => PictureSettings.AwayLimits, () => P.AwayLimit, l => Limited(l, "Same"), l => Picture.Change(p => p.AwayLimit = l), "The most pictures drawn each second while you're using another program.");
             Slide(0, "Field of view", "sliders", PictureSettings.LeastView, PictureSettings.MostView, 1, () => P.View, () => $"{P.View}\u00b0", v => Picture.Change(p => p.View = Mathf.RoundToInt(v)), "How much you see around your runner in a race. Wider shows more, but everything looks smaller.", "Low");
+            Slide(0, "First-person view", "sliders", Eyes.LeastView, Eyes.MostView, 5, () => ArenaPrefs.View, () => $"{ArenaPrefs.View:0}\u00b0", v => ArenaPrefs.View = v, "How much you see from side to side in first person. Wider shows more and feels faster, but everything looks smaller.", "Low");
             Slide(0, "Brightness", "flash", PictureSettings.LeastBright, PictureSettings.MostBright, 5, () => P.Brightness, () => $"{P.Brightness}%", v => Picture.Change(p => p.Brightness = Mathf.RoundToInt(v)), "Makes the scene lighter or darker. The menus stay the same.");
             Turn(0, "Show frame rate", "signal", () => P.ShowRate, on => Picture.Change(p => p.ShowRate = on), "Shows how many pictures are being drawn each second, in the corner.");
         }
@@ -174,6 +175,8 @@ namespace FootRace
         {
             Slide(3, "Mouse speed", "pointer", 2, 30, 1, () => Comfort.MouseSpeed * 10, () => $"{Comfort.MouseSpeed * 100:0}%", v => Comfort.MouseSpeed = v / 10, "How far the view turns when you move the mouse.");
             Choose(3, "Screen shake", "shake", () => UpTo(3), () => Comfort.ShakeStep, s => Comfort.ShakeWords, s => Comfort.ShakeStep = s, "How much the view jolts when you're hit. Turn it down if it makes you feel ill.");
+            Turn(3, "Head bob", "shake", () => ArenaPrefs.HeadBob, on => ArenaPrefs.HeadBob = on, "In first person, the view bobs as you run, dips as you land and leans in turns. Turn it off if it makes you feel ill.");
+            Turn(3, "Damage numbers", "star", () => ArenaPrefs.Numbers, on => ArenaPrefs.Numbers = on, "Shows how much each of your hits took, in the arena.");
             Turn(3, "Bright flashes", "flash", () => Comfort.Flashes, on => Comfort.Flashes = on, "Flashes runners white and the edges of the screen red when someone's hurt.");
         }
 
@@ -232,10 +235,11 @@ namespace FootRace
             {
                 _wanted = new ScreenChoice();
                 Picture.Change(p => (p.VSync, p.Limit, p.MenuLimit, p.AwayLimit, p.View, p.Brightness, p.ShowRate) = (usual.VSync, usual.Limit, usual.MenuLimit, usual.AwayLimit, usual.View, usual.Brightness, usual.ShowRate));
+                ArenaPrefs.View = Eyes.UsualView;
             }
             else if (_page == 1) Picture.Change(p => p.Use(Preset.High));
             else if (_page == 2) { Sounds.SetVolume(Comfort.Volume = Comfort.UsualVolume); Comfort.SoundAway = false; }
-            else (Comfort.MouseSpeed, Comfort.ShakeStep, Comfort.Flashes) = (1, 2, true);
+            else (Comfort.MouseSpeed, Comfort.ShakeStep, Comfort.Flashes, ArenaPrefs.HeadBob, ArenaPrefs.Numbers) = (1, 2, true, true, true);
             ShowSettings();
         }
 

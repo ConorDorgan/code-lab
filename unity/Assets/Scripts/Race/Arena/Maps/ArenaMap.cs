@@ -12,6 +12,9 @@ namespace FootRace
         public string Look;                 // how the map's view dresses it
         /// <summary>Can its long sides be wall run?</summary>
         public bool WallRun;
+
+        public Vector3 Low => new Vector3(Top.X - Width / 2, Top.Y - Height, Top.Z - Length / 2);
+        public Vector3 High => new Vector3(Top.X + Width / 2, Top.Y, Top.Z + Length / 2);
     }
 
     public struct ArenaSpot
@@ -34,6 +37,8 @@ namespace FootRace
         public float HillRadius = 4;
         public List<Decor> Decor = new List<Decor>(); // drawn only
         public float LavaLevel = -8, HalfWidth = 40, HalfLength = 40;
+        /// <summary>Is it lava down there? Otherwise it's a long drop, and falling past LavaLevel is still the end of them.</summary>
+        public bool HasLava;
 
         /// <summary>What RunnerBody and CourseRun work with. The first block is any solid one.</summary>
         public CourseRun Build()
@@ -45,30 +50,16 @@ namespace FootRace
         }
     }
 
-    public static class ArenaMaps
+    /// <summary>Every arena. Each has a file of its own.</summary>
+    public static partial class ArenaMaps
     {
-        public static readonly IReadOnlyList<ArenaMap> All = new[]
+        public static readonly IReadOnlyList<ArenaMap> All = new[] { Meltdown(), ToyBox(), ToppingOut(), DeckCargo(), ClockTower(), CrystalHollow() };
+
+        /// <summary>By id, or the first one if there's none called that.</summary>
+        public static ArenaMap Get(string id)
         {
-            new ArenaMap
-            {
-                Id = "test_yard", Name = "Test Yard", Blurb = "A placeholder.",
-                Boxes = { new ArenaBox { Top = Vector3.Zero, Width = 50, Length = 50, Height = 2 }, new ArenaBox { Top = new Vector3(0, 3, 0), Width = 6, Length = 6, Height = 3 } },
-                Spawns = { new ArenaSpot { At = new Vector3(0, 0, -20) }, new ArenaSpot { At = new Vector3(0, 0, 20), Yaw = 3.14f }, new ArenaSpot { At = new Vector3(20, 0, 0), Yaw = -1.57f }, new ArenaSpot { At = new Vector3(-20, 0, 0), Yaw = 1.57f } },
-                Hill = new Vector3(0, 3, 0),
-            },
-        };
-    }
-
-    /// <summary>How to get about a map on foot, for the bots.</summary>
-    public sealed class ArenaPaths
-    {
-        /// <summary>One place to head for. Jump means the way there needs one, from the place before.</summary>
-        public struct Step { public Vector3 At; public bool Jump; }
-
-        public ArenaPaths(ArenaMap map, CourseRun run) { }
-        /// <summary>The way between two places, ending there. Empty if there's none. Reuses `into`, so nothing is made each time.</summary>
-        public void Find(Vector3 from, Vector3 to, List<Step> into) { into.Clear(); into.Add(new Step { At = to }); }
-        /// <summary>Somewhere to wander to.</summary>
-        public Vector3 Anywhere(Rng rng) => Vector3.Zero;
+            foreach (var map in All) if (map.Id == id) return map;
+            return All[0];
+        }
     }
 }

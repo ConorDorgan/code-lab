@@ -23,7 +23,8 @@ namespace FootRace
         private Color? _usual;
         private Vector3 _before;
         private int _respawns, _hits;
-        private bool _wasLimp;
+        private bool _wasLimp, _hidden;
+        private SkinnedMeshRenderer[] _skins;
         private float _gettingUp;
         private Quaternion _turned = Quaternion.identity; // before leaning
         private readonly Gait _gait = new Gait();
@@ -35,6 +36,7 @@ namespace FootRace
         {
             _body = body;
             _hits = body.Hits;
+            Animator.keepAnimatorStateOnDisable = true; // it's put away while an arena is played
             _size ??= Animator.transform.localScale;
             _flash ??= new HitFlash(Animator.transform, hitRim, dissolve);
             Cut(spawnIn: false);
@@ -84,10 +86,19 @@ namespace FootRace
             if (_wasLimp && !_body.IsLimp) _gettingUp = GetUpTime;
             _wasLimp = _body.IsLimp;
             _gettingUp = Mathf.Max(0, _gettingUp - dt);
-            string clip = PickAnimation(motor, velocity.magnitude);
+            string clip = PickAnimation(_body, velocity.magnitude, _gettingUp > 0);
             if (clip == Playing) return;
             Animator.CrossFadeInFixedTime(clip, clip == "BellySlide" ? 0.04f : 0.1f, 0, 0);
             Playing = clip;
+        }
+
+        /// <summary>Leaves only their shadow, for seeing through their eyes.</summary>
+        public void Hide(bool hide)
+        {
+            if (hide == _hidden) return;
+            _hidden = hide;
+            _skins ??= Animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            foreach (var skin in _skins) skin.shadowCastingMode = hide ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
         }
 
         private void Cut(bool spawnIn)
@@ -105,10 +116,12 @@ namespace FootRace
 
         private Vector3 Facing() => new Vector3(_body.Motor.Facing.X, 0, _body.Motor.Facing.Y);
 
-        private string PickAnimation(Mover motor, float speed)
+        /// <summary>The clip for what someone's doing.</summary>
+        internal static string PickAnimation(RunnerBody body, float speed, bool gettingUp)
         {
-            bool grounded = _body.Standing != null;
-            if (_body.Done && grounded) return "Victory";
+            var motor = body.Motor;
+            bool grounded = body.Standing != null;
+            if (body.Done && grounded) return "Victory";
             switch (motor.State)
             {
                 case RunnerState.Diving: return "Dive";
@@ -118,12 +131,12 @@ namespace FootRace
                 case RunnerState.WallRunning:
                     return motor.WallNormal.X * motor.Facing.Y - motor.WallNormal.Y * motor.Facing.X > 0 ? "WallRunLeft" : "WallRunRight";
             }
-            if (_body.IsLimp) return "Fall"; // the body hides it
+            if (body.IsLimp) return "Fall"; // the body hides it
             if (motor.IsStunned) return "Stumble";
-            if (_body.IsShoving) return "Shove";
+            if (body.IsShoving) return "Shove";
             if (motor.IsSliding) return "Slide";
             if (!grounded) return motor.Velocity.Y > 0 ? "Jump" : "Fall";
-            return speed > 0.5f ? "Run" : _gettingUp > 0 ? "GetUp" : "Idle";
+            return speed > 0.5f ? "Run" : gettingUp ? "GetUp" : "Idle";
         }
     }
 }

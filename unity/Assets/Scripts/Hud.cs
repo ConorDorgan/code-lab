@@ -31,10 +31,7 @@ namespace FootRace
         public Color FlagWaiting, FlagPassed;
 
         [Header("Health")]
-        public TMP_Text Health;
-        public RectTransform HealthBar, HealthLost, Heart;
-        public UnityEngine.UI.Image HealthColour;
-        public Gradient HealthColours;
+        public HealthMeter Health;
 
         [Header("What's in hand")]
         public GameObject Item;
@@ -68,7 +65,7 @@ namespace FootRace
         public RectTransform ScopeLeft, ScopeRight, Lock;
 
         private const float NoteTime = 3.2f, NoteIn = 0.18f, NoteOut = 0.2f, HurtTime = 0.35f, HurtGap = 0.34f, SmallestLock = 40;
-        private const float IntroTime = 2.4f, CalloutTime = 1.3f, LowHealth = 0.3f, TipAhead = 26, TipTime = 4;
+        private const float IntroTime = 2.4f, CalloutTime = 1.3f, TipAhead = 26, TipTime = 4;
         private const int TipsShown = 3; // on this computer, ever
 
         /// <summary>Is the view through a scope?</summary>
@@ -78,8 +75,8 @@ namespace FootRace
         private readonly Dictionary<CanvasGroup, float> _tips = new Dictionary<CanvasGroup, float>();
         private Dictionary<string, Texture2D> _icons;
         private readonly HashSet<CanvasGroup> _tipped = new HashSet<CanvasGroup>();
-        private int _tenths = -1, _health = -1, _seenRespawns;
-        private float _noteAge = 99, _flashed = -1, _markLeft, _markTime = 1, _lost = 1, _lostWait, _itemPop, _introAge = 99, _calloutAge = 99, _share = 1;
+        private int _tenths = -1, _seenRespawns;
+        private float _noteAge = 99, _flashed = -1, _markLeft, _markTime = 1, _itemPop, _introAge = 99, _calloutAge = 99;
         private string _held;
         private int _hookLeft = -1;
         private float _hookPop = 9;
@@ -116,28 +113,18 @@ namespace FootRace
             _noteAge = _calloutAge = 99;
             _markLeft = 0;
             _race = null;
-            _lost = _share = 1;
+            Health.Clear();
             _held = null;
             foreach (var tip in _tips.Keys.ToList()) _tips[tip] = 0;
         }
 
         public void Show(float seconds, float health, float most, bool hint)
         {
-            int tenths = Mathf.RoundToInt(seconds * 10), whole = Mathf.CeilToInt(health);
+            int tenths = Mathf.RoundToInt(seconds * 10);
             if (tenths != _tenths) Clock.text = seconds < 60 ? Seconds(seconds) : $"{tenths / 600}:{(tenths % 600 / 10f).ToString("00.0", System.Globalization.CultureInfo.InvariantCulture)}";
-            if (whole != _health) Health.text = whole.ToString();
             _tenths = tenths;
-            _health = whole;
-            float dt = Time.unscaledDeltaTime, share = Mathf.Clamp01(health / most);
-            if (share < _share - 0.001f) _lostWait = 0.4f; // what was just lost stays white for a moment
-            _share = share;
-            if ((_lostWait -= dt) <= 0) _lost = Mathf.MoveTowards(_lost, share, dt * 0.9f);
-            _lost = Mathf.Max(_lost, share);
-            HealthBar.anchorMax = new Vector2(share, 1);
-            HealthLost.anchorMax = new Vector2(_lost, 1);
-            HealthColour.color = HealthColours.Evaluate(share);
-            float beat = share < LowHealth && share > 0 ? Mathf.Pow(Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5)), 6) * 0.22f : 0;
-            Heart.localScale = Vector3.one * (1 + beat);
+            float dt = Time.unscaledDeltaTime;
+            Health.Show(health, most, dt);
             Hint.alpha = Mathf.MoveTowards(Hint.alpha, hint ? 1 : 0, dt * 4);
         }
 
@@ -170,7 +157,8 @@ namespace FootRace
             HitMark.transform.localScale = Vector3.one * (finished ? 1.5f : 1);
         }
 
-        private static float Pop(float k)
+        /// <summary>From 0 to 1, going a little past it on the way.</summary>
+        internal static float Pop(float k)
         {
             float m = Mathf.Clamp01(k) - 1;
             return 1 + 2.7f * m * m * m + 1.7f * m * m;

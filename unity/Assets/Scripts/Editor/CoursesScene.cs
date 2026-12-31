@@ -133,12 +133,44 @@ namespace FootRace.Editor
             game.Menus = game.Hud.GetComponent<Menus>();
             game.Menus.Stage = StageBuilder.Build(library);
             game.Menus.Sounds = sounds;
+            game.Arena = Arena(game, library);
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
             game.Hud.UpgradeIcons = All<Texture2D>("t:Texture2D", "Assets/icons/upgrades");
 
             var picture = new GameObject("Picture").AddComponent<Picture>();
             picture.Cameras = new[] { camera, game.Menus.Stage.Camera };
             picture.Sun = RenderSettings.sun;
+        }
+
+        /// <summary>What the shooter needs: its map, shots and the gun in view. Everyone in it is made when a round starts.</summary>
+        private static ArenaPlay Arena(Game game, ModelLibrary library)
+        {
+            var play = new GameObject("Arena").AddComponent<ArenaPlay>();
+            play.Controls = game.Controls;
+            play.Library = library;
+            play.Sounds = game.Sounds;
+            play.Menus = game.Menus;
+            play.CourseHud = game.Hud;
+            play.Hud = game.Hud.GetComponentInChildren<ArenaHud>(true);
+            play.Camera = game.Camera;
+            play.Map = Part<ArenaMapView>("Arena Map", play.transform);
+            play.Map.Library = library;
+            play.Map.Surface = Paint("Arena", "Rigger Run/Arena", false, false);
+            play.Map.Sky = Paint("Arena Sky", "Rigger Run/Arena Sky", false, false);
+            play.Map.Water = Paint("Sea", "Rigger Run/Sea", false, false);
+            play.Shots = Part<BulletsView>("Shots", play.transform);
+            play.Shots.Library = library;
+            play.Shots.Camera = game.Camera;
+            play.Gun = Part<GunView>("Gun in View", game.Camera.transform);
+            play.Gun.Library = library;
+            return play;
+        }
+
+        private static T Part<T>(string name, Transform parent) where T : Component
+        {
+            var part = new GameObject(name).AddComponent<T>();
+            part.transform.SetParent(parent, false);
+            return part;
         }
 
         /// <summary>The title camera doesn't look at this layer, or the outlines round distant boxes would show through its runner.</summary>
@@ -260,6 +292,9 @@ namespace FootRace.Editor
             library.Dog = Controller(CharacterImport.Dog, "Dog");
             library.Runner = Controller(CharacterImport.Runner, "Runner");
             library.Solid = Paint("Solid", "Universal Render Pipeline/Lit", false, false);
+            library.Close = Paint("Close", "Universal Render Pipeline/Lit", false, false);
+            library.Close.SetFloat("_ReceiveShadows", 0);
+            library.Close.EnableKeyword(GunModel.NoShadows); // a built game leaves out what no material asks for
             library.Glow = Paint("Glow", "Universal Render Pipeline/Unlit", false, false);
             library.Clear = Paint("Clear", "Universal Render Pipeline/Lit", true, false);
             library.Faint = Paint("Faint", "Universal Render Pipeline/Unlit", true, false);

@@ -13,6 +13,8 @@ namespace FootRace
         [Tooltip("Lit, plain colour, see-through, see-through but hiding what's behind it, and see-through plain colour.")]
         public Material Solid, Glow, Clear, Smoke, Faint;
         public Material Rock, Lava, Embers, Shaft; // the cave
+        [Tooltip("Lit, but shadows don't fall on it.")]
+        public Material Close;
         [Tooltip("Hit flash with Fresnel rim, and 3D procedural dissolve with glowing edge.")]
         public Material HitRim, Dissolve;
 
