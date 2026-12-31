@@ -128,6 +128,10 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   `art/scripts/guns.py` (`hold_can`, `hold_ball`, `hold_bar`). The runner's own hand is a mitten that can't bend, so in third person it's shrunk away and one of these replaces it.
   To add an item, add its line to `Grip.Of` and look at it in both views.
 
+## Models the owner puts in
+
+`docs/WORKSHOP.md` has it all: the Models screen on the title, where they're kept, and what to do when the owner says "do my models".
+
 ## The picture
 
 - `PictureSettings.cs` is what the player has chosen (saved as `Graphics`, on the computer), the presets, and `Suits`, which suggests one from the graphics chip. `Picture.cs`

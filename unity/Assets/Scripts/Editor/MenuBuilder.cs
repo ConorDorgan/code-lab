@@ -37,7 +37,8 @@ namespace FootRace.Editor
             Draft(menus, root.transform);
             ArenaScreens(menus, root.transform);
             Wardrobe(menus, root.transform);
-            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen, menus.PlayScreen, menus.ArenaScreen, menus.ArenaFinish, menus.WardrobeScreen }) screen.SetActive(false);
+            ModelWorkshop(menus, root.transform);
+            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen, menus.PlayScreen, menus.ArenaScreen, menus.ArenaFinish, menus.WardrobeScreen, menus.WorkshopScreen }) screen.SetActive(false);
         }
 
         // ---------- Title ----------
@@ -87,6 +88,8 @@ namespace FootRace.Editor
             menus.Friends = Item("Friends", "Play online", "friends", Orange, Cream, 354, new Vector2(520, 98), 44, 0.09f);
             menus.Wardrobe = Item("Wardrobe", "Your runner", "shirt", Green, Ink, 250, new Vector2(470, 92), 40, 0.13f);
             menus.Settings = Item("Settings", "Settings", "gear", Cyan, Ink, 152, new Vector2(400, 86), 37, 0.17f);
+            menus.ModelWorkshop = Item("Model Workshop", "Models", "box", Plate, Cream, 152, new Vector2(330, 86), 37, 0.17f);
+            ((RectTransform)menus.ModelWorkshop.transform).anchoredPosition += Vector2.right * 424;
             menus.Quit = Item("Quit", "Quit", "leave", Cream, Ink, 60, new Vector2(300, 80), 35, 0.21f);
             menus.FriendsNote = TextAt("Friends Note", menus.Friends.transform, "Not ready yet", 26, Cream, Right, new Vector2(230, 0), new Vector2(210, 60), _heavy, TextAlignmentOptions.Left, true);
             menus.FriendsNote.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
@@ -374,7 +377,7 @@ namespace FootRace.Editor
             menus.AboutWords.textWrappingMode = TextWrappingModes.Normal;
             Inset(menus.AboutWords.rectTransform, 40, 24, 40, 78);
 
-            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "shade", "corner", "flag", "sound", "pointer", "shake" }.Select(n => Picture("Icons/" + n).texture).ToArray();
+            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "shade", "corner", "flag", "sound", "pointer", "shake", "box", "copy", "dice", "play" }.Select(n => Picture("Icons/" + n).texture).ToArray();
             var foot = Foot(screen);
             menus.SettingsBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
             menus.SettingsReset = Button("Reset", foot, "Reset page", Cyan, Ink, Left, new Vector2(306, 0), new Vector2(240, 86), 32);

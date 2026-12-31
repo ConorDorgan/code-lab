@@ -130,6 +130,7 @@ namespace FootRace.Editor
             game.Hud = HudBuilder.Build();
             game.Menus = game.Hud.GetComponent<Menus>();
             game.Menus.Stage = StageBuilder.Build(library);
+            game.Menus.ModelsHere = library;
             game.Menus.Sounds = sounds;
             game.Arena = Arena(game, library);
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
@@ -287,6 +288,7 @@ namespace FootRace.Editor
             library.Models = AssetDatabase.FindAssets("t:Model", new[] { "Assets/models/platforms", "Assets/models/scenery", "Assets/models/hazards", "Assets/models/items", "Assets/models/guns", "Assets/models/arena" })
                 .Select(AssetDatabase.GUIDToAssetPath).Append(CharacterImport.Dog).Append(CharacterImport.Runner).OrderBy(p => p, System.StringComparer.Ordinal)
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
+            library.Folders = library.Models.Select(m => Path.GetFileName(Path.GetDirectoryName(AssetDatabase.GetAssetPath(m)))).ToArray();
             library.Slabs = Slabs.Make(library.Models);
             library.Dog = Controller(CharacterImport.Dog, "Dog");
             library.Runner = Controller(CharacterImport.Runner, "Runner");

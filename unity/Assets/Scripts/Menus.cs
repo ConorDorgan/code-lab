@@ -55,7 +55,7 @@ namespace FootRace
         private float _openedAt;
 
         private GameObject Top => _open.Count > 0 ? _open[_open.Count - 1] : null;
-        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish, DraftScreen, PlayScreen, ArenaScreen, ArenaFinish, WardrobeScreen };
+        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish, DraftScreen, PlayScreen, ArenaScreen, ArenaFinish, WardrobeScreen, WorkshopScreen };
 
         public void Fill(IReadOnlyList<SectionDef> library, MatchSetup setup, IReadOnlyList<Texture2D> icons, IReadOnlyList<Texture2D> upgradeIcons, Actions actions)
         {
@@ -80,6 +80,7 @@ namespace FootRace
             FillDraft(upgradeIcons);
             FillArena();
             FillWardrobe();
+            FillWorkshop();
             foreach (var screen in Screens) screen.SetActive(false);
             Curtain.alpha = 0;
         }
@@ -136,6 +137,7 @@ namespace FootRace
             _chosen.Remove(left);
             _open.RemoveAt(_open.Count - 1);
             if (left == KeepScreen) LeaveKeep();
+            if (left == WorkshopScreen) LeaveWorkshop();
             if (left == WardrobeScreen)
             {
                 Stage.Turn = 0;
@@ -154,6 +156,7 @@ namespace FootRace
             bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish) || _open.Contains(ArenaFinish) || top == DraftScreen;
             if (racing) Stage.Hide();
             else if (top == WardrobeScreen) Stage.Show(Racks[_rack].Shot);
+            else if (top == WorkshopScreen) Stage.Show("Workshop");
             else Stage.Show(top == Front || top == SettingsScreen || top == KeepScreen || top == SuggestScreen ? "Title" : top == LobbyScreen || top == FriendsScreen ? "Friends" : "Aside");
             var events = EventSystem.current;
             if (!events) return;
@@ -173,6 +176,7 @@ namespace FootRace
             if (screen == ArenaFinish) return FirstInArenaFinish.gameObject;
             if (screen == SettingsScreen) return FirstSetting;
             if (screen == WardrobeScreen) return _tiles.Count > 0 ? FirstLook : LookBack.gameObject;
+            if (screen == WorkshopScreen) return ModelUpload.gameObject;
             if (screen == KeepScreen) return PutBack.gameObject; // so pressing the same button twice can't keep a screen that can't be read
             if (screen == SuggestScreen) return LeaveSuggested.gameObject;
             if (screen == FriendsScreen) return NameBox.text.Length == 0 ? NameBox.gameObject : HostRoom.interactable ? HostRoom.gameObject : FriendsBack.gameObject;
@@ -182,7 +186,7 @@ namespace FootRace
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            float dark = Top == null || Top == Front || Top == Finish || Top == SettingsScreen || Top == WardrobeScreen ? 0 : Top == Pause || Top == ArenaFinish ? 0.35f : 1;
+            float dark = Top == null || Top == Front || Top == Finish || Top == SettingsScreen || Top == WardrobeScreen || Top == WorkshopScreen ? 0 : Top == Pause || Top == ArenaFinish ? 0.35f : 1;
             Curtain.alpha = Mathf.MoveTowards(Curtain.alpha, dark, dt * 5);
             if (!Top) return;
             if (Top == LobbyScreen) UpdateLobby();
@@ -191,6 +195,8 @@ namespace FootRace
             if (Top == SettingsScreen) UpdateSettings();
             if (Top == KeepScreen) UpdateKeep();
             if (Top == WardrobeScreen) UpdateWardrobe(dt);
+            if (Top == WorkshopScreen) UpdateWorkshop(dt);
+            UpdateTried();
             if (!Top) return;
 
             var events = EventSystem.current;

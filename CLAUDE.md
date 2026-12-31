@@ -8,6 +8,8 @@ and `docs/UNITY_SETUP.md` before any Unity work.
 - `art/scripts/`: Blender scripts that generate everything in `art/models` and `art/sounds`. Change the
   script and re-run it; don't hand-edit the output. See `art/README.md`.
 
+- `workshop/`: models the owner has put in from the game's Models screen (not in git). When they say "do my models", follow `docs/WORKSHOP.md`.
+
 The host decides everything that matters (shoves, items, scores, course seed). Clients only ask.
 Every course section must pass `SectionValidator`, and each new platform size needs a model (`props.py platforms`).
 

@@ -47,6 +47,77 @@ namespace FootRace
 
         public bool IsOn => gameObject.activeSelf;
 
+        // ---------- The model workshop ----------
+
+        private const float ShownSize = 1.05f, ShownUp = 1.0f, ShownSpin = 24, Apart = 1.35f, PictureView = 24;
+        private readonly System.Collections.Generic.List<Transform> _shown = new System.Collections.Generic.List<Transform>();
+        private float _shownTurn = 200;
+
+        /// <summary>Puts models where the runner stands, all made the same number of times bigger, or at their real size next to them. Null takes them away.</summary>
+        public void ShowModels(System.Collections.Generic.List<(Transform Model, Bounds Box)> models, bool besideRunner = false)
+        {
+            foreach (var old in _shown) if (old) Destroy(old.gameObject);
+            _shown.Clear();
+            _stand.gameObject.SetActive(models == null || besideRunner);
+            foreach (var s in Spinning) s.gameObject.SetActive(models == null); // it'd be right behind them
+            if (models == null) return;
+            float most = 0.001f;
+            foreach (var (_, box) in models) most = Mathf.Max(most, Workshop.Longest(box));
+            float size = besideRunner ? 1 : (models.Count > 1 ? 0.95f : 1) * ShownSize / most;
+            for (int i = 0; i < models.Count; i++)
+            {
+                var (model, box) = models[i];
+                var middle = new GameObject("Shown").transform; // turns about the model's middle
+                middle.SetParent(transform, false);
+                var at = _stand.localPosition;
+                if (besideRunner) at += new Vector3(1.1f + Mathf.Max(box.extents.x, box.extents.z), Mathf.Max(box.center.y, box.extents.y), Mathf.Max(0, box.extents.magnitude - 1));
+                else at += new Vector3((i - (models.Count - 1) / 2f) * Apart, ShownUp, 0);
+                middle.localPosition = at;
+                middle.localScale = Vector3.one * size;
+                var into = model.localPosition - box.center;
+                model.SetParent(middle, false);
+                model.localPosition = into;
+                _shown.Add(middle);
+            }
+            TurnShown(0);
+        }
+
+        public void TurnShown(float degrees)
+        {
+            _shownTurn += degrees;
+            foreach (var one in _shown) one.localRotation = Quaternion.Euler(0, _shownTurn, 0);
+        }
+
+        /// <summary>A PNG of what's shown, for whoever builds it into the game.</summary>
+        public byte[] PictureOfShown()
+        {
+            const int wide = 1280, high = 720;
+            var middle = Vector3.zero;
+            foreach (var one in _shown) middle += one.position / _shown.Count;
+            var eye = Camera.transform;
+            var (at, turned, view, target, live) = (eye.position, eye.rotation, Camera.fieldOfView, Camera.targetTexture, RenderTexture.active);
+            var to = RenderTexture.GetTemporary(wide, high, 24);
+            var made = new Texture2D(wide, high, TextureFormat.RGB24, false);
+            try
+            {
+                eye.position = middle + new Vector3(0, 0.5f, -5.2f);
+                eye.LookAt(middle);
+                Camera.fieldOfView = PictureView;
+                Camera.targetTexture = to;
+                Camera.Render();
+                RenderTexture.active = to;
+                made.ReadPixels(new Rect(0, 0, wide, high), 0, 0);
+                return made.EncodeToPNG();
+            }
+            finally
+            {
+                (Camera.targetTexture, RenderTexture.active, Camera.fieldOfView) = (target, live, view);
+                eye.SetPositionAndRotation(at, turned);
+                RenderTexture.ReleaseTemporary(to);
+                Destroy(made);
+            }
+        }
+
         public void Show(string shot)
         {
             _goal = Array.Find(Shots, s => s.Name == shot);
@@ -86,6 +157,7 @@ namespace FootRace
             Camera.fieldOfView = Mathf.Max(_view, Camera.VerticalToHorizontalFieldOfView(_view, 1) / Mathf.Max(0.1f, Camera.aspect) * 1.2f);
             if (Hammer) Hammer.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(now * 1.7f) * 52);
             foreach (var s in Spinning) s.Rotate(0, 70 * dt, 0, Space.World);
+            if (_shown.Count > 0) TurnShown(ShownSpin * dt);
 
             _turned = Mathf.Lerp(_turned, _turn, 1 - Mathf.Exp(-dt * TurnSpeed));
             _stand.localRotation = _facing * Quaternion.Euler(0, _turned, 0);
@@ -93,7 +165,7 @@ namespace FootRace
             float pop = Mathf.Sin(_popped * 2 * Mathf.PI) * (1 - _popped) * 0.09f;
             _stand.localScale = new Vector3(1 + pop, 1 - pop, 1 + pop);
 
-            BodyMotion.On(Runner).Draw(_cheering ? "Victory" : "Idle", Vector3.zero, _stand.forward, true, Time.deltaTime);
+            if (_stand.gameObject.activeSelf) BodyMotion.On(Runner).Draw(_cheering ? "Victory" : "Idle", Vector3.zero, _stand.forward, true, Time.deltaTime);
             _cheer -= dt;
             if (_cheer > 0) return;
             _cheering = !_cheering;

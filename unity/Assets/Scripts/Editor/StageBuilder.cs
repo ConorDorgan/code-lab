@@ -55,6 +55,9 @@ namespace FootRace.Editor
                 new TitleStage.Shot { Name = "Look", Eye = new Vector3(-1.4f, 1.05f, -5.4f), LookAt = new Vector3(-1.4f, 0.93f, -0.4f), View = 30 },
                 new TitleStage.Shot { Name = "Look Close", Eye = new Vector3(-0.92f, 1.38f, -4.1f), LookAt = new Vector3(-0.92f, 1.3f, -0.4f), View = 26 },
                 new TitleStage.Shot { Name = "Look Hat", Eye = new Vector3(-1.1f, 1.5f, -4.8f), LookAt = new Vector3(-1.1f, 1.48f, -0.4f), View = 27 },
+                // Level with the gap above the notes, and further back for seeing something beside the runner.
+                new TitleStage.Shot { Name = "Workshop", Eye = new Vector3(-0.98f, 0.62f, -5.4f), LookAt = new Vector3(-0.98f, 0.62f, -0.4f), View = 30 },
+                new TitleStage.Shot { Name = "Workshop Far", Eye = new Vector3(-1.75f, 0.42f, -9f), LookAt = new Vector3(-1.75f, 0.42f, -0.4f), View = 30 },
             };
             stage.gameObject.SetActive(false);
             return stage;

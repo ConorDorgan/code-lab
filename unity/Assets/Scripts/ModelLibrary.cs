@@ -7,6 +7,8 @@ namespace FootRace
     public sealed class ModelLibrary : ScriptableObject
     {
         public GameObject[] Models = new GameObject[0];
+        [Tooltip("Which folder each of them is from.")]
+        public string[] Folders = new string[0];
         [Tooltip("The crumbling platforms again, in pieces.")]
         public Broken[] Slabs = new Broken[0];
         public RuntimeAnimatorController Dog, Runner;
@@ -42,8 +44,11 @@ namespace FootRace
 
         private Dictionary<string, GameObject> _byName;
 
-        /// <summary>The model itself, not a copy.</summary>
-        public GameObject Original(string model)
+        /// <summary>The model itself, not a copy, or the one being tried in its place from the model workshop.</summary>
+        public GameObject Original(string model) => WorkshopModels.InsteadOf(model, Real(model));
+
+        /// <summary>The game's own, whatever is being tried.</summary>
+        public GameObject Real(string model)
         {
             if (_byName == null || _byName.Count != Models.Length)
             {

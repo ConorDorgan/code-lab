@@ -68,7 +68,7 @@ namespace FootRace
             // The ` key opens the console, and the mouse has to be free to use it.
             if (DebugLogManager.Instance)
             {
-                DebugLogManager.Instance.OnLogWindowShown += () => Controls.Capture(false);
+                DebugLogManager.Instance.OnLogWindowShown += () => { if (this) Controls.Capture(false); }; // it outlives the scene
                 // Or the arrow keys wander off the menus into its hidden buttons.
                 foreach (var s in DebugLogManager.Instance.GetComponentsInChildren<UnityEngine.UI.Selectable>(true)) s.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
             }

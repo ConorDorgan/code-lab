@@ -21,3 +21,8 @@ obj/
 # Blender scratch output
 art/previews/check/
 __pycache__/
+
+# Models put in through the model workshop. They may be someone else's work, and this repository is public.
+/workshop/
+/unity/Assets/Workshop/
+/unity/Assets/Workshop.meta
