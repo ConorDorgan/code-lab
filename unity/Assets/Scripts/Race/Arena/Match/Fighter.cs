@@ -10,7 +10,6 @@ namespace FootRace
     public sealed class Fighter : IGunTarget
     {
         private const float Tick = (float)CourseRun.Tick;
-        private const float RaiseTime = 0.16f;  // seconds to raise or lower the sights
         private const float AimedSpeed = 0.75f; // running, with them up
         private const float LowerRate = 13;
 
@@ -37,6 +36,9 @@ namespace FootRace
         public float Yaw, Pitch;
         /// <summary>How far up the sights are, 0 to 1.</summary>
         public float Aimed { get; private set; }
+        private float _aimedWas;
+        /// <summary>The same part of the way from the last tick to this one, for drawing.</summary>
+        public float AimedAt(float part) => _aimedWas + (Aimed - _aimedWas) * part;
 
         public readonly List<HeldGun> Guns = new List<HeldGun>(2);
         public HeldGun Held => Guns.Count > 0 ? Guns[_inHand] : null;
@@ -74,7 +76,8 @@ namespace FootRace
         public Vector3 Way => Eyes.Way(Yaw, Pitch, Held?.Kick ?? Flat.Zero);
         public Vector3 Middle => Position + Vector3.UnitY * (Tall / 2);
         public Flat Ahead => new Flat((float)Math.Sin(Yaw), (float)Math.Cos(Yaw));
-        public float Zoom => Held == null ? 1 : (float)Math.Pow(Held.Gun.Zoom, Aimed * Aimed * (3 - 2 * Aimed));
+        public float Zoom => ZoomAt(Aimed);
+        public float ZoomAt(float aimed) => Held == null ? 1 : (float)Math.Pow(Held.Gun.Zoom, aimed * aimed * (3 - 2 * aimed));
         public bool Scoped => Held != null && Held.Gun.Scope && Aimed > 0.8f;
 
         // Who has hurt them lately, for assists and falls.
@@ -101,9 +104,11 @@ namespace FootRace
         }
 
         /// <summary>right and down in radians on the screen, before the sights slow it.</summary>
-        public void Turn(float right, float down)
+        public void Turn(float right, float down) => Turn(right, down, Zoom);
+
+        internal void Turn(float right, float down, float zoom)
         {
-            float share = 1 / Zoom;
+            float share = 1 / zoom;
             Yaw = (float)Math.IEEERemainder(Yaw + right * share, 2 * Math.PI);
             Pitch = Math.Clamp(Pitch - down * share, -Eyes.MostPitch, Eyes.MostPitch);
         }
@@ -111,10 +116,12 @@ namespace FootRace
         /// <summary>Hands them these and nothing else.</summary>
         public void Arm(GunDef first, GunDef second = null)
         {
+            var had = Held;
             Guns.Clear();
             if (first != null) Guns.Add(new HeldGun(first));
             if (second != null) Guns.Add(new HeldGun(second));
             _inHand = 0;
+            Held?.TakeOver(had);
             Changes++;
             _arena.Handed(this, first, second, false);
         }
@@ -122,8 +129,10 @@ namespace FootRace
         /// <summary>Picks a gun up in place of the second one, and holds it.</summary>
         public void Take(GunDef gun)
         {
-            if (Guns.Count > 1) Guns[1] = new HeldGun(gun);
-            else Guns.Add(new HeldGun(gun));
+            var taken = new HeldGun(gun);
+            taken.TakeOver(Held);
+            if (Guns.Count > 1) Guns[1] = taken;
+            else Guns.Add(taken);
             _inHand = Guns.Count - 1;
             Changes++;
             _arena.Handed(this, gun, null, true);
@@ -144,8 +153,9 @@ namespace FootRace
         public void Switch()
         {
             if (Guns.Count < 2) return;
+            Spare.TakeOver(Held);
             _inHand = 1 - _inHand;
-            Aimed = 0;
+            Aimed = _aimedWas = 0;
             Changes++;
         }
 
@@ -154,7 +164,8 @@ namespace FootRace
         {
             var held = Held;
             bool up = wants && held != null && held.Gun.Zoom > 1 && held.Reloading <= 0 && IsAlive && (Body.Motor.State == RunnerState.Normal || Body.Motor.State == RunnerState.WallRunning);
-            Aimed = Math.Clamp(Aimed + (up ? 1 : -1) * Tick / RaiseTime, 0, 1);
+            _aimedWas = Aimed;
+            Aimed = Math.Clamp(Aimed + (up ? 1 : -1) * Tick / (held?.Gun.RaiseTime ?? 0.16f), 0, 1);
             Body.AimSpeed = (held?.Gun.MoveShare ?? 1) * (1 + (AimedSpeed - 1) * Aimed);
             Body.Sight = Ahead;
         }

@@ -86,6 +86,13 @@ namespace FootRace
             return Damage * (1 + (FallShare - 1) * far);
         }
 
+        /// <summary>Seconds to raise or lower the sights. Light guns are quicker.</summary>
+        public float RaiseTime => Kind switch
+        {
+            GunKind.Pistol => 0.15f, GunKind.Smg => 0.16f, GunKind.Shotgun => 0.17f, GunKind.Rifle => 0.2f,
+            GunKind.Sniper => Scope ? 0.27f : 0.22f, GunKind.Heavy => 0.27f, GunKind.Launcher => 0.22f, _ => 0.19f
+        };
+
         /// <summary>Bots do well to fight about this far away.</summary>
         public float BestRange => Kind == GunKind.Melee ? 1.5f : Math.Clamp(FallStart * 0.7f, 5, 35);
 

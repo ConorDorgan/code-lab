@@ -20,6 +20,7 @@ namespace FootRace
         }
 
         private const int Most = 160, Corners = 8;
+        private const float Small = 0.3f, WideShare = 0.045f, ThickShare = 0.008f; // small ones look no bigger than this share of how far off they are, so none hides what's being shot at
 
         /// <summary>Everything of one colour. The oldest makes room when it's full.</summary>
         private sealed class Batch
@@ -137,6 +138,7 @@ namespace FootRace
             if (s.Shape == Shape.Disc || s.Shape == Shape.Mark)
             {
                 float size = s.Shape == Shape.Mark ? s.Size * Mathf.Clamp01((1 - t) * 6) : (s.Size + s.Grows * t) * (1 - t * t);
+                if (s.Shape == Shape.Disc && s.Size < Small) size = Mathf.Min(size, Vector3.Distance(eye, s.At) * WideShare);
                 if (s.Shape == Shape.Mark)
                 {
                     right = Vector3.Cross(s.Way, Mathf.Abs(s.Way.y) > 0.9f ? Vector3.forward : Vector3.up).normalized;
@@ -150,9 +152,10 @@ namespace FootRace
             float thick = s.Size;
             if (s.Shape == Shape.Streak)
             {
-                a = s.At - s.Way * 0.035f;
+                float far = Vector3.Distance(eye, s.At);
+                a = s.At - s.Way * Mathf.Min(0.035f, far * 0.012f);
                 b = s.At;
-                thick *= 1 - t;
+                thick = Mathf.Min(thick, far * ThickShare) * (1 - t);
             }
             else if (s.Grows > 0) { a = s.At; b = s.At + s.Way; thick *= 1 - t * t; }
             else

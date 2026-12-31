@@ -10,6 +10,8 @@ namespace FootRace
         public float Aimed;     // sights, 0 to 1
         public float Speed;     // metres per second along the ground
         public float Rising;    // and upwards
+        public float Stride;    // where they are in their run, in radians: two steps to a whole turn
+        public float Running;   // and how much of a run it is, 0 to about 1
         public bool Grounded, Sliding;
         public Vector2 Turned;  // degrees the view turned this frame, right and down
     }
@@ -33,14 +35,18 @@ namespace FootRace
         /// <summary>Where the end of the barrel is drawn.</summary>
         public Vector3 Barrel => _model != null && _shown ? _model.Muzzle : transform.position + transform.forward * 0.4f - transform.up * 0.08f;
 
-        /// <summary>Something pulled back to its place that swings past it a little.</summary>
+        /// <summary>How far back the last shots have thrown it, in metres, and round, in degrees. The camera feels a little of both.</summary>
+        public float Thump => _shown ? _back.At : 0;
+        public float Twist => _shown ? _roll.At : 0;
+
+        /// <summary>Something pulled to its place that swings past it a little. `quick` is how fast, in radians a second; `calm` 1 doesn't swing past at all.</summary>
         private struct Spring
         {
             public float At, Speed;
 
-            public void Step(float dt, float pull, float drag)
+            public void Step(float dt, float quick, float calm, float to = 0)
             {
-                Speed += (-pull * At - drag * Speed) * dt;
+                Speed += (quick * quick * (to - At) - 2 * calm * quick * Speed) * dt;
                 At += Speed * dt;
             }
         }
@@ -61,8 +67,13 @@ namespace FootRace
         private HeldGun _held;
         private bool _shown = true, _wasGrounded = true;
         private Color _sleeve = new Color(1, 0.35f, 0.31f), _skin = new Color(0.95f, 0.71f, 0.55f);
-        private Spring _back, _up, _roll, _dip;
-        private float _drawn, _stride, _swayRight, _swayDown, _slide, _lag, _fell, _breath;
+        private const float Substep = 1 / 480f;
+        private const float Behind = 0.125f, MostRight = 6.5f, MostDown = 5; // the share of a turn it's left behind by at first, and most degrees
+        private const float RunsAfter = 0.35f;                               // seconds after a shot before it's carried for running again
+        private Spring _back, _up, _roll, _yaw, _dip, _swayRight, _swayDown, _slides, _lag, _slap;
+        private float _drawn, _walk, _runs, _fell, _breath, _far;
+        private Vector3 _reloadAt, _reloadTurn, _leftAt;
+        private bool _slapped;
         private int _nextCase, _side = 1;
 
         /// <summary>The player's sleeves and skin.</summary>
@@ -152,27 +163,36 @@ namespace FootRace
             var at = Vector3.Lerp(carry, raised, aim);
             var turn = Quaternion.identity;
 
-            // Breathing and walking.
+            // Breathing, and swinging from side to side in a flat figure of eight with each pair of steps.
             _breath += dt;
-            float walk = pose.Grounded && !pose.Sliding ? Mathf.Clamp01(pose.Speed / 8) : 0, calm = Mathf.Lerp(0.12f, 1, hip);
-            at += new Vector3(Mathf.Sin(_stride) * 0.012f, -Mathf.Abs(Mathf.Cos(_stride)) * 0.014f, 0) * (walk * calm);
-            at.y += Mathf.Sin(_breath * 1.7f) * 0.0022f * calm;
-            turn *= Quaternion.Euler(0, 0, Mathf.Sin(_stride) * 1.3f * walk * calm);
+            float calm = Mathf.Lerp(0.06f, 1, hip), swing = _walk * calm, across = Mathf.Sin(pose.Stride), down = Mathf.Sin(pose.Stride * 2 - 0.5f);
+            at += new Vector3(across * 0.011f, down * 0.0055f, 0) * swing;
+            turn *= Quaternion.Euler(down * 0.5f * swing, across * 0.9f * swing, across * -1.1f * swing);
+            at += new Vector3(Mathf.Sin(_breath * 0.8f) * 0.0012f, Mathf.Sin(_breath * 1.6f) * 0.002f, 0) * calm;
+            // Tucked in while running flat out, and straight back out to fire.
+            float runs = _runs * hip;
+            at += new Vector3(-0.012f, -0.016f, -0.015f) * runs;
+            turn *= Quaternion.Euler(3 * runs, -7 * runs, 7 * runs);
+            // It comes up to the eye in a curve rather than a straight line.
+            float curve = Mathf.Sin(aim * Mathf.PI);
+            at += new Vector3(0.006f, -0.012f, 0) * curve;
+            turn *= Quaternion.Euler(0, 0, -5 * curve);
 
             // Lagging behind turns, jumps and landings, and tilting in a slide.
-            turn *= Quaternion.Euler(-_swayDown * Mathf.Lerp(0.15f, 1, hip), -_swayRight * Mathf.Lerp(0.15f, 1, hip), _swayRight * 0.8f * hip);
-            at += new Vector3(-_swayRight * 0.0035f, _swayDown * 0.003f, 0) * hip;
-            at.y += (_lag + _dip.At) * Mathf.Lerp(0.2f, 1, hip);
-            turn *= Quaternion.Euler(_lag * -70 * hip, 0, _slide * 17 * hip);
-            at += new Vector3(-0.03f, -0.025f, 0) * (_slide * hip);
+            float right = Soft(_swayRight.At, MostRight), lower = Soft(_swayDown.At, MostDown), share = Mathf.Lerp(0.08f, 1, hip), slide = _slides.At;
+            turn *= Quaternion.Euler(-lower * share, -right * share, right * 0.8f * hip);
+            at += new Vector3(-right * 0.0035f, lower * 0.003f, 0) * hip;
+            at.y += (_lag.At + _dip.At) * Mathf.Lerp(0.12f, 1, hip);
+            turn *= Quaternion.Euler(_lag.At * -70 * hip, 0, slide * 17 * hip);
+            at += new Vector3(-0.03f, -0.025f, 0) * (slide * hip);
 
             // The kick. With the sights up it goes straight back, so they stay on what's being aimed at.
             at.z -= _back.At;
-            turn *= Quaternion.Euler(-_up.At * Mathf.Lerp(0.22f, 1, hip), 0, _roll.At * Mathf.Lerp(0.3f, 1, hip));
-            if (gun.ChargeTime > 0 && _held.Charge > 0) at += Random.insideUnitSphere * (0.0035f * _held.Charge * _held.Charge) + Vector3.back * (0.03f * _held.Charge);
-            if (gun.SpinUp > 0) at += Random.insideUnitSphere * (0.0014f * _held.Spin);
+            turn *= Quaternion.Euler(-_up.At * Mathf.Lerp(0.22f, 1, hip), _yaw.At * Mathf.Lerp(0.15f, 1, hip), _roll.At * Mathf.Lerp(0.3f, 1, hip));
+            if (gun.ChargeTime > 0) at += Hum(53) * (0.003f * _held.Charge * _held.Charge) + Vector3.back * (0.03f * _held.Charge);
+            if (gun.SpinUp > 0) at += Hum(71) * (0.0011f * _held.Spin);
 
-            Reload(gun, ref at, ref turn);
+            Reload(gun, ref at, ref turn, dt);
             if (melee) Swing(ref at, ref turn);
 
             // Up from below when it's taken out, a little too far and back.
@@ -185,7 +205,7 @@ namespace FootRace
             at.z = Mathf.Max(at.z, _model.Back + Mathf.Lerp(0.04f, Nearest, aim));
             _rig.localPosition = at;
             _rig.localRotation = turn;
-            PlaceLeft(gun);
+            PlaceLeft(gun, dt);
             DrawCases(dt);
         }
 
@@ -196,7 +216,11 @@ namespace FootRace
             _model = Model(held.Gun);
             _model.Show(held);
             _drawn = 0;
-            _back = _up = _roll = default;
+            _back = _up = _roll = _yaw = _slap = default;
+            _reloadAt = _reloadTurn = Vector3.zero;
+            _far = 0;
+            _slapped = false;
+            _leftAt = RestLeft(held.Gun);
         }
 
         /// <summary>
@@ -220,66 +244,91 @@ namespace FootRace
         private void Fired(GunDef gun)
         {
             _side = -_side;
-            _back.Speed += 1.15f * gun.Shove;
-            _up.Speed += 75 * gun.Shove;
-            _roll.Speed += _side * 42 * gun.Shove;
+            // Hard and at once, then smoothly home.
+            _back.Speed += 1.75f * gun.Shove;
+            _up.Speed += 105 * gun.Shove;
+            _roll.Speed += _side * 56 * gun.Shove;
+            _yaw.Speed += Random.Range(-26f, 26) * gun.Shove;
+            _runs = 0;
             if (gun.Shells) Eject(gun);
         }
 
         private void Settle(GunPose pose, float dt)
         {
-            float turnedRight = dt > 0 ? pose.Turned.x / dt : 0, turnedDown = dt > 0 ? pose.Turned.y / dt : 0, soon = 1 - Mathf.Exp(-13 * dt);
-            _swayRight += (Mathf.Clamp(turnedRight * 0.017f, -6, 6) - _swayRight) * soon;
-            _swayDown += (Mathf.Clamp(turnedDown * 0.017f, -5, 5) - _swayDown) * soon;
-            _slide += ((pose.Sliding ? 1 : 0) - _slide) * (1 - Mathf.Exp(-11 * dt));
-            _lag += ((pose.Grounded ? 0 : Mathf.Clamp(-pose.Rising * 0.0045f, -0.035f, 0.05f)) - _lag) * (1 - Mathf.Exp(-9 * dt));
+            // It's left behind by however far the view has turned, and a spring brings it along. How fast the mouse says it's going jumps about from frame to
+            // frame, but how far it's gone doesn't, so this is smooth with any mouse at any frame rate.
+            _swayRight.At = Mathf.Clamp(_swayRight.At + pose.Turned.x * Behind, -3 * MostRight, 3 * MostRight);
+            _swayDown.At = Mathf.Clamp(_swayDown.At + pose.Turned.y * Behind, -3 * MostDown, 3 * MostDown);
+            _walk += (pose.Running - _walk) * (1 - Mathf.Exp(-9 * dt));
+            bool runs = pose.Grounded && !pose.Sliding && pose.Speed > 6.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _held.Reloading <= 0 && _held.Spin <= 0 && _held.Charge <= 0;
+            _runs += ((runs ? 1 : 0) - _runs) * (1 - Mathf.Exp(-(runs ? 7 : 16) * dt));
+            float lag = pose.Grounded ? 0 : Mathf.Clamp(-pose.Rising * 0.0045f, -0.035f, 0.05f);
             if (pose.Grounded && !_wasGrounded) _dip.Speed -= Mathf.Clamp(_fell * 0.055f, 0, 0.9f);
             _wasGrounded = pose.Grounded;
             _fell = pose.Grounded ? 0 : -pose.Rising;
-            if (pose.Grounded) _stride = Mathf.Repeat(_stride + pose.Speed * dt * 1.35f, Mathf.PI * 2);
 
-            for (int i = 0; i < 6; i++) // small steps, so stiff springs behave at any frame rate
+            int steps = Mathf.Max(1, Mathf.CeilToInt(dt / Substep)); // small ones, so stiff springs behave the same at any frame rate
+            for (int i = 0; i < steps; i++)
             {
-                _back.Step(dt / 6, 380, 24);
-                _up.Step(dt / 6, 300, 20);
-                _roll.Step(dt / 6, 260, 17);
-                _dip.Step(dt / 6, 190, 19);
+                float t = dt / steps;
+                _back.Step(t, 27, 0.72f);
+                _up.Step(t, 24, 0.62f);
+                _roll.Step(t, 21, 0.5f);
+                _yaw.Step(t, 21, 0.6f);
+                _slap.Step(t, 26, 0.6f);
+                _dip.Step(t, 14, 0.65f);
+                _swayRight.Step(t, 13, 0.8f);
+                _swayDown.Step(t, 13, 0.8f);
+                _slides.Step(t, 13, 0.75f, pose.Sliding ? 1 : 0);
+                _lag.Step(t, 12, 0.8f, lag);
             }
         }
 
-        private void Reload(GunDef gun, ref Vector3 at, ref Quaternion turn)
+        /// <summary>Close to what it's given while small, and never past the most.</summary>
+        private static float Soft(float at, float most) => most * (float)System.Math.Tanh(at / most);
+
+        /// <summary>Trembling, in smooth waves: a new random place each frame would look like a fault.</summary>
+        private Vector3 Hum(float speed) => new Vector3(Mathf.Sin(_breath * speed), Mathf.Sin(_breath * speed * 1.31f + 1), Mathf.Sin(_breath * speed * 0.77f + 2));
+
+        /// <summary>Each part of a reload says where it wants the gun, and the gun goes there smoothly.</summary>
+        private void Reload(GunDef gun, ref Vector3 at, ref Quaternion turn, float dt)
         {
-            float busy = Mathf.SmoothStep(0, 1, _model.Busy), far = _held.Reloading;
-            if (busy <= 0) return;
-            switch (gun.Reload)
-            {
-                case ReloadStyle.Magazine:
-                    float slap = far > 0.70f ? Mathf.Clamp01(1 - (far - 0.70f) / 0.12f) : 0; // as it goes home
-                    at += new Vector3(-0.045f, 0.035f + 0.03f * slap, -0.02f) * busy;
-                    turn *= Quaternion.Euler(-13 * busy - 6 * slap, 9 * busy, -24 * busy);
-                    break;
-                case ReloadStyle.Shells:
-                    float push = Mathf.Clamp01(1 - far * 5);
-                    at += new Vector3(-0.04f, -0.02f + 0.012f * push, 0.015f * push) * busy;
-                    turn *= Quaternion.Euler(-16 * busy, 10 * busy, 26 * busy);
-                    break;
-                case ReloadStyle.Break:
-                    at += new Vector3(-0.05f, 0.0f, 0) * busy;
-                    turn *= Quaternion.Euler(-26 * busy, 0, -12 * busy);
-                    break;
-                case ReloadStyle.Cylinder:
-                    at += new Vector3(-0.05f, 0.03f, 0) * busy;
-                    turn *= Quaternion.Euler(-24 * busy, 12 * busy, 34 * busy);
-                    break;
-                case ReloadStyle.Hopper:
-                    at += new Vector3(-0.03f, -0.07f, 0.03f) * busy + Vector3.up * (0.008f * Mathf.Sin(far * 60) * busy);
-                    turn *= Quaternion.Euler(11 * busy, 0, (-9 + 4 * Mathf.Sin(far * 45)) * busy);
-                    break;
-                case ReloadStyle.Shake:
-                    at += new Vector3(-0.04f, 0.045f * Mathf.Sin(far * 44), 0) * busy;
-                    turn *= Quaternion.Euler(-20 * busy, 0, 20 * busy + 9 * Mathf.Sin(far * 44) * busy);
-                    break;
-            }
+            float busy = Mathf.SmoothStep(0, 1, _model.Busy), far = _model.Reloading;
+            Vector3 to = Vector3.zero, angle = Vector3.zero;
+            bool again = far < _far - 0.3f; // the next round is going in
+            if (busy > 0)
+                switch (gun.Reload)
+                {
+                    case ReloadStyle.Magazine:
+                        bool home = far > 0.70f;
+                        if (home && !_slapped) _slap.Speed += 1.2f; // it's knocked home
+                        _slapped = home;
+                        (to, angle) = (new Vector3(-0.045f, 0.035f, -0.02f), new Vector3(-13, 9, -24));
+                        break;
+                    case ReloadStyle.Shells:
+                        if (again) _slap.Speed += 0.5f;
+                        (to, angle) = (new Vector3(-0.04f, -0.02f, 0), new Vector3(-16, 10, 26));
+                        break;
+                    case ReloadStyle.Break:
+                        (to, angle) = (new Vector3(-0.05f, 0, 0), new Vector3(-26, 0, -12));
+                        break;
+                    case ReloadStyle.Cylinder:
+                        if (again) _slap.Speed += 0.35f;
+                        (to, angle) = (new Vector3(-0.05f, 0.03f, 0), new Vector3(-24, 12, 34));
+                        break;
+                    case ReloadStyle.Hopper:
+                        (to, angle) = (new Vector3(-0.03f, -0.07f + 0.008f * Mathf.Sin(far * 45), 0.03f), new Vector3(11, 0, -9 + 4 * Mathf.Sin(far * 45)));
+                        break;
+                    case ReloadStyle.Shake:
+                        (to, angle) = (new Vector3(-0.04f, 0.045f * Mathf.Sin(far * 44), 0), new Vector3(-20, 0, 20 + 9 * Mathf.Sin(far * 44)));
+                        break;
+                }
+            _far = far;
+            float soon = 1 - Mathf.Exp(-24 * dt);
+            _reloadAt += (to * busy - _reloadAt) * soon;
+            _reloadTurn += (angle * busy - _reloadTurn) * soon;
+            at += _reloadAt + Vector3.up * _slap.At;
+            turn *= Quaternion.Euler(_reloadTurn) * Quaternion.Euler(-200 * _slap.At, 0, 0);
         }
 
         /// <summary>Back over the shoulder for an instant, then down across the view.</summary>
@@ -293,10 +342,10 @@ namespace FootRace
         }
 
         /// <summary>The left hand holds the front, or helps with the reload.</summary>
-        private void PlaceLeft(GunDef gun)
+        private void PlaceLeft(GunDef gun, float dt)
         {
-            float busy = Mathf.SmoothStep(0, 1, _model.Busy), far = _held.Reloading;
-            Vector3 rest = gun.TwoHanded ? _model.Hold : new Vector3(-0.10f, -0.42f, -0.10f), to = rest;
+            float busy = Mathf.SmoothStep(0, 1, _model.Busy), far = _model.Reloading;
+            Vector3 rest = RestLeft(gun), to = rest;
             bool shown = gun.TwoHanded || busy > 0.02f;
             if (_left.gameObject.activeSelf != shown) _left.gameObject.SetActive(shown);
             if (!shown) return;
@@ -311,8 +360,13 @@ namespace FootRace
                     case ReloadStyle.Hopper: to = new Vector3(-0.13f, 0.16f + 0.05f * Mathf.Sin(far * 30), 0); break;
                     default: to = _model.Hold; break;
                 }
-            _left.localPosition = Vector3.Lerp(rest, to, busy);
+            // Straight there when it's holding the gun, so it never slips.
+            to = Vector3.Lerp(rest, to, busy);
+            _leftAt = busy > 0 ? Vector3.Lerp(_leftAt, to, 1 - Mathf.Exp(-28 * dt)) : to;
+            _left.localPosition = _leftAt;
         }
+
+        private Vector3 RestLeft(GunDef gun) => gun.TwoHanded ? _model.Hold : new Vector3(-0.10f, -0.42f, -0.10f);
 
         private string _pumpOf;
         private Vector3 _pumpRest;

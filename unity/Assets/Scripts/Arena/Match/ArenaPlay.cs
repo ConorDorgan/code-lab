@@ -15,6 +15,7 @@ namespace FootRace
     {
         private const float Tick = Arena.Tick, LongestFrame = 0.1f;
         private const float NearEye = 0.05f;                        // the near plane, so the gun in view stays out of walls
+        private const float ThumpIn = 26, ThumpRound = 0.12f;       // degrees narrower for each metre the gun goes back, and the share of its roll
         private const float Rush = 11;                              // most degrees the view widens by
         private const float ResultsAfter = 2.6f, FallTime = 0.45f;  // seconds until the results, and for the camera to leave a beaten player's eyes
         private const float Outlined = 14;                          // metres: further off, or behind something, outlines would be clutter
@@ -182,7 +183,7 @@ namespace FootRace
             var turn = Controls.TakeTurn();
             var you = Arena.You;
             if (you.IsAlive && Arena.Now != Arena.Stage.Over) Arena.Aim.Turn(turn.x, turn.y);
-            _turned = turn * (Mathf.Rad2Deg / you.Zoom);
+            _turned += turn * (Mathf.Rad2Deg / Arena.Aim.Zoom);
 
             if (_friends != null) _part = _friends.Run(Step);
             else
@@ -333,7 +334,7 @@ namespace FootRace
             var aim = Arena.Aim;
             var feet = Rules(_you.Shown);
             aim.Head.Calm = !ArenaPrefs.HeadBob;
-            aim.Follow(feet, dt, _cuts != you.Body.Respawns);
+            aim.Follow(feet, dt, _cuts != you.Body.Respawns, _part);
             _cuts = you.Body.Respawns;
             bool over = Arena.Now == Arena.Stage.Over;
             float view = Place(aim, feet, over, dt);
@@ -341,9 +342,11 @@ namespace FootRace
             // The view widens past running speed, so slides and hops feel as fast as they are.
             var going = you.Velocity;
             float fast = Mathf.InverseLerp(1.08f, Mover.MostSpeed, Mathf.Sqrt(going.X * going.X + going.Z * going.Z) / you.Body.Motor.Stats.MoveSpeed);
-            _rush = Mathf.Lerp(_rush, fast * (1 - you.Aimed) * Comfort.Shake, 1 - Mathf.Exp(-dt * 6));
-            Camera.fieldOfView = Eyes.Zoomed(view + Rush * _rush, you.IsAlive && !over ? you.Zoom : 1);
-            Camera.transform.rotation *= Shake.Turn(dt, Mathf.Lerp(1, 0.3f, you.Aimed) / you.Zoom);
+            _rush = Mathf.Lerp(_rush, fast * (1 - aim.Aimed) * Comfort.Shake, 1 - Mathf.Exp(-dt * 6));
+            // Each shot thumps the whole view a little: in and round, about the middle, so the crosshair stays on what it's on.
+            float thump = aim.FirstPerson && you.IsAlive && !over ? Comfort.Shake : 0;
+            Camera.fieldOfView = Eyes.Zoomed(view + Rush * _rush - Gun.Thump * ThumpIn * thump, you.IsAlive && !over ? aim.Zoom : 1);
+            Camera.transform.rotation *= Quaternion.Euler(0, 0, Gun.Twist * ThumpRound * thump) * Shake.Turn(dt, Mathf.Lerp(1, 0.3f, aim.Aimed) / aim.Zoom);
 
             _tumbles.Late(_part, dt);
             DrawGun(you, aim, over, dt);
@@ -402,7 +405,7 @@ namespace FootRace
                 var v = you.Velocity;
                 Gun.Draw(new GunPose
                 {
-                    Held = you.Held, Aimed = you.Aimed, Speed = Mathf.Sqrt(v.X * v.X + v.Z * v.Z), Rising = v.Y,
+                    Held = you.Held, Aimed = aim.Aimed, Stride = aim.Head.Stride, Running = aim.Head.Running, Speed = Mathf.Sqrt(v.X * v.X + v.Z * v.Z), Rising = v.Y,
                     Grounded = you.Body.Standing != null, Sliding = you.Body.Motor.IsSliding, Turned = _turned
                 }, dt);
             }

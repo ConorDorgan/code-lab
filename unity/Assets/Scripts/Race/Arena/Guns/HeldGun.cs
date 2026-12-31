@@ -29,6 +29,9 @@ namespace FootRace
         /// Degrees the view is thrown off, up (X) and to the right (Y). It settles by itself, so it's added to where the player looks and never written into it.
         /// </summary>
         public Vector2 Kick { get; private set; }
+        private Vector2 _kickWas;
+        /// <summary>The same part of the way from the last tick to this one, for drawing. Ticks are further apart than frames, so Kick itself moves in jumps.</summary>
+        public Vector2 KickAt(float part) => Vector2.Lerp(_kickWas, Kick, part);
         /// <summary>Degrees either side of the aim right now: a shot lands anywhere in that circle. 0 with the sights up, except for guns with many pellets.</summary>
         public float Spread { get; private set; }
         /// <summary>How well charged the last shot was, 0 to 1. Always 1 for guns that don't charge.</summary>
@@ -61,6 +64,7 @@ namespace FootRace
         public int Step(Trigger trigger, double now)
         {
             Sound = null;
+            _kickWas = Kick;
             Settle(now);
             Spread = SpreadFor(trigger);
             if (trigger.Pressed) _pressed = now;
@@ -219,6 +223,15 @@ namespace FootRace
         {
             if (!Gun.Endless && Rounds > 0) Rounds--;
             Shots++;
+        }
+
+        /// <summary>Comes to hand in place of another, whose kick carries on from where it was, so the view doesn't jump.</summary>
+        internal void TakeOver(HeldGun other)
+        {
+            if (other == null || other == this) return;
+            Kick = other.Kick;
+            _kickWas = other._kickWas;
+            _thrown = other.Kick = other._kickWas = other._thrown = Vector2.Zero;
         }
 
         /// <summary>Full again, for modes that hand out bullets.</summary>

@@ -31,12 +31,14 @@ namespace FootRace
         private readonly float _perMetre;
         private HeldGun _held;
         private int _shots;
-        private float _since = 99, _turned, _clock, _busy, _flashing;
+        private float _since = 99, _turned, _clock, _busy, _flashing, _reload;
 
         /// <summary>Seconds since its last shot.</summary>
         public float Since => _since;
         /// <summary>How far into a reload's pose it is, 0 to 1. Unlike HeldGun.Reloading it doesn't start again for every round.</summary>
         public float Busy => _busy;
+        /// <summary>HeldGun.Reloading, moving every frame rather than once a tick.</summary>
+        public float Reloading => _reload;
         /// <summary>Where the end of the barrel is drawn.</summary>
         public Vector3 Muzzle => Root.TransformPoint(MuzzleAt);
 
@@ -104,6 +106,7 @@ namespace FootRace
             _shots = held.Shots;
             _since = 99;
             _busy = 0;
+            _reload = held.Reloading;
             _flashing = 0;
             if (_flash) _flash.gameObject.SetActive(false);
             Root.gameObject.SetActive(true);
@@ -120,6 +123,8 @@ namespace FootRace
             _since = fired > 0 ? 0 : _since + dt;
             _clock += dt;
             _busy = Mathf.MoveTowards(_busy, _held.Reloading > 0 ? 1 : 0, dt / 0.16f);
+            float real = _held.Reloading, next = _reload + dt / Gun.ReloadTime;
+            _reload = real <= 0 || Mathf.Abs(real - next) > 0.3f ? real : Mathf.Min(1, Mathf.Lerp(next, real, 1 - Mathf.Exp(-10 * dt)));
             float rate = Gun.Mode == FireMode.Burst ? Gun.BurstRate : Gun.Rate;
             _turned += dt * (Gun.SpinUp > 0 ? _held.Spin * 1500 : Mathf.Clamp01(1 - _since * 2.5f) * 720);
             for (int i = 0; i < _parts.Count; i++) Move(_parts[i], rate);
@@ -149,7 +154,7 @@ namespace FootRace
 
         private void Move(Part p, float rate)
         {
-            float gap = 1 / rate, quick = Mathf.Min(gap * 0.9f, 0.14f), reload = _held.Reloading;
+            float gap = 1 / rate, quick = Mathf.Min(gap * 0.9f, 0.14f), reload = _reload;
             var by = Vector3.zero;
             var turn = Quaternion.identity;
             bool shown = true;

@@ -11,7 +11,7 @@ namespace FootRace
     public sealed class PlayerControls : MonoBehaviour
     {
         private const float Turn = 0.0022f; // radians per pixel
-        private const float Settle = 0.1f, Jolt = 600; // the mouse can jump just after it's captured
+        private const float Settle = 0.1f, Settled = 0.5f, Jolt = 600; // the mouse can jump just after it's captured. Later, a big move is a real flick.
 
         public bool Playing { get; private set; }
 
@@ -81,7 +81,7 @@ namespace FootRace
             _wheel |= mouse.scroll.ReadValue().y != 0;
             if (Time.unscaledTime - _capturedAt < Settle) return;
             var moved = mouse.delta.ReadValue();
-            if (Mathf.Abs(moved.x) + Mathf.Abs(moved.y) >= Jolt) return;
+            if (Mathf.Abs(moved.x) + Mathf.Abs(moved.y) >= Jolt && Time.unscaledTime - _capturedAt < Settled) return;
             _use |= mouse.leftButton.wasPressedThisFrame;
             _turn += new Vector2(moved.x, -moved.y) * (Turn * Comfort.MouseSpeed);
         }

@@ -40,6 +40,8 @@ namespace FootRace
         private float _time;
 
         public void Add(float amount) => Amount = Mathf.Min(1, Amount + amount);
+        /// <summary>At least this shaken. Unlike Add, many small knocks in a row don't build up.</summary>
+        public void Raise(float amount) => Amount = Mathf.Max(Amount, amount);
         public void Clear() => Amount = 0;
 
         public Quaternion Turn(float dt, float strength)

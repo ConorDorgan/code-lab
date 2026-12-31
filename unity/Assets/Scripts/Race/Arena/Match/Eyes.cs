@@ -68,7 +68,7 @@ namespace FootRace
     public sealed class Head
     {
         private const float DipRate = 13, StepRate = 13, MostStep = 0.35f, LeanRate = 9;
-        private const float Bob = 0.02f, Strides = 1.25f;                   // metres, and radians for each metre run
+        private const float Bob = 0.007f, Strides = 1.25f;                  // metres, and radians for each metre run. The gun in view does most of the moving.
         private const float DipFrom = 9, DipShare = 0.075f, MostDip = 1.7f; // landings slower than this don't show
         private const float Stiff = 190, Damp = 20;
         private const float Strafe = 1.1f, Wall = 6, Slide = 1.6f;          // degrees
@@ -80,6 +80,10 @@ namespace FootRace
         public float Lean { get; private set; }
         /// <summary>How far above the feet the eyes are.</summary>
         public float Up { get; private set; } = Eyes.Up;
+
+        /// <summary>Where they are in their run, in radians: two steps to a whole turn. And how much of a run it is, from 0 when still or off the ground.</summary>
+        public float Stride => _stride;
+        public float Running => _bob;
 
         private float _low, _step, _dip, _dipping, _stride, _falling, _was, _bob;
         private bool _stood;

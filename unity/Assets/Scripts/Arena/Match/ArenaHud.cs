@@ -324,10 +324,17 @@ namespace FootRace
             if (!cross) return;
             float wide = held == null ? 0 : Mathf.Tan(held.Spread * Mathf.Deg2Rad) / Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2) * size.y / 2;
             _wide = Mathf.Lerp(_wide, wide, 1 - Mathf.Exp(-Time.deltaTime * CrossRate));
-            Circle.alpha = held == null || held.Gun.Kind == GunKind.Melee ? 0 : held.Gun.Pellets > 1 ? 1 : 1 - you.Aimed;
+            Circle.alpha = held == null || held.Gun.Kind == GunKind.Melee ? 0 : held.Gun.Pellets > 1 ? 1 : 1 - _arena.Aim.Aimed;
             ((RectTransform)Circle.transform).sizeDelta = Vector2.one * (2 * _wide / CircleShare);
-            float gap = _wide + 6 - 2 * you.Aimed;
-            foreach (var tick in Ticks) if (tick.gameObject.activeSelf != (held != null)) tick.gameObject.SetActive(held != null);
+            float gap = _wide + 6 - 2 * _arena.Aim.Aimed;
+            // Down the sights only the dot is left, which is exactly where shots go.
+            float lines = held == null ? 0 : _arena.Aim.FirstPerson && held.Gun.Pellets == 1 ? 1 - Mathf.Clamp01(_arena.Aim.Aimed * 1.6f) : 1;
+            foreach (var tick in Ticks)
+            {
+                if (tick.gameObject.activeSelf != lines > 0) tick.gameObject.SetActive(lines > 0);
+                if (!tick.TryGetComponent(out CanvasGroup see)) see = tick.gameObject.AddComponent<CanvasGroup>();
+                see.alpha = lines;
+            }
             Ticks[0].anchoredPosition = new Vector2(0, gap + 12);
             Ticks[1].anchoredPosition = new Vector2(0, -gap - 12);
             Ticks[2].anchoredPosition = new Vector2(-gap - 12, 0);

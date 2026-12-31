@@ -24,6 +24,11 @@ First person by default; `V` switches to third person and back.
 - **Hip fire lands anywhere in a circle, drawn around the crosshair.** It widens with speed and in the air, and shrinks when standing still, more when crouched. Aiming down
   sights hits the exact middle, except with the two shotguns. The numbers are each gun's `HipSpread`, `MoveSpread`, `AirSpread` and `AimSpread`; `HeldGun.SpreadFor` puts them together,
   and the ring on the HUD is drawn from the same answer.
+- **Nothing drawn may move only once a tick.** The match runs 60 times a second and screens don't, so the first person view uses values part of the way between ticks: `HeldGun.KickAt`,
+  `Fighter.AimedAt`, and `ArenaAim.Aimed` and `Zoom`. Shots use the tick's own values (`ArenaAim.Ray`). `SmoothTests` checks it.
+- The gun in view (`GunView`) moves on springs, never on random places each frame. It's left behind by how far the view has turned, not how fast, because a mouse's speed jumps about
+  from frame to frame. Camera thumps from shots only zoom and roll about the middle, so the crosshair stays true.
+- Raising the sights takes 0.15 s with a pistol up to 0.27 s with the scope or a heavy gun (`GunDef.RaiseTime`). Only the dot is left of the crosshair.
 - Every mode works alone with bots and online with friends.
 
 ## Online

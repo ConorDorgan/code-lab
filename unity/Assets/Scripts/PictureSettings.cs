@@ -36,7 +36,9 @@ namespace FootRace
         public const int LeastScale = 50, MostScale = 150, LeastView = 50, MostView = 80, LeastBright = 60, MostBright = 140;
 
         public ScreenChoice Screen = new ScreenChoice();
-        public bool VSync, ShowRate; // Borderless doesn't tear without VSync, and a computer that can't keep up would drop to half speed with it
+        public bool VSync = true;    // without it the monitor shows an uneven number of pictures, so even smooth turning judders
+        public bool ShowRate;
+        public int Made;             // which version of these it was saved by
         public int Limit = 0, MenuLimit = 0, AwayLimit = 30;
         public int View = 60, Brightness = 100;
 
@@ -103,6 +105,8 @@ namespace FootRace
             try { made = JsonUtility.FromJson<PictureSettings>(PlayerPrefs.GetString(Saved, "")); }
             catch (ArgumentException e) { Debug.LogWarning($"The saved graphics settings couldn't be read, so the usual ones are used. {e.Message}"); }
             made ??= new PictureSettings();
+            if (made.Made < 1) made.VSync = true; // it used to be off unless it was asked for
+            made.Made = 1;
             made.Tidy();
             made.Use(made.Preset); // so changes to a preset in a new version are picked up
             made.Tidy(); // in case this computer can't do part of it

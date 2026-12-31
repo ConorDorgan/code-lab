@@ -184,8 +184,8 @@ namespace FootRace
                     break;
                 case MarkKind.Wall:
                     if (gun.StickTime <= 0) _specks.Mark(Soot, at, to, gun.Pellets > 1 ? 0.07f : 0.11f, 5);
-                    int chips = gun.Pellets > 1 ? 2 : 5;
-                    for (int i = 0; i < chips; i++) _specks.Blob("#fff4e0", at, (to + Random.insideUnitSphere * 0.9f) * Random.Range(1.2f, 3), 0.09f, 0.35f, 2, 7);
+                    int chips = gun.Pellets > 1 ? 2 : 4;
+                    for (int i = 0; i < chips; i++) _specks.Blob("#fff4e0", at, (to * 0.6f + Random.insideUnitSphere * 0.9f) * Random.Range(1.2f, 3), 0.075f, 0.28f, 3, 7);
                     if (gun.Pellets == 1) for (int i = 0; i < 3; i++) _specks.Spark(gun.Colour, at, (to + Random.insideUnitSphere * 0.8f) * Random.Range(3, 7f), 0.025f, 0.18f, 3, 6);
                     break;
                 case MarkKind.Body:
