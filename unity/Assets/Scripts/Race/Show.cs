@@ -6,6 +6,8 @@ namespace FootRace
     public class Show
     {
         public virtual void Sound(string name) { }
+        public virtual void Sound(string name, float intensity) => Sound(name);
+        public virtual void SoundAt(string name, Vector3 where, float range, float intensity = 1f) => Sound(name, intensity);
         /// <summary>A message for the player.</summary>
         public virtual void Note(string title, string text = "") { }
         /// <summary>The player lost health. gone means it was the last of it.</summary>

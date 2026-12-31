@@ -49,6 +49,8 @@ namespace FootRace
         }
 
         public override void Sound(string name) => _sounds.Play(name);
+        public override void Sound(string name, float intensity) => _sounds.Play(name, intensity);
+        public override void SoundAt(string name, Point where, float range, float intensity = 1f) => _sounds.PlayAt(name, CourseView.ToUnity(where), range, intensity);
         /// <summary>Words in the game's lettering, for others to match.</summary>
         public TMPro.TMP_Text Label => _hud.Course;
 

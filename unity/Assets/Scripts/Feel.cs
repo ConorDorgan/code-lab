@@ -54,55 +54,265 @@ namespace FootRace
         private float Wave(float start) => 0.6f * Mathf.Sin(_time * 47 + start) + 0.4f * Mathf.Sin(_time * 79 + start * 2);
     }
 
-    /// <summary>Turns someone white for a moment when they're hit, at most three times a second.</summary>
+    /// <summary>
+    /// Handles smooth hit-flash + Fresnel rim and 3D procedural dissolve on a character's skinned meshes.
+    /// Keeps the original URP Lit materials while idle, so normal frames pay zero extra shader or clip cost.
+    /// </summary>
     public sealed class HitFlash
     {
-        private const float Life = 0.09f, Gap = 0.34f;
+        private const float HitLife = 0.22f, Gap = 0.34f;
+        private const float DissolveEdge = 0.06f, NoiseScale = 5.4f, VerticalBias = 0.22f;
 
-        public bool IsOn { get; private set; }
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
+        private static readonly int HitAmountId = Shader.PropertyToID("_HitAmount");
+        private static readonly int HitColorId = Shader.PropertyToID("_HitColor");
+        private static readonly int RimAmountId = Shader.PropertyToID("_RimAmount");
+        private static readonly int RimPowerId = Shader.PropertyToID("_RimPower");
+        private static readonly int RimColorId = Shader.PropertyToID("_RimColor");
+        private static readonly int DissolveId = Shader.PropertyToID("_Dissolve");
+        private static readonly int DissolveEdgeId = Shader.PropertyToID("_DissolveEdge");
+        private static readonly int DissolveColorId = Shader.PropertyToID("_DissolveColor");
+        private static readonly int EdgeGlowId = Shader.PropertyToID("_EdgeGlow");
+        private static readonly int NoiseScaleId = Shader.PropertyToID("_NoiseScale");
+        private static readonly int VerticalBiasId = Shader.PropertyToID("_VerticalBias");
+        private static readonly int HeightMinId = Shader.PropertyToID("_HeightMin");
+        private static readonly int HeightMaxId = Shader.PropertyToID("_HeightMax");
+        private static readonly int SweepAxisId = Shader.PropertyToID("_SweepAxis");
 
-        private readonly List<(Renderer Part, Material[] Usual, Material[] White)> _parts = new List<(Renderer, Material[], Material[])>();
-        private float _age = Gap;
+        private static readonly Color WarmFlash = new Color(1f, 0.96f, 0.88f, 1f);
+        private static readonly Color WarmRim = new Color(1f, 0.9f, 0.45f, 1f);
+        private static readonly Color SoftRim = new Color(1f, 0.82f, 0.42f, 1f);
+        public static readonly Color SpawnEdge = new Color(0.42f, 0.88f, 1f, 1f);
+        public static readonly Color KoEdge = new Color(1f, 0.72f, 0.22f, 1f);
 
-        public HitFlash(Transform body, Material glow)
+        private enum Mode { Idle, Hit, DissolveOut, DissolveIn }
+
+        public bool IsOn => _mode != Mode.Idle;
+        public bool IsDissolving => _mode == Mode.DissolveOut || _mode == Mode.DissolveIn;
+        public float DissolveAmount => _dissolve;
+
+        private sealed class Part
         {
+            public SkinnedMeshRenderer Renderer;
+            public Material[] Usual;
+            public Material[] HitMats;
+            public Material[] DissolveMats;
+            public Color[] Colours;
+            public float[] Smoothness;
+        }
+
+        private readonly List<Part> _parts = new List<Part>();
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        private readonly float _heightMin, _heightMax;
+        private readonly Vector4 _sweepAxis;
+        private Mode _mode = Mode.Idle;
+        private float _hitAge = Gap;
+        private float _dissolve;
+        private float _dissolveTime = 0.4f;
+        private Color _edgeColor = SpawnEdge;
+        private bool _hasDissolve;
+
+        public HitFlash(Transform body, Material hitRim, Material dissolve = null)
+        {
+            _hasDissolve = dissolve != null;
+            float minH = float.MaxValue, maxH = float.MinValue;
+            // Blender FBX characters have local Z as height in bind/skinned object space.
+            _sweepAxis = new Vector4(0, 0, 1, 0);
+
             foreach (var part in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 var usual = part.sharedMaterials;
-                var white = new Material[usual.Length];
-                for (int i = 0; i < white.Length; i++) white[i] = glow;
-                _parts.Add((part, usual, white));
+                var hitMats = new Material[usual.Length];
+                var dissolveMats = dissolve ? new Material[usual.Length] : null;
+                for (int i = 0; i < usual.Length; i++)
+                {
+                    hitMats[i] = hitRim;
+                    if (dissolveMats != null) dissolveMats[i] = dissolve;
+                }
+                _parts.Add(new Part
+                {
+                    Renderer = part,
+                    Usual = usual,
+                    HitMats = hitMats,
+                    DissolveMats = dissolveMats,
+                    Colours = new Color[usual.Length],
+                    Smoothness = new float[usual.Length]
+                });
+                if (part.sharedMesh)
+                {
+                    var b = part.sharedMesh.bounds;
+                    minH = Mathf.Min(minH, b.min.z);
+                    maxH = Mathf.Max(maxH, b.max.z);
+                }
+            }
+            if (minH < maxH) { _heightMin = minH; _heightMax = maxH; }
+            else { _heightMin = 0f; _heightMax = 1.55f; }
+            CaptureColours();
+        }
+
+        private void CaptureColours()
+        {
+            foreach (var part in _parts)
+            {
+                if (!part.Renderer) continue;
+                if (_mode == Mode.Idle) part.Usual = part.Renderer.sharedMaterials;
+                var mats = part.Usual;
+                int count = Mathf.Min(mats.Length, part.Colours.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    var m = mats[i];
+                    part.Colours[i] = m && m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white;
+                    part.Smoothness[i] = m && m.HasProperty(SmoothnessId) ? m.GetFloat(SmoothnessId) : 0.35f;
+                }
             }
         }
 
         public void Start()
         {
-            if (_age < Gap || !Comfort.Flashes) return;
-            _age = 0;
-            Set(true);
+            if (_hitAge < Gap || IsDissolving) return;
+            if (_mode == Mode.Idle) CaptureColours();
+            _hitAge = 0;
+            _mode = Mode.Hit;
+            SwapMaterials(hit: true);
+            ApplyHit(0f);
+        }
+
+        /// <summary>Dissolves the character out from 0 to 1, staying hidden when complete.</summary>
+        public void DissolveOut(float duration, Color edgeColor)
+        {
+            if (!_hasDissolve) return;
+            if (_mode == Mode.Idle) CaptureColours();
+            _edgeColor = edgeColor;
+            _dissolveTime = Mathf.Max(0.05f, duration);
+            if (_mode != Mode.DissolveOut) _dissolve = 0f;
+            _mode = Mode.DissolveOut;
+            SwapMaterials(hit: false);
+            ApplyDissolve(_dissolve);
+        }
+
+        /// <summary>Materializes the character in from 1 to 0, restoring normal URP Lit materials when done.</summary>
+        public void DissolveIn(float duration, Color edgeColor)
+        {
+            if (!_hasDissolve) return;
+            if (_mode == Mode.Idle) CaptureColours();
+            _edgeColor = edgeColor;
+            _dissolveTime = Mathf.Max(0.05f, duration);
+            _dissolve = 1f;
+            _mode = Mode.DissolveIn;
+            SwapMaterials(hit: false);
+            ApplyDissolve(_dissolve);
+        }
+
+        /// <summary>Directly previews a dissolve value (0..1) for debugging and screenshot verification.</summary>
+        public void SetDissolvePreview(float amount, Color edgeColor)
+        {
+            if (!_hasDissolve) return;
+            if (_mode == Mode.Idle) CaptureColours();
+            _edgeColor = edgeColor;
+            _dissolve = Mathf.Clamp01(amount);
+            _mode = Mode.DissolveOut;
+            SwapMaterials(hit: false);
+            ApplyDissolve(_dissolve);
         }
 
         public void Draw(float dt)
         {
-            _age += dt;
-            if (IsOn && _age >= Life) Set(false);
+            _hitAge += dt;
+            switch (_mode)
+            {
+                case Mode.Hit:
+                    if (_hitAge >= HitLife) Restore();
+                    else ApplyHit(_hitAge / HitLife);
+                    break;
+                case Mode.DissolveOut:
+                    _dissolve = Mathf.Min(1f, _dissolve + dt / _dissolveTime);
+                    ApplyDissolve(_dissolve);
+                    break;
+                case Mode.DissolveIn:
+                    _dissolve = Mathf.Max(0f, _dissolve - dt / _dissolveTime);
+                    if (_dissolve <= 0f) Restore();
+                    else ApplyDissolve(_dissolve);
+                    break;
+            }
         }
 
         public void Stop()
         {
-            if (IsOn) Set(false);
-            _age = Gap;
+            if (_mode != Mode.Idle) Restore();
+            _hitAge = Gap;
+            _dissolve = 0f;
         }
 
-        private void Set(bool on)
+        private void SwapMaterials(bool hit)
         {
-            IsOn = on;
-            foreach (var (part, usual, white) in _parts)
+            foreach (var part in _parts)
             {
-                if (!part) continue;
-                part.sharedMaterials = on ? white : usual;
-                if (on) ModelLibrary.Paint(part, Color.white);
-                else part.SetPropertyBlock(null);
+                if (!part.Renderer) continue;
+                part.Renderer.sharedMaterials = hit ? part.HitMats : part.DissolveMats;
+            }
+        }
+
+        private void ApplyHit(float t)
+        {
+            float left = 1f - Mathf.Clamp01(t);
+            // When flashes are turned off, skip the white fill flash and show only a gentle rim pulse.
+            float hitAmount = Comfort.Flashes ? left * left * left * 0.78f : 0f;
+            float rimAmount = Comfort.Flashes ? Mathf.Pow(left, 1.4f) * 1.15f : Mathf.Pow(left, 1.4f) * 0.45f;
+            Color rimCol = Comfort.Flashes ? WarmRim : SoftRim;
+
+            foreach (var part in _parts)
+            {
+                if (!part.Renderer) continue;
+                for (int i = 0; i < part.Colours.Length; i++)
+                {
+                    _block.Clear();
+                    _block.SetColor(BaseColorId, part.Colours[i]);
+                    _block.SetFloat(SmoothnessId, part.Smoothness[i]);
+                    _block.SetFloat(HitAmountId, hitAmount);
+                    _block.SetColor(HitColorId, WarmFlash);
+                    _block.SetFloat(RimAmountId, rimAmount);
+                    _block.SetFloat(RimPowerId, 2.2f);
+                    _block.SetColor(RimColorId, rimCol);
+                    part.Renderer.SetPropertyBlock(_block, i);
+                }
+            }
+        }
+
+        private void ApplyDissolve(float amount)
+        {
+            float a = Mathf.Clamp01(amount);
+            foreach (var part in _parts)
+            {
+                if (!part.Renderer) continue;
+                for (int i = 0; i < part.Colours.Length; i++)
+                {
+                    _block.Clear();
+                    _block.SetColor(BaseColorId, part.Colours[i]);
+                    _block.SetFloat(SmoothnessId, part.Smoothness[i]);
+                    _block.SetFloat(DissolveId, a);
+                    _block.SetFloat(DissolveEdgeId, DissolveEdge);
+                    _block.SetColor(DissolveColorId, _edgeColor);
+                    _block.SetFloat(EdgeGlowId, 1.45f);
+                    _block.SetFloat(NoiseScaleId, NoiseScale);
+                    _block.SetFloat(VerticalBiasId, VerticalBias);
+                    _block.SetFloat(HeightMinId, _heightMin);
+                    _block.SetFloat(HeightMaxId, _heightMax);
+                    _block.SetVector(SweepAxisId, _sweepAxis);
+                    part.Renderer.SetPropertyBlock(_block, i);
+                }
+            }
+        }
+
+        private void Restore()
+        {
+            _mode = Mode.Idle;
+            _dissolve = 0f;
+            foreach (var part in _parts)
+            {
+                if (!part.Renderer) continue;
+                part.Renderer.sharedMaterials = part.Usual;
+                for (int i = 0; i < part.Usual.Length; i++) part.Renderer.SetPropertyBlock(null, i);
             }
         }
     }

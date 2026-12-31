@@ -31,13 +31,13 @@ namespace FootRace
         private Vector3? _size;
         private float _squash, _squashed = 1; // how much, and how far through
 
-        public void Follow(RunnerBody body, Material glow)
+        public void Follow(RunnerBody body, Material hitRim, Material dissolve = null)
         {
             _body = body;
             _hits = body.Hits;
             _size ??= Animator.transform.localScale;
-            _flash ??= new HitFlash(Animator.transform, glow);
-            Cut();
+            _flash ??= new HitFlash(Animator.transform, hitRim, dissolve);
+            Cut(spawnIn: false);
             Animator.transform.rotation = _turned = Quaternion.LookRotation(Facing());
         }
 
@@ -61,7 +61,7 @@ namespace FootRace
 
         public void Draw(float part, float dt)
         {
-            if (_respawns != _body.Respawns) Cut();
+            if (_respawns != _body.Respawns) Cut(spawnIn: true);
             if (_hits != _body.Hits) _flash.Start();
             _hits = _body.Hits;
             _flash.Draw(dt);
@@ -90,14 +90,15 @@ namespace FootRace
             Playing = clip;
         }
 
-        private void Cut()
+        private void Cut(bool spawnIn)
         {
             _respawns = _body.Respawns;
             _before = Shown = CourseView.ToUnity(_body.Position);
             _squashed = 1;
             _wasLimp = false;
             _gettingUp = 0;
-            _flash.Stop();
+            if (spawnIn) _flash.DissolveIn(0.35f, HitFlash.SpawnEdge);
+            else _flash.Stop();
             _gait.Clear();
             Cuts++;
         }

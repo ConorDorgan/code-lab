@@ -27,7 +27,7 @@ namespace FootRace
             _animator.runtimeAnimatorController = library.Dog;
             _animator.applyRootMotion = false;
             _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms; // out of view they needn't move their bones
-            _flash = new HitFlash(_body, library.Glow);
+            _flash = new HitFlash(_body, library.HitRim, library.Dissolve);
         }
 
         public void Remember() => _before = CourseView.ToUnity(_dog.Position);

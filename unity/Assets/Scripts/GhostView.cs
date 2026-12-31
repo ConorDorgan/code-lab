@@ -51,7 +51,7 @@ namespace FootRace
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;
             _animator.keepAnimatorStateOnDisable = true;
-            _flash = new HitFlash(_body, library.Glow);
+            _flash = new HitFlash(_body, library.HitRim, library.Dissolve);
             var bones = _animator.GetComponentsInChildren<Transform>();
             _right = bones.First(b => b.name == "Hand.R");
             _leftHand = bones.First(b => b.name == "Hand.L");
@@ -89,7 +89,8 @@ namespace FootRace
         public void Draw(float part, float dt, Vector3 camera, Racer target)
         {
             var now = CourseView.ToUnity(Ghost.Position);
-            Shown = Vector3.Distance(_before, now) > 2 ? now : Vector3.Lerp(_before, now, part); // cuts when they're put somewhere
+            bool teleported = Vector3.Distance(_before, now) > 2;
+            Shown = teleported ? now : Vector3.Lerp(_before, now, part); // cuts when they're put somewhere
             bool near = !Ghost.HasLeft && Mathf.Abs(Shown.z - camera.z) < Near;
             if (_body.gameObject.activeSelf != near) _body.gameObject.SetActive(near);
             _name.gameObject.SetActive(near && Vector3.Distance(Shown, camera) > NameNear);
@@ -99,6 +100,7 @@ namespace FootRace
             if (!near) return;
 
             if (_outlined != (target == Ghost)) Outlines.Set(_body, (_outlined = !_outlined) ? Outlines.Target : null);
+            if (teleported) _flash.DissolveIn(0.38f, HitFlash.SpawnEdge);
             if (_hits != Ghost.Hits) _flash.Start();
             _hits = Ghost.Hits;
             _flash.Draw(dt);

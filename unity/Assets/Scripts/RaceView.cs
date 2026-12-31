@@ -355,7 +355,8 @@ namespace FootRace
         private readonly Animator _animator;
         private Vector3 _before;
         private readonly HitFlash _flash;
-        private bool _down, _outlined;
+        private bool _down, _outlined, _wasGone, _dissolvingOut;
+        private float _goneFor;
         private int _hits;
 
         public DummyView(Dummy dummy, ModelLibrary library, Transform parent)
@@ -376,7 +377,7 @@ namespace FootRace
             _animator.runtimeAnimatorController = library.Runner;
             _animator.applyRootMotion = false;
             _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms; // out of view they needn't move their bones
-            _flash = new HitFlash(_body, library.Glow);
+            _flash = new HitFlash(_body, library.HitRim, library.Dissolve);
 
             _bar = new GameObject("Health").transform;
             _bar.SetParent(parent, false);
@@ -390,6 +391,23 @@ namespace FootRace
         public void Draw(float part, float dt, Vector3 camera, Racer target)
         {
             if (_outlined != (target == _dummy)) Outlines.Set(_body, (_outlined = !_outlined) ? Outlines.Target : null);
+            bool gone = _dummy.Gone;
+            if (gone)
+            {
+                _goneFor += dt;
+                if (!_dissolvingOut && _goneFor >= 0.65f)
+                {
+                    _dissolvingOut = true;
+                    _flash.DissolveOut(0.65f, HitFlash.KoEdge);
+                }
+            }
+            else if (_wasGone)
+            {
+                _goneFor = 0f;
+                _dissolvingOut = false;
+                _flash.DissolveIn(0.42f, HitFlash.SpawnEdge);
+            }
+            _wasGone = gone;
             if (_hits != _dummy.Hits) _flash.Start();
             _hits = _dummy.Hits;
             _flash.Draw(dt);

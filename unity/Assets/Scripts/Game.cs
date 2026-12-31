@@ -166,13 +166,14 @@ namespace FootRace
             var section = Courses[index];
             var course = CourseBuilder.Build(1, 1, 1, new[] { section });
             _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake);
+            Sounds.ClearRaceAudio();
             Shake.Clear();
             Race = new Race(course, setup.Stats(upgrades), _show, seed, setup.Rules(), net);
             _finished = false;
             _left = 0;
             View.Show(course, Race.Run, Race.Dogs);
             _things = new RaceView(Race, View.Library, View.Root, _show);
-            Runner.Follow(Race.You, View.Library.Glow);
+            Runner.Follow(Race.You, View.Library.HitRim, View.Library.Dissolve);
             _things.Add(Race.You, Runner.Animator);
             _things.Ready();
             Hands.Follow(Race);
@@ -301,7 +302,7 @@ namespace FootRace
             if (_around <= 0) return;
             float k = Mathf.SmoothStep(0, 1, _around);
             var eye = Quaternion.AngleAxis(158 * k, Vector3.up) * (Camera.transform.position - runner);
-            eye = Vector3.Lerp(eye, new Vector3(eye.x, 0, eye.z).normalized * 5.2f + Vector3.up * 1.7f, k);
+            eye = Vector3.Lerp(eye, new Vector3(eye.x, 0, eye.z).normalized * 4.2f + Vector3.up * 1.55f, k);
             Camera.transform.position = runner + eye;
             Camera.transform.rotation = Quaternion.Slerp(Camera.transform.rotation, Quaternion.LookRotation(Vector3.up * 1.6f - eye), k);
         }
@@ -323,6 +324,14 @@ namespace FootRace
             _things.Late();
             Outlines.Look(Camera);
             Insides.Look(Camera.transform.position);
+            if (Sounds && Race != null)
+            {
+                var v = Race.You.Velocity;
+                float flatSpeed = Mathf.Sqrt(v.X * v.X + v.Z * v.Z);
+                float fallSpeed = Mathf.Max(0f, -v.Y);
+                bool muffled = Menus.IsOpen || _finished || (!Controls.Playing && Driver == null);
+                Sounds.SetContext(Camera.transform.position, Camera.transform.right, flatSpeed, fallSpeed, muffled);
+            }
         }
     }
 }

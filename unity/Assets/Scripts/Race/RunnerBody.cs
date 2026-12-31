@@ -28,7 +28,8 @@ namespace FootRace
         private const double PlaytestRespawn = 0.32;           // quicker than the game's 2.5 seconds
         private const double HammerGap = 1;                    // seconds between hits
         private const double ShoveTime = 0.35;
-        private const float HardLanding = -4;                 // slower than this makes no sound
+        private const float HardLanding = -4;                 // slower than this and knocked-over runners don't bounce
+        private const float LoudLanding = -8.5f;              // short hops and small steps stay silent
         private const float JumpKick = 2;                     // suddenly going up this much faster is a jump
 
         public readonly Mover Motor;
@@ -195,7 +196,6 @@ namespace FootRace
             if (Motor.State != before)
             {
                 if (Motor.State == RunnerState.Hanging) { _held = ledge; Standing = null; _show.Sound("ledge_grab"); }
-                if (Motor.State == RunnerState.WallRunning) _show.Sound("land");
                 if (Motor.State == RunnerState.Diving && before == RunnerState.Normal) _show.Sound("dive");
                 if (Motor.State == RunnerState.Sliding) _show.Sound("belly_slide");
                 if (Motor.State == RunnerState.Normal) _held = null;
@@ -207,13 +207,15 @@ namespace FootRace
                 Collide(moved);
                 if (!grounded && Standing != null && rising < HardLanding && Motor.IsLimp)
                 {
-                    _show.Sound("land");
+                    float impact = Math.Clamp((-rising - 6f) / 18f, 0.3f, 1f);
+                    if (rising < LoudLanding) _show.Sound("land", impact);
                     Motor.SetVelocity(LimpRules.OffGround(Motor.Velocity));
                     if (Motor.Velocity.Y > 0) Standing = null;
                 }
                 else if (!grounded && Standing != null && rising < HardLanding && Motor.State == RunnerState.Normal)
                 {
-                    _show.Sound("land");
+                    float impact = Math.Clamp((-rising - 6f) / 18f, 0.25f, 1f);
+                    if (rising < LoudLanding) _show.Sound("land", impact);
                     _show.Landed(-rising);
                 }
             }

@@ -33,12 +33,14 @@ namespace FootRace
                 var calm = pack.Dogs.Select(d => d.State != DogState.Bark).ToArray();
                 foreach (var bite in pack.Tick(CourseRun.Tick, targets))
                 {
-                    show.Sound("dog_bite");
-                    show.Sound("hurt");
+                    // Single crisp bite cue instead of stacking dog_bite + hurt on the same frame.
+                    show.Sound("dog_bite", 0.95f);
                     runner.Hurt(bite.Damage * runner.Motor.Stats.BiteDamage, bite.Knockback);
                 }
-                if (_quiet > 0 || !pack.Dogs.Where((d, i) => calm[i] && d.State == DogState.Bark && Race.Apart(d.Position, runner.Position) < BarkRange).Any()) continue;
-                show.Sound("dog_bark");
+                if (_quiet > 0) continue;
+                var barker = pack.Dogs.Where((d, i) => calm[i] && d.State == DogState.Bark && Race.Apart(d.Position, runner.Position) < BarkRange).FirstOrDefault();
+                if (barker == null) continue;
+                show.SoundAt("dog_bark", barker.Position, (float)BarkRange, 0.85f);
                 _quiet = BarkGap;
             }
             foreach (var body in Bodies) body.Follow();

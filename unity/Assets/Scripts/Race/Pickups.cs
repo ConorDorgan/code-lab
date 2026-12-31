@@ -78,7 +78,8 @@ namespace FootRace
             var peel = new Peel { Rule = new Banana { OwnerId = You.Body.PlayerId, Position = spot, DroppedAt = Now } };
             Peels.Add(peel);
             _race.Net?.Dropped(peel);
-            return Heard("shove_whoosh");
+            _race.Show.Sound("shove_whoosh", 0.3f);
+            return true;
         }
 
         private bool Freeze()
@@ -119,7 +120,7 @@ namespace FootRace
             if (hits.Count == 0) return Kept("Nobody in reach", "Get within 4.5 metres.");
             _race.Net?.Used("giant_fist");
             _race.Show.Fist(You.Position, You.Body.Facing);
-            _race.Show.Sound("shove_whoosh");
+            // Only play the impact hit when a punch connects (avoid double-stacking whoosh + hit).
             _race.Show.Sound("shove_hit");
             foreach (var hit in hits) _race.Find(hit.TargetId).Take(hit);
             return true;

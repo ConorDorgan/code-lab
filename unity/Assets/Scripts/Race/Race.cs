@@ -49,7 +49,7 @@ namespace FootRace
             Show = show;
             Rng = new Rng(seed);
             Run = new CourseRun(course);
-            Run.Crumbled += () => Show.Sound("platform_crumble");
+            Run.Crumbled += b => SoundAt("platform_crumble", new Vector3((float)b.X, (float)b.Y, (float)b.Z), 32, 0.85f);
             if (!Rules.Boxes)
                 foreach (var b in Run.Blocks) b.BoxBack = double.PositiveInfinity;
             You = new RunnerBody(Run, stats, show);
@@ -81,10 +81,10 @@ namespace FootRace
         /// <summary>How far apart two places are along the ground.</summary>
         public static double Apart(Vector3 a, Vector3 b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
 
-        /// <summary>Things far away from the player are silent.</summary>
-        public void SoundAt(string name, Vector3 where, double range = 50)
+        /// <summary>Things far away from the player attenuate smoothly, pan in stereo, and go silent past range.</summary>
+        public void SoundAt(string name, Vector3 where, double range = 50, float intensity = 1f)
         {
-            if (Apart(where, You.Position) < range) Show.Sound(name);
+            if (Apart(where, You.Position) < range) Show.SoundAt(name, where, (float)range, intensity);
         }
 
         public void Step(Orders orders)

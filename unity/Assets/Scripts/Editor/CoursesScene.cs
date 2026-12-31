@@ -283,6 +283,8 @@ namespace FootRace.Editor
             library.Clear = Paint("Clear", "Universal Render Pipeline/Lit", true, false);
             library.Faint = Paint("Faint", "Universal Render Pipeline/Unlit", true, false);
             library.Smoke = Paint("Smoke", "Universal Render Pipeline/Lit", true, true);
+            library.HitRim = Paint("HitRim", "Rigger Run/HitRim", false, false);
+            library.Dissolve = Paint("Dissolve", "Rigger Run/Dissolve", false, false);
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
             return library;

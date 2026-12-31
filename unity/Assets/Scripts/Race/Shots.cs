@@ -121,7 +121,7 @@ namespace FootRace
             else if (block != null && f.Weapon.Projectile != null)
             {
                 Stick(f, block);
-                _race.SoundAt(f.Weapon.HitSound, f.At);
+                _race.SoundAt(f.Weapon.HitSound, f.At, 40, 0.45f);
             }
             else f.Over = block != null || Now > f.Shot.EndsAt;
         }
@@ -151,7 +151,7 @@ namespace FootRace
             var stuck = new Flight { Weapon = rope.Weapon, At = from + way * share, Way = way }; // it hit something on the way
             Stick(stuck, wall);
             Flying.Add(stuck);
-            _race.SoundAt(rope.Weapon.HitSound, stuck.At);
+            _race.SoundAt(rope.Weapon.HitSound, stuck.At, 40, 0.45f);
         }
     }
 }

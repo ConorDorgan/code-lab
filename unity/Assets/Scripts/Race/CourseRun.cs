@@ -58,7 +58,7 @@ namespace FootRace
 
         public readonly List<Block> Blocks = new List<Block>();
         public double Time { get; private set; }
-        public event Action Crumbled;
+        public event Action<Block> Crumbled;
 
         public CourseRun(Course course)
         {
@@ -94,7 +94,7 @@ namespace FootRace
                 block.Stood += Tick;
                 if (block.Stood <= Hazards.CrumbleDelay(block.Plan.Length)) return;
                 block.Gone = Tick;
-                Crumbled?.Invoke();
+                Crumbled?.Invoke(block);
             }
         }
 

@@ -12,6 +12,8 @@ namespace FootRace
         public RuntimeAnimatorController Dog, Runner;
         [Tooltip("Lit, plain colour, see-through, see-through but hiding what's behind it, and see-through plain colour.")]
         public Material Solid, Glow, Clear, Smoke, Faint;
+        [Tooltip("Hit flash with Fresnel rim, and 3D procedural dissolve with glowing edge.")]
+        public Material HitRim, Dissolve;
 
         [System.Serializable]
         public sealed class Broken

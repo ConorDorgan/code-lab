@@ -8,16 +8,17 @@ namespace FootRace
     public sealed class Aim
     {
         private const float Tick = (float)CourseRun.Tick, BlendTime = 0.16f; // seconds to raise or lower the sights
-        private const float Away = 7;            // the browser's is 10
-        private const float Above = 1.2f;
-        private const float Lift = 0.15f;        // looks this far above the runner, so the crosshair clears their head
-        private const float LowestOrbit = -0.05f; // stays above the ground when looking up
+        private const float Away = 4.2f;           // zoomed-in arcade distance (was 7; browser is 10)
+        private const float Right = 0.62f;         // over-the-shoulder offset so the crosshair stays clear
+        private const float Above = 1.55f;         // shoulder-height orbit pivot
+        private const float Lift = 0.08f;          // subtle clearance above the runner so the horizon reads clearly
+        private const float LowestOrbit = -0.22f;  // lets you look up at high ledges while staying above the ground
         private const float LowestPitch = -0.6f, HighestPitch = 1.2f;
-        private const float Far = 250, LingerTime = 0.5f, Catch = 12;
-        private const float ShoulderAway = 2.7f, ShoulderRight = 0.85f, ShoulderUp = 1.5f;
+        private const float Far = 250, LingerTime = 0.5f, Catch = 16;
+        private const float ShoulderAway = 2.15f, ShoulderRight = 0.78f, ShoulderUp = 1.52f;
 
         public float Yaw { get; private set; }
-        public float Pitch { get; private set; } = 0.3f;
+        public float Pitch { get; private set; } = 0.18f;
         /// <summary>How far up the sights are, 0 to 1.</summary>
         public float Blend { get; private set; }
         /// <summary>Are the sights up, or on their way?</summary>
@@ -99,15 +100,20 @@ namespace FootRace
             var body = Vector3.Lerp(focus, runner, k);
             Vector3 ahead = new Vector3((float)Math.Sin(yaw), 0, (float)Math.Cos(yaw)), right = new Vector3(ahead.Z, 0, -ahead.X);
             var way = ahead * (float)Math.Cos(down) - Vector3.UnitY * (float)Math.Sin(down);
-            var eye = body - ahead * ((float)Math.Cos(orbit) * Away) + Vector3.UnitY * (Above + (float)Math.Sin(orbit) * Away);
+            Vector3 pivot = body + Vector3.UnitY * Above;
+            Vector3 back = right * Right - ahead * ((float)Math.Cos(orbit) * Away) + Vector3.UnitY * ((float)Math.Sin(orbit) * Away);
+            back.Y = Math.Max(back.Y, 0.45f - Above);
+            float clear = _race.Run.Cover(pivot, back).Share;
+            var eye = pivot + back * (clear < 1f ? Math.Max(0, clear * 1.02f - 0.1f) : 1f);
             if (k <= 0) return (eye, way);
             Vector3 near;
             if (Weapon != null && Weapon.Scope) near = body + Vector3.UnitY * Weapon.ShootHeight;
             else
             {
                 Vector3 head = body + Vector3.UnitY * ShoulderUp, step = right * ShoulderRight - way * ShoulderAway;
-                step.Y = Math.Max(step.Y, 0.35f - ShoulderUp);
-                near = head + step * Math.Max(0, _race.Run.Cover(head, step).Share * 1.02f - 0.12f);
+                step.Y = Math.Max(step.Y, 0.4f - ShoulderUp);
+                float nearClear = _race.Run.Cover(head, step).Share;
+                near = head + step * (nearClear < 1f ? Math.Max(0, nearClear * 1.02f - 0.12f) : 1f);
             }
             return (Vector3.Lerp(eye, near, k), way);
         }
