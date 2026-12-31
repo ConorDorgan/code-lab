@@ -115,7 +115,7 @@ namespace FootRace
         {
             Arena = arena;
             if (AutoPlay) Arena.AutoPlay();
-            Arena.Aim.FirstPerson = ArenaPrefs.FirstPerson;
+            Arena.Aim.FirstPerson = Game.Setup.View.IsFirst(ArenaPrefs.FirstPerson);
             Map.Show(Arena.Map, Arena.Run);
             _tumbles = Tumbles.On(_root, Arena.Run, Library);
             foreach (var f in Arena.Fighters)
@@ -180,7 +180,11 @@ namespace FootRace
                 foreach (var v in _views) v.Freeze();
                 return;
             }
-            if (Controls.TakeView()) Arena.Aim.FirstPerson = ArenaPrefs.FirstPerson = !Arena.Aim.FirstPerson;
+            if (Controls.TakeView())
+            {
+                if (Game.Setup.View == ViewRule.Either) Arena.Aim.FirstPerson = ArenaPrefs.FirstPerson = !Arena.Aim.FirstPerson;
+                else Hud.Tell(Game.Setup.View.Only(), "It's in the game's rules.");
+            }
             var turn = Controls.TakeTurn();
             var you = Arena.You;
             if (you.IsAlive && Arena.Now != Arena.Stage.Over) Arena.Aim.Turn(turn.x, turn.y);

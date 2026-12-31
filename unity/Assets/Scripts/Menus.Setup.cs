@@ -30,7 +30,7 @@ namespace FootRace
         [Header("Rules tab")]
         public RectTransform RuleList;
         public RectTransform ItemList;
-        public SettingRow RuleRow, ItemRow;
+        public SettingRow RuleRow, ChoiceRow, ItemRow;
         public Button FirstPlace, LastPlace, Reset;
         public Color TabOn, TabOff, TabInkOn, TabInkOff;
 
@@ -55,8 +55,10 @@ namespace FootRace
 
             foreach (var dial in MatchSetup.Dials)
             {
-                var row = Instantiate(RuleRow, RuleList);
-                row.Set(dial.Name, dial.Low, dial.High, dial.Step, dial.IsSwitch, null, v => Change(() => _setup[dial] = v, false));
+                var row = Instantiate(dial.Choices != null ? ChoiceRow : RuleRow, RuleList);
+                if (dial.Choices is string[] choices) row.SetChoice(dial.Name, null, way => Change(() => _setup[dial] = Around((int)_setup[dial] + way, 0, choices.Length - 1), false));
+                else row.Set(dial.Name, dial.Low, dial.High, dial.Step, dial.IsSwitch, null, v => Change(() => _setup[dial] = v, false));
+                row.gameObject.SetActive(true);
                 row.Icon.gameObject.SetActive(false);
                 row.Label.rectTransform.anchoredPosition += Vector2.left * 52; // no picture to make room for
                 _rules.Add((row, dial));
@@ -184,7 +186,11 @@ namespace FootRace
 
         private void Refresh()
         {
-            foreach (var (row, dial) in _rules) row.Show(_setup[dial], dial.Describe(_setup[dial]), _setup.IsCustom(dial));
+            foreach (var (row, dial) in _rules)
+            {
+                if (dial.Choices != null) row.ShowChoice(dial.Describe(_setup[dial]), _setup.IsCustom(dial));
+                else row.Show(_setup[dial], dial.Describe(_setup[dial]), _setup.IsCustom(dial));
+            }
             foreach (var (row, item) in _items) row.Show(_setup.Weight(item, _last), $"{_setup.Chance(item, _last) * 100:0.0}%", _setup.IsCustom(item, _last));
             Light(FirstPlace, !_last);
             Light(LastPlace, _last);

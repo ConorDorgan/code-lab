@@ -21,6 +21,7 @@ namespace FootRace
         public int Fill = 6;
         /// <summary>0 easy, 1 normal, 2 hard.</summary>
         public int Skill = 1;
+        public ViewRule View;
     }
 
     /// <summary>

@@ -11,17 +11,22 @@ namespace FootRace
     {
         public readonly string Id, Name, Unit;
         public readonly float Low, High, Step, Usual;
+        /// <summary>The words for each value, if it's one of a few rather than an amount. Or null.</summary>
+        public readonly string[] Choices;
         /// <summary>Just on or off.</summary>
-        public bool IsSwitch => Unit == null;
+        public bool IsSwitch => Unit == null && Choices == null;
 
-        public Dial(string id, string name, float low, float high, float step, float usual, string unit)
+        public Dial(string id, string name, float low, float high, float step, float usual, string unit, string[] choices = null)
         {
+            Choices = choices;
             Id = id; Name = name; Low = low; High = high; Step = step; Usual = usual; Unit = unit;
         }
 
         public static Dial Switch(string id, string name) => new Dial(id, name, 0, 1, 1, 1, null);
 
-        public string Describe(float value) => IsSwitch ? value > 0 ? "On" : "Off" : value.ToString("0.#", CultureInfo.InvariantCulture) + Unit;
+        public static Dial Choice(string id, string name, params string[] choices) => new Dial(id, name, 0, choices.Length - 1, 1, 0, null, choices);
+
+        public string Describe(float value) => Choices != null ? Choices[(int)Math.Clamp(value, 0, Choices.Length - 1)] : IsSwitch ? value > 0 ? "On" : "Off" : value.ToString("0.#", CultureInfo.InvariantCulture) + Unit;
     }
 
     /// <summary>What a race needs to know about the host's rules.</summary>
@@ -51,6 +56,7 @@ namespace FootRace
         // Speed and jumping don't go below normal, because the courses are only known to be finishable from there up.
         public static readonly IReadOnlyList<Dial> Dials = new[]
         {
+            Dial.Choice("view", "View", ViewRules.Names),
             new Dial("speed", "Run speed", 100, 200, 10, 100, "%"),
             new Dial("jump", "Jump height", 100, 200, 10, 100, "%"),
             new Dial("health", "Health", 50, 300, 25, 100, "%"),
@@ -117,8 +123,10 @@ namespace FootRace
             }.Concat(upgrades ?? Enumerable.Empty<UpgradeDef>()));
         }
 
-        /// <summary>Best times only count with the usual rules. Whether there are upgrades makes no difference to someone without any.</summary>
-        public bool KeepsBestTimes => Changes.All(c => c.Id == "upgrades");
+        /// <summary>Best times only count with the usual rules. Whether there are upgrades makes no difference to someone without any, and nor does the view.</summary>
+        public bool KeepsBestTimes => Changes.All(c => c.Id is "upgrades" or "view");
+
+        public ViewRule View => (ViewRule)(int)Value("view");
 
         public bool HasUpgrades => Value("upgrades") > 0;
 

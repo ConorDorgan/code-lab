@@ -22,7 +22,9 @@ namespace FootRace.Online.Tests
             var party = new Party(8, n => { n.Lost = 0.1; n.Jitter = 0.1; });
             party.Host.Setup.RandomOrder = true;
             party.Host.Setup[MatchSetup.Dials.First(d => d.Id == "speed")] = 150;
+            party.Host.Setup[MatchSetup.Dials.First(d => d.Id == "view")] = (float)ViewRule.First;
             party.Begin("meadow_mile", "giant_steps", "wall_street");
+            Assert.All(party.Friends, f => Assert.Equal(ViewRule.First, f.Match.Setup.View)); // everyone looks the host's way
             for (int race = 0; race < 3; race++)
             {
                 Assert.True(party.Until(() => party.Friends.All(f => f.Goes == race + 1 && f.Match.Now == OnlineMatch.Phase.Racing && f.Race.StartsIn <= 0), 30));

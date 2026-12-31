@@ -1,7 +1,7 @@
 # The arena
 
 A second mode next to the obstacle courses: short party shooters with bots, in small maps built for sliding, hopping and wall running.
-First person by default; `V` switches to third person and back.
+First person by default; `V` switches to third person and back, unless the setup's `View` (`ViewRule`) says first or third person only. The courses have the same rule, as a dial in `MatchSetup`.
 
 | Part | Rules (no Unity, `Race/Arena/`) | Drawing and sound (`Scripts/Arena/`) | Also |
 |---|---|---|---|
@@ -21,9 +21,9 @@ First person by default; `V` switches to third person and back.
 - Shots go from the eye to what's under the crosshair, then from the barrel, so cover in front of the gun still blocks.
 - Maps are boxes along the axes. No slopes: steps up to 0.3 m are walked, ledges up to 2.2 m or so are grabbed (`LedgeRules`).
 - The slide key also crouches: held when too slow to slide, or after a slide has worn off. Crouching is 0.45 of the running speed, lowers the eyes and makes a smaller target.
-- **Hip fire lands anywhere in a circle, drawn around the crosshair.** It widens with speed and in the air, and shrinks when standing still, more when crouched. Aiming down
+- **Hip fire lands anywhere in a circle, as wide as the gap in the crosshair.** It widens with speed and in the air, and shrinks when standing still, more when crouched. Aiming down
   sights hits the exact middle, except with the two shotguns. The numbers are each gun's `HipSpread`, `MoveSpread`, `AirSpread` and `AimSpread`; `HeldGun.SpreadFor` puts them together,
-  and the ring on the HUD is drawn from the same answer.
+  and the crosshair opens and closes by the same answer.
 - **Nothing drawn may move only once a tick.** The match runs 60 times a second and screens don't, so the first person view uses values part of the way between ticks: `HeldGun.KickAt`,
   `Fighter.AimedAt`, and `ArenaAim.Aimed` and `Zoom`. Shots use the tick's own values (`ArenaAim.Ray`). `SmoothTests` checks it.
 - The gun in view (`GunView`) moves on springs, never on random places each frame. It's left behind by how far the view has turned, not how fast, because a mouse's speed jumps about
@@ -34,7 +34,7 @@ First person by default; `V` switches to third person and back.
 - The gun can't fire with both hands on a ledge (`Fighter.HandsFull`). Hopping over a low one only takes the left hand, so that still can.
 - `GunView` draws the arms. At a run the right hand carries the gun and the left pumps with the stride; a hop doesn't put it back. On a ledge the gun goes away and both hands stay where the ledge
   is in the world (`RunnerBody.LedgeAt`) while the body goes up past them. The chicken and the hand round its legs move as one, and the forearm joins at the wrist. Its `Flop` parts swing by themselves. From outside, `ClubInHand` swings the arm, here and on the courses.
-- Raising the sights takes 0.15 s with a pistol up to 0.27 s with the scope or a heavy gun (`GunDef.RaiseTime`). Only the dot is left of the crosshair.
+- Raising the sights takes 0.15 s with a pistol up to 0.27 s with the scope or a heavy gun (`GunDef.RaiseTime`). In first person the crosshair goes away meanwhile, and the gun's own sights do the aiming; in third person it stays.
 - Every mode works alone with bots and online with friends.
 
 ## Online

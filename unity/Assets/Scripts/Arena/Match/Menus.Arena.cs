@@ -87,7 +87,7 @@ namespace FootRace
             });
             _skillRow = Row("Difficulty", "star", way => _arena.Skill = Around(_arena.Skill + way, 0, Skills.Length - 1));
             _roundsRow = Row("Rounds", "clock", way => _arena.Rounds = Around(_arena.Rounds + way, IsOnline ? 1 : LeastRounds, MostRounds));
-            _viewRow = Row("View", "screen", way => ArenaPrefs.FirstPerson = !ArenaPrefs.FirstPerson);
+            _viewRow = Row("View", "screen", way => _arena.View = (ViewRule)Around((int)_arena.View + way, 0, ViewRules.Names.Length - 1));
             RefreshArena();
         }
 
@@ -122,7 +122,7 @@ namespace FootRace
             _skillRow.ShowChoice(Skills[Mathf.Clamp(_arena.Skill, 0, Skills.Length - 1)], false);
             _roundsRow.ShowChoice(party || online ? _arena.Rounds.ToString() : "One at a time", false);
             _roundsRow.Usable(party || online);
-            _viewRow.ShowChoice(ArenaPrefs.FirstPerson ? "First person" : "Third person", false);
+            _viewRow.ShowChoice(ViewRules.Names[(int)_arena.View], false);
 
             var picture = map == null ? null : Array.Find(ArenaPictures, p => p.name == map.Id);
             ArenaPicture.gameObject.SetActive(picture);

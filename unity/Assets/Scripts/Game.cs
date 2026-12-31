@@ -190,6 +190,7 @@ namespace FootRace
         private void Load(int index, MatchSetup setup, OnlineRace net, ulong seed, IReadOnlyList<UpgradeDef> upgrades = null)
         {
             Current = index;
+            _view = setup.View;
             var section = Courses[index];
             var course = CourseBuilder.Build(1, 1, 1, new[] { section });
             _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake, Arena.Gun);
@@ -313,6 +314,7 @@ namespace FootRace
             };
         }
 
+        private ViewRule _view; // of the match being played
         private const float Rush = 13; // most degrees the view widens by
         private float _rush, _dust;
 
@@ -366,8 +368,12 @@ namespace FootRace
             if (Arena.IsOn) { Arena.Look(); return; }
             var at = Runner.Shown;
             var runner = new System.Numerics.Vector3(at.x, at.y, at.z);
-            if (Controls.TakeView()) ArenaPrefs.FirstPersonCourses = !ArenaPrefs.FirstPersonCourses;
-            bool first = ArenaPrefs.FirstPersonCourses && !_finished && !Race.You.IsLimp;
+            if (Controls.TakeView())
+            {
+                if (_view == ViewRule.Either) ArenaPrefs.FirstPersonCourses = !ArenaPrefs.FirstPersonCourses;
+                else _show.Note(_view.Only(), "It's in the match's rules.");
+            }
+            bool first = _view.IsFirst(ArenaPrefs.FirstPersonCourses) && !_finished && !Race.You.IsLimp;
             if (Race.Aim.FirstPerson != first) Race.Aim.FirstPerson = first;
             Race.Aim.Head.Calm = !ArenaPrefs.HeadBob;
             Runner.Hide(first);

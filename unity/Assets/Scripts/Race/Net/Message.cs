@@ -286,6 +286,7 @@ namespace FootRace
                 _w.Write((byte)Math.Clamp(v.Fill, 0, FootRace.Arena.Most));
                 _w.Write((byte)Math.Clamp(v.Rounds, 1, ArenaSetup.MostRounds));
                 _w.Write((byte)Math.Clamp(v.Skill, 0, 2));
+                _w.Write((byte)v.View);
             }
 
             public void Gun(ref GunDef v) => _w.Write(GunAt(v));
@@ -402,8 +403,8 @@ namespace FootRace
             {
                 v = null;
                 if (!_r.ReadBoolean()) return;
-                v = new ArenaSetup { Mode = Words(40), Map = Words(40), Fill = _r.ReadByte(), Rounds = _r.ReadByte(), Skill = _r.ReadByte() };
-                if (v.Fill > FootRace.Arena.Most || v.Rounds < 1 || v.Rounds > ArenaSetup.MostRounds || v.Skill > 2) throw new FormatException();
+                v = new ArenaSetup { Mode = Words(40), Map = Words(40), Fill = _r.ReadByte(), Rounds = _r.ReadByte(), Skill = _r.ReadByte(), View = (ViewRule)_r.ReadByte() };
+                if (v.Fill > FootRace.Arena.Most || v.Rounds < 1 || v.Rounds > ArenaSetup.MostRounds || v.Skill > 2 || v.View > ViewRule.Third) throw new FormatException();
             }
 
             public void Gun(ref GunDef v)

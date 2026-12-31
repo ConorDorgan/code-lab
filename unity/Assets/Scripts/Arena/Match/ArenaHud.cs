@@ -50,8 +50,8 @@ namespace FootRace
         public CanvasGroup HitMark;
         public Image[] Strokes = new Image[0];
         public RectTransform Cross;
-        public CanvasGroup Circle;           // shots from the hip land somewhere in it
-        public RectTransform[] Ticks = new RectTransform[0]; // up, down, left, right
+        public CanvasGroup CrossSeen;
+        public RectTransform[] Ticks = new RectTransform[0]; // up, down, left, right, as far out as shots from the hip land
         public GameObject Scope;
         public RectTransform ScopeLeft, ScopeRight;
         public CanvasGroup[] From = new CanvasGroup[0];      // arcs that point at whoever hurt you
@@ -67,7 +67,6 @@ namespace FootRace
         private const float HurtTime = 0.35f, HurtGap = 0.34f, FromTime = 1.1f, NumberTime = 0.75f, NumberJoin = 0.12f, NumberRise = 0.7f;
         private const float CalloutTime = 1.5f, OutTime = 1.6f, ToldTime = 3, IntroTime = 3.4f, CountTime = 0.9f, FeedGap = 46, SpotEdge = 90;
         private const float CrossRate = 30;
-        public const float CircleShare = 0.96f; // of its picture, to the middle of the line
         private const int LateFrom = 10; // seconds left
 
         private struct Blow { public float Age; public Vector3 At; }
@@ -319,22 +318,16 @@ namespace FootRace
             if (scoped) ScopeLeft.sizeDelta = ScopeRight.sizeDelta = new Vector2(Mathf.Max(0, (size.x - size.y) / 2), 0);
             // With the sights up, the gun's own sights do the aiming.
             var held = you.Held;
-            bool cross = you.IsAlive && !scoped && !over;
+            bool melee = held == null || held.Gun.Kind == GunKind.Melee;
+            float seen = _arena.Aim.FirstPerson && !melee ? 1 - Mathf.Clamp01(_arena.Aim.Aimed * 1.6f) : 1;
+            bool cross = you.IsAlive && !scoped && !over && seen > 0;
             if (Cross.gameObject.activeSelf != cross) Cross.gameObject.SetActive(cross);
             if (!cross) return;
+            CrossSeen.alpha = seen;
             float wide = held == null ? 0 : Mathf.Tan(held.Spread * Mathf.Deg2Rad) / Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2) * size.y / 2;
             _wide = Mathf.Lerp(_wide, wide, 1 - Mathf.Exp(-Time.deltaTime * CrossRate));
-            Circle.alpha = held == null || held.Gun.Kind == GunKind.Melee ? 0 : held.Gun.Pellets > 1 ? 1 : 1 - _arena.Aim.Aimed;
-            ((RectTransform)Circle.transform).sizeDelta = Vector2.one * (2 * _wide / CircleShare);
             float gap = _wide + 6 - 2 * _arena.Aim.Aimed;
-            // Down the sights only the dot is left, which is exactly where shots go.
-            float lines = held == null ? 0 : _arena.Aim.FirstPerson && held.Gun.Pellets == 1 ? 1 - Mathf.Clamp01(_arena.Aim.Aimed * 1.6f) : 1;
-            foreach (var tick in Ticks)
-            {
-                if (tick.gameObject.activeSelf != lines > 0) tick.gameObject.SetActive(lines > 0);
-                if (!tick.TryGetComponent(out CanvasGroup see)) see = tick.gameObject.AddComponent<CanvasGroup>();
-                see.alpha = lines;
-            }
+            foreach (var tick in Ticks) if (tick.gameObject.activeSelf != (held != null)) tick.gameObject.SetActive(held != null);
             Ticks[0].anchoredPosition = new Vector2(0, gap + 12);
             Ticks[1].anchoredPosition = new Vector2(0, -gap - 12);
             Ticks[2].anchoredPosition = new Vector2(-gap - 12, 0);

@@ -165,6 +165,8 @@ namespace FootRace.Editor
             menus.RuleRow = Row("Rule Row", store);
             menus.ItemRow = Row("Pick-up Row", store);
             menus.SettingOriginal = SettingLine(store);
+            menus.ChoiceRow = SettingLine(store);
+            menus.ChoiceRow.name = "Choice Row";
             menus.CourseCard = CourseCard(store);
             menus.CourseRow = PlayingRow(store);
             menus.Slot = SlotRow(store);
