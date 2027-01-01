@@ -17,7 +17,8 @@ namespace FootRace
         Poll, Vote, Voted,
         Swap,
         // Coming back to a match
-        Key, Resume, Past, Return
+        Key, Resume, Past, Return,
+        Voice
     }
 
     public enum Refusal : byte { Full = 1, Started, Version }
@@ -60,7 +61,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 14, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 15, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
@@ -93,7 +94,7 @@ namespace FootRace
         public uint Tick;
         /// <summary>For a ping and its answer.</summary>
         public double Stamp;
-        /// <summary>In a Past: an order the host gave earlier, as it was sent.</summary>
+        /// <summary>In a Past: an order the host gave earlier, as it was sent. In a Voice: 20 ms of it.</summary>
         public byte[] Bytes;
 
         // In an arena. People are their place in Arena.Fighters, or Nobody. Life is explained at Pose.
@@ -109,8 +110,8 @@ namespace FootRace
 
         public bool Is(Marks mark) => (Marks & mark) != 0;
 
-        /// <summary>Positions can go missing: another is on its way. Everything else has to arrive.</summary>
-        public bool CanBeLost => Type == Say.At || Type == Say.Poses;
+        /// <summary>Positions and voices can go missing: another is on its way. Everything else has to arrive.</summary>
+        public bool CanBeLost => Type == Say.At || Type == Say.Poses || Type == Say.Voice;
 
         public byte[] Write()
         {
@@ -202,6 +203,7 @@ namespace FootRace
                     break;
                 case Say.Past: f.Number(ref Time, 0, 86400); f.Bytes(ref Bytes, 1024); break; // Time is seconds ago
                 case Say.Return: f.Short(ref You); break;
+                case Say.Voice: f.Short(ref Number); f.Byte(ref Stage); f.Bytes(ref Bytes, VoiceCodec.MostBytes); break; // Stage is 1 for the first of what they say
                 default: throw new FormatException();
             }
         }

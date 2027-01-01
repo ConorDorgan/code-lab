@@ -37,6 +37,8 @@ namespace FootRace
 
         /// <summary>Smoke in the way?</summary>
         public bool Hides(Vector3 from, Vector3 to) => Clouds.Any(c => c.Hides(from, to, Now));
+        /// <summary>Is someone here in the smoke?</summary>
+        public bool Covers(Vector3 at) => Hides(at + Vector3.UnitY, at + Vector3.UnitY * 1.2f);
 
         /// <summary>Returns true if it was used up.</summary>
         public bool Use(string id)

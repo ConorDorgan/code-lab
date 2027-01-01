@@ -17,7 +17,8 @@ namespace FootRace
         private const double RejoinTry = 10, RejoinGap = 2, // how long each try gets, and between them
             Quiet = 2.5; // a seat nobody has been heard from for this long can be taken back by whoever had it
         private const double RefuseWait = 0.5, ByeWait = 0.5;
-        private const int MostEachSecond = 300, // twice what the quickest guns need
+        private const int MostEachSecond = 360, // twice what the quickest guns need, and a voice
+             MostVoice = 75, // a second of talking is 50
              MostPackets = 600,
              Tries = 3, CodeLength = 5;
         private const string Letters = "BCDFGHJKLMNPQRSTVWXZ"; // no vowels, so no words, and nothing that looks like a number
@@ -41,6 +42,9 @@ namespace FootRace
         /// <summary>Anything about the match, checked, with From set by the host.</summary>
         public event Action<Message> Heard;
 
+        /// <summary>Someone else is talking. This works in the waiting room as well as in a match.</summary>
+        public event Action<Message> Spoke;
+
         /// <summary>While Started is being told, if this player has come back to a match that's on: every order so far, and how many seconds ago it was given.
         /// Null if the match is only starting.</summary>
         public IReadOnlyList<(double Ago, Message Order)> Past { get; private set; }
@@ -57,7 +61,7 @@ namespace FootRace
         {
             public ushort Id; // 0 until they've said hello
             public double HeardAt, SecondAt, RefusedAt = -1;
-            public int InSecond, Packets;
+            public int InSecond, Packets, Voices;
             public ushort Ping;
             public Link Link;
             public ulong Key;
@@ -355,6 +359,26 @@ namespace FootRace
             _orders.Add((_now(), bytes));
         }
 
+        // ---------- Voices ----------
+
+        /// <summary>Is there anyone to talk to?</summary>
+        public bool HasCompany => IsOpen && _players.Count > 1;
+
+        /// <summary>20 ms of this player talking. If it's lost it's lost: it would be too late by the time it was sent again.</summary>
+        public void Speak(ushort number, bool starts, byte[] bytes)
+        {
+            if (!HasCompany) return;
+            var m = new Message { Type = Say.Voice, From = Me, Number = number, Stage = (byte)(starts ? 1 : 0), Bytes = bytes };
+            if (IsHost) PassVoice(m);
+            else Give(0, m.Write(), true);
+        }
+
+        private void PassVoice(Message m)
+        {
+            var bytes = m.Write();
+            foreach (var pair in _peers) if (pair.Value.Id != 0 && pair.Value.Id != m.From) Give(pair.Key, bytes, true);
+        }
+
         // ---------- The match ----------
 
         /// <summary>The host tells one person something about the match, when the others know it already.</summary>
@@ -463,7 +487,7 @@ namespace FootRace
             if (now - from.SecondAt >= 1)
             {
                 from.SecondAt = now;
-                from.InSecond = from.Packets = 0;
+                from.InSecond = from.Packets = from.Voices = 0;
             }
             if (++from.Packets <= MostPackets) from.Link.Hear(bytes, part => FromGuest(peer, from, part));
         }
@@ -489,6 +513,12 @@ namespace FootRace
                     return;
                 case Say.Wear when from.Id != 0:
                     Wears(from.Id, m.Style, m.Loadout);
+                    return;
+                case Say.Voice when from.Id != 0:
+                    if (++from.Voices > MostVoice) return;
+                    m.From = from.Id;
+                    PassVoice(m);
+                    Spoke?.Invoke(m);
                     return;
             }
             if (from.Id == 0 || Status != LobbyStatus.Racing || !(IsForOne(m.Type) || IsForHost(m.Type) || IsForOthers(m.Type)) || IsForOne(m.Type) && m.To == from.Id) return;
@@ -561,6 +591,9 @@ namespace FootRace
                         "You and the host have different versions of the game. Both need the newest one.");
                     break;
                 case Say.Bye: Fail("The host closed the room."); break;
+                case Say.Voice:
+                    if (IsOpen && m.From != Me) Spoke?.Invoke(m);
+                    break;
                 case Say.Room:
                     if (m.Seats.All(s => s.Id != m.You)) break;
                     Me = m.You;
