@@ -123,6 +123,14 @@ namespace FootRace
         /// <summary>Bots do well to fight about this far away.</summary>
         public float BestRange => Kind == GunKind.Melee ? 1.5f : Math.Clamp(FallStart * 0.7f, 5, 35);
 
+        /// <summary>What sort of gun it is and how it fires, to read at a glance.</summary>
+        public string KindName => Kind switch { GunKind.Smg => "SMG", GunKind.Odd => "Oddity", _ => Kind.ToString() };
+        public string FireName => Kind == GunKind.Melee ? "Up close" : Mode switch
+        {
+            FireMode.Single => "Single shot", FireMode.Burst => $"{BurstCount}-round burst", FireMode.Charge => "Hold to charge", _ => "Automatic"
+        };
+        public string Sort => $"{KindName}  •  {FireName}";
+
         /// <summary>Does holding the trigger keep it firing? Others need a press for each shot.</summary>
         public bool Holds => Mode == FireMode.Automatic || Mode == FireMode.Burst;
     }

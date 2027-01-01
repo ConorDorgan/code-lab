@@ -160,6 +160,20 @@ namespace FootRace
             Net?.After();
         }
 
+        /// <summary>Joins the race this many seconds in, at the last checkpoint before where they were, or done if they'd finished.</summary>
+        public void Rejoin(double time, Vector3? at, float? finished)
+        {
+            Run.Skip(time);
+            Started = StartsIn <= 0;
+            Clock = finished ?? (float)Math.Max(0, Run.Time - (Net?.Countdown ?? 0));
+            if (at is Vector3 place)
+            {
+                You.Place(place, Vector3.Zero);
+                You.Restart();
+            }
+            if (finished != null) You.EndHere();
+        }
+
         private void ThrowHook()
         {
             if (You.ThrowHook(Looking)) Net?.Hooked(You.HookedTo.Value);

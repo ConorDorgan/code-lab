@@ -24,6 +24,31 @@ namespace FootRace
         public static MouseSteady.How MouseSteady { get => (MouseSteady.How)PlayerPrefs.GetInt("Mouse Smoothing", (int)FootRace.MouseSteady.How.Auto); set => PlayerPrefs.SetInt("Mouse Smoothing", (int)value); }
         public static string PlayerName { get => PlayerPrefs.GetString("Player Name", ""); set => PlayerPrefs.SetString("Player Name", value); }
 
+        /// <summary>The room of a match they dropped out of, or empty. Saved at once, in case the game is what stops.</summary>
+        public static string LastRoom
+        {
+            get => PlayerPrefs.GetString("Last Room", "");
+            set
+            {
+                if (LastRoom == value) return;
+                PlayerPrefs.SetString("Last Room", value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>A number made up on this computer, so a host can tell it's the same player coming back. It says nothing about them.</summary>
+        public static ulong RoomKey
+        {
+            get
+            {
+                if (ulong.TryParse(PlayerPrefs.GetString("Room Key", ""), out ulong key) && key != 0) return key;
+                key = Room.NewKey();
+                PlayerPrefs.SetString("Room Key", key.ToString());
+                PlayerPrefs.Save();
+                return key;
+            }
+        }
+
         /// <summary>What their runner wears.</summary>
         public static Style Style
         {

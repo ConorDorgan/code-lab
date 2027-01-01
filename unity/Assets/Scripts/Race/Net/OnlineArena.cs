@@ -37,6 +37,8 @@ namespace FootRace
         public event Action RoundStarts;
         public event Action RoundOver;
         public event Action<Entrant> PlayerLeft;
+        /// <summary>Someone who had left is here again.</summary>
+        public event Action<Entrant> PlayerBack;
         /// <summary>The vote on the gun is open.</summary>
         public event Action VoteOpens;
         /// <summary>Someone has voted, or has their card.</summary>
@@ -49,6 +51,9 @@ namespace FootRace
         private double _loadingAt, _overAt, _votingAt;
         private double? _began, _settledAt;
         private long _ran;
+        private double _ago;    // while catching up, how long ago what's being heard was said
+        private bool _catching, _isOld; // and it's from a round that's over
+        private double Clock => _now() - _ago;
         private bool _sentPoll, _sentGo, _sentNext, _reopened;
 
         public OnlineArena(Room room, Message start, Func<double> now)
@@ -66,6 +71,27 @@ namespace FootRace
         public void Begin()
         {
             if (_room.IsHost) SendNext(0);
+            if (_room.Past != null) CatchUp(_room.Past);
+        }
+
+        /// <summary>Goes through everything that has happened, each at the time it did, so the draws and deals come out as they did for everyone else.
+        /// Only the round that's on now is shown.</summary>
+        private void CatchUp(IReadOnlyList<(double Ago, Message Order)> past)
+        {
+            _catching = true;
+            int last = -1;
+            for (int i = 0; i < past.Count; i++) if (past[i].Order.Type == Say.Next) last = i;
+            for (int i = 0; i < past.Count; i++)
+            {
+                _isOld = i < last;
+                _ago = past[i].Ago;
+                Hear(past[i].Order);
+            }
+            _ago = 0;
+            _catching = _isOld = false;
+            if (!(_began is double began)) return;
+            _ran = Math.Max(0, (long)((_now() - began) / Arena.Tick));
+            Arena.Run.Skip(_ran * (double)Arena.Tick);
         }
 
         public void Dispose()
@@ -165,38 +191,51 @@ namespace FootRace
                     who.HasLeft = true;
                     Game.Left(IdOf(who));
                     _net?.Left(who.Id);
+                    if (_catching) break;
                     PlayerLeft?.Invoke(who);
                     Chose?.Invoke();
                     break;
+                case Say.Return:
+                    int at = IndexOf(m.You);
+                    if (at < 0 || !Players[at].HasLeft) break;
+                    Players[at].HasLeft = false;
+                    Game.Back(IdOf(Players[at]));
+                    _net?.Returned(m.You, at);
+                    if (_catching) break;
+                    PlayerBack?.Invoke(Players[at]);
+                    Chose?.Invoke();
+                    break;
+                case Say.Scores when _catching: _net?.Hear(m); break;
                 case Say.Next when m.Race == Round + 1 && Now != Phase.Playing && Now != Phase.Voting && Now != Phase.Over:
                     Round = m.Race;
                     Now = Phase.Loading;
-                    _loadingAt = _now();
+                    _loadingAt = Clock;
                     _began = _settledAt = null;
                     _ran = 0;
                     _sentPoll = _sentGo = _sentNext = false;
                     _ready.Clear();
-                    RoundStarts?.Invoke();
+                    if (_isOld) Load(new Show());
+                    else RoundStarts?.Invoke();
                     break;
                 case Say.Ready when _room.IsHost && m.Race == Round && Now == Phase.Loading: _ready.Add(m.From); break;
                 case Say.Poll when m.Race == Round && Now == Phase.Loading && Game.IsShowdown:
                     Now = Phase.Voting;
-                    _votingAt = _now();
+                    _votingAt = Clock;
                     _settledAt = null;
-                    VoteOpens?.Invoke();
+                    if (!_isOld) VoteOpens?.Invoke();
                     break;
                 case Say.Vote when _room.IsHost && m.Race == Round && Now == Phase.Voting && IndexOf(m.From) is var voter && voter >= 0 && !Game.Vote.HasVoted(voter) && m.Number < Ballot.Choices:
                     Tell(Say.Voted, voter, m.Number);
                     break;
-                case Say.Voted when m.Race == Round && Now == Phase.Voting && Game.Cast(IndexOf(m.You), m.Number): Chose?.Invoke(); break;
+                case Say.Voted when m.Race == Round && Now == Phase.Voting && Game.Cast(IndexOf(m.You), m.Number): if (!_catching) Chose?.Invoke(); break;
                 case Say.Pick when _room.IsHost && m.Race == Round && Now == Phase.Results && !_sentNext && Game.IsShowdown && IndexOf(m.From) is var picker && picker >= 0
                         && Game.Kits[picker].CanChoose && m.Number < Game.Kits[picker].Offer.Count:
                     Tell(Say.Picked, picker, m.Number);
                     break;
-                case Say.Picked when m.Race == Round && Game.IsShowdown && Game.Take(IndexOf(m.You), m.Number): Chose?.Invoke(); break;
+                case Say.Picked when m.Race == Round && Game.IsShowdown && Game.Take(IndexOf(m.You), m.Number): if (!_catching) Chose?.Invoke(); break;
                 case Say.Go when m.Race == Round && Now == (Game.IsShowdown ? Phase.Voting : Phase.Loading):
                     Now = Phase.Playing;
-                    _began = _now() - _room.RoundTrip / 2;
+                    _began = _catching ? Clock : _now() - _room.RoundTrip / 2;
                     if (_room.IsHost) _net.Begin();
                     break;
             }
@@ -205,10 +244,10 @@ namespace FootRace
         private void Over()
         {
             Game.Count();
-            _overAt = _now();
+            _overAt = Clock;
             _settledAt = null;
             Now = Game.IsOver ? Phase.Over : Phase.Results;
-            RoundOver?.Invoke();
+            if (!_isOld) RoundOver?.Invoke();
         }
     }
 }

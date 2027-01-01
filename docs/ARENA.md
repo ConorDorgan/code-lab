@@ -36,6 +36,7 @@ First person by default; `V` switches to third person and back, unless the setup
 - The gun can't fire with both hands on a ledge (`Fighter.HandsFull`). Hopping over a low one only takes the left hand, so that still can.
 - `GunView` draws the arms. At a run the right hand carries the gun and the left pumps with the stride; a hop doesn't put it back. On a ledge the gun goes away and both hands stay where the ledge
   is in the world (`RunnerBody.LedgeAt`) while the body goes up past them. The chicken and the hand round its legs move as one, and the forearm joins at the wrist. Its `Flop` parts swing by themselves. From outside, `ClubInHand` swings the arm, here and on the courses.
+- `GunDef.Sort` says what a gun is and how it fires ("Rifle  •  Automatic"). It's under the name by the rounds, on the vote cards and on the loadout screen.
 - Raising the sights takes 0.15 s with a pistol up to 0.27 s with the scope or a heavy gun (`GunDef.RaiseTime`). In first person the crosshair goes away meanwhile, and the gun's own sights do the aiming; in third person it stays.
 - Every mode works alone with bots and online with friends.
 
@@ -70,7 +71,7 @@ Same rooms and codes as the courses ([ONLINE_UNITY.md](ONLINE_UNITY.md)). The ho
 - **The host's `Arena` decides** health, knockouts, scores, bots, guns handed out, pick-ups and where people come back. A guest's `Arena` (`IsGuest`) only follows.
 - **Your own computer runs your runner and your shots.** It says what they hit (`Claim`), and the host checks it and caps the damage. Your own hit marks show at once.
 - Others are drawn a moment behind, by how even their connection is (`Track`, `Puppet`). A life number on each message stops a late shot counting after someone has come back.
-- If a guest leaves, a bot takes over with their score. If the host leaves, the room closes.
+- If a guest leaves or is cut off, a bot takes over with their score, and hands it back if they return (`Party.Back`, `Arena.HandBack`). If the host leaves, the room closes.
 - Pausing doesn't stop the round for anyone.
 - After the last round everyone goes back to the room.
 

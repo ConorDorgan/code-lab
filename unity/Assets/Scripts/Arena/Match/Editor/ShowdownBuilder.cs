@@ -47,7 +47,8 @@ namespace FootRace.Editor
             card.Dice = Icon("dice", window, Ink, Middle, Vector2.zero, 150).gameObject;
 
             card.Name = TextAt("Name", face, "", 38, Yellow, Top, new Vector2(0, -262), new Vector2(wide - 50, 54), _heavy).Fit(24);
-            card.Words = TextAt("Words", face, "", 25, Cream, Top, new Vector2(0, -318), new Vector2(wide - 56, 96), _body, TextAlignmentOptions.Top).Fit(19);
+            card.Sort = TextAt("Sort", face, "", 22, Cyan, Top, new Vector2(0, -314), new Vector2(wide - 50, 30), _heavy).Fit(16);
+            card.Words = TextAt("Words", face, "", 25, Cream, Top, new Vector2(0, -350), new Vector2(wide - 56, 80), _body, TextAlignmentOptions.Top).Fit(19);
             card.Words.textWrappingMode = TextWrappingModes.Normal;
             Pin(KeyCap(face, (index + 1).ToString(), 48), BottomLeft, new Vector2(18, 16), Vector2.one * 48);
 

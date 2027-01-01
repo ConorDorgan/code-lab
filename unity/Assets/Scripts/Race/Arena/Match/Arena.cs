@@ -615,6 +615,15 @@ namespace FootRace
             f.Bot = new Bot(this, f, _skill, Rng.NextULong());
         }
 
+        /// <summary>They're here again, and play on from wherever the bot has got to.</summary>
+        internal void HandBack(Fighter f)
+        {
+            if (f == You) return;
+            f.Bot = null;
+            f.Puppet = new Puppet();
+            f.SafeUntil = Time + SafeTime;
+        }
+
         /// <summary>The player wants other guns when they next come back.</summary>
         public void Swap(Loadout to)
         {

@@ -22,6 +22,7 @@ namespace FootRace
         private Arena.Stage _stage;
         private Fighter _star;
         private bool _fought, _begun;
+        private ushort _only; // who's being told, if not everyone
         private double _nextAt;
 
         public override bool IsHost => _room.IsHost;
@@ -66,12 +67,32 @@ namespace FootRace
             }
         }
 
+        /// <summary>Someone who had left runs their fighter again. They've only just loaded the round, so the host tells them how everything is.</summary>
+        internal void Returned(ushort id, int index)
+        {
+            if (index < 0 || index >= _arena.Fighters.Count) return;
+            _runs[index] = id;
+            _arena.HandBack(_arena.Fighters[index]);
+            if (!IsHost || !_begun) return;
+            _only = id;
+            foreach (var f in _arena.Fighters)
+            {
+                Back(f);
+                Armed(f, f.Held?.Gun, f.Spare?.Gun, false);
+                if (!f.IsAlive) Out(new Kill { Who = f }, Vector3.Zero);
+            }
+            foreach (var item in _arena.Items) Moved(item, null);
+            Score();
+            _only = 0;
+        }
+
         // ---------- What this computer says ----------
 
         private void Send(Message m)
         {
             m.Race = _round;
-            _room.Send(m);
+            if (_only != 0) _room.SendTo(_only, m);
+            else _room.Send(m);
         }
 
         /// <summary>The host's orders. Before Begin, not everyone has the round.</summary>
@@ -205,7 +226,7 @@ namespace FootRace
         /// <summary>Only the computer that runs someone can speak for them.</summary>
         private bool Speaks(Message m, byte who) => who < _arena.Fighters.Count && _runs[who] == m.From && _arena.Fighters[who].IsFar;
 
-        private void Hear(Message m)
+        internal void Hear(Message m)
         {
             if (m.Race != _round) return;
             switch (m.Type)

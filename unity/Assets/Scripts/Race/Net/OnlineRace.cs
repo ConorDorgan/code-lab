@@ -28,9 +28,11 @@ namespace FootRace
             _room = room;
             _match = match;
             _number = (byte)match.Race;
-            _players = match.Present.ToList();
+            _players = match.Players.ToList(); // whoever's away too, or there'd be nobody to show when they come back
             room.Heard += Hear;
             match.PlayerLeft += Left;
+            match.PlayerBack += Back;
+            room.WhereIs = WhereIs;
         }
 
         /// <summary>The same for everyone in this race, for what has to be.</summary>
@@ -43,6 +45,8 @@ namespace FootRace
         {
             _room.Heard -= Hear;
             _match.PlayerLeft -= Left;
+            _match.PlayerBack -= Back;
+            if (_room.WhereIs == WhereIs) _room.WhereIs = null;
         }
 
         /// <summary>Lines everyone up at the start, each in the same place on every computer.</summary>
@@ -51,12 +55,13 @@ namespace FootRace
             _race = race;
             _ghosts = new List<Ghost>();
             var start = race.Course.Platforms[0].Top;
-            for (int i = 0; i < _players.Count; i++)
+            int here = _players.Count(p => !p.HasLeft), at = 0;
+            foreach (var p in _players)
             {
-                var p = _players[i];
-                var spot = start + Vector3.UnitX * ((i - (_players.Count - 1) / 2f) * Apart);
+                var spot = p.HasLeft ? start : start + Vector3.UnitX * ((at++ - (here - 1) / 2f) * Apart);
                 if (p.IsYou) race.You.Place(spot, Vector3.Zero);
                 else _ghosts.Add(new Ghost(p.Id, p.Name, p.Colour, _match.StatsOf(p), race.Run, spot, Send) { Style = p.Style });
+                if (!p.IsYou && p.HasLeft) _ghosts[_ghosts.Count - 1].Leave();
             }
             return _ghosts;
         }
@@ -136,6 +141,8 @@ namespace FootRace
         private Racer Who(ushort id) => id == _room.Me ? _race.You : (Racer)_ghosts.Find(g => g.Id == id);
 
         private void Left(Entrant who) => _ghosts?.Find(g => g.Id == who.Id)?.Leave();
+        private void Back(Entrant who) => _ghosts?.Find(g => g.Id == who.Id)?.Return();
+        private (byte, Vector3)? WhereIs(ushort id) => _ghosts?.Find(g => g.Id == id) is Ghost g ? (_number, g.Position) : ((byte, Vector3)?)null;
 
         private void Hear(Message m)
         {

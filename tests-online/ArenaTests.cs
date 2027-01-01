@@ -7,7 +7,7 @@ using Xunit;
 
 namespace FootRace.Online.Tests
 {
-    public class OnlineArenaTests
+    public partial class OnlineArenaTests
     {
         /// <summary>One player's game in the arenas, on their own computer. A bot presses the keys, unless Plays does.</summary>
         private sealed class Mate
@@ -21,7 +21,7 @@ namespace FootRace.Online.Tests
             /// <summary>Votes and picks cards at once, in a showdown.</summary>
             public bool Chooses = true;
             public readonly List<string> Told = new List<string>();
-            public readonly List<string> Left = new List<string>();
+            public readonly List<string> Left = new List<string>(), Back = new List<string>();
             public Arena Arena => Match?.Arena;
             public Fighter You => Arena.You;
 
@@ -35,6 +35,7 @@ namespace FootRace.Online.Tests
                     Match?.Dispose();
                     Match = new OnlineArena(Room, start, () => net.Now);
                     Match.PlayerLeft += who => Left.Add(who.Name);
+                    Match.PlayerBack += who => Back.Add(who.Name);
                     Match.RoundOver += () => Overs++;
                     if (Chooses)
                     {

@@ -219,7 +219,7 @@ namespace FootRace.Online.Tests
             party.Friends[2].Room.Leave();
             party.Friends.RemoveAt(2);
             Assert.True(party.Until(() => party.Friends.All(f => f.Match.Race == 1 && f.Match.Now == OnlineMatch.Phase.Racing), 15));
-            Assert.All(party.Friends, f => Assert.Single(f.Race.Ghosts));
+            Assert.All(party.Friends, f => Assert.Single(f.Race.Ghosts, g => !g.HasLeft));
 
             party.Host.Room.Leave();
             party.Run(1);

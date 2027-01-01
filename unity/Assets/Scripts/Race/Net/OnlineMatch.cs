@@ -72,6 +72,8 @@ namespace FootRace
         /// <summary>The race is over and the points are in.</summary>
         public event Action RaceOver;
         public event Action<Entrant> PlayerLeft;
+        /// <summary>Someone who had left is here again.</summary>
+        public event Action<Entrant> PlayerBack;
         /// <summary>Someone has their upgrade.</summary>
         public event Action<Entrant> Picked;
 
@@ -86,6 +88,9 @@ namespace FootRace
         private double? _firstAt, _settledAt;
         private readonly Rng _deals; // the same on every computer, so nobody has to send the offers
         private readonly IReadOnlyList<UpgradeDef> _pool;
+        private double _ago;    // while catching up, how long ago what's being heard was said
+        private bool _catching, _isOld; // and it's from a course that's over
+        private double Clock => _now() - _ago;
         private bool _gone, _sentEnd, _sentNext, _reopened;
 
         public OnlineMatch(Room room, Message start, IReadOnlyList<SectionDef> library, Func<double> now)
@@ -106,6 +111,23 @@ namespace FootRace
         public void Begin()
         {
             if (_room.IsHost) SendNext(0);
+            if (_room.Past != null) CatchUp(_room.Past);
+        }
+
+        /// <summary>Goes through everything that has happened, each at the time it did. Only the course that's on now is loaded.</summary>
+        private void CatchUp(IReadOnlyList<(double Ago, Message Order)> past)
+        {
+            _catching = true;
+            int last = -1;
+            for (int i = 0; i < past.Count; i++) if (past[i].Order.Type == Say.Next) last = i;
+            for (int i = 0; i < past.Count; i++)
+            {
+                _isOld = i < last;
+                _ago = past[i].Ago;
+                Hear(past[i].Order);
+            }
+            _ago = 0;
+            _catching = _isOld = false;
         }
 
         public void Dispose() => _room.Heard -= Hear;
@@ -169,18 +191,19 @@ namespace FootRace
         private void Hear(Message m)
         {
             if (m.Type == Say.Left) { Leave(m.You); return; }
+            if (m.Type == Say.Return) { Return(m.You); return; }
             if (m.Type == Say.Next)
             {
                 if (m.Race != Race + 1 || m.Race >= Courses.Count || Now == Phase.Racing) return;
                 Race = m.Race;
                 Now = Phase.Loading;
-                _loadingAt = _now();
+                _loadingAt = Clock;
                 _firstAt = _settledAt = null;
                 foreach (var p in Players) p.Kit.Close(); // whoever left without picking
                 _gone = _sentEnd = _sentNext = false;
                 _ready.Clear();
                 _times.Clear();
-                CourseStarts?.Invoke();
+                if (!_isOld) CourseStarts?.Invoke();
                 return;
             }
             if (m.Race != Race) return;
@@ -191,21 +214,21 @@ namespace FootRace
                     break;
                 case Say.Go when Now == Phase.Loading:
                     Now = Phase.Racing;
-                    Goes?.Invoke(_room.RoundTrip / 2);
+                    if (!_isOld) Goes?.Invoke(_catching ? _ago : _room.RoundTrip / 2);
                     break;
                 case Say.Done when _room.IsHost && Now == Phase.Racing && !_sentEnd && !_times.ContainsKey(m.From) && Present.Any(p => p.Id == m.From):
                     _room.Send(new Message { Type = Say.Finish, Race = m.Race, You = m.From, Time = m.Time });
                     break;
                 case Say.Finish when Now == Phase.Racing && !_times.ContainsKey(m.You) && Players.FirstOrDefault(p => p.Id == m.You) is Entrant who:
                     _times[m.You] = m.Time;
-                    _firstAt ??= _now();
-                    Finished?.Invoke(who, _times.Values.Count(t => t < m.Time) + 1);
+                    _firstAt ??= Clock;
+                    if (!_catching) Finished?.Invoke(who, _times.Values.Count(t => t < m.Time) + 1);
                     break;
                 case Say.Pick when _room.IsHost && Now == Phase.Results && !_sentNext && Present.FirstOrDefault(p => p.Id == m.From) is Entrant picker && picker.Kit.CanChoose && m.Number < picker.Kit.Offer.Count:
                     SendPicked(picker, m.Number);
                     break;
                 case Say.Picked when Now == Phase.Results && Players.FirstOrDefault(p => p.Id == m.You) is Entrant picked && picked.Kit.Take(m.Number):
-                    Picked?.Invoke(picked);
+                    if (!_catching) Picked?.Invoke(picked);
                     break;
                 case Say.End when Now == Phase.Racing:
                     Score(m.Seats);
@@ -229,9 +252,9 @@ namespace FootRace
             // Everyone is dealt to, even if they've left, so no computer gets out of step.
             if (Setup.HasUpgrades && !IsLast)
                 foreach (var p in Players) p.Kit.Deal(_deals, p.LastPlace, Players.Count, _pool);
-            _overAt = _now();
+            _overAt = Clock;
             Now = IsLast ? Phase.Over : Phase.Results;
-            RaceOver?.Invoke();
+            if (!_isOld) RaceOver?.Invoke();
         }
 
         private void Leave(ushort id)
@@ -239,7 +262,16 @@ namespace FootRace
             var who = Players.FirstOrDefault(p => p.Id == id);
             if (who == null || who.HasLeft) return;
             who.HasLeft = true;
-            PlayerLeft?.Invoke(who);
+            if (!_isOld) PlayerLeft?.Invoke(who);
+        }
+
+        private void Return(ushort id)
+        {
+            var who = Players.FirstOrDefault(p => p.Id == id);
+            if (who == null || !who.HasLeft) return;
+            who.HasLeft = false;
+            _settledAt = null; // they may have something to pick
+            if (!_isOld) PlayerBack?.Invoke(who);
         }
     }
 }

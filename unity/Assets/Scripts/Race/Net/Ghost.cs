@@ -44,7 +44,7 @@ namespace FootRace
 
         private readonly CourseRun _run;
         private readonly Action<Message> _send;
-        private readonly Track _track = new Track();
+        private Track _track = new Track();
         private Vector3 _velocity;
         private Vector3? _hook;
         private double _clock, _pulledAt = double.NegativeInfinity, _hitAt = double.NegativeInfinity;
@@ -96,6 +96,14 @@ namespace FootRace
             Standing = null;
             _velocity = Vector3.Zero;
             Effects.Reset();
+        }
+
+        /// <summary>They're back, and somewhere else by now.</summary>
+        public void Return()
+        {
+            HasLeft = false;
+            _track = new Track();
+            Looks = Looks.Safe; // until they say
         }
 
         // ---------- Moving ----------

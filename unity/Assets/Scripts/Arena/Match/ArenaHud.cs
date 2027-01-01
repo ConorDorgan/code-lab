@@ -23,7 +23,7 @@ namespace FootRace
         [Header("Health and gun")]
         public HealthMeter Health;
         public GameObject Gun, Spare, Endless;
-        public TMP_Text GunName, Rounds, Magazine, SpareName, ReloadWord;
+        public TMP_Text GunName, GunSort, Rounds, Magazine, SpareName, ReloadWord;
         public RectTransform ReloadBar, GunPlate;
         public GameObject Reload;
         public Color RoundsUsual, RoundsLow;
@@ -328,6 +328,7 @@ namespace FootRace
             {
                 _changes = you.Changes;
                 GunName.text = held.Gun.Name;
+                GunSort.text = held.Gun.Sort;
                 Spare.SetActive(you.Spare != null);
                 if (you.Spare != null) SpareName.text = you.Spare.Gun.Name;
                 Endless.SetActive(held.Gun.Endless);

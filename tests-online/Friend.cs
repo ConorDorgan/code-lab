@@ -61,7 +61,14 @@ namespace FootRace.Online.Tests
                 Match.RaceOver += () => { Said.Add("over"); Net.Dispose(); Net = null; };
                 Match.Progress = id => (Racer(id)?.Position.Z ?? 0) / 1000;
                 Match.PlayerLeft += who => Said.Add($"{who.Id} left");
+                Match.PlayerBack += who => Said.Add($"{who.Id} is back");
+                bool isBack = Room.Past != null;
                 Match.Begin();
+                if (!isBack || Match.Now != OnlineMatch.Phase.Racing) return;
+                // As in Online.CameBack.
+                _ran = (long)((net.Now - _goneAt) / CourseRun.Tick);
+                _finished = Match.TimeOf(Match.You) != null;
+                Race.Rejoin(_ran * CourseRun.Tick, start.Race == Match.Race ? start.P : (System.Numerics.Vector3?)null, Match.TimeOf(Match.You));
             };
         }
 

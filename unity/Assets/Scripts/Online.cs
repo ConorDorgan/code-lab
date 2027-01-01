@@ -39,8 +39,16 @@ namespace FootRace
             _game = game;
             _isReal = wire == null;
             Room = new Room(wire ?? new PurrWire(), () => Now, () => game.Setup, Build(sections), null, () => game.Menus.ArenaForFriends) { Style = Comfort.Style, Loadout = ArenaPrefs.Loadout };
+            if (_isReal) Room.Key = Comfort.RoomKey; // so even closing the game doesn't lose their place
             Room.Started += start => { if (start.Arena != null) BeginArena(start); else Begin(start); };
-            Room.Changed += () => { if (Room.Status == LobbyStatus.Failed || Room.Status == LobbyStatus.Offline) Stop(); };
+            Room.Changed += () =>
+            {
+                if (Room.Status == LobbyStatus.Failed || Room.Status == LobbyStatus.Offline || Room.Status == LobbyStatus.Rejoining) Stop();
+                if (!_isReal || Room.IsHost) return;
+                // Only a match they dropped out of is worth offering again.
+                if (Room.Status == LobbyStatus.Racing) Comfort.LastRoom = Room.Code;
+                else if (Room.Status == LobbyStatus.Waiting) Comfort.LastRoom = "";
+            };
         }
 
         /// <summary>Friends need the same game, courses, guns and arenas. Raise the version in the player settings whenever the rules change.</summary>
@@ -75,10 +83,33 @@ namespace FootRace
                 if (match.Now == OnlineMatch.Phase.Racing && _sentDone) _game.ShowResults(match);
                 else _game.Hud.Note($"{who.Name} left", "");
             };
+            match.PlayerBack += who =>
+            {
+                if (match.Now == OnlineMatch.Phase.Racing && _sentDone) _game.ShowResults(match);
+                else _game.Hud.Note($"{who.Name} is back", "");
+            };
             match.Picked += who => _game.Menus.Picked();
             match.RaceOver += Over;
             match.Progress = id => Share(id == Room.Me ? _game.Race.You.Position.Z : _game.Race.Ghosts.Find(g => g.Id == id)?.Position.Z ?? 0);
+            bool isBack = Room.Past != null;
             match.Begin();
+            if (isBack) CameBack(start);
+        }
+
+        /// <summary>They dropped out and are in the middle of the match again. The race has gone on without them.</summary>
+        private void CameBack(Message start)
+        {
+            if (Match.Now != OnlineMatch.Phase.Racing || _race == null) return;
+            _ran = Math.Max(0, (long)((Now - _started) / Tick));
+            var finished = Match.TimeOf(Match.You);
+            _game.Race.Rejoin(_ran * CourseRun.Tick, start.Race == Match.Race ? start.P : (System.Numerics.Vector3?)null, finished);
+            _count = 0;
+            if (finished != null)
+            {
+                _sentDone = true;
+                _game.ShowResults(Match);
+            }
+            else _game.Hud.Note("You’re back in", "From your last checkpoint");
         }
 
         private void BeginArena(Message start)
@@ -87,6 +118,7 @@ namespace FootRace
             var match = Arena = new OnlineArena(Room, start, () => Now);
             match.RoundStarts += () => _game.PlayArenaOnline(match);
             match.PlayerLeft += who => _game.Arena.Hud.Tell($"{who.Name} left", "A bot is playing for them");
+            match.PlayerBack += who => _game.Arena.Hud.Tell($"{who.Name} is back", "");
             match.VoteOpens += () => _game.Arena.OpenVote();
             match.Chose += () => _game.Arena.Chose();
             match.RoundOver += () => { if (match.Now == OnlineArena.Phase.Over) _roomAt = Now + RoomAfterRounds; };
@@ -120,6 +152,7 @@ namespace FootRace
             _race?.Dispose();
             _race = null;
             _started = -1;
+            if (Match.TimeOf(Match.You) is float mine && !_game.Race.You.Done) _game.Race.Rejoin(0, null, mine); // they finished before they dropped out
             if (Match.Now == OnlineMatch.Phase.Over) _roomAt = Now + RoomAfter;
             _game.ShowResults(Match);
         }

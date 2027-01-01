@@ -79,15 +79,16 @@ namespace FootRace.Editor
 
         private static void ArenaGun(ArenaHud hud, Transform panels)
         {
-            var gun = Pin(Child("Gun", panels), BottomRight, new Vector2(-Side, 36), new Vector2(430, 210));
+            var gun = Pin(Child("Gun", panels), BottomRight, new Vector2(-Side, 36), new Vector2(430, 236));
             hud.Gun = gun.gameObject;
-            var plate = Pin(Child("Plate", gun), BottomRight, Vector2.zero, new Vector2(400, 138));
+            var plate = Pin(Child("Plate", gun), BottomRight, Vector2.zero, new Vector2(400, 164));
             plate.pivot = Middle;
-            plate.anchoredPosition = new Vector2(-200, 69);
+            plate.anchoredPosition = new Vector2(-200, 82);
             hud.GunPlate = plate;
             Slab("Edge", plate, Ink, 18, Lean);
             Inset(Slab("Face", plate, Plate, 13, Lean), 5, 5, 5, 5);
             hud.GunName = TextAt("Name", plate, "", 29, Yellow, TopRight, new Vector2(-26, -10), new Vector2(330, 40), _heavy, TextAlignmentOptions.Right).Fit(18);
+            hud.GunSort = TextAt("Sort", plate, "", 21, Cream, TopRight, new Vector2(-28, -48), new Vector2(330, 28), _heavy, TextAlignmentOptions.Right).Fit(15);
             hud.Rounds = TextAt("Rounds", plate, "", 66, Cream, BottomRight, new Vector2(-138, 12), new Vector2(200, 76), _sign, TextAlignmentOptions.Right).Fit(36);
             hud.Magazine = TextAt("Magazine", plate, "", 34, Muted, BottomRight, new Vector2(-26, 14), new Vector2(104, 50), _heavy, TextAlignmentOptions.Left);
             hud.RoundsUsual = Cream;

@@ -12,6 +12,10 @@ namespace FootRace
     {
         public const ushort HostId = 1;
         public const double PingGap = 1, Silence = 15, JoinWait = 15;
+        /// <summary>Seconds someone who lost the host keeps trying to get back in.</summary>
+        public const double RejoinFor = 90;
+        private const double RejoinTry = 10, RejoinGap = 2, // how long each try gets, and between them
+            Quiet = 2.5; // a seat nobody has been heard from for this long can be taken back by whoever had it
         private const double RefuseWait = 0.5, ByeWait = 0.5;
         private const int MostEachSecond = 300, // twice what the quickest guns need
              MostPackets = 600,
@@ -37,6 +41,18 @@ namespace FootRace
         /// <summary>Anything about the match, checked, with From set by the host.</summary>
         public event Action<Message> Heard;
 
+        /// <summary>While Started is being told, if this player has come back to a match that's on: every order so far, and how many seconds ago it was given.
+        /// Null if the match is only starting.</summary>
+        public IReadOnlyList<(double Ago, Message Order)> Past { get; private set; }
+
+        /// <summary>The host is asked where someone was, so they can go on from there.</summary>
+        public Func<ushort, (byte Race, System.Numerics.Vector3 At)?> WhereIs;
+
+        /// <summary>Tells the host it's the same player who was here before. Only the host ever sees it.</summary>
+        public ulong Key = NewKey();
+
+        public static ulong NewKey() => BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 8) | 1;
+
         private sealed class Peer
         {
             public ushort Id; // 0 until they've said hello
@@ -44,6 +60,7 @@ namespace FootRace
             public int InSecond, Packets;
             public ushort Ping;
             public Link Link;
+            public ulong Key;
         }
 
         public Style Style
@@ -90,8 +107,16 @@ namespace FootRace
         private Link _link; // a guest's, to the host
         private ushort _nextId;
         private string _name;
-        private double _since, _heardAt, _pingAt, _closeAt = -1;
+        private double _since, _heardAt, _helloAt, _pingAt, _closeAt = -1;
         private int _tries;
+        private double _rejoinUntil, _againAt = -1;
+        // The match that's on. The host keeps what someone coming back needs: how it started, each order since, and who has gone.
+        private Message _start;
+        private readonly List<(double At, byte[] Bytes)> _orders = new List<(double, byte[])>();
+        private readonly Dictionary<ulong, ushort> _away = new Dictionary<ulong, ushort>();
+        private int _scored; // rounds whose last scores are among the orders
+        private List<(double Ago, Message Order)> _past; // a guest's, until it has them all
+        private Message _resume;
 
         /// <summary>build is anything that has to be the same on every computer, or the courses and rules would differ.
         /// arena is asked when the match starts, and gives null for courses.</summary>
@@ -110,6 +135,7 @@ namespace FootRace
             wire.Got += Got;
         }
 
+        private bool IsTrying => Status == LobbyStatus.Connecting || Status == LobbyStatus.Rejoining;
         private bool IsOpen => Status == LobbyStatus.Waiting || Status == LobbyStatus.Racing;
 
         // ---------- What the menus ask for ----------
@@ -159,6 +185,10 @@ namespace FootRace
             var bytes = start.Write();
             Message.TryRead(bytes, out start); // a copy, so changing the setup afterwards can't change the host's match only
             foreach (var peer in Seated()) Give(peer, bytes, false);
+            _start = start;
+            _orders.Clear();
+            _away.Clear();
+            _scored = 0;
             Tell(LobbyStatus.Racing);
             Started?.Invoke(start);
         }
@@ -168,6 +198,7 @@ namespace FootRace
         {
             if (!IsHost || Status != LobbyStatus.Racing) return;
             Status = LobbyStatus.Waiting;
+            _start = null;
             TellRoom();
         }
 
@@ -197,6 +228,7 @@ namespace FootRace
             }
             if (Status == LobbyStatus.Connecting && now - _since > JoinWait)
                 Fail(IsHost ? "Couldn't open a room. Check your internet connection and try again." : "The host didn't answer. Check the code and try again.");
+            if (Status == LobbyStatus.Rejoining) StepRejoin(now);
             if (!IsOpen) return;
 
             bool ping = now >= _pingAt;
@@ -217,7 +249,7 @@ namespace FootRace
             else
             {
                 if (ping) Give(0, new Message { Type = Say.Ping, Stamp = now }.Write(), true);
-                if (now - _heardAt > Silence) Fail("Lost the connection to the host.");
+                if (now - _heardAt > Silence) Lost();
             }
         }
 
@@ -233,7 +265,105 @@ namespace FootRace
         /// <summary>Sends to one computer, 0 being the host. Only a hello and its refusal go without this, so that other versions can read them.</summary>
         private void Give(int to, byte[] bytes, bool canBeLost) => (IsHost ? _peers[to].Link : _link)?.Send(bytes, canBeLost, _now());
 
+        // ---------- Getting back in ----------
+
+        /// <summary>A guest has lost the host, but it may well be only for a moment.</summary>
+        private void Lost()
+        {
+            Forget();
+            _wire.Close();
+            _rejoinUntil = _now() + RejoinFor;
+            _againAt = _now();
+            Tell(LobbyStatus.Rejoining);
+        }
+
+        private void StepRejoin(double now)
+        {
+            if (now > _rejoinUntil) { Fail("Lost the connection to the host."); return; }
+            if (_againAt < 0 && now - _since > RejoinTry) NotYet();
+            if (_againAt < 0 || now < _againAt) return;
+            _againAt = -1;
+            _since = now;
+            _wire.Join(Prefix + Code.ToLowerInvariant());
+        }
+
+        private void NotYet()
+        {
+            Forget();
+            _wire.Close();
+            _againAt = _now() + RejoinGap;
+        }
+
+        /// <summary>The host: someone who was in this match is here again. Everyone is told, and they're told everything that has happened.</summary>
+        private void Welcome(int peer, Peer from, ushort id)
+        {
+            _away.Remove(from.Key);
+            Sit(id);
+            var back = new Message { Type = Say.Return, From = HostId, You = id };
+            ToAll(back);
+            _orders.Add((_now(), back.Write()));
+            from.Id = id;
+            var where = WhereIs?.Invoke(id);
+            var s = _start;
+            Give(peer, new Message
+            {
+                Type = Say.Resume, From = HostId, Seed = s.Seed, Setup = s.Setup, Arena = s.Arena, Seats = s.Seats, You = id, Number = (ushort)_orders.Count,
+                Race = where?.Race ?? Message.Nobody, P = where?.At ?? default
+            }.Write(), false);
+            foreach (var (at, bytes) in _orders) Give(peer, new Message { Type = Say.Past, From = HostId, Time = (float)(_now() - at), Bytes = bytes }.Write(), false);
+            Heard?.Invoke(back);
+            Changed?.Invoke();
+        }
+
+        /// <summary>The seat they had when the match started, in the same place.</summary>
+        private void Sit(ushort id)
+        {
+            string name = id.ToString();
+            if (_start == null || _players.Any(p => p.Id == name)) return;
+            int at = _start.Seats.FindIndex(s => s.Id == id);
+            if (at < 0) return;
+            _players.Insert(_start.Seats.Take(at).Count(s => _players.Any(p => p.Id == s.Id.ToString())), PlayerOf(_start.Seats[at]));
+        }
+
+        /// <summary>A guest who's back has heard everything: the match goes on from here.</summary>
+        private void Resume()
+        {
+            var (start, past) = (_resume, _past);
+            _resume = null;
+            _past = null;
+            _start = start;
+            Seat(start.Seats);
+            foreach (var (_, order) in past)
+                if (order.Type == Say.Left) _players.RemoveAll(p => p.Id == order.You.ToString());
+                else if (order.Type == Say.Return) Sit(order.You);
+            Tell(LobbyStatus.Racing);
+            Past = past;
+            Started?.Invoke(start);
+            Past = null;
+        }
+
+        /// <summary>What someone coming back has to hear. Everything else is either over or about to be said again.</summary>
+        private void Keep(Message m, byte[] bytes)
+        {
+            if (m.Type == Say.Scores)
+            {
+                // Said over and over, but only how a round ended matters later.
+                if (m.Stage != (byte)Arena.Stage.Over || m.Race < _scored) return;
+                _scored = m.Race + 1;
+            }
+            else if (m.Type != Say.Next && m.Type != Say.Go && m.Type != Say.Finish && m.Type != Say.End && m.Type != Say.Picked && m.Type != Say.Poll && m.Type != Say.Voted) return;
+            _orders.Add((_now(), bytes));
+        }
+
         // ---------- The match ----------
+
+        /// <summary>The host tells one person something about the match, when the others know it already.</summary>
+        public void SendTo(ushort id, Message m)
+        {
+            if (!IsHost || Status != LobbyStatus.Racing) return;
+            m.From = HostId;
+            foreach (var pair in _peers) if (pair.Value.Id == id) Give(pair.Key, m.Write(), m.CanBeLost);
+        }
 
         /// <summary>Sends something about the match. The host hears its own orders too, so every computer does the same things in the same order.</summary>
         public void Send(Message m)
@@ -253,6 +383,7 @@ namespace FootRace
         /// <summary>The host: gives a message to whoever should have it.</summary>
         private void Pass(Message m, byte[] bytes)
         {
+            if (m.From == HostId) Keep(m, bytes);
             foreach (var pair in _peers)
             {
                 ushort id = pair.Value.Id;
@@ -267,7 +398,7 @@ namespace FootRace
 
         private void Opened()
         {
-            if (Status != LobbyStatus.Connecting) return;
+            if (!IsTrying) return;
             _heardAt = _now();
             _link = IsHost ? null : new Link((bytes, canBeLost) => _wire.Send(0, bytes, canBeLost));
             if (IsHost)
@@ -276,7 +407,12 @@ namespace FootRace
                 _players.Add(new LobbyPlayer { Id = HostId.ToString(), Name = _name, Style = _style, Loadout = _loadout, IsHost = true, IsYou = true });
                 Tell(LobbyStatus.Waiting);
             }
-            else _wire.Send(0, new Message { Type = Say.Hello, Number = Message.Version, Build = _build, Name = _name, Style = _style, Loadout = _loadout }.Write(), false);
+            else
+            {
+                _wire.Send(0, new Message { Type = Say.Key, Seed = Key }.Write(), false);
+                _wire.Send(0, new Message { Type = Say.Hello, Number = Message.Version, Build = _build, Name = _name, Style = _style, Loadout = _loadout }.Write(), false);
+                _helloAt = _now();
+            }
         }
 
         private void Failed(WireProblem problem)
@@ -286,9 +422,12 @@ namespace FootRace
                 Open();
                 return;
             }
-            if (Status != LobbyStatus.Connecting && !IsOpen) return;
+            if (Status == LobbyStatus.Rejoining && problem != WireProblem.NoRoom) { NotYet(); return; }
+            if (!IsTrying && !IsOpen) return;
+            if (problem == WireProblem.Lost && IsOpen && !IsHost) { Lost(); return; }
             switch (problem)
             {
+                case WireProblem.NoRoom when Status == LobbyStatus.Rejoining: Fail("Lost the connection, and the room has closed since."); break;
                 case WireProblem.NoRoom: Fail($"There's no room with the code {Code}. Check it with the host."); break;
                 case WireProblem.Unreachable: Fail("Couldn't reach the online service. Check your internet connection and try again."); break;
                 case WireProblem.Taken: Fail("Couldn't find a free room code. Try again."); break;
@@ -306,7 +445,9 @@ namespace FootRace
             if (racing)
             {
                 var left = new Message { Type = Say.Left, From = HostId, You = was.Id };
+                if (was.Key != 0) _away[was.Key] = was.Id;
                 ToAll(left);
+                _orders.Add((_now(), left.Write()));
                 Heard?.Invoke(left);
                 Changed?.Invoke();
             }
@@ -340,6 +481,9 @@ namespace FootRace
                 case Say.Pong:
                     if (now >= m.Stamp) from.Ping = (ushort)Math.Min(9999, (now - m.Stamp) * 1000);
                     return;
+                case Say.Key when from.Id == 0:
+                    from.Key = m.Seed;
+                    return;
                 case Say.Hello when from.Id == 0:
                     Greet(peer, from, m);
                     return;
@@ -355,7 +499,23 @@ namespace FootRace
         /// <summary>The host: someone wants to come in.</summary>
         private void Greet(int peer, Peer from, Message hello)
         {
-            Refusal? why = hello.Number != Message.Version || hello.Build != _build ? Refusal.Version :
+            bool same = hello.Number == Message.Version && hello.Build == _build;
+            if (same && from.Key != 0)
+            {
+                // Their last connection died, and only they know yet.
+                foreach (var (old, was) in _peers.Select(p => (p.Key, p.Value)).ToList())
+                    if (was != from && was.Key == from.Key && _now() - was.HeardAt > Quiet)
+                    {
+                        _wire.Kick(old);
+                        Went(old);
+                    }
+                if (Status == LobbyStatus.Racing && _away.TryGetValue(from.Key, out ushort id))
+                {
+                    Welcome(peer, from, id);
+                    return;
+                }
+            }
+            Refusal? why = !same ? Refusal.Version :
                 Status == LobbyStatus.Racing ? Refusal.Started : _players.Count >= MostPlayers ? Refusal.Full : (Refusal?)null;
             if (why is Refusal no)
             {
@@ -379,7 +539,7 @@ namespace FootRace
 
         private void FromHost(byte[] bytes)
         {
-            if (Status != LobbyStatus.Connecting && !IsOpen || !Message.TryRead(bytes, out var m)) return;
+            if (!IsTrying && !IsOpen || !Message.TryRead(bytes, out var m)) return;
             _heardAt = _now();
             switch (m.Type)
             {
@@ -394,7 +554,8 @@ namespace FootRace
                     }
                     break;
                 case Say.Refused:
-                    if (Status != LobbyStatus.Connecting) break;
+                    if (!IsTrying) break;
+                    if (Status == LobbyStatus.Rejoining && m.Why == Refusal.Started) { NotYet(); break; } // the host hasn't noticed they're gone
                     Fail(m.Why == Refusal.Full ? $"That room is full. It holds {MostPlayers} players." :
                         m.Why == Refusal.Started ? "They've already started. Try again when their match is over." :
                         "You and the host have different versions of the game. Both need the newest one.");
@@ -411,8 +572,24 @@ namespace FootRace
                     break;
                 case Say.Start when Status == LobbyStatus.Waiting && m.Seats.Any(s => s.Id == Me):
                     Seat(m.Seats);
+                    _start = m;
                     Tell(LobbyStatus.Racing);
                     Started?.Invoke(m);
+                    break;
+                case Say.Resume when IsTrying && m.Seats.Any(s => s.Id == m.You):
+                    Me = m.You;
+                    RoundTrip = Math.Min(1, _heardAt - _helloAt); // near enough until the first ping is back
+                    _resume = m;
+                    _past = new List<(double, Message)>();
+                    break;
+                case Say.Past when _resume != null:
+                    if (Message.TryRead(m.Bytes, out var was)) _past.Add((m.Time + RoundTrip / 2, was));
+                    if (--_resume.Number == 0) Resume();
+                    break;
+                case Say.Return when Status == LobbyStatus.Racing:
+                    Sit(m.You);
+                    Heard?.Invoke(m);
+                    Changed?.Invoke();
                     break;
                 case Say.Left when Status == LobbyStatus.Racing:
                     _players.RemoveAll(p => p.Id == m.You.ToString());
@@ -432,9 +609,10 @@ namespace FootRace
         private void Seat(List<Seat> seats)
         {
             _players.Clear();
-            foreach (var s in seats)
-                _players.Add(new LobbyPlayer { Id = s.Id.ToString(), Name = CleanName(s.Name), Colour = s.Colour, Style = s.Style, Loadout = s.Loadout, IsHost = s.Id == HostId, IsYou = s.Id == Me, PingMs = s.Ping });
+            foreach (var s in seats) _players.Add(PlayerOf(s));
         }
+
+        private LobbyPlayer PlayerOf(Seat s) => new LobbyPlayer { Id = s.Id.ToString(), Name = CleanName(s.Name), Colour = s.Colour, Style = s.Style, Loadout = s.Loadout, IsHost = s.Id == HostId, IsYou = s.Id == Me, PingMs = s.Ping };
 
         private List<Seat> Seats() => _players.Select(p => new Seat { Id = ushort.Parse(p.Id), Name = p.Name, Colour = (byte)p.Colour, Style = p.Style, Loadout = p.Loadout, Ping = (ushort)p.PingMs }).ToList();
 
@@ -491,6 +669,11 @@ namespace FootRace
             _players.Clear();
             _peers.Clear();
             _link = null;
+            _start = _resume = null;
+            _past = null;
+            _orders.Clear();
+            _away.Clear();
+            _againAt = -1;
         }
 
         /// <summary>Spaces, dashes and small letters are fine. Null if it isn't a code.</summary>

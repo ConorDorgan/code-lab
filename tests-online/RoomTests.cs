@@ -16,7 +16,7 @@ namespace FootRace.Online.Tests
             foreach (Say type in Enum.GetValues(typeof(Say)))
                 yield return new Message
                 {
-                    Type = type, From = 3, To = 2, You = 7, Number = 9, Owner = 1, Race = 4, Name = "Player", Build = "b", Item = "bow", Animation = "Run", Why = Refusal.Full, Touch = Touch.Drop,
+                    Type = type, From = 3, To = 2, You = 7, Number = 9, Owner = 1, Race = 4, Name = "Player", Build = "b", Item = "bow", Animation = "Run", Why = Refusal.Full, Touch = Touch.Drop, Bytes = new byte[] { 1, 0, 255 },
                     Shown = Shown.Shot, Seats = seats, Seed = ulong.MaxValue, Setup = Setup(), P = new Vector3(1, 2, 3), V = new Vector3(-4, 5, 6), Facing = 1, Health = 0.5f, Damage = 5, Time = 60.5f,
                     Safe = 1.5f, Looks = Looks.Grounded | Looks.Limp, Tick = 123456, Stamp = 1.25, Style = Style.Of("Player"), Loadout = Loadout.Usual[1],
                     Arena = new ArenaSetup { Mode = "teams", Map = "toy_box", Fill = 4, Rounds = 3, Skill = 2, View = ViewRule.Third, Showdown = ShowdownKind.LastStanding, Loadouts = true }, By = 1, Who = 2, Life = 200, Stage = 1, Marks = Marks.Head | Marks.Call, Q = new Vector3(7, 8, 9),
@@ -212,7 +212,7 @@ namespace FootRace.Online.Tests
             party.Friends[2].Wire.Unplugged = true;
             party.Run(20);
             Assert.Equal(2, party.Host.Room.Players.Count);
-            Assert.Contains("Lost the connection", party.Friends[2].Room.Problem);
+            Assert.Equal(LobbyStatus.Rejoining, party.Friends[2].Room.Status); // still trying to get back
 
             party.Friends[1].Room.Join(party.Host.Room.Code, "Player"); // back again
             party.Run(1);

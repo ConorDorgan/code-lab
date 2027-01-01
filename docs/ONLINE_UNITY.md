@@ -69,7 +69,7 @@ This is made to hold up when someone's internet is very uneven.
   on each computer, so one bad connection doesn't hold up the others. Through a gap they carry on the way they were going for up to 0.25 s, and then ease to where they really are.
 - **`Link` repeats whatever has to arrive** (hits, orders) 0.02, 0.06 and 0.13 s later in the packs of positions. The first copy counts, once, in order. Waiting for the sure channel
   to notice a loss takes over two round trips.
-- **Silence is allowed for 15 s** (`Room.Silence`). PurrNet hangs up after 5 by itself, so `PurrWire` raises that. The relay was seen to put up with 12. After that they're out of the match, and can't come back until the next one.
+- **Silence is allowed for 15 s** (`Room.Silence`). PurrNet hangs up after 5 by itself, so `PurrWire` raises that. The relay was seen to put up with 12. After that the match goes on without them, and they can get back in (below).
 - **Guests connect straight to the host** (`attemptDirectConnection`). The relay introduces them, which takes about 0.1 s, and then only carries the room's comings and goings. Some
   routers don't allow it: after 5 s (`DirectWait`) that guest goes through the relay instead, and the others stay direct. The game's log says which
   (`Online: connected straight to the host`). Guests still reach each other through the host.
@@ -93,6 +93,18 @@ Direct connections take the trip to the relay out of that. In one editor, where 
 the time it takes to get from one to the other.
 
 On lines that are bad or freeze for up to 0.4 s, the biggest jump in a frame went from 0.47-1.45 m to about 0.33 m (0.15 m is a running step).
+
+## Getting back in
+
+Someone cut off gets their own seat back: same name, colour, points and upgrades. `tests-online/RejoinTests.cs` covers it.
+
+- **By itself** (`LobbyStatus.Rejoining`): the game dials the same code again for 90 s (`Room.RejoinFor`), a try every couple of seconds. This works in a match, on the results and in the waiting room.
+- **By hand**: after that, or after the game was closed, Join a friend already has the last code filled in. It works as long as the room is open.
+- **Who it is** goes by a private random key (`Comfort.RoomKey`, `Say.Key`) that only the host is sent, not by name. A stranger still can't join a match that's going on.
+- **Catching up**: the host keeps every order of the match with its time. Whoever's back gets a copy of the start (`Say.Resume`), then those orders (`Say.Past`), and goes through them without showing them up to the current course or round. That one starts at the time it has really got to.
+- **In a race** they're put where they were last seen, or keep their finish if they had one. Until then the others see them as gone, and the race doesn't wait.
+- **In the arena** a bot has been playing for them, and hands over with its score.
+- **If the host is cut off** the match is over, because the host runs it.
 
 ## Before sharing a build
 

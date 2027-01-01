@@ -119,6 +119,16 @@ namespace FootRace
             Choose(at);
         }
 
+        /// <summary>They're here again, and make up their own mind from now on.</summary>
+        public void Back(string id)
+        {
+            int at = _people.FindIndex(p => p.Id == id);
+            if (at < 0) return;
+            var part = _people[at];
+            part.IsBot = false;
+            _people[at] = part;
+        }
+
         /// <summary>Someone votes on the gun. Once everyone has, it's settled. False if they can't.</summary>
         public bool Cast(int who, int choice)
         {

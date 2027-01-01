@@ -72,6 +72,11 @@ namespace FootRace
             _open.Clear();
             _open.Add(Front);
             Open(FriendsScreen);
+            if (Comfort.LastRoom.Length == CodeLength)
+            {
+                CodeBox.text = Comfort.LastRoom; // they dropped out of a match there, and can go back
+                if (_lobby?.Status != LobbyStatus.Rejoining) Comfort.LastRoom = ""; // offered once
+            }
             LobbyChanged();
         }
 
@@ -104,7 +109,7 @@ namespace FootRace
         private void LobbyChanged()
         {
             var status = _lobby?.Status ?? LobbyStatus.Offline;
-            bool online = _lobby != null, busy = status == LobbyStatus.Connecting;
+            bool online = _lobby != null, again = status == LobbyStatus.Rejoining, busy = status == LobbyStatus.Connecting || again;
             Friends.interactable = online;
             FriendsNote.gameObject.SetActive(!online);
             NameBox.interactable = online && !busy;
@@ -112,7 +117,7 @@ namespace FootRace
             HostRoom.interactable = online && !busy; // without a name they're "Player"
             JoinRoom.interactable = HostRoom.interactable && CodeBox.text.Length == CodeLength;
             Working.SetActive(busy);
-            WorkingText.text = _lobby != null && _lobby.IsHost ? "Opening a room" : "Looking for the room";
+            WorkingText.text = again ? "Getting you back in" : _lobby != null && _lobby.IsHost ? "Opening a room" : "Looking for the room";
             Trouble.SetActive(status == LobbyStatus.Failed);
             TroubleText.text = _lobby?.Problem ?? "";
 

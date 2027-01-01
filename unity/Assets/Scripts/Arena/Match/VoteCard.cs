@@ -8,7 +8,7 @@ namespace FootRace
     {
         public UnityEngine.UI.Button Button;
         public UnityEngine.UI.RawImage Picture;
-        public TMP_Text Name, Words;
+        public TMP_Text Name, Sort, Words;
         public GameObject Dice, Stamp, Yours;
         public CanvasGroup Shade;
         public UnityEngine.UI.Image[] Votes = new UnityEngine.UI.Image[0]; // one for everyone who could vote for it, in their colour
@@ -19,6 +19,7 @@ namespace FootRace
         public void Show(GunDef gun, Texture2D picture)
         {
             Name.text = gun != null ? gun.Name : "Random";
+            Sort.text = gun != null ? gun.Sort : "Could be anything";
             Words.text = gun != null ? gun.Blurb : "Any of the other guns. Everyone still gets the same one.";
             Picture.texture = picture;
             Picture.gameObject.SetActive(picture);

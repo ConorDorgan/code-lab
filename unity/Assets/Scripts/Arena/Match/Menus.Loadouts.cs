@@ -130,7 +130,7 @@ namespace FootRace
             _comparedTo = mine;
 
             GunTitle.text = gun.Name;
-            GunWords.text = $"{KindOf(gun)}  •  {(gun.Kind == GunKind.Melee ? "Up close" : FireOf(gun))}  •  {(Loadout.IsSmall(gun) ? "Side gun" : "Main gun")}";
+            GunWords.text = $"{gun.Sort}  •  {(Loadout.IsSmall(gun) ? "Side gun" : "Main gun")}";
             GunBlurb.text = gun.Blurb;
             GunStats s = new GunStats(gun), now = new GunStats(Loadout.IsSmall(gun) ? mine.Side : mine.Main);
             StatDamage.Show(s.DamageBar, now.DamageBar, gun.Pellets > 1 ? $"{Number(gun.Damage)} × {gun.Pellets}" : Number(s.Damage));
@@ -146,16 +146,6 @@ namespace FootRace
 
         private static string Number(float n, string how = "0.#") => n.ToString(how, CultureInfo.InvariantCulture);
         private static string Part(float share) => Mathf.RoundToInt(share * 100) + "%";
-
-        private static string KindOf(GunDef gun) => gun.Kind switch
-        {
-            GunKind.Smg => "SMG", GunKind.Sniper => "Long range", GunKind.Odd => "Oddity", _ => gun.Kind.ToString()
-        };
-
-        private static string FireOf(GunDef gun) => gun.Mode switch
-        {
-            FireMode.Single => "A shot a press", FireMode.Burst => $"Bursts of {gun.BurstCount}", FireMode.Charge => "Hold to charge", _ => "Automatic"
-        };
 
         private void WireLoadouts()
         {

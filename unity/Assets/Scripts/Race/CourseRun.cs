@@ -131,6 +131,15 @@ namespace FootRace
             }
         }
 
+        /// <summary>Straight to this many seconds in, for someone joining while it's being run. Everything that goes by the clock is where it should be.</summary>
+        public void Skip(double time)
+        {
+            if (time <= Time) return;
+            Time = time - Tick;
+            Step(null);
+            foreach (var b in Blocks) b.Moved = b.Rose = 0;
+        }
+
         private void Crumble(Block block, bool stoodOn)
         {
             if (block.IsGone)

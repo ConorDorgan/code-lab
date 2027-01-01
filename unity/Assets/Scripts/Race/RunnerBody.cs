@@ -441,6 +441,9 @@ namespace FootRace
             GoDown();
         }
 
+        /// <summary>They had finished already, before they lost the connection.</summary>
+        internal void EndHere() => Done = true;
+
         /// <summary>Straight to a new place with everything back, as at the start of a match.</summary>
         public void Restart() => Respawn(Checkpoint);
 

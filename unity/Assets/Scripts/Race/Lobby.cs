@@ -3,7 +3,9 @@ using System.Collections.Generic;
 
 namespace FootRace
 {
-    public enum LobbyStatus { Offline, Connecting, Waiting, Racing, Failed }
+    public enum LobbyStatus { Offline, Connecting, Waiting, Racing, Failed,
+        /// <summary>The connection to the host broke, and it's trying to get back in.</summary>
+        Rejoining }
 
     public sealed class LobbyPlayer
     {

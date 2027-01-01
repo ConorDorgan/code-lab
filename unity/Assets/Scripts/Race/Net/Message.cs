@@ -15,7 +15,9 @@ namespace FootRace
         Wear,
         // In a Power-Up Showdown
         Poll, Vote, Voted,
-        Swap
+        Swap,
+        // Coming back to a match
+        Key, Resume, Past, Return
     }
 
     public enum Refusal : byte { Full = 1, Started, Version }
@@ -58,7 +60,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 13, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 14, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
@@ -91,6 +93,8 @@ namespace FootRace
         public uint Tick;
         /// <summary>For a ping and its answer.</summary>
         public double Stamp;
+        /// <summary>In a Past: an order the host gave earlier, as it was sent.</summary>
+        public byte[] Bytes;
 
         // In an arena. People are their place in Arena.Fighters, or Nobody. Life is explained at Pose.
         public byte By, Who, Life, Stage;
@@ -192,6 +196,12 @@ namespace FootRace
                 case Say.Wear: f.Style(ref Style); f.Loadout(ref Loadout); break;
                 case Say.Swap: f.Byte(ref Race); f.Byte(ref Who); f.Loadout(ref Loadout); break;
                 case Say.Bye: break;
+                case Say.Key: f.Long(ref Seed); break; // goes before a hello, whose fields can't change or other versions couldn't be told why they're refused
+                case Say.Resume: // a Start, with who they are, where they were, and how many orders follow
+                    f.Long(ref Seed); f.Setup(ref Setup); f.Arena(ref Arena); f.Seats(ref Seats, false); f.Short(ref You); f.Byte(ref Race); f.Place(ref P, Far); f.Short(ref Number);
+                    break;
+                case Say.Past: f.Number(ref Time, 0, 86400); f.Bytes(ref Bytes, 1024); break; // Time is seconds ago
+                case Say.Return: f.Short(ref You); break;
                 default: throw new FormatException();
             }
         }
@@ -218,6 +228,7 @@ namespace FootRace
             void Small(ref float v, float most);
             void Speed(ref Vector3 v, float most);
             void Text(ref string v, int most);
+            void Bytes(ref byte[] v, int most);
             void Looks(ref Looks v);
             void Style(ref Style v);
             void Loadout(ref Loadout v);
@@ -252,6 +263,14 @@ namespace FootRace
             public void Double(ref double v) => _w.Write(v);
             public void Number(ref float v, float low, float high) => _w.Write(float.IsNaN(v) ? low : Math.Clamp(v, low, high));
             public void Looks(ref Looks v) => _w.Write((ushort)v);
+
+            public void Bytes(ref byte[] v, int most)
+            {
+                if (v.Length > most) throw new InvalidOperationException($"{v.Length} bytes are too many to send.");
+                _w.Write((ushort)v.Length);
+                _w.Write(v);
+            }
+
             public void Style(ref Style v) => _w.Write(v.Number);
 
             public void Loadout(ref Loadout v)
@@ -409,6 +428,14 @@ namespace FootRace
             }
 
             public void Place(ref Vector3 v, float most) => v = new Vector3(One(-most, most), One(-most, most), One(-most, most));
+
+            public void Bytes(ref byte[] v, int most)
+            {
+                int count = _r.ReadUInt16();
+                if (count > most) throw new FormatException();
+                v = _r.ReadBytes(count);
+                if (v.Length != count) throw new FormatException();
+            }
 
             public void Looks(ref Looks v)
             {
