@@ -102,7 +102,7 @@ Someone cut off gets their own seat back: same name, colour, points and upgrades
 - **By hand**: after that, or after the game was closed, Join a friend already has the last code filled in. It works as long as the room is open.
 - **Who it is** goes by a private random key (`Comfort.RoomKey`, `Say.Key`) that only the host is sent, not by name. A stranger still can't join a match that's going on.
 - **Catching up**: the host keeps every order of the match with its time. Whoever's back gets a copy of the start (`Say.Resume`), then those orders (`Say.Past`), and goes through them without showing them up to the current course or round. That one starts at the time it has really got to.
-- **In a race** they're put where they were last seen, or keep their finish if they had one. Until then the others see them as gone, and the race doesn't wait.
+- **In a race** they start from the last checkpoint before where they were last seen, or keep their finish if they had one. Until then the others see them as gone, and the race doesn't wait.
 - **In the arena** a bot has been playing for them, and hands over with its score.
 - **If the host is cut off** the match is over, because the host runs it.
 
