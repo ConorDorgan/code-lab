@@ -50,6 +50,7 @@ namespace FootRace
 
         private void Start()
         {
+            Arena.Gun.Heard += sound => Arena.Sounds.Play(sound, 0.5f);
             string sections = Resources.Load<TextAsset>("sections").text;
             Courses = SectionText.Parse(sections);
             Setup = Saved();
@@ -431,7 +432,12 @@ namespace FootRace
             Camera.fieldOfView = Mathf.Atan(Mathf.Tan(((first ? Eyes.Vertical(ArenaPrefs.View) : Picture.Now.View) + Rush * _rush) * Mathf.Deg2Rad / 2) / Race.Aim.Zoom) * 2 * Mathf.Rad2Deg;
             float steady = Mathf.Lerp(1, 0.3f, Race.Aim.Blend) / Race.Aim.Zoom; // less while aiming, when it would look far bigger
             Camera.transform.rotation *= Shake.Turn(Time.deltaTime, steady);
-            if (first && !Race.You.Gone) DrawArms(Time.deltaTime);
+            bool looks = Controls.TakeInspect();
+            if (first && !Race.You.Gone)
+            {
+                if (looks) Arena.Gun.Inspect();
+                DrawArms(Time.deltaTime);
+            }
             else Arena.Gun.Hide();
             LookBack(at);
             Runner.KeepClear(Camera.transform.position);

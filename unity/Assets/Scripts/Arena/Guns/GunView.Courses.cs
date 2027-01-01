@@ -81,6 +81,7 @@ namespace FootRace
             if (!_swingerRight) BuildArms();
             dt = Mathf.Min(dt, 0.05f);
             if (!_lens.gameObject.activeSelf) { _lens.gameObject.SetActive(true); _airs = _dives = _bellies = _walls = _armsUp = _runs = _throws = _pulls = _draws = _wound = 0; }
+            if (_held != null) EndLook();
             _held = null;
             _shown = false;
             Show(_rig, false);
@@ -100,6 +101,7 @@ namespace FootRace
             if (pose.Wall != 0) _wall = pose.Wall;
 
             Lasso(pose.Lasso, dt);
+            StepLook(pose.Aimed, dt);
             bool bow = Carry(pose, dt), swats = _smacked < SmackTime;
             Show(_clubArm, swats);
             Show(_clubAt, swats);
@@ -181,6 +183,7 @@ namespace FootRace
             string id = pose.Item?.Id;
             if (id != _carrying)
             {
+                EndLook();
                 if (_carries) Show(_carries, false);
                 _carrying = id;
                 _carries = id == null ? null : Carried(pose);
@@ -195,6 +198,7 @@ namespace FootRace
             _pulls = Mathf.MoveTowards(_pulls, bow && shown && pose.Drawn > 0 ? 1 : 0, dt / (pose.Drawn > 0 ? 0.10f : 0.24f));
             Show(_carry, shown);
             Show(_carryArm, shown);
+            if (!shown || _kick.Speed > 0.2f) EndLook(); // it's gone, or gone off
             if (!shown) return bow;
             Show(_carries, true);
 
@@ -213,9 +217,18 @@ namespace FootRace
                 if (!bow) raisedTurn += new Vector3(-5, 4, 0) * back;
             }
             at += new Vector3(side * 0.05f, -0.42f, -0.10f) * Mathf.Max(away, Mathf.SmoothStep(0, 1, _climbs));
-            _carry.SetLocalPositionAndRotation(at, Quaternion.Slerp(Quaternion.Euler(turn), Quaternion.Euler(raisedTurn), aim) * Quaternion.Euler(-160 * _kick.At, 0, 0));
+            var turned = Quaternion.Slerp(Quaternion.Euler(turn), Quaternion.Euler(raisedTurn), aim) * Quaternion.Euler(-160 * _kick.At, 0, 0);
+            if (_look != null) Looked(_lookBox.center, ref at, ref turned);
+            _carry.SetLocalPositionAndRotation(at, turned);
             var wrist = at + _carry.localRotation * (bow ? BowWrist : Grip.Of(id).Wrist);
             Reach(_carryArm, wrist, new Vector3(side * 0.34f, -0.45f, 0.05f) + (wrist - new Vector3(side * 0.26f, -0.24f, 0.44f)) * 0.35f, Quaternion.identity);
+            if (_look != null)
+            {
+                // The arm goes round with it instead of staying where it was.
+                var was = (_carryArm.localRotation * Vector3.back).normalized;
+                var straight = ArmFrom(wrist, _carry.localRotation * BarWay, wrist + was);
+                Reach(_carryArm, wrist, wrist + Vector3.Slerp(was, straight, LookShare), Quaternion.identity);
+            }
             if (_throws < 0.02f) RopeFrom = _carry.TransformPoint(0, 0.06f, pose.Weapon != null && pose.Weapon.Projectile == null ? 0.25f : 0);
             if (!bow) return false;
             // The string is pulled from in front of the bow to the chin, with the fist round it.

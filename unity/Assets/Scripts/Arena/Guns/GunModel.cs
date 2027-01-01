@@ -24,6 +24,8 @@ namespace FootRace
         /// <summary>From the grip, in metres. Back is how far the gun reaches behind it.</summary>
         public readonly Vector3 Sight, Hold, MuzzleAt;
         public readonly float Back;
+        /// <summary>All of it, from the grip.</summary>
+        public readonly Bounds Box;
 
         /// <summary>A part that hangs from the one before it and swings: the rubber chicken's body, neck and head.</summary>
         private struct Flop
@@ -107,6 +109,7 @@ namespace FootRace
             }
 
             float back = 0;
+            var all = new Bounds(Vector3.zero, Vector3.zero);
             foreach (var r in Root.GetComponentsInChildren<MeshRenderer>())
             {
                 // Its box, in the gun's own space.
@@ -114,7 +117,9 @@ namespace FootRace
                 for (int i = 0; i < 8; i++)
                 {
                     var corner = box.center + Vector3.Scale(box.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i >> 1 & 2) - 1));
-                    back = Mathf.Max(back, -Root.InverseTransformPoint(r.transform.TransformPoint(corner)).z);
+                    var at = Root.InverseTransformPoint(r.transform.TransformPoint(corner));
+                    all.Encapsulate(at);
+                    back = Mathf.Max(back, -at.z);
                 }
                 if (!close) continue;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -122,6 +127,7 @@ namespace FootRace
                 if (r.TryGetComponent<Insides>(out var insides)) Object.Destroy(insides); // the camera is never inside it
             }
             Back = back;
+            Box = all;
             if (gun.Flash) _flash = MakeFlash(library, gun);
         }
 
@@ -185,6 +191,7 @@ namespace FootRace
             float rate = Gun.Mode == FireMode.Burst ? _held.Tuned.BurstRate : _held.Tuned.Rate;
             _turned += dt * (Gun.SpinUp > 0 ? _held.Spin * 1500 : Mathf.Clamp01(1 - _since * 2.5f) * 720);
             for (int i = 0; i < _parts.Count; i++) Move(_parts[i], rate);
+            _plays.Clear();
 
             if (_flash)
             {
@@ -297,10 +304,23 @@ namespace FootRace
                     turn = Quaternion.Euler(0, 0, _turned * 2);
                     break;
             }
+            foreach (var play in _plays) if (play.Part == p.Name) { by += play.By; turn *= play.Turn; }
             if (p.Moves.gameObject.activeSelf != shown) p.Moves.gameObject.SetActive(shown);
             if (!shown) return;
             p.Moves.localPosition = p.Rest + _into * by * _perMetre;
             p.Moves.localRotation = _into * turn * Quaternion.Inverse(_into) * p.Turned;
+        }
+
+        private readonly List<(string Part, Vector3 By, Quaternion Turn)> _plays = new List<(string, Vector3, Quaternion)>();
+
+        /// <summary>Moves a part besides what it does by itself, until the next Draw is over.</summary>
+        public void Play(string part, Vector3 by, Quaternion turn) => _plays.Add((part, by, turn));
+
+        /// <summary>The point a part turns about when it's where it belongs, from the grip.</summary>
+        public Vector3 RestOf(string name)
+        {
+            foreach (var p in _parts) if (p.Name == name) return Vector3.Scale(_whole.localScale, _whole.localRotation * p.Rest) + _whole.localPosition;
+            return Vector3.zero;
         }
 
         /// <summary>Where a part is now, from the grip, or `other` if there isn't one.</summary>

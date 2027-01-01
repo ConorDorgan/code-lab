@@ -33,7 +33,7 @@ namespace FootRace
 
         private readonly MouseSteady _mouse = new MouseSteady();
         private Vector2 _turn;
-        private bool _jump, _dive, _shove, _use, _switch, _hook, _lasso, _restart, _reload, _view, _wheel, _padFired;
+        private bool _jump, _dive, _shove, _use, _switch, _hook, _lasso, _restart, _reload, _view, _inspect, _wheel, _padFired;
         private float _capturedAt;
 
         private void OnDisable() => Capture(false);
@@ -75,6 +75,7 @@ namespace FootRace
                 _restart |= keys.rKey.wasPressedThisFrame;
                 _reload |= keys.rKey.wasPressedThisFrame;
                 _view |= keys.vKey.wasPressedThisFrame;
+                _inspect |= keys.xKey.wasPressedThisFrame;
                 ScoresHeld = keys.tabKey.isPressed;
             }
             AimHeld = mouse != null && mouse.rightButton.isPressed;
@@ -105,6 +106,7 @@ namespace FootRace
             _reload |= pad.buttonWest.wasPressedThisFrame;
             _switch |= pad.buttonNorth.wasPressedThisFrame;
             _view |= pad.dpad.down.wasPressedThisFrame;
+            _inspect |= pad.dpad.up.wasPressedThisFrame;
             ScoresHeld |= pad.selectButton.isPressed;
             AimHeld |= pad.leftTrigger.ReadValue() > 0.4f;
             bool fires = pad.rightTrigger.ReadValue() > 0.4f;
@@ -135,9 +137,11 @@ namespace FootRace
         public bool TakeRestart() => Take(ref _restart);
         public bool TakeReload() => Take(ref _reload);
         public bool TakeView() => Take(ref _view);
+        /// <summary>A good look at the gun in hand.</summary>
+        public bool TakeInspect() => Take(ref _inspect);
         /// <summary>The mouse wheel has turned.</summary>
         public bool TakeWheel() => Take(ref _wheel);
-        public void Forget() => _jump = _dive = _shove = _use = _switch = _hook = _lasso = _restart = _reload = _view = _wheel = false;
+        public void Forget() => _jump = _dive = _shove = _use = _switch = _hook = _lasso = _restart = _reload = _view = _inspect = _wheel = false;
 
         /// <summary>How far the mouse has turned the view since last asked, right and down.</summary>
         public Vector2 TakeTurn()

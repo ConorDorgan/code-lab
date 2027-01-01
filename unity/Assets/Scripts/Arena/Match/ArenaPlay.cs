@@ -527,6 +527,7 @@ namespace FootRace
         private void DrawGun(Fighter you, ArenaAim aim, bool over, float dt)
         {
             bool inView = aim.FirstPerson && you.IsAlive && !over && !_voting && !you.Scoped && you.Held != null;
+            if (Controls.TakeInspect() && inView) Gun.Inspect();
             if (inView)
             {
                 var v = you.Velocity;

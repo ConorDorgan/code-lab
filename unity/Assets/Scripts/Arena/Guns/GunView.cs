@@ -206,6 +206,7 @@ namespace FootRace
             _smacked = 99;
             _smacks = -1;
             _climbs = _vaults = _stays = 0;
+            EndLook();
         }
 
         public void Draw(GunPose pose, float dt)
@@ -223,7 +224,9 @@ namespace FootRace
             if (_lens.gameObject.activeSelf != _shown) _lens.gameObject.SetActive(_shown);
             FitLens();
 
+            StepLook(pose.Aimed, dt);
             int fired = _model.Draw(dt);
+            if (fired > 0 && _look != null) EndLook(); // a shot comes out of a gun that's pointing forwards
             for (int i = 0; i < fired; i++) Fired(gun);
             Settle(pose, dt);
             Busy(pose, dt);
@@ -282,6 +285,7 @@ namespace FootRace
 
             // Nothing gets nearer than the near plane allows. At the hip the back of a long gun is out of view, so it can come closer.
             at.z = Mathf.Max(at.z, _model.Back + Mathf.Lerp(0.04f, Nearest, aim));
+            var held = _look != null ? Looked(_lookBox.center, ref at, ref turn) : default;
             _rig.localPosition = at;
             _rig.localRotation = turn;
             PlaceLeft(gun, dt);
@@ -289,6 +293,8 @@ namespace FootRace
             if (_rig.gameObject.activeSelf == gone) _rig.gameObject.SetActive(!gone);
             PlaceSwinger(pose, runs, dt);
             PlaceHolds();
+            if (_look != null) PlaceLookHands(gun, held);
+            else Show(_right, true);
             DrawCases(dt);
         }
 
@@ -443,6 +449,7 @@ namespace FootRace
 
         private void TakeOut(HeldGun held)
         {
+            EndLook();
             _model?.Hide();
             _held = held;
             _model = Model(held.Gun);
@@ -497,7 +504,7 @@ namespace FootRace
             _swayDown.At = Mathf.Clamp(_swayDown.At + pose.Turned.y * Behind, -3 * MostDown, 3 * MostDown);
             _walk += (pose.Running - _walk) * (1 - Mathf.Exp(-9 * dt));
             // A hop doesn't put the hand back on the gun, or it would never stop going to and fro.
-            bool free = _held == null || pose.Speed > 5.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _smacked >= SmackTime && _held.Reloading <= 0 && _held.Spin <= 0 && _held.Charge <= 0;
+            bool free = _look == null && (_held == null || pose.Speed > 5.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _smacked >= SmackTime && _held.Reloading <= 0 && _held.Spin <= 0 && _held.Charge <= 0);
             bool runs = free && (pose.Grounded ? !pose.Sliding : _ran) && pose.Speed > 2 && !pose.Climbs && !pose.Vaults;
             _ran = runs;
             _runs = Mathf.MoveTowards(_runs, runs ? 1 : 0, dt / (runs ? 0.26f : 0.09f));

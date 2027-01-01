@@ -179,9 +179,9 @@ namespace FootRace.Editor
             hud.IntroPlace = place.Fit(19);
             hud.IntroName = TextAt("Name", intro, "", 66, Yellow, Left, new Vector2(238, 20), new Vector2(770, 90), _sign, TextAlignmentOptions.Left).Fit(34);
             hud.IntroRule = TextAt("Rule", intro, "", 29, Cream, Left, new Vector2(240, -44), new Vector2(760, 44), _body, TextAlignmentOptions.Left).Fit(20);
-            var keys = Tip("Controls", intro, 0, 1130, "#F", "Smack", "#R", "Reload", "#Ctrl", "Slide, crouch", "#Q", "Swap", "#V", "View", "#Tab", "Scores");
+            var keys = Tip("Controls", intro, 0, 1270, "#F", "Smack", "#R", "Reload", "#X", "Inspect", "#Ctrl", "Slide, crouch", "#Q", "Swap", "#V", "View", "#Tab", "Scores");
             keys.alpha = 1;
-            Pin((RectTransform)keys.transform, BottomLeft, new Vector2(84, -62), new Vector2(1030, 66));
+            Pin((RectTransform)keys.transform, BottomLeft, new Vector2(14, -62), new Vector2(1170, 66));
 
             var count = Pin(Child("Count", whole), Middle, new Vector2(0, 90), new Vector2(700, 260));
             hud.CountIn = Group(count);

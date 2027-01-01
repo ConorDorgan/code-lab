@@ -81,10 +81,18 @@ changing a number, run the gun tests with `UPDATE_GUN_TIMES=1`.
 - `HeldGun.Sound` is a reload, pump or click for this tick. `Bullets.Hear` plays it.
 - `Bullets.Marks` lists tracers, sparks and blasts to draw. `BulletsView` shows and clears them, so `Show.Tracer`, `Flash` and `Dust` aren't used here.
 
+## Having a look at one
+
+`X` (up on a gamepad's d-pad) in first person turns the gun over and plays with it: `Inspect.cs` has one for each gun, as times, ways to hold it, parts that move and places the
+left hand touches. It's only for show, so nothing is sent online and nobody else sees it. Firing ends it in the same frame, and aiming, reloading, smacking, swapping or climbing within about
+0.1 s; running doesn't. `GunView.Inspect.cs` works out how far away the gun has to be to fit, and swaps the hands for ones that come off at the wrist (`hand_*` and `arm_bare`), so a wrist
+never bends more than 26 degrees. The courses' pistol and sniper share a plain one. `InspectTests` checks that every gun has its own and that its parts and sounds exist.
+
 ## Adding one
 
 1. An entry in `GunCatalog.All`, and in `Ladder` if Gun Game should have it.
 2. A function in `art/scripts/guns.py`, named after the id, in `GUNS`. Moving parts are named after how they move (`Slide`, `Magazine`, `Pump`, `Barrels` and so on; see
    `GunModel.Move`). Run `python guns.py <id>`, then `python guns.py draw <folder> <id>` to look at it. For a two-handed gun also run `guns.py mitten_<id> hand_<id>`, which closes a left hand round it at its `Hold`.
 3. A sound in `art/scripts/gun_sounds.py`, and how loud it is in `GunSounds.cs`.
-4. Rigger Run > Rebuild Courses Scene, so the game has the new model and sound.
+4. What its owner does with it on `X`, in `Inspect.cs`.
+5. Rigger Run > Rebuild Courses Scene, so the game has the new model and sound.
