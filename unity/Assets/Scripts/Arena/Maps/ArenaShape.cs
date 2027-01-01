@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace FootRace
 {
     /// <summary>The patterns Arena.shader can draw on a surface. The numbers are the shader's.</summary>
-    public enum Grain { Plain, Plate, Planks, Concrete, Rock, Hazard, Ribs, Crystal, Brick, Windows, Chevrons, Checks }
+    public enum Grain { Plain, Plate, Planks, Concrete, Rock, Hazard, Ribs, Crystal, Brick, Windows, Chevrons, Checks, Grass }
 
     /// <summary>What a part is painted with.</summary>
     public struct Coat

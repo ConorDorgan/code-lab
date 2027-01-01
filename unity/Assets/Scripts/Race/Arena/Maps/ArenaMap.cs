@@ -28,6 +28,8 @@ namespace FootRace
     public sealed class ArenaMap
     {
         public string Id, Name, Blurb;
+        /// <summary>How many people it's the right size for.</summary>
+        public int Least = 2, Most = 4;
         public List<ArenaBox> Boxes = new List<ArenaBox>();
         public List<ArenaSpot> Spawns = new List<ArenaSpot>();
         /// <summary>Where health and guns lie about, for the modes that have them.</summary>
@@ -53,7 +55,15 @@ namespace FootRace
     /// <summary>Every arena. Each has a file of its own.</summary>
     public static partial class ArenaMaps
     {
-        public static readonly IReadOnlyList<ArenaMap> All = new[] { Meltdown(), ToyBox(), ToppingOut(), DeckCargo(), ClockTower(), CrystalHollow() };
+        public static readonly IReadOnlyList<ArenaMap> All = new[] { Meltdown(), ToyBox(), ToppingOut(), DeckCargo(), ClockTower(), CrystalHollow(), LanternRow(), LostTemple(), MoonBase() };
+
+        /// <summary>The ones that are the right size for this many. Three or four can play on any of them.</summary>
+        public static IReadOnlyList<ArenaMap> For(int people)
+        {
+            var fits = new List<ArenaMap>();
+            foreach (var map in All) if (people > 4 ? map.Most > 4 : people > 2 || map.Most <= 4) fits.Add(map);
+            return fits;
+        }
 
         /// <summary>By id, or the first one if there's none called that.</summary>
         public static ArenaMap Get(string id)

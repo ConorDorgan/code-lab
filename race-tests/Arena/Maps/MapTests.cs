@@ -12,7 +12,7 @@ namespace FootRace.Tests
     /// <summary>Every arena can be stood on, seen across and got around, by a real RunnerBody.</summary>
     public sealed class MapTests
     {
-        private const float Eye = 1.35f, LongestView = 47;
+        private const float Eye = 1.35f, LongestView = 47, LongestBigView = 52; // for a map for more than four
         private readonly ITestOutputHelper _out;
         public MapTests(ITestOutputHelper output) { _out = output; }
 
@@ -95,7 +95,7 @@ namespace FootRace.Tests
                 if (Vector3.Distance(a, b) > longest) (longest, one, other) = (Vector3.Distance(a, b), a, b);
             }
             _out.WriteLine($"{id}: longest view {longest:0.0} m, {one} to {other}. {100.0 * seen / tries:0}% of places see each other");
-            Assert.True(longest <= LongestView);
+            Assert.True(longest <= (map.Most > 4 ? LongestBigView : LongestView));
         }
 
         [Theory, MemberData(nameof(Ids))]

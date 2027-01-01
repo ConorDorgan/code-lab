@@ -76,7 +76,7 @@ For the Claude session that carries on from the browser version. Read this, then
 Steps 1 and 2 of the build order in `UNITY_SETUP.md` are built, and so are step 5's hazards and pick-ups and step 6's sounds. Get the owner's verdict on the camera (7 m back, the
 browser's is 10) and how the courses and weapons feel.
 
-The arena, a second mode of party shooters, is built for playing alone and online: read [ARENA.md](ARENA.md). Power-Up Showdown, with its vote and power cards, has a section of its own there.
+The arena, a second mode of party shooters, is built for playing alone and online: read [ARENA.md](ARENA.md). Power-Up Showdown, with its vote and power cards, has a section of its own there. It has nine maps, three of them bigger ones for 5 to 8: see [ARENA_MAPS.md](ARENA_MAPS.md).
 
 Step 3, racing friends online, is built: read [ONLINE_UNITY.md](ONLINE_UNITY.md). It has been tested with 8 players in one editor over the relay, but **not yet between two real
 computers**, which is the next thing to try. The owner also has to link a PurrNet project before sharing a build, and may want to say who decides hits.

@@ -56,7 +56,9 @@ namespace FootRace
         protected ArenaShape S => Solid;
         private readonly List<Lamp> _lamps = new List<Lamp>();
         private readonly List<Bounds> _boxes = new List<Bounds>();
-        private readonly Dictionary<(int, int, int, int), Vector4> _done = new Dictionary<(int, int, int, int), Vector4>();
+        private readonly Dictionary<(int, int, int, int), int> _done = new Dictionary<(int, int, int, int), int>();
+        private readonly List<int> _first = new List<int>(); // a point at each of those places
+        private const int Batch = 512;
         private List<int>[] _near;
         private int _wide, _self = -1; // the box being dressed, which never hides its own parts
         private const float Patch = 2, Edge = 50;
@@ -89,6 +91,9 @@ namespace FootRace
                 case "deck_cargo": return new DeckCargoDress(map);
                 case "clock_tower": return new ClockTowerDress(map);
                 case "crystal_hollow": return new CrystalHollowDress(map);
+                case "lantern_row": return new LanternRowDress(map);
+                case "lost_temple": return new LostTempleDress(map);
+                case "moon_base": return new MoonBaseDress(map);
                 default: return new MeltdownDress(map);
             }
         }
@@ -130,7 +135,7 @@ namespace FootRace
 
         public static float Linear(byte c) => Mathf.Pow(c / 255f, 2.2f);
 
-        private bool Inside(Vector3 p)
+        protected bool Inside(Vector3 p)
         {
             var near = _near[Cell(p.x) + Cell(p.z) * _wide];
             if (near == null) return false;
@@ -145,17 +150,34 @@ namespace FootRace
         /// <summary>Darker corners and lamplight. Most points are the corner of several squares, so each place is only worked out once.</summary>
         private void Shade(ArenaShape shape, bool shadows, Vector3 at = default)
         {
+            // Which places there are, then the light at each on every core there is, then back to the points.
             _done.Clear();
-            for (int i = 0; i < shape.Points.Count; i++)
+            _first.Clear();
+            int count = shape.Points.Count;
+            var which = new int[count];
+            for (int i = 0; i < count; i++)
             {
                 Vector3 p = shape.Points[i] + at, n = shape.Normals[i];
                 var key = (Mathf.RoundToInt(p.x * 50), Mathf.RoundToInt(p.y * 50), Mathf.RoundToInt(p.z * 50), Mathf.RoundToInt(n.x * 8) + Mathf.RoundToInt(n.y * 8) * 20 + Mathf.RoundToInt(n.z * 8) * 400);
-                if (!_done.TryGetValue(key, out var light))
+                if (!_done.TryGetValue(key, out which[i]))
                 {
-                    light = Lamplight(p, n, shadows);
-                    light.w = shadows ? Openness(p, n) : 1;
-                    _done[key] = light;
+                    _done[key] = which[i] = _first.Count;
+                    _first.Add(i);
                 }
+            }
+            var lights = new Vector4[_first.Count];
+            System.Threading.Tasks.Parallel.For(0, (lights.Length + Batch - 1) / Batch, batch =>
+            {
+                for (int k = batch * Batch; k < Mathf.Min(lights.Length, (batch + 1) * Batch); k++)
+                {
+                    Vector3 p = shape.Points[_first[k]] + at, n = shape.Normals[_first[k]];
+                    lights[k] = Lamplight(p, n, shadows);
+                    lights[k].w = shadows ? Openness(p, n) : 1;
+                }
+            });
+            for (int i = 0; i < count; i++)
+            {
+                var light = lights[which[i]];
                 var spot = shape.Spots[i];
                 spot.y *= light.w;
                 shape.Spots[i] = spot;
@@ -236,6 +258,25 @@ namespace FootRace
         }
 
         protected void Body(Vector3 low, Vector3 high, Coat coat, float bevel = 0.05f, Coat? edge = null, float cell = 2, Coat? top = null) => S.Box(low, high, coat, bevel, edge, cell, Hidden, top);
+
+        /// <summary>The four upright sides of a box: the middle of each, which way it faces, which way is along it, and how wide it is.</summary>
+        protected static IEnumerable<(Vector3 Middle, Vector3 Out, Vector3 Along, float Wide)> Sides(Vector3 low, Vector3 high)
+        {
+            Vector3 m = (low + high) / 2, half = (high - low) / 2;
+            foreach (int s in new[] { -1, 1 })
+            {
+                yield return (V(m.x + half.x * s, m.y, m.z), Vector3.right * s, Vector3.forward, half.z * 2);
+                yield return (V(m.x, m.y, m.z + half.z * s), Vector3.forward * s, Vector3.right, half.x * 2);
+            }
+        }
+
+        /// <summary>Something flat on a side: `wide` along it, `high` up it and standing out by `proud`. It's left out where something's in the way.</summary>
+        protected bool Panel(Vector3 at, Vector3 outward, Vector3 along, float wide, float high, float proud, Coat coat, float bevel = 0.02f)
+        {
+            if (Hidden(at, outward, along * (wide / 2) + Vector3.up * (high / 2)) || Inside(at + outward * 0.25f)) return false;
+            S.Block(at, Abs(along) * wide + Vector3.up * high + Abs(outward) * (proud * 2), coat, bevel);
+            return true;
+        }
 
         /// <summary>A strip painted on the ground.</summary>
         protected void Paint(float x0, float z0, float x1, float z1, float y, Coat coat) =>

@@ -171,7 +171,7 @@ namespace FootRace
         {
             var mode = again && Arena != null ? Arena.Rules : IsMix ? Draw(_modes, ArenaModes.Mixed, ArenaModes.Mixed.FirstOrDefault(m => m.Id == Arena?.Rules.Id)) : IsShowdown ? ArenaModes.Showdown(Setup.Showdown) : ArenaModes.Get(Setup.Mode);
             if (Setup.Loadouts && mode.MayBring) mode = mode.Bringing();
-            var map = again && Arena != null ? Arena.Map : string.IsNullOrEmpty(Setup.Map) ? Draw(_maps, ArenaMaps.All, Arena?.Map) : ArenaMaps.All.FirstOrDefault(m => m.Id == Setup.Map) ?? ArenaMaps.All[0];
+            var map = again && Arena != null ? Arena.Map : string.IsNullOrEmpty(Setup.Map) ? Draw(_maps, ArenaMaps.For(_people?.Count ?? Setup.Bots + 1), Arena?.Map) : ArenaMaps.All.FirstOrDefault(m => m.Id == Setup.Map) ?? ArenaMaps.All[0];
             ulong seed = _rng.NextULong();
             for (int i = 0; i < Kits.Count; i++)
             {

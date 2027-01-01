@@ -139,7 +139,7 @@ namespace FootRace
             if (picture) ArenaPicture.texture = picture;
             ArenaNoPicture.SetActive(!picture);
             ArenaMapName.text = called;
-            ArenaMapWords.text = map == null ? "A different one each round." : map.Blurb;
+            ArenaMapWords.text = map == null ? "A different one each round, the right size for how many play." : $"{map.Blurb} Best for {map.Least} to {map.Most}.";
             string mode = showdown ? $"{_arena.Rounds} showdown rounds" : party ? $"{_arena.Rounds} rounds of anything" : ArenaModes.Get(_arena.Mode).Name;
             ArenaSummary.text = $"{mode}  •  {called}  •  " + (!online ? $"{_arena.Bots} opponents" : party ? _arena.Fill == 0 ? "No bots" : "With bots" : _arena.Rounds == 1 ? "1 round" : $"{_arena.Rounds} rounds");
             WireArena();

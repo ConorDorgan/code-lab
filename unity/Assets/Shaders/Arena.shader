@@ -204,6 +204,12 @@ Shader "Rigger Run/Arena"
                     half2 side = saturate(t * 0.5 + 0.5);
                     colour *= lerp(1, 0.72, abs(side.x - side.y));
                 }
+                else if (grain == 12) // grass: patches of light and dark, with blades in them
+                {
+                    half blades = SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, on * float2(1.9, 0.8)).a, near = saturate(1.3 - fwidth(on.x) * 14);
+                    colour = lerp(colour, colour * half3(1.35, 1.12, 0.7), smoothstep(0.35, 0.75, broad.b));
+                    tone = (0.74 + 0.5 * broad.g) * (1 + (blades - 0.5) * 0.75 * near) * (0.9 + 0.2 * fine.g);
+                }
                 colour *= tone;
                 normal = normalize(normal + bump * (1 - steep) * 0.9);
 
