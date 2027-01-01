@@ -22,6 +22,10 @@ namespace FootRace
         public virtual bool IsGliding => false;
         /// <summary>Where their grappling hook is pulling them to, or null.</summary>
         public virtual Vector3? HookedTo => null;
+        /// <summary>On a rocket.</summary>
+        public virtual bool IsRiding => false;
+        /// <summary>Carrying a magic mirror.</summary>
+        public virtual bool HasMirror => false;
         /// <summary>Goes up by one at each hit, so it can be drawn.</summary>
         public int Hits { get; protected set; }
 

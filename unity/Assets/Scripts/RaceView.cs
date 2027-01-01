@@ -61,7 +61,11 @@ namespace FootRace
             _lassos = new LassoView(race, library, parent, eyes);
             foreach (var g in _ghosts) _lassos.Add(g.Ghost, g.Animator);
             _whereShown = WhereShown;
+            Powers = new PowersView(race, library, parent, show, _whereShown);
         }
+
+        /// <summary>The big pick-ups. Drawn once the camera's in place.</summary>
+        public readonly PowersView Powers;
 
         public void Remember()
         {
@@ -151,7 +155,7 @@ namespace FootRace
                     _leaving.Remove(gone);
                 }
             }
-            foreach (var peel in _race.Pickups.Peels) Thing(peel, null).position = CourseView.ToUnity(peel.Rule.Position);
+            foreach (var peel in _race.Pickups.Peels) Lying(peel, dt);
             foreach (var f in _race.Shots.Flying)             {
                 var thing = Thing(f, f.Weapon);
                 Point(thing, f.At, f.Way);
@@ -167,6 +171,20 @@ namespace FootRace
                 if (way.sqrMagnitude > 0.01f) thing.rotation = Quaternion.LookRotation(way);
                 thing.position = at - thing.forward * (SpearTip - 0.25f); // the point is in them
             }
+        }
+
+        /// <summary>A banana skin, or a trick box, which floats, turns and is outlined just as the real ones are. Not for whoever left it, though.</summary>
+        private void Lying(Peel peel, float dt)
+        {
+            var at = CourseView.ToUnity(peel.Rule.Position);
+            if (!peel.IsBox) { Thing(peel, null).position = at; return; }
+            if (!_things.TryGetValue(peel, out var box))
+            {
+                _things[peel] = box = _library.Put("trick_box", _parent, at);
+                if (peel.Rule.OwnerId != _race.You.Body.PlayerId) Outlines.Set(box, Outlines.Pickup);
+            }
+            box.position = at + Vector3.up * CourseView.BoxUp;
+            box.Rotate(0, CourseView.BoxSpin * dt, 0);
         }
 
         /// <summary>The rules shoot from the middle of a runner, so at first it's drawn nearer the hand it came from.</summary>

@@ -185,8 +185,25 @@ SOUNDS = {
     "bow_draw": lambda: mix(chirps([.70 * (i / 20) ** .85 for i in range(21)], lambda i: env(band(.045, 320 + 26 * i, 1500 + 70 * i), .002, 6) * (.55 + .03 * i)),
                             swell(sweep(95, 190, .74, "triangle"), 1.4) * .35, swell(band(.74, 300, 1400), 1.2) * .25),
     "spear_wind": lambda: mix(swell(band(.34, 250, 1500), .8) * .8, swell(sweep(150, 300, .34), .8) * .25),
+    # The big pick-ups.
+    "storm_mark": lambda: swell(mix(band(.80, 1800, 7000) * (.4 + .6 * (noise(.80, 60) > 0)), sweep(180, 620, .80, "triangle") * .5), 1.8),
+    "chicken_launch": lambda: mix(chirps((0, .13, .24), lambda i: env(voice(620 + 130 * i, 480 + 60 * i, .11, ((1100, 350, 1), (2300, 500, .8)), .15), .005, 3)), after(.30, env(voice(640, 1050, .50, ((1200, 400, 1), (2500, 600, .9)), .2), .02, 1.2)),
+                                  after(.10, env(band(1.0, 300, 2600), .15, 3)) * .6),
+    "chicken_dive": lambda: mix(env(voice(1150, 700, .85, ((1400, 450, 1), (2700, 600, .9)), .25) * (1 + .35 * np.sin(2 * np.pi * 17 * t(.85))), .02, .6), swell(sweep(1900, 500, .85, "triangle"), .8) * .35),
+    "chicken_bat": lambda: mix(env(np.tanh(2 * noise(.14, 1800)), .001, 8), env(sweep(240, 90, .22, "square"), .001, 7) * .7, after(.05, env(voice(900, 1700, .40, ((1500, 500, 1), (2800, 700, .8)), .2), .01, 2)) * .8),
+    "potato_stick": lambda: mix(env(sweep(160, 520, .12, "triangle"), .003, 4), env(band(.10, 400, 1800), .002, 7) * .7, after(.12, env(band(.40, 2500, 8000), .03, 4)) * .35),
+    "potato_tick": lambda: mix(env(sweep(1350, 1300, .07, "triangle"), .001, 6), env(band(.03, 1800, 6500), .0005, 9) * .4),
+    "potato_fizzle": lambda: mix(env(band(.70, 1800, 8000) * (.5 + .5 * np.abs(noise(.70, 12))), .005, 4), env(sweep(520, 130, .45, "triangle"), .01, 3) * .5),
+    "wave_start": lambda: mix(env(np.tanh(2.5 * noise(2.2, 130)), .03, 2.5), env(sweep(120, 34, .60, "square", .5), .001, 4) * .8, swell(band(2.2, 90, 420), .4) * .5),
+    "power_boom": lambda: mix(env(np.tanh(2.5 * noise(1.5, 700)), .001, 7), env(sweep(190, 30, .80, "square", .4), .001, 5) * .9, env(noise(.20, 6000), .0005, 12) * .7,
+                              chirps((.25, .38, .52, .66, .85), lambda i: env(band(.06, 600, 2800), .001, 8)) * .22),
+    "rocket_launch": lambda: mix(env(band(2.6, 120, 1500) * (.8 + .2 * np.abs(noise(2.6, 20))), .08, 1.6), swell(sweep(260, 1500, .90, "triangle"), .6) * .3, env(np.tanh(2 * noise(.35, 500)), .002, 6) * .8),
+    "trick_spring": lambda: mix(env(sweep(180, 900, .34, "triangle") * (1 + .6 * np.sin(2 * np.pi * 27 * t(.34))), .003, 2.5), after(.05, env(np.tanh(2 * noise(.16, 1500)), .001, 8)) * .9, env(sweep(320, 70, .22, "square"), .001, 6) * .5),
+    "mirror_up": lambda: mix(seq([1319, 1760, 2637], .55, .08, "sine", 5), glass(.70, 10, 2600, 6500) * .25),
+    "mirror_back": lambda: mix(glass(.80, 14, 1800, 6000) * .6, env(sweep(2400, 500, .30, "triangle"), .002, 3) * .6, after(.16, env(sweep(500, 2400, .36, "triangle"), .005, 3)) * .6),
 }
 
+UNITY_ONLY = {"storm_mark", "chicken_launch", "chicken_dive", "chicken_bat", "potato_stick", "potato_tick", "potato_fizzle", "wave_start", "power_boom", "rocket_launch", "trick_spring", "mirror_up", "mirror_back"}
 QUIET = {"menu_move": .45, "menu_tally": .45, "menu_press": .8, "menu_back": .8, "menu_slam": .8}  # heard often, so softer than the rest
 
 if __name__ == "__main__":
@@ -194,7 +211,7 @@ if __name__ == "__main__":
     for name, make in SOUNDS.items():
         s = make()
         s = s / np.abs(s).max() * .8 * QUIET.get(name, 1)
-        with wave.open(os.path.join(UNITY if name in QUIET else OUT, name + ".wav"), "wb") as f:
+        with wave.open(os.path.join(UNITY if name in QUIET or name in UNITY_ONLY else OUT, name + ".wav"), "wb") as f:
             f.setnchannels(1)
             f.setsampwidth(2)
             f.setframerate(RATE)

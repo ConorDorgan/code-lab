@@ -20,12 +20,12 @@ namespace FootRace
 
     public enum Refusal : byte { Full = 1, Started, Version }
     public enum Touch : byte { Shield = 1, Freeze, Drop }
-    public enum Shown : byte { Use = 1, Banana, Slip, Shot, RopeOver, Shove, Hook, Bounce, Smack, Lasso, Caught }
+    public enum Shown : byte { Use = 1, Banana, Slip, Shot, RopeOver, Shove, Hook, Bounce, Smack, Lasso, Caught, Strike, Reflected, Fizzled, Blew, Passed, Got, Finished }
 
     [Flags]
     public enum Looks : ushort
     {
-        None = 0, Safe = 1, Gone = 2, Grounded = 4, Frozen = 8, Shielded = 16, Covered = 32, Floating = 64, Boosted = 128, Limp = 256, Aiming = 512, Gliding = 1024, Hooked = 2048, Drawing = 4096
+        None = 0, Safe = 1, Gone = 2, Grounded = 4, Frozen = 8, Shielded = 16, Covered = 32, Floating = 64, Boosted = 128, Limp = 256, Aiming = 512, Gliding = 1024, Hooked = 2048, Drawing = 4096, Riding = 8192, Mirrored = 16384
     }
 
     /// <summary>Someone in a room, as it's sent.</summary>
@@ -58,7 +58,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 10, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 11, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
@@ -385,7 +385,7 @@ namespace FootRace
             public void Looks(ref Looks v)
             {
                 ushort raw = _r.ReadUInt16();
-                if (raw > 8191) throw new FormatException();
+                if (raw > 32767) throw new FormatException();
                 v = (Looks)raw;
             }
 

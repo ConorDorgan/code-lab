@@ -92,7 +92,7 @@ namespace FootRace
                 Facing = (float)Math.Atan2(you.Body.Facing.X, you.Body.Facing.Z), Animation = animation ?? "Idle", Health = you.Health.Current / you.Health.Most, Item = _race.Hands.InHand?.Item.Id ?? "",
                 Looks = If(_race.Run.Time < you.Body.ImmuneUntil, Looks.Safe) | If(you.Gone, Looks.Gone) | If(you.Body.Grounded, Looks.Grounded) | If(e.Frozen > 0, Looks.Frozen) |
                     If(e.Shielded > 0, Looks.Shielded) | If(e.Covered > 0, Looks.Covered) | If(e.Floating > 0, Looks.Floating) | If(e.Boosted > 0, Looks.Boosted) |
-                    If(you.IsLimp, Looks.Limp) | If(_race.Aim.Active, Looks.Aiming) | If(you.IsGliding, Looks.Gliding) | If(you.HookedTo != null, Looks.Hooked) | If(_race.Hands.Drawn > 0, Looks.Drawing)
+                    If(you.IsLimp, Looks.Limp) | If(_race.Aim.Active, Looks.Aiming) | If(you.IsGliding, Looks.Gliding) | If(you.HookedTo != null, Looks.Hooked) | If(_race.Hands.Drawn > 0, Looks.Drawing) | If(you.IsRiding, Looks.Riding) | If(you.HasMirror, Looks.Mirrored)
             });
         }
 
@@ -104,7 +104,7 @@ namespace FootRace
         {
             peel.Owner = _room.Me;
             peel.Number = ++_peels;
-            Send(new Message { Type = Say.Show, Shown = Shown.Banana, Item = "", P = peel.Rule.Position, Number = peel.Number });
+            Send(new Message { Type = Say.Show, Shown = Shown.Banana, Item = peel.IsBox ? Loot.Trick : "", P = peel.Rule.Position, Number = peel.Number });
         }
 
         internal void Slipped(Peel peel) => Send(new Message { Type = Say.Show, Shown = Shown.Slip, Item = "", Owner = peel.Owner, Number = peel.Number });
@@ -119,6 +119,13 @@ namespace FootRace
 
         internal void Hooked(Vector3 to) => Send(new Message { Type = Say.Show, Shown = Shown.Hook, Item = "", P = to });
         internal void Bounced() => Send(new Message { Type = Say.Show, Shown = Shown.Bounce, Item = "", P = _race.You.Position });
+
+        // The big pick-ups. Whoever one is after says what becomes of it.
+        internal void Struck(string item, Vector3 at) => Send(new Message { Type = Say.Show, Shown = Shown.Strike, Item = item, P = at });
+        internal void Reflected(string item, Racer to) => Send(new Message { Type = Say.Show, Shown = Shown.Reflected, Item = item, P = _race.You.Position, To = IdOf(to) });
+        internal void Over(string item, Vector3 at, bool bang) => Send(new Message { Type = Say.Show, Shown = bang ? Shown.Blew : Shown.Fizzled, Item = item, P = at });
+        internal void Passed(Racer to, float left) => Send(new Message { Type = Say.Show, Shown = Shown.Passed, Item = Loot.Potato, V = Vector3.UnitX * left, To = IdOf(to) });
+        internal void Got(string item, Racer by, bool finished) => Send(new Message { Type = Say.Show, Shown = finished ? Shown.Finished : Shown.Got, Item = item, To = IdOf(by) });
 
         private static ushort IdOf(Racer racer) => (racer as Ghost)?.Id ?? 0;
 
@@ -175,12 +182,21 @@ namespace FootRace
                 case Shown.Use: SeeUse(m.Item, from, m.P, ahead, target); break;
                 case Shown.Banana:
                     if (_race.Pickups.Peels.Count(p => p.Owner == from.Id) >= 20 || _race.Pickups.Peels.Any(p => p.Owner == from.Id && p.Number == m.Number)) break;
-                    _race.Pickups.Peels.Add(new Peel { Owner = from.Id, Number = m.Number, Rule = new Banana { OwnerId = from.Body.PlayerId, Position = m.P, DroppedAt = now } });
+                    _race.Pickups.Peels.Add(new Peel { IsBox = m.Item == Loot.Trick, Owner = from.Id, Number = m.Number, Rule = new Banana { OwnerId = from.Body.PlayerId, Position = m.P, DroppedAt = now } });
                     _race.SoundAt("shove_whoosh", m.P, 25);
                     break;
                 case Shown.Slip:
-                    if (_race.Pickups.Peels.RemoveAll(p => p.Owner == m.Owner && p.Number == m.Number && p.Number != 0) > 0) _race.SoundAt("banana_slip", from.Position);
+                    var peel = _race.Pickups.Peels.Find(p => p.Owner == m.Owner && p.Number == m.Number && p.Number != 0);
+                    if (peel == null) break;
+                    _race.Pickups.Peels.Remove(peel);
+                    if (peel.IsBox) _race.Pickups.Spring(peel, from.Body.Facing);
+                    else _race.SoundAt("banana_slip", from.Position);
                     break;
+                case Shown.Strike: _race.Powers.SeeStrike(m.Item, from, m.P); break;
+                case Shown.Reflected: if (IsCurse(m.Item)) _race.Powers.SeeReflected(m.Item, from, target); break;
+                case Shown.Fizzled: case Shown.Blew: if (IsCurse(m.Item)) _race.Powers.SeeOver(m.Item, from, m.P, m.Shown == Shown.Blew); break;
+                case Shown.Passed: _race.Powers.SeePassed(from, target, m.V.X); break;
+                case Shown.Got: case Shown.Finished: if (target == _race.You) _race.Powers.Got(m.Item, from, m.Shown == Shown.Finished); break;
                 case Shown.Shot:
                     var w = DrawRules.Find(m.Item);
                     if (w == null) break;
@@ -210,6 +226,8 @@ namespace FootRace
                 case Shown.Smack: _race.SoundAt(Club.Of(from.Style).Hit, m.P, 28); break;
             }
         }
+
+        private static bool IsCurse(string item) => item == Loot.Storm || item == Loot.Meteors || item == Loot.Chicken || item == Loot.Potato;
 
         private void SeeUse(string item, Ghost from, Vector3 at, Vector3 ahead, Racer target)
         {
@@ -246,6 +264,14 @@ namespace FootRace
                     while (_race.Pickups.Clouds.Any(c => c.MadeAt == made)) made -= 1e-6;
                     _race.Pickups.Clouds.Add(new SmokeCloud { Position = at, MadeAt = made });
                     _race.SoundAt("smoke", at);
+                    break;
+                case Loot.Wave: _race.Powers.Cast(item, from, null); break;
+                case Loot.Rocket: _race.SoundAt("rocket_launch", at, 80); break;
+                case Loot.Mirror: _race.SoundAt("mirror_up", at); break;
+                case Loot.Storm: case Loot.Meteors: case Loot.Chicken: case Loot.Potato:
+                    if (target == null) break;
+                    if (target == _race.You) show.Note($"{from.Name} cursed you!", $"It’s a {Loot.Find(item).Name}.");
+                    _race.Powers.Cast(item, from, target);
                     break;
                 case "energy_drink": _race.SoundAt("drink", at); break;
                 case "shield_bubble": _race.SoundAt("shield_up", at); break;

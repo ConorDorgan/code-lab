@@ -75,7 +75,7 @@ namespace FootRace
             {
                 var you = _race.You;
                 var state = you.Motor.State;
-                return !you.Gone && !you.Motor.IsStunned && you.Effects.Frozen <= 0 && (state == RunnerState.Normal || state == RunnerState.WallRunning);
+                return !you.Gone && !you.IsRiding && !you.Motor.IsStunned && you.Effects.Frozen <= 0 && (state == RunnerState.Normal || state == RunnerState.WallRunning);
             }
         }
 

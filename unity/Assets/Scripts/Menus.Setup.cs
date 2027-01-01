@@ -62,7 +62,7 @@ namespace FootRace
                 row.Label.rectTransform.anchoredPosition += Vector2.left * 52; // no picture to make room for
                 _rules.Add((row, dial));
             }
-            foreach (var item in ItemCatalog.All)
+            foreach (var item in Loot.All)
             {
                 var row = Instantiate(ItemRow, ItemList);
                 row.Set(item.Name, 0, MatchSetup.MostWeight, 1, false, icons.FirstOrDefault(i => i.name == item.Id), v => Change(() => _setup.SetWeight(item, _last, v), false));

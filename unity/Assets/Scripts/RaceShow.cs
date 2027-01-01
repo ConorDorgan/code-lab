@@ -23,6 +23,9 @@ namespace FootRace
         private readonly List<Passing> _passing = new List<Passing>();
         private readonly Dictionary<string, Stack<Passing>> _spare = new Dictionary<string, Stack<Passing>>(); // finished with, to use again
 
+        /// <summary>Draws what the big pick-ups do. Null in an arena.</summary>
+        public PowersView Powers;
+
         /// <summary>Something that flashes by. They're used again, because making and removing them all the time causes stutters.</summary>
         private sealed class Passing
         {
@@ -78,6 +81,10 @@ namespace FootRace
             _arms.Smacked();
             _shake.Raise(0.4f);
         }
+
+        public override void Struck(Strike strike) => Powers?.Struck(strike);
+        public override void Boom(Point at, float reach) => Powers?.Burst(CourseView.ToUnity(at), reach);
+        public void Shake(float amount) => _shake.Raise(amount);
 
         public override void Lassoed() => _shake.Raise(0.3f);
 

@@ -37,6 +37,16 @@ namespace FootRace.Online.Tests
         }
 
         [Fact]
+        public void EveryLookCanBeSent()
+        {
+            foreach (Looks look in Enum.GetValues(typeof(Looks)))
+            {
+                Assert.True(Message.TryRead(new Message { Type = Say.At, Item = "", Animation = "Run", Looks = look }.Write(), out var back), look.ToString());
+                Assert.Equal(look, back.Looks);
+            }
+        }
+
+        [Fact]
         public void CutShortOrTooLongIsRefused()
         {
             foreach (var m in One())

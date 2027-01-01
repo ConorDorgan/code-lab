@@ -49,6 +49,18 @@ namespace FootRace
         public RectTransform LassoWait;
         public TMP_Text LassoText;
 
+        [Header("The big pick-ups")]
+        public CanvasGroup Danger;
+        public RectTransform DangerMove, DangerLeft; // how much longer it lasts
+        public TMP_Text DangerName, DangerText;
+        public UnityEngine.UI.RawImage DangerIcon;
+        public UnityEngine.UI.Graphic DangerFace;
+        public Color DangerSoon, DangerNow;
+        public GameObject Gap;
+        public TMP_Text GapText;
+        public UnityEngine.UI.Graphic GapFace;
+        public Color GapUsual, GapBig, GapInk, GapInkBig;
+
         [Header("Messages and hits")]
         public CanvasGroup NotePanel;
         public RectTransform NoteMove;
@@ -86,10 +98,12 @@ namespace FootRace
         private FootRace.Race _race;
         private Block _checkpoint;
         private Vector3 _noteRest, _introRest;
+        private Vector2 _calloutRest;
 
         private void Awake()
         {
             _noteRest = NoteMove.anchoredPosition;
+            _calloutRest = ((RectTransform)Callout.transform).anchoredPosition;
             _introRest = IntroMove.anchoredPosition;
         }
 
@@ -172,12 +186,13 @@ namespace FootRace
             _calloutAge += dt;
             float note = Pop(_noteAge / NoteIn);
             NotePanel.alpha = Scoped ? 0 : Mathf.Clamp01((NoteTime - _noteAge) / NoteOut);
-            NoteMove.anchoredPosition = _noteRest + Vector3.up * (120 * (1 - note));
+            NoteMove.anchoredPosition = _noteRest + Vector3.up * (120 * (1 - note)) + Vector3.down * (DangerRoom * Danger.alpha);
             Hurt.alpha = _flashed < 0 ? 0 : (Comfort.Flashes ? 0.55f : 0.2f) * Mathf.Clamp01(1 - (Time.unscaledTime - _flashed) / HurtTime);
             HitMark.alpha = Mathf.Clamp01(_markLeft / _markTime * 1.4f);
             Intro.alpha = Mathf.Clamp01((IntroTime - _introAge) / 0.25f);
             IntroMove.anchoredPosition = _introRest + Vector3.left * (900 * (1 - Pop(_introAge / 0.3f)));
             Callout.alpha = Mathf.Clamp01((CalloutTime - _calloutAge) / 0.3f);
+            ((RectTransform)Callout.transform).anchoredPosition = _calloutRest + Vector2.down * (DangerRoom * Danger.alpha);
             Callout.transform.localScale = Vector3.one * Mathf.LerpUnclamped(1.7f, 1, Pop(_calloutAge / 0.2f));
         }
 
@@ -193,6 +208,9 @@ namespace FootRace
             DrawProgress(race);
             DrawTips(race, dt);
             DrawItem(race.Hands, dt);
+            DrawTarget(race);
+            DrawDanger(race.You.Done ? null : race.Powers.Danger, dt);
+            DrawGap(race);
             DrawHook(race.You, dt);
             DrawWait(Lasso, LassoWait, LassoText, race.Lassos.Back, (float)LassoRules.Cooldown, ref _lassoLeft, ref _lassoPop, dt);
             DrawAim(race, camera);
@@ -315,6 +333,7 @@ namespace FootRace
                 bool draws = DrawRules.Draws(held.Weapon?.Weapon);
                 UsesBadge.SetActive(held.Weapon != null);
                 AimHint.SetActive(held.Weapon != null);
+                _target = null;
                 UseWord.text = draws ? DrawRules.IsSpear(held.Weapon.Weapon) ? "Hold, throw" : "Hold, shoot" : held.Weapon != null ? "Shoot" : "Use";
             }
             else if (count != _usesWere) _itemPop = 0.45f;
@@ -329,6 +348,59 @@ namespace FootRace
                 Pockets[i].transform.parent.gameObject.SetActive(full);
                 if (full) Pockets[i].texture = Icon(hands.Pocket[i].Item.Id);
             }
+        }
+
+        private const float DangerRoom = 108;
+        private string _danger, _dangerWords;
+        private bool _urgent;
+        private float _dangerAge;
+        private int _gap = -2;
+        private Racer _target;
+
+        /// <summary>What's after the player, what to do about it, and for how much longer.</summary>
+        private void DrawDanger(Threat? threat, float dt)
+        {
+            Danger.alpha = Mathf.MoveTowards(Danger.alpha, threat == null || Scoped ? 0 : 1, dt * 8);
+            _dangerAge += dt;
+            if (!(threat is Threat t)) { _danger = null; return; }
+            if (_danger != t.Item || _urgent != t.Urgent)
+            {
+                if (_danger != t.Item || t.Urgent) _dangerAge = 0;
+                if (_danger != t.Item)
+                {
+                    DangerName.text = Loot.Find(t.Item).Name;
+                    DangerIcon.texture = Icon(t.Item);
+                }
+                DangerFace.color = t.Urgent ? DangerNow : DangerSoon;
+                (_danger, _urgent) = (t.Item, t.Urgent);
+            }
+            if (_dangerWords != t.Words) DangerText.text = _dangerWords = t.Words;
+            DangerLeft.anchorMax = new Vector2(Mathf.Clamp01(t.Left), 1);
+            DangerMove.localScale = Vector3.one * Mathf.LerpUnclamped(1.18f, 1, Pop(_dangerAge / 0.25f));
+        }
+
+        /// <summary>How far behind the leader they are. It turns gold once boxes can give the big things.</summary>
+        private void DrawGap(FootRace.Race race)
+        {
+            int gap = race.Powers.Behind is float behind && race.Started && !race.You.Done ? Mathf.RoundToInt(behind) : -1;
+            if (gap == _gap) return;
+            _gap = gap;
+            Gap.SetActive(gap >= 0);
+            if (gap < 0) return;
+            bool big = gap >= Loot.BigFrom;
+            GapText.text = gap == 0 ? "In the lead" : gap + " m behind";
+            GapFace.color = big ? GapBig : GapUsual;
+            GapText.color = big ? GapInkBig : GapInk;
+        }
+
+        /// <summary>Says who a curse would go to.</summary>
+        private void DrawTarget(FootRace.Race race)
+        {
+            var held = race.Hands.InHand;
+            var target = held == null || held.Weapon != null ? null : race.Powers.Target(held.Item.Id);
+            if (target == _target) return;
+            _target = target;
+            if (held != null && held.Weapon == null) UseWord.text = target == null ? "Use" : "Use on " + (target is Ghost g ? g.Name : "a dummy");
         }
 
         private void DrawHook(RunnerBody you, float dt)

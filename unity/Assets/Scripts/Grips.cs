@@ -43,6 +43,14 @@ namespace FootRace
             "rope_spear" => new Grip("hold_bar", 0.72f, Vector3.zero, new Vector3(-90, 0, 0)), // overhand, from underneath, with the thumb towards its tail
             "sniper" => new Grip("hold_bar", 0.62f, Vector3.zero),
             "bow" => new Grip("hand_club", 0.55f, Vector3.zero),
+            "storm_curse" => new Grip("hold_bar", 0.30f, new Vector3(0, 0.12f, 0)), // by the bolt
+            "meteor_shower" => new Grip("hold_ball", 0.20f, new Vector3(0, 0.34f, 0)),
+            "homing_chicken" => new Grip("hold_ball", 0.24f, new Vector3(0, 0.30f, 0.02f)), // under her belly
+            "hot_potato" => new Grip("hold_ball", 0.25f, new Vector3(0, 0.34f, 0)),
+            "earthshaker" => new Grip("hold_bar", 0.34f, new Vector3(0, 0.66f, 0)), // round the rod, under its handle
+            "rocket_ride" => new Grip("hold_can", 0.25f, new Vector3(0, 0, 0.10f), new Vector3(90, 0, 0)),
+            "trick_box" => new Grip("hold_can", 0.22f, new Vector3(0.40f, 0.5f, 0)),
+            "magic_mirror" => new Grip("hold_bar", 0.34f, new Vector3(0, 0.12f, 0)),
             "giant_fist" => new Grip(null, 0.26f, new Vector3(0, 0.44f, -0.31f)),
             _ => new Grip("hold_can", 0.26f, new Vector3(0, 0.3f, 0))
         };

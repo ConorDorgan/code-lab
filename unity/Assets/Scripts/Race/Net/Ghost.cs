@@ -39,6 +39,8 @@ namespace FootRace
 
         public override bool Gone => HasLeft || (Looks & Looks.Gone) != 0;
         public override Vector3 Velocity => _velocity;
+        public override bool IsRiding => !HasLeft && (Looks & Looks.Riding) != 0;
+        public override bool HasMirror => !HasLeft && (Looks & Looks.Mirrored) != 0;
 
         private readonly CourseRun _run;
         private readonly Action<Message> _send;
@@ -68,7 +70,7 @@ namespace FootRace
             if (HasLeft || !_track.Hear(m.Tick, m.P, m.V, m.Facing)) return; // late or repeated
             Looks = m.Looks;
             Animation = m.Animation;
-            if (Item?.Id != (m.Item.Length > 0 ? m.Item : null)) Item = Find(m.Item);
+            if (Item?.Id != (m.Item.Length > 0 ? m.Item : null)) Item = Loot.Find(m.Item);
             float now = m.Health * Health.Most;
             if (now < Health.Current - 0.5f && _clock - _hitAt > HitGap) Hits++; // someone else hit them
             if (now < Health.Current) Health.Hurt(Health.Current - now);
@@ -83,13 +85,6 @@ namespace FootRace
             if ((Looks & Looks.Frozen) != 0) Effects.Freeze();
             if ((Looks & Looks.Floating) != 0) Effects.Float();
             if ((Looks & Looks.Boosted) != 0) Effects.Boost();
-        }
-
-        private static ItemDef Find(string id)
-        {
-            foreach (var i in ItemCatalog.All)
-                if (i.Id == id) return i;
-            return null;
         }
 
         /// <summary>They threw their grappling hook, and it caught here.</summary>

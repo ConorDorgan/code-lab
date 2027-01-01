@@ -13,7 +13,7 @@ namespace FootRace
     /// </summary>
     public sealed class Race
     {
-        private const double BoxReach = 1.6;
+        internal const double BoxReach = 1.6;
 
         public readonly Course Course;
         public readonly CourseRun Run;
@@ -23,6 +23,7 @@ namespace FootRace
         public readonly Aim Aim;
         public readonly Hands Hands;
         public readonly Pickups Pickups;
+        public readonly Powers Powers;
         public readonly Shots Shots;
         public readonly Lassos Lassos;
         public readonly Show Show;
@@ -65,6 +66,7 @@ namespace FootRace
             All = Everyone.Prepend(You).ToList();
             Hands = new Hands(this);
             Pickups = new Pickups(this);
+            Powers = new Powers(this);
             Shots = new Shots(this);
             Lassos = new Lassos(this);
             Aim = new Aim(this);
@@ -107,6 +109,7 @@ namespace FootRace
             foreach (var d in Dummies) d.Step();
             Dogs.Step(You, Show);
             Pickups.Step();
+            Powers.Step();
             Shots.Step();
             Lassos.Step(lasso);
 
@@ -122,10 +125,11 @@ namespace FootRace
             if (You.Lands())
             {
                 You.Face(Looking);
+                Powers.Bat();
                 Shots.Shove(You);
             }
             if (orders.Hook && You.HasHook) ThrowHook();
-            if (!You.Done && Net == null) Started |= orders.Move != Flat.Zero || You.HookedTo != null;
+            if (!You.Done && Net == null) Started |= orders.Move != Flat.Zero || You.HookedTo != null || You.IsRiding;
             You.Step(orders);
             if (You.Motor.TakeBounce()) Bounce();
             if (!You.Gone) OpenBoxes();
@@ -149,17 +153,16 @@ namespace FootRace
 
         private void OpenBoxes()
         {
-            int place = Others.Count(d => d.Position.Z > You.Z) + 1, racers = Others.Count + 1;
             foreach (var b in Run.Blocks)
             {
                 if (!b.HasBox) continue;
                 double x = You.X - b.X, y = You.Y - b.Y, z = You.Z - b.Z;
                 if (x * x + y * y + z * z >= BoxReach * BoxReach) continue;
                 // The host can leave nothing to give, or only a kit that a healthy runner couldn't use.
-                if (!Rules.Items.Any(i => ItemBox.WeightFor(i, place, racers, You.Health.Current) > 0)) continue;
+                if (!(Loot.Roll(Rng, Powers.Behind, You.Health.Current, Rules.Items) is ItemDef item)) continue;
                 b.BoxBack = Rules.BoxGap;
                 Show.Sound("pickup");
-                Hands.Give(ItemBox.Roll(Rng, place, racers, You.Health.Current, Rules.Items));
+                Hands.Give(item);
             }
         }
     }

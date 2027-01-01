@@ -65,7 +65,7 @@ namespace FootRace
             _renderers = Animator.GetComponentsInChildren<Renderer>(true);
             _club = new ClubInHand(Animator, Library, Comfort.Style); // not one of those, as it can be swapped
             _item = new ItemInHand(Library, Animator, _right, transform, Color.white);
-            foreach (var item in ItemCatalog.All.Where(i => !_weapons.ContainsKey(i.Id))) _item.Prepare(item.Id);
+            foreach (var item in Loot.All.Where(i => !_weapons.ContainsKey(i.Id))) _item.Prepare(item.Id);
         }
 
         internal static string ModelOf(string item) => item == "swap" ? "swapper" : item;

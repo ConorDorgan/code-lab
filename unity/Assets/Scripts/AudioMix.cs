@@ -106,8 +106,22 @@ namespace FootRace
             ["lightning_strike"] = new Entry(AudioBus.Impact, -5f,  0.30f, 0.04f, 1.0f, 85, ducks: true, duckDb: -10f),
             ["meteor_hit"]       = new Entry(AudioBus.Impact, -6f,  0.25f, 0.05f, 1.0f, 84, ducks: true, duckDb: -9f),
 
+            ["power_boom"]       = new Entry(AudioBus.Impact, -4f,  0.15f, 0.05f, 1.0f, 88, ducks: true, duckDb: -9f),
+            ["trick_spring"]     = new Entry(AudioBus.Impact, -7f,  0.15f, 0.04f, 0.8f, 82, ducks: true, duckDb: -6f),
+            ["chicken_bat"]      = new Entry(AudioBus.Impact, -6f,  0.15f, 0.03f, 0.5f, 86, ducks: true, duckDb: -6f),
+            ["chicken_dive"]     = new Entry(AudioBus.Impact, -8f,  0.30f, 0.03f, 0.5f, 84, ducks: true, duckDb: -6f),
+            ["wave_start"]       = new Entry(AudioBus.Impact, -6f,  0.50f, 0.03f, 0.5f, 80, ducks: true, duckDb: -6f),
+            ["mirror_back"]      = new Entry(AudioBus.Impact, -8f,  0.20f, 0f,    0f,   82, ducks: true, duckDb: -5f),
+
             // ---------- Tier 3: Pickups / Abilities / World Events ----------
             ["pickup"]           = new Entry(AudioBus.Action, -10f, 0.12f, 0.03f, 0.5f, 68),
+            ["storm_mark"]       = new Entry(AudioBus.Action, -12f, 0.20f, 0.04f, 0.5f, 72),
+            ["chicken_launch"]   = new Entry(AudioBus.Action, -9f,  0.30f, 0.03f, 0.5f, 74),
+            ["potato_stick"]     = new Entry(AudioBus.Action, -9f,  0.15f, 0.03f, 0.5f, 72),
+            ["potato_tick"]      = new Entry(AudioBus.Action, -15f, 0.04f, 0f,    0f,   62),
+            ["potato_fizzle"]    = new Entry(AudioBus.Action, -12f, 0.20f, 0.03f, 0.5f, 64),
+            ["rocket_launch"]    = new Entry(AudioBus.Action, -6f,  0.40f, 0.02f, 0.5f, 78, ducks: true, duckDb: -5f),
+            ["mirror_up"]        = new Entry(AudioBus.Action, -11f, 0.20f, 0f,    0f,   66),
             ["heal"]             = new Entry(AudioBus.Action, -10f, 0.20f, 0f,    0f,   70),
             ["drink"]            = new Entry(AudioBus.Action, -11f, 0.20f, 0.02f, 0.5f, 66),
             ["shield_up"]        = new Entry(AudioBus.Action, -11f, 0.20f, 0.02f, 0.5f, 66),

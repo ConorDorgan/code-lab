@@ -34,7 +34,9 @@ namespace FootRace
     {
         public bool Boxes = true, Dogs = true, Dummies = true;
         public double BoxGap = 5; // seconds until a box is back
-        public IReadOnlyList<ItemDef> Items = ItemCatalog.All;
+        /// <summary>Dummies someone has passed use pick-ups on them.</summary>
+        public bool FightBack;
+        public IReadOnlyList<ItemDef> Items = Loot.All;
     }
 
     /// <summary>
@@ -69,6 +71,7 @@ namespace FootRace
             new Dial("slots", "Pick-ups carried", 1, 3, 1, 1, ""),
             Dial.Switch("dogs", "Dogs"),
             Dial.Switch("dummies", "Practice dummies"),
+            new Dial("fight_back", "Dummies use curses on you", 0, 1, 1, 0, null),
         };
 
         /// <summary>Course ids, easiest first once tidied. That's always the order they're played in.</summary>
@@ -102,7 +105,7 @@ namespace FootRace
             set => Set(dial.Id, Math.Clamp(value, dial.Low, dial.High), dial.Usual);
         }
 
-        /// <summary>How often a box gives this to whoever is first or last, compared with other pick-ups. Runners in between get a mix.</summary>
+        /// <summary>How often a box gives this to whoever is in the lead, or far behind, compared with other pick-ups. Runners in between get a mix.</summary>
         public float Weight(ItemDef item, bool last) => Math.Clamp(Find(Key(item, last)) ?? UsualWeight(item, last), 0, MostWeight);
 
         public void SetWeight(ItemDef item, bool last, float weight) => Set(Key(item, last), Math.Clamp(weight, 0, MostWeight), UsualWeight(item, last));
@@ -110,7 +113,7 @@ namespace FootRace
         /// <summary>The same as a share of all pick-ups, 0 to 1.</summary>
         public float Chance(ItemDef item, bool last)
         {
-            float all = ItemCatalog.All.Sum(i => Weight(i, last));
+            float all = Loot.All.Sum(i => Weight(i, last));
             return all <= 0 ? 0 : Weight(item, last) / all;
         }
 
@@ -122,7 +125,7 @@ namespace FootRace
         public List<string> CustomRules()
         {
             var said = Dials.Where(IsCustom).Select(d => $"{d.Name}: {d.Describe(this[d])}").ToList();
-            if (ItemCatalog.All.Any(i => IsCustom(i, false) || IsCustom(i, true))) said.Add("Pick-up chances changed");
+            if (Loot.All.Any(i => IsCustom(i, false) || IsCustom(i, true))) said.Add("Pick-up chances changed");
             return said;
         }
 
@@ -157,8 +160,8 @@ namespace FootRace
 
         public RaceRules Rules() => new RaceRules
         {
-            Boxes = Value("boxes") > 0, Dogs = Value("dogs") > 0, Dummies = Value("dummies") > 0, BoxGap = Value("box_gap"),
-            Items = ItemCatalog.All.Select(i => new ItemDef(i.Id, i.Name, i.Description, Weight(i, false), Weight(i, true))).ToList()
+            Boxes = Value("boxes") > 0, Dogs = Value("dogs") > 0, Dummies = Value("dummies") > 0, FightBack = Value("fight_back") > 0, BoxGap = Value("box_gap"),
+            Items = Loot.All.Select(i => new ItemDef(i.Id, i.Name, i.Description, Weight(i, false), Weight(i, true))).ToList()
         };
 
         private float Value(string id) => this[Dials.First(d => d.Id == id)];

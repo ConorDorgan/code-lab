@@ -75,6 +75,17 @@ namespace FootRace
         /// <summary>Seconds until the grappling hook can be thrown again.</summary>
         public double HookBack { get; private set; }
 
+        /// <summary>Seconds of magic mirror left.</summary>
+        public float Mirror;
+        public override bool HasMirror => Mirror > 0;
+
+        // A rocket's path, and how far along it they are.
+        private System.Collections.Generic.List<Vector3> _ride;
+        private float _rideSpeed, _ridden;
+        private int _rideAt;
+        private const float RideStarts = 0.35f, RideEnds = 9, RideSafe = 1;
+        public override bool IsRiding => _ride != null;
+
         /// <summary>How much aiming slows them, and the way they're aiming if they are.</summary>
         public float AimSpeed = 1;
         public Flat? Sight;
@@ -165,9 +176,58 @@ namespace FootRace
             Tell();
         }
 
+        /// <summary>Carries them along this path at so many metres a second. Nothing can touch them until just after they land.</summary>
+        public void Ride(System.Collections.Generic.List<Vector3> path, float speed)
+        {
+            _ride = path;
+            _rideSpeed = speed;
+            _ridden = 0;
+            _rideAt = 0;
+            Standing = _held = _hooked = null;
+            _swing = 0;
+            Motor.Reset();
+            _limpFor = 0;
+        }
+
+        private void RideOn()
+        {
+            Body.ImmuneUntil = Math.Max(Body.ImmuneUntil, _course.Time + RideSafe);
+            _ridden += (float)Tick;
+            float left = _rideSpeed * Math.Min(1, 0.3f + _ridden / RideStarts) * (float)Tick;
+            var at = Position;
+            while (_rideAt + 1 < _ride.Count)
+            {
+                var to = _ride[_rideAt + 1] - at;
+                float long_ = to.Length();
+                if (long_ > left) { at += to * (left / long_); break; }
+                left -= long_;
+                at = _ride[++_rideAt];
+            }
+            var moved = at - Position;
+            (X, Y, Z) = (at.X, at.Y, at.Z);
+            var way = new Flat(moved.X, moved.Z);
+            way = way.LengthSquared() > 1e-8f ? Flat.Normalize(way) : Flat.UnitY;
+            foreach (var b in _course.Blocks)
+                if (b.Plan.IsCheckpoint && !b.Finish && b.Z - b.Length / 2 <= Z && b.Z > Checkpoint.Z) { Checkpoint = b; _show.Sound("checkpoint"); }
+            if (_rideAt + 1 < _ride.Count)
+            {
+                Motor.Pose(RunnerState.Diving, moved / (float)Tick, way, false, false, Flat.Zero);
+                return;
+            }
+            _ride = null;
+            Motor.Reset();
+            Motor.Facing = way;
+            Motor.SetVelocity(new Vector3(way.X * RideEnds, 0, way.Y * RideEnds));
+        }
+
         private void Move(Orders orders)
         {
             HookBack = Math.Max(0, HookBack - Tick);
+            if (IsRiding)
+            {
+                RideOn();
+                return;
+            }
             if (IsDown)
             {
                 if (!CountDown())
@@ -284,7 +344,7 @@ namespace FootRace
         /// <summary>Takes health, and pushes the runner if there's a knockback. No health left means back to the checkpoint.</summary>
         public void Hurt(float amount, Vector3 knockback)
         {
-            if (Gone || !Effects.TakeHit()) return;
+            if (Gone || IsRiding || !Effects.TakeHit()) return;
             Take(new ShoveHit { Damage = amount, Knockback = knockback });
         }
 
@@ -373,6 +433,7 @@ namespace FootRace
         /// <summary>A rope drags them along the ground.</summary>
         public override void Pull(Vector3 velocity)
         {
+            if (IsRiding) return;
             Motor.GoLimp(velocity, RunnerMotor.KnockbackStun);
             _held = null;
         }
@@ -383,6 +444,7 @@ namespace FootRace
         {
             var facing = Motor.Facing;
             (X, Y, Z) = (at.X, at.Y, at.Z);
+            _ride = null;
             Standing = _held = null;
             Motor.Reset();
             _limpFor = 0;
@@ -400,6 +462,7 @@ namespace FootRace
         private void GoDown()
         {
             _down = OutFor;
+            _ride = null;
             _show.Sound("fall");
         }
 

@@ -65,6 +65,7 @@ namespace FootRace.Editor
             InHand(hud, panels);
             Abilities(hud, panels);
             Tips(hud, panels);
+            Dangers(hud, panels);
             Messages(hud, panels);
         }
 
@@ -288,6 +289,40 @@ namespace FootRace.Editor
             hud.LimpTip = Tip("Limp Tip", race, 150, 420, "#Space", "Get up sooner");
             hud.LassoTip = Tip("Lasso Tip", race, 150, 520, "#T", "Lasso whoever is outlined");
             hud.BoxTip = Tip("Box Tip", race, 150, 640, "@box", "Run through a box to get a pick-up");
+        }
+
+        /// <summary>The warning when one of the big pick-ups is after the player, and how far behind the leader they are.</summary>
+        private static void Dangers(Hud hud, Transform race)
+        {
+            var danger = Child("Danger", race);
+            Pin(danger, Top, new Vector2(0, -104), new Vector2(760, 108));
+            hud.Danger = danger.gameObject.AddComponent<CanvasGroup>();
+            hud.Danger.alpha = 0;
+            hud.DangerMove = danger;
+            Slab("Edge", danger, Ink, 20, Lean);
+            var face = Inset(Slab("Face", danger, Orange, 15, Lean), 6, 6, 6, 6);
+            hud.DangerFace = face.GetComponent<Image>();
+            (hud.DangerSoon, hud.DangerNow) = (Orange, Red);
+            hud.DangerName = TextAt("Name", danger, "", 34, Cream, TopLeft, new Vector2(132, -12), new Vector2(600, 42), _heavy, TextAlignmentOptions.Left, true).Fit(22);
+            hud.DangerText = TextAt("Words", danger, "", 25, Cream, TopLeft, new Vector2(132, -50), new Vector2(600, 32), null, TextAlignmentOptions.Left, true).Fit(17);
+            var groove = Slab("Groove", danger, Ink.With(0.55f), 5, Lean);
+            Pin(groove, BottomLeft, new Vector2(128, 14), new Vector2(604, 11));
+            hud.DangerLeft = Slab("Left", groove, Yellow, 5, Lean);
+            var tile = Child("Tile", danger);
+            Pin(tile, Left, new Vector2(-8, 0), Vector2.one * 124);
+            Slab("Edge", tile, Ink, 22);
+            Inset(Slab("Paper", tile, Cream, 16), 6, 6, 6, 6);
+            hud.DangerIcon = Fill("Icon", tile, 10).gameObject.AddComponent<RawImage>();
+            hud.DangerIcon.raycastTarget = false;
+
+            var gap = Child("Gap", race);
+            Pin(gap, Top, new Vector2(490, -44), new Vector2(220, 44));
+            hud.Gap = gap.gameObject;
+            Slab("Edge", gap, Ink, 12, Lean);
+            hud.GapFace = Inset(Slab("Face", gap, Plate, 9, Lean), 4, 4, 4, 4).GetComponent<Image>();
+            (hud.GapUsual, hud.GapBig, hud.GapInk, hud.GapInkBig) = (Plate, Yellow, Cream, Ink);
+            hud.GapText = Text("Words", gap, "", 25, Cream, _heavy).Fit(16);
+            hud.Gap.SetActive(false);
         }
 
         private static void Messages(Hud hud, Transform race)

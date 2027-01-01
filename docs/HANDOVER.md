@@ -18,7 +18,7 @@ For the Claude session that carries on from the browser version. Read this, then
   browser's own box collisions, not a CharacterController. How runners move is new, though: see Movement below. The scripts
   outside that folder only draw and play sounds: `Race` tells them what happened through `Show`. Keep it that way: a host can then run the same code.
 - The owner wants game setup and menus to work like Super Battle Golf's. Host game opens **Match Setup**: a Courses tab (drag between two lists,
-  or a random pick) and a Rules tab (sliders, and pick-up chances for first and last place). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
+  or a random pick) and a Rules tab (sliders, and pick-up chances for the lead and far behind). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
   them, both without Unity so a host can send them to everyone. To add a rule, add a `Dial` there and use it in `Stats()` or `Rules()`.
 - The menus and HUD are uGUI, laid out by code when the scene is rebuilt: `Editor/UiKit.cs` has the pieces (boards, buttons, key caps, sliders, lists),
   `Editor/HudBuilder.cs` the race and `Editor/MenuBuilder.cs` the screens. `Menus*.cs` and `Hud.cs` make them work. Change the look in the first three only.
@@ -30,6 +30,8 @@ For the Claude session that carries on from the browser version. Read this, then
   wall run on something that moves or falls, and small crumbling steps. Long gaps, fans and dogs soon stop mattering. Each still has to be finishable with no upgrades.
 - **Every map has a hidden `rating`**, how often runners are knocked off it, measured by `tools/playtest/rate.mjs` and kept in `RATING` in `maps.py`. Matches always play the chosen maps from the
   lowest up (`MatchSetup.InOrder`), alone and online. It's never shown, so the setup screen lists maps by name and has no stars. Measure again after changing a map.
+- **Big pick-ups** aren't in `core`. `Race/Powers/Loot.cs` lists every pick-up (the core ones with new chances, and eight more) and picks what a box gives by metres behind: use `Loot.All`, not `ItemCatalog.All`. `Race/Powers/Powers.cs` is the rules and all their numbers,
+  `PowersView.cs` draws them, and `Hud` shows `Powers.Danger` and the gap. Tests: `PowerTests` in `race-tests` and `tests-online`. Online, the victim's computer aims the strikes and decides what hits; see `ONLINE_UNITY.md`.
 - **Pick-up boxes go where runners land anyway**: a small step in the middle of the way, not up on a hill. `tools/playtest/boxes.mjs` says how many a runner meets without trying. Zigzags get
   cut short, so a box on one is missed. `Race.BoxReach` is 1.6 m.
 - `MatchSetup.MapsNow`: raise it when the maps change so much that saved setups should start from the usual ones again. The rules stay.

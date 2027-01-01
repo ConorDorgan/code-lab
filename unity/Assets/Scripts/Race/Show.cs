@@ -31,6 +31,10 @@ namespace FootRace
         public virtual void Flash(Vector3 at, bool yours = true) { }
         public virtual void Dust(Vector3 at) { }
         public virtual void Fist(Vector3 feet, Vector3 way) { }
+        /// <summary>A bolt or a meteor landed.</summary>
+        public virtual void Struck(Strike strike) { }
+        /// <summary>Something blew up, with a blast this wide.</summary>
+        public virtual void Boom(Vector3 at, float reach) { }
         /// <summary>A ring that spreads this far.</summary>
         public virtual void Ring(Vector3 feet, float reach = 11) { }
     }

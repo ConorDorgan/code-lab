@@ -8,7 +8,7 @@ import bpy  # noqa: F401  (must come before bmesh and mathutils)
 import bmesh
 from mathutils import Euler, Matrix, Vector
 
-from kit import (MODELS, ROOT, ball, box, capsule_rings, cylinder, export, extrude, finish, join, render, reset, ring, triangles, tube)
+from kit import (MODELS, ROOT, ball, box, capsule_rings, cylinder, euler, export, extrude, finish, join, render, reset, ring, triangles, tube)
 
 MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
 
@@ -575,6 +575,135 @@ def giant_fist():
     return join(parts, "giant_fist")
 
 
+# ---------- The big pick-ups, which only the Unity game has ----------
+
+def shrunk(obj, k, at=(0, 0, 0), turn=(0, 0, 0)):
+    """A bigger model as part of a small one."""
+    obj.data.transform(Matrix.Translation(at) @ euler(turn) @ Matrix.Scale(k, 4))
+    return obj
+
+
+def storm_curse():
+    """The storm itself, still small enough to carry, with a bolt already on its way out."""
+    cloud = shrunk(storm_cloud(), .082, (0, 0, .58))
+    bolt = [(.07, .24), (-.13, -.02), (-.02, -.02), (-.08, -.30), (.13, .05), (.03, .05), (.12, .24)]
+    return join([cloud, extrude("Bolt", [(x * 1.05, z * 1.05) for x, z in bolt], .07, "Lightning", (0, 0, .24), bevel=.014)], "storm_curse")
+
+
+def meteor_shower():
+    """Three of them in a bunch."""
+    parts = [shrunk(meteor(), k, at, turn) for k, at, turn in ((.50, (0, 0, .34), (0, 0, 0)), (.30, (.30, .06, .52), (0, 14, 70)), (.27, (-.30, .03, .60), (0, -12, 150)))]
+    return join(parts, "meteor_shower")
+
+
+def homing_chicken():
+    """A hen in flying goggles with a rocket on her back. She flies towards -Y."""
+    z = .40
+    parts = [tube("Hen", [((0, y, z + lift), a, b) for y, a, b, lift in ((.34, .03, .03, .06), (.30, .12, .12, .04), (.16, .22, .22, .01), (-.04, .25, .25, 0), (-.20, .20, .21, .03), (-.30, .135, .145, .09), (-.36, .125, .13, .13))], "White", 26),
+             ball("Head", (0, -.42, z + .18), (.155, .165, .165), "White", 24, 16), ball("Breast", (0, -.12, z - .10), (.17, .20, .16), "Trim", 20, 12),
+             tube("Beak", [((0, y, z + h), a, b) for y, h, a, b in ((-.55, .17, .070, .055), (-.64, .155, .050, .040), (-.74, .13, .006, .006))], "Orange", 14),
+             ball("Wattle", (0, -.555, z + .055), (.032, .028, .06), "Red", 12, 8)]
+    for y, h, r in ((-.33, .345, .055), (-.42, .375, .070), (-.51, .345, .050)):
+        parts.append(ball("Comb", (0, y, z + h), (.028, .055, r), "Red", 14, 8))
+    strap = ring("Strap", (0, -.45, z + .215), .158, .020, "Dark", (72, 0, 0), 28, 8)
+    parts.append(strap)
+    for s in (1, -1):
+        parts += [ring("Goggle", (s * .075, -.575, z + .225), .062, .020, "Yellow", (90, 0, s * 20), 22, 8), ball("Glass", (s * .075, -.570, z + .225), (.058, .028, .058), "Ice", 16, 10, (0, 0, s * 20)),
+                  ball("Pupil", (s * .060, -.598, z + .215), (.022, .012, .030), "Eye", 12, 8),
+                  tube("Brow", [((s * .015, -.615, z + .270), .014, .014), ((s * .125, -.585, z + .325), .018, .018)], "Eye", 8),
+                  ball("Wing", (s * .27, .0, z + .03), (.045, .21, .12), "White", 18, 12, (-16, 0, s * 20)), ball("Tip", (s * .285, .13, z + .06), (.034, .15, .075), "Trim", 14, 8, (-20, 0, s * 20)),
+                  tube("Leg", [((s * .09, .14, z - .19), .022, .022), ((s * .10, .34, z - .24), .018, .018)], "Orange", 10)]
+        for a in (-24, 0, 24):
+            d = Vector((math.sin(math.radians(a)), math.cos(math.radians(a)), -.1))
+            parts.append(tube("Toe", [(Vector((s * .10, .33, z - .24)), .015, .015), (Vector((s * .10, .33, z - .24)) + d * .10, .008, .008)], "Orange", 8))
+    up = z + .30   # the rocket
+    parts += [tube("Tube", [((0, y, up), r, r) for y, r in ((-.16, .02), (-.12, .060), (-.02, .092), (.06, .098), (.34, .098), (.36, .085))], "Red", 24), ring("Band", (0, .08, up), .099, .016, "Trim", (90, 0, 0), 24, 8),
+              cylinder("Nozzle", (0, .385, up), .075, .095, .07, "MetalDark", 22, .01, (90, 0, 0)),
+              tube("Flame", [((0, y, up), r, r) for y, r in ((.41, .060), (.48, .085), (.58, .065), (.72, .004))], "Flame", 16), tube("Core", [((0, y, up + .004), r, r) for y, r in ((.41, .035), (.47, .050), (.54, .034), (.62, .003))], "FlameLight", 12)]
+    for i in range(3):
+        parts.append(box("Fin", (math.sin(math.radians(i * 120 - 120 + 60)) * .13, .30, up + math.cos(math.radians(i * 120 - 120 + 60)) * .13), (.022, .13, .10), "Yellow", .008, 2, (0, i * 120 - 60, 0)))
+    return join(parts, "homing_chicken")
+
+
+def hot_potato():
+    """It knows what it's about to do. The fuse burns on top."""
+    rnd = random.Random(4)
+    spud = ball("Potato", (0, 0, .38), (.30, .25, .36), "Wood", 28, 20, (0, 7, 0))
+    for v in spud.data.vertices:
+        n = v.co - Vector((0, 0, .38))
+        v.co += n * (.05 * math.sin(n.x * 11 + 1) * math.cos(n.z * 9) + .03 * math.sin(n.y * 13))
+    parts = [spud]
+    for x, z, r in ((.17, .56, .030), (-.20, .30, .034), (.13, .16, .028), (-.10, .62, .024)):
+        y = -.25 * math.sqrt(max(0, 1 - (x / .30) ** 2 - ((z - .38) / .36) ** 2))
+        for side in (1, -1):
+            parts.append(ball("Spot", (x * side, y * side, z), (r, .014, r * .6), "CoatDark", 12, 8))
+    for s in (1, -1):
+        parts += [ball("Eye", (s * .095, -.232, .44), (.064, .032, .074), "White", 18, 12), ball("Pupil", (s * .078, -.258, .425), (.026, .014, .034), "Eye", 12, 8),
+                  tube("Brow", [((s * .02, -.272, .490), .018, .018), ((s * .16, -.225, .555), .022, .022)], "Eye", 10)]
+    parts.append(tube("Mouth", [((x, -.262 + abs(x) * .18, z), .016, .020) for x, z in ((-.10, .25), (-.05, .285), (0, .295), (.05, .285), (.10, .25))], "Eye", 10))
+    parts += [cylinder("Cap", (.02, 0, .745), .075, .065, .07, "MetalDark", 22, .012),
+              tube("Fuse", [((x, 0, z), .022, .022) for x, z in ((.02, .76), (.03, .85), (.08, .92), (.15, .94))], "Trim", 10), ball("Spark", (.17, 0, .935), (.060, .060, .060), "FlameLight", 14, 10)]
+    for i in range(5):
+        a = math.radians(i * 72)
+        parts.append(tube("Ray", [(Vector((.17 + math.cos(a) * .06, 0, .935 + math.sin(a) * .06)), .020, .020), (Vector((.17 + math.cos(a) * .125, 0, .935 + math.sin(a) * .125)), .003, .003)], "Ember", 8))
+    return join(parts, "hot_potato")
+
+
+def earthshaker():
+    """A plunger to lean on, with the ground already jumping."""
+    parts = [box("Box", (0, 0, .26), (.56, .44, .40), "Red", .06, 4), box("Foot", (0, 0, .06), (.66, .54, .09), "Dark", .03, 3), box("Lid", (0, 0, .47), (.50, .38, .06), "Dark", .02, 3),
+             cylinder("Rod", (0, 0, .64), .035, .035, .34, "Metal", 18, .006), tube("Handle", capsule_rings((-.24, 0, .82), (.24, 0, .82), .050, .050, 2), "Yellow", 18)]
+    for s in (1, -1):
+        for i, r in enumerate((.055, .115, .175)):
+            parts.append(tube("Wave", [((math.cos(a) * r, s * .225, .20 + math.sin(a) * r), .017, .017) for a in (math.radians(25 + k * 13) for k in range(11))], "Yellow", 10))
+        parts.append(ball("Dot", (0, s * .225, .20), (.028, .020, .028), "Yellow", 12, 8))
+    return join(parts, "earthshaker")
+
+
+def rocket_ride():
+    """A firework with a saddle, 2 m long and flying towards -Y. The origin is its middle."""
+    body = [(-1.02, .006), (-.98, .05), (-.84, .135), (-.66, .205), (-.46, .235), (.52, .235), (.58, .20)]
+    parts = [tube("Nose", [((0, y, 0), r, r) for y, r in body[:5]], "Yellow", 30), tube("Body", [((0, y, 0), r, r) for y, r in body[4:]], "Red", 30),
+             ring("Band", (0, -.46, 0), .236, .028, "Trim", (90, 0, 0)), ring("Band2", (0, .40, 0), .236, .028, "Trim", (90, 0, 0)),
+             tube("Nozzle", [((0, y, 0), r, r) for y, r in ((.56, .15), (.60, .17), (.74, .215))], "MetalDark", 26),
+             tube("Saddle", [((0, y, .20 + lift), .17, .055) for y, lift in ((-.24, .10), (-.18, .06), (0, .03), (.18, .05), (.27, .13))], "Coat", 20),
+             tube("Bar", capsule_rings((-.24, -.40, .33), (.24, -.40, .33), .032, .032, 2), "Dark", 14), tube("Stem", [((0, -.42, .18), .030, .030), ((0, -.40, .33), .030, .030)], "Metal", 12)]
+    star = [((.12 if i % 2 == 0 else .055) * math.sin(math.radians(i * 36)), (.12 if i % 2 == 0 else .055) * math.cos(math.radians(i * 36))) for i in range(10)]
+    for s in (1, -1):
+        parts.append(extrude("Star", star, .04, "Yellow", (s * .235, .10, 0), (0, 0, s * 90), .008))
+    for i in range(4):
+        a = i * 90 + 45
+        fin = extrude("Fin", [(0, 0), (.30, .16), (.30, .46), (0, .36)], .045, "Yellow", bevel=.012)   # x is outwards, and z is backwards
+        fin.data.transform(Matrix.Rotation(math.radians(a), 4, "Y") @ Matrix.Translation((.20, .24, 0)) @ Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+        fin.data.flip_normals()
+        parts.append(fin)
+    return join(parts, "rocket_ride")
+
+
+def trick_box():
+    """Just like the real thing until you look twice: the question marks are upside down."""
+    real = item_box()
+    for v in real.data.vertices:
+        v.co = Vector((-v.co.x, v.co.y, 1 - v.co.z))   # half a turn about the way it faces
+    return join([real], "trick_box")
+
+
+def magic_mirror():
+    """Held by its handle. It shines on both sides."""
+    z = .58
+    parts = [cylinder("Back", (0, 0, z), .27, .27, .07, "Yellow", 40, .02, (90, 0, 0)), ring("Frame", (0, 0, z), .275, .045, "Yellow", (90, 0, 0), 44, 12),
+             tube("Handle", [((0, 0, h), r, r) for h, r in ((.28, .045), (.22, .038), (.08, .042), (.02, .060), (-.02, .035))], "Yellow", 20), ball("Gem", (0, -.01, .285), (.052, .052, .052), "Purple", 16, 10)]
+    for s in (1, -1):
+        parts += [cylinder("Glass", (0, s * .036, z), .235, .235, .012, "Ice", 40, .004, (90, 0, 0)),
+                  tube("Glint", [((-.10, s * .046, z - .10), .012, .006), ((.06, s * .046, z + .13), .020, .006), ((.08, s * .046, z + .16), .010, .006)], "White", 8),
+                  tube("Glint2", [((.0, s * .046, z - .13), .008, .005), ((.12, s * .046, z + .06), .012, .005)], "White", 8)]
+    for i in range(8):
+        a = math.radians(i * 45 + 22.5)
+        parts.append(ball("Jewel", (math.sin(a) * .318, 0, z + math.cos(a) * .318), (.030, .034, .030), ("Red", "Purple")[i % 2], 12, 8))
+    parts += [tube("Wing", [((s * .05, 0, z + .30), .030, .028), ((s * .12, 0, z + .37), .035, .026), ((s * .22, 0, z + .40), .008, .010)], "Yellow", 12) for s in (1, -1)]
+    return join(parts, "magic_mirror")
+
+
 # ---------- Hats. The origin is the runner's neck joint, 0.98 m up. ----------
 TOP = .275  # centre of the head above that joint
 
@@ -889,7 +1018,8 @@ def kennel():
 
 GROUPS = {
     "hazards": [hammer, hammer_frame, fan_body, fan_blades, storm_cloud, lightning_bolt, meteor],
-    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb, balloons, air_horn],
+    "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb, balloons, air_horn,
+              storm_curse, meteor_shower, homing_chicken, hot_potato, earthshaker, rocket_ride, trick_box, magic_mirror],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
     "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel,
@@ -920,6 +1050,8 @@ def previews(group):
     if group == "items":
         lineup([item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, first_aid_kit, shield_bubble, smoke_bomb, balloons], .35, "items.png",
                target=(0, 0, .42), distance=23, size=(1800, 460), yaw=-14, pitch=12, lens=70)
+        lineup([storm_curse, meteor_shower, homing_chicken, hot_potato, earthshaker, rocket_ride, trick_box, magic_mirror], .3, "powers.png", turn=-28,
+               target=(0, 0, .42), distance=24, size=(1800, 460), yaw=-14, pitch=12, lens=70)
         lineup([bow, arrow, pistol, sniper, rope_spear, air_horn], .2, "weapons.png", turn=55, target=(0, 0, 0), distance=16, size=(1800, 520), yaw=-8, pitch=12, lens=70)
     elif group == "hats":
         lineup(GROUPS["hats"], .3, "hats.png", target=(0, 0, .78), distance=20, size=(1800, 460), yaw=-10, pitch=10, lens=80)

@@ -87,7 +87,7 @@ namespace FootRace
         private void WarmUp()
         {
             var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Courses[0] }), Setup.Stats(), new Show(), 1);
-            foreach (var item in ItemCatalog.All)
+            foreach (var item in Loot.All)
             {
                 race.Hands.Give(item);
                 if (DrawRules.Draws(race.Hands.Weapon)) for (int i = 0; i < 20; i++) race.Step(new Orders { Move = Flat.UnitY, UseHeld = i < 16 });
@@ -97,6 +97,7 @@ namespace FootRace
             for (int i = 0; i < 60; i++) race.Step(new Orders { Move = Flat.UnitY, Dive = i == 50, Lasso = i == 0 });
 
             _show.ShowAll(Race.You.Position);
+            _things.Powers.WarmUp(Runner.Shown);
             Outlines.Set(Runner.Animator.transform, Outlines.Pickup);
             LateUpdate();
             var small = RenderTexture.GetTemporary(64, 36, 24);
@@ -436,6 +437,7 @@ namespace FootRace
             Runner.KeepClear(Camera.transform.position);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
             _things.Late();
+            _things.Powers.Draw(Time.deltaTime, Camera);
             Outlines.Look(Camera);
             Insides.Look(Camera.transform.position);
             if (Sounds && Race != null)

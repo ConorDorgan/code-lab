@@ -501,8 +501,8 @@ namespace FootRace.Editor
             menus.RuleList = List(Inset(Tray("Tray", rules), 24, 26, 24, 88), 0, default, 8);
 
             var items = Column("Pick-ups Board", page, 915, 885, "Pick-ups", out _);
-            menus.LastPlace = Button("Last Place", items, "In last place", Plate, Cream, TopRight, new Vector2(-46, -14), new Vector2(230, 62), 26);
-            menus.FirstPlace = Button("First Place", items, "In first place", Yellow, Ink, TopRight, new Vector2(-288, -14), new Vector2(230, 62), 26);
+            menus.LastPlace = Button("Last Place", items, "Far behind", Plate, Cream, TopRight, new Vector2(-46, -14), new Vector2(230, 62), 26);
+            menus.FirstPlace = Button("First Place", items, "In the lead", Yellow, Ink, TopRight, new Vector2(-288, -14), new Vector2(230, 62), 26);
             menus.ItemList = List(Inset(Tray("Tray", items), 24, 26, 24, 88), 0, default, 8);
             page.gameObject.SetActive(false);
         }

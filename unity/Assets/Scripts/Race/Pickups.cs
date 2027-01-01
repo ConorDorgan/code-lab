@@ -10,6 +10,8 @@ namespace FootRace
     public sealed class Peel
     {
         public Banana Rule;
+        /// <summary>Not a peel at all but a trick box, which punches whoever opens it.</summary>
+        public bool IsBox;
         internal Block On;
         internal float Fall;
         /// <summary>Online, which player's it is and their number for it.</summary>
@@ -20,6 +22,7 @@ namespace FootRace
     public sealed class Pickups
     {
         private const float Tick = (float)CourseRun.Tick, LongestFall = 25;
+        private const float BoxBehind = 2;
         private const float KnockSpot = 0.3f; // a peel is dropped from this high
 
         public readonly List<Peel> Peels = new List<Peel>();
@@ -40,7 +43,8 @@ namespace FootRace
         {
             switch (id)
             {
-                case "banana": return Banana();
+                case "banana": return Leave(false);
+                case Loot.Trick: return Leave(true);
                 case "freeze_ray": return Freeze();
                 case "swap": return Swap();
                 case "giant_fist": return Punch();
@@ -50,7 +54,7 @@ namespace FootRace
                 case "shield_bubble": You.Effects.Shield(); return Used(id, "shield_up");
                 case "balloons": You.Effects.Float(); return Used(id, "balloon_up");
                 case "smoke_bomb": Clouds.Add(new SmokeCloud { Position = You.Position, MadeAt = Now }); return Used(id, "smoke");
-                default: throw new ArgumentException($"There's no pick-up called {id}.");
+                default: return Loot.Find(id) != null ? _race.Powers.Use(id) : throw new ArgumentException($"There's no pick-up called {id}.");
             }
         }
 
@@ -72,10 +76,10 @@ namespace FootRace
             return false;
         }
 
-        private bool Banana()
+        private bool Leave(bool box)
         {
-            var spot = You.Position - You.Body.Facing * PickupRules.BananaBehind + Vector3.UnitY * KnockSpot;
-            var peel = new Peel { Rule = new Banana { OwnerId = You.Body.PlayerId, Position = spot, DroppedAt = Now } };
+            var spot = You.Position - You.Body.Facing * (box ? BoxBehind : PickupRules.BananaBehind) + Vector3.UnitY * KnockSpot;
+            var peel = new Peel { IsBox = box, Rule = new Banana { OwnerId = You.Body.PlayerId, Position = spot, DroppedAt = Now } };
             Peels.Add(peel);
             _race.Net?.Dropped(peel);
             _race.Show.Sound("shove_whoosh", 0.3f);
@@ -155,6 +159,17 @@ namespace FootRace
             Clouds.RemoveAll(c => Now > c.MadeAt + PickupRules.SmokeTime);
         }
 
+        private bool Opens(Racer r, Peel box) => Now >= r.Body.ImmuneUntil && Now > box.Rule.DroppedAt + (r.Body.PlayerId == box.Rule.OwnerId ? PickupRules.BananaOwnerDelay : 0.3)
+            && Vector3.Distance(r.Position, box.Rule.Position) < Powers.TrickReach;
+
+        /// <summary>The glove jumps out at someone who was facing this way.</summary>
+        internal void Spring(Peel box, Vector3 facing)
+        {
+            _race.SoundAt("trick_spring", box.Rule.Position, 60);
+            _race.Show.Fist(box.Rule.Position, facing * -1);
+            _race.Show.Puff(box.Rule.Position, "#9b5de5", 1.3f);
+        }
+
         /// <summary>Returns true once it's gone.</summary>
         private bool StepPeel(Peel peel)
         {
@@ -178,8 +193,16 @@ namespace FootRace
             }
             peel.Rule.Position = at;
             // Online, everyone's own computer says when they slip.
-            var victim = _race.Dummies.Prepend<Racer>(You).FirstOrDefault(r => !r.Gone && peel.Rule.Trips(r.Body, Now));
-            if (victim != null)
+            var victim = _race.Dummies.Prepend<Racer>(You).FirstOrDefault(r => !r.Gone && (peel.IsBox ? Opens(r, peel) : peel.Rule.Trips(r.Body, Now)));
+            if (victim != null && peel.IsBox)
+            {
+                _race.Net?.Slipped(peel);
+                Spring(peel, victim.Body.Facing);
+                // Back the way they came.
+                _race.Powers.Hit(victim, Loot.Trick, _race.All.Find(r => r.Body.PlayerId == peel.Rule.OwnerId),
+                    new ShoveHit { Damage = Powers.TrickDamage, Knockback = victim.Body.Facing * -13 + Vector3.UnitY * 7, Stun = 1.1f });
+            }
+            else if (victim != null)
             {
                 _race.SoundAt("banana_slip", at);
                 _race.Net?.Slipped(peel);

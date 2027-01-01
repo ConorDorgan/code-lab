@@ -509,8 +509,10 @@ def tipped(make, angle, length=1.0):
 ITEMS = {"banana": props.banana, "freeze_ray": props.freeze_ray, "swap": props.swapper, "energy_drink": props.energy_drink, "giant_fist": props.giant_fist, "bow": bow_and_arrow,
          "pistol": lambda: tipped(props.pistol, 12), "sniper": lambda: tipped(props.sniper, 32, .68), "rope_spear": lambda: tipped(props.rope_spear, 42, .50),
          "first_aid_kit": props.first_aid_kit, "shield_bubble": props.shield_bubble, "smoke_bomb": props.smoke_bomb,
-         "balloons": props.balloons, "air_horn": lambda: tipped(props.air_horn, 10), "lasso": lasso}  # the lasso isn't a pick-up, but is shown with them
-ITEM_YAW = {"bow": -70, "freeze_ray": -65, "giant_fist": -50, "pistol": -62, "sniper": -68, "rope_spear": -72, "air_horn": -55}
+         "balloons": props.balloons, "air_horn": lambda: tipped(props.air_horn, 10), "lasso": lasso,
+         "storm_curse": props.storm_curse, "meteor_shower": props.meteor_shower, "homing_chicken": props.homing_chicken, "hot_potato": props.hot_potato, "earthshaker": props.earthshaker,
+         "rocket_ride": lambda: tipped(props.rocket_ride, 35, .72), "trick_box": props.trick_box, "magic_mirror": props.magic_mirror}  # the lasso isn't a pick-up, but is shown with them
+ITEM_YAW = {"bow": -70, "freeze_ray": -65, "giant_fist": -50, "pistol": -62, "sniper": -68, "rope_spear": -72, "air_horn": -55, "homing_chicken": -48, "rocket_ride": -62}
 
 
 def icon(name, folder, objs, yaw=-18):

@@ -13,6 +13,7 @@ first: this page is about what's different.
   them" and `OnlineRace.Hear`: nothing else knows. It trusts friends not to cheat.
 - **The host moves the match on:** next course, go, finish times and the end. Those orders reach everyone in the same order. If the host leaves, the match ends.
 - **Nobody can pause the race.** Behind the pause menu your runner stands still and can be hit.
+- Big pick-ups: `Use` names the target and every computer starts the same curse. The target's own computer then picks each strike (`Strike`), says when one is sent back (`Reflected`), passed on (`Passed`), over (`Fizzled`) or has blown up (`Blew`), and tells the caster what it did (`Got`, `Finished`). `Looks` carries riding a rocket and holding a mirror. Message version 11.
 - Dogs and pick-up boxes are separate for each player, as in the browser. Crumbling platforms fall when anyone stands on them.
 
 ## Where it is

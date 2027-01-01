@@ -13,7 +13,7 @@ namespace FootRace
         private const float BladeSpeed = 14 * Mathf.Rad2Deg;
         private const float HideArch = 10; // so the start arch doesn't block the camera
         private const float BoxOutlined = 30; // further off, the outlines would be clutter
-        private const float BoxUp = 0.35f, BoxSpin = 1.5f * Mathf.Rad2Deg;
+        internal const float BoxUp = 0.35f, BoxSpin = 1.5f * Mathf.Rad2Deg;
         private const float FallTime = 1.2f, Fall = 12, LastSlab = 0.15f; // seconds, half of gravity, and how long some slabs hang on
         private const int SlabsEachFrame = 3; // made while it shakes, so there's no stutter when it falls
         private const float TooFar = 420;     // the camera sees 400 metres

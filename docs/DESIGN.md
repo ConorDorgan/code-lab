@@ -16,6 +16,15 @@ A 3D, low-poly, silly foot race for 2–8 friends online. The name is **Rigger R
 - **Dogs:** a big yard full of dogs that chase, duck, then lunge. Jump or sidestep the lunge and don't stop. It isn't a checkpoint.
 - **Goblin:** two to four times a race he pops up or scurries in just ahead of someone, more often for the leaders and in later races. After a 0.7-second giggle he trips them (1.1 seconds down, 5 damage) and laughs at them. Jump, swerve or stop to get away; hit him and he sometimes drops a pick-up. A shield stops him.
 - **Pick-ups:** boxes give one at random, and racers further back get stronger ones more often. You hold one (more with Big Pockets, Q switches). Banana, freeze ray, swapper, energy drink, giant fist, first aid kit, shield bubble, smoke bomb, party balloons, air horn, and weapons. A shield blocks one hit of any kind.
+- **Big pick-ups (Unity only):** what a box gives goes by metres behind the leader, not place, and the gap is shown by the progress bar. It turns gold at 25 m, where the biggest start; at 60 m the chances are at their highest. All of them warn whoever they're after and can be avoided:
+  - *Storm Curse* (25 m+): a cloud over one runner for 6.5 seconds. Each bolt marks its spot 0.9 seconds ahead, leads someone running straight, and knocks out. Keep changing direction.
+  - *Meteor Shower* (25 m+): 5.5 seconds of marked meteors around the leader, 40 damage each.
+  - *Homing Chicken* (15 m+): flies at the leader, 55 damage. Dodge as it dives, or swing at the right moment to send it back.
+  - *Hot Potato* (8 m+): blows up after 9 seconds for 75 damage. Touch someone to pass it on; a checkpoint puts it out.
+  - *Earthshaker* (8 m+): a wave of rock up the course that trips everyone ahead who doesn't jump.
+  - *Rocket Ride* (40 m+): a ride of up to 95 m, always landing behind the leader.
+  - For whoever is in front: *Trick Box*, a false box that punches whoever opens it, and *Magic Mirror*, which for 12 seconds returns the next curse to its caster.
+  - Against dummies, curses go to the next one ahead. The rule "Dummies use curses on you" (off) has them fight back, for practising.
 - **Storm:** a wall of cloud sets off 8 seconds after the race and follows everyone along the course. Inside it you lose health, faster the deeper you are. If it has passed your checkpoint, you respawn at one ahead of it and 5 seconds are added to your time.
 - **Random events:** lightning (a marker, then instant death 1.25 seconds later), meteor showers, gusts of wind, moon gravity and butter rain. Everyone sees the same ones, and later races have more. A shield bubble stops lightning and meteors.
 - **Health:** 100 points. Bites, hammers, shots and shoves take it away, and the less you have the slower you run, down to 65%. At zero you respawn at the last checkpoint. Every respawn gives full health, and it slowly comes back after 6 seconds without being hurt.
