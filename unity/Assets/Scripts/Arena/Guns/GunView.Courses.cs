@@ -37,6 +37,7 @@ namespace FootRace
             SlideFront = new Place(0.23f, -0.165f, 0.47f, 0.36f, -0.38f, 0.14f), SlideBack = new Place(0.31f, -0.235f, 0.36f, 0.42f, -0.42f, 0.08f),
             AtWall = new Place(0.37f, -0.075f, 0.50f, 0.40f, -0.36f, 0.12f), Away = new Place(0.27f, -0.50f, 0.30f, 0.36f, -0.72f, 0.02f);
 
+        private static readonly Vector3 BowWrist = new Vector3(-0.100f, -0.024f, -0.041f); // from the middle of hand_club, as guns.py prints it
         private Transform _swingerRight, _carry, _carryArm;
         private readonly Dictionary<string, Transform> _carried = new Dictionary<string, Transform>();
         private Transform _carries;
@@ -95,7 +96,7 @@ namespace FootRace
             Towards(ref _dives, pose.Dives, 11, dt);
             Towards(ref _bellies, pose.Belly, 9, dt);
             Towards(ref _walls, pose.Wall != 0 && !climbs, 9, dt);
-            Towards(ref _armsUp, _runs > 0.01f || flies || pose.Dives || pose.Belly || pose.Wall != 0 || body.Sliding, 8, dt);
+            Towards(ref _armsUp, _runs > 0.01f || flies || pose.Dives || pose.Belly || pose.Wall != 0 || body.Sliding || _smacked < SmackTime, _smacked < SmackTime ? 16 : 8, dt);
             if (pose.Wall != 0) _wall = pose.Wall;
 
             Lasso(pose.Lasso, dt);
@@ -104,8 +105,8 @@ namespace FootRace
             Show(_clubAt, swats);
             if (swats) Swat(dt);
             bool holds = _carries != null;
-            PlaceArm(_swinger, -1, body, !swats && !(holds && bow));
-            PlaceArm(_swingerRight, 1, body, !(holds && !bow) || _throws > 0.02f || _pulls > 0.02f);
+            PlaceArm(_swinger, -1, body, !(holds && bow));
+            PlaceArm(_swingerRight, 1, body, !swats && (!(holds && !bow) || _throws > 0.02f || _pulls > 0.02f));
             PlaceHolds();
             PlaceOnWall();
         }
@@ -164,7 +165,7 @@ namespace FootRace
         private void PlaceOnWall()
         {
             float on = Mathf.InverseLerp(0.1f, 0.6f, _walls);
-            if (on <= 0.01f || _climbs > 0.01f || _vaults > 0.01f || _wall > 0 && (_carries != null && _carrying != "bow" || _pulls > 0.02f) || _wall < 0 && _carrying == "bow" || _wall < 0 && _smacked < SmackTime) return;
+            if (on <= 0.01f || _climbs > 0.01f || _vaults > 0.01f || _wall > 0 && (_carries != null && _carrying != "bow" || _pulls > 0.02f) || _wall < 0 && _carrying == "bow" || _wall > 0 && _smacked < SmackTime) return;
             var arm = _wall < 0 ? _holdLeft : _holdRight;
             Show(arm, true);
             var at = Place.Mix(Away, AtWall, Mathf.SmoothStep(0, 1, on)).Side(_wall);
@@ -187,7 +188,7 @@ namespace FootRace
             }
             _takes = Mathf.Min(1, _takes + dt / 0.3f);
             _kick.Step(dt, 20, 0.6f);
-            bool bow = id == "bow", shown = _carries && _climbs < 0.98f && pose.Aimed * (pose.Weapon != null && pose.Weapon.Scope ? 1 : 0) < 0.8f && !(bow && _smacked < SmackTime);
+            bool bow = id == "bow", shown = _carries && _climbs < 0.98f && pose.Aimed * (pose.Weapon != null && pose.Weapon.Scope ? 1 : 0) < 0.8f && !(!bow && _smacked < SmackTime);
             shown &= bow || _throws < 0.02f;
             Towards(ref _draws, pose.Drawn > 0, pose.Drawn > 0 ? 16 : 6, dt);
             _wound = pose.Drawn > 0 ? pose.Drawn : Mathf.MoveTowards(_wound, 0, dt * 5);
@@ -213,7 +214,7 @@ namespace FootRace
             }
             at += new Vector3(side * 0.05f, -0.42f, -0.10f) * Mathf.Max(away, Mathf.SmoothStep(0, 1, _climbs));
             _carry.SetLocalPositionAndRotation(at, Quaternion.Slerp(Quaternion.Euler(turn), Quaternion.Euler(raisedTurn), aim) * Quaternion.Euler(-160 * _kick.At, 0, 0));
-            var wrist = at + _carry.localRotation * (bow ? Wrist : Grip.Of(id).Wrist);
+            var wrist = at + _carry.localRotation * (bow ? BowWrist : Grip.Of(id).Wrist);
             Reach(_carryArm, wrist, new Vector3(side * 0.34f, -0.45f, 0.05f) + (wrist - new Vector3(side * 0.26f, -0.24f, 0.44f)) * 0.35f, Quaternion.identity);
             if (_throws < 0.02f) RopeFrom = _carry.TransformPoint(0, 0.06f, pose.Weapon != null && pose.Weapon.Projectile == null ? 0.25f : 0);
             if (!bow) return false;

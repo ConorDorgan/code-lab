@@ -97,7 +97,7 @@ namespace FootRace
             }
             if (plan.IsCheckpoint) Library.Put("checkpoint_flag", body, Vector3.left * (plan.Width / 2 - 1), 0, 2);
             if (plan.HasItem) piece.Box = Library.Put("item_box", body, Vector3.up * BoxUp);
-            foreach (var t in block.Dangers) piece.Traps.Add(new TrapView(t, Library, body, t == block.Dangers[0]));
+            foreach (var t in block.Dangers) piece.Traps.Add(new TrapView(t, Library, body, block.Dangers.Find(o => o.Kind == t.Kind && o.At.X == t.At.X && o.At.Z == t.At.Z) == t));
             if (!block.Isnt(TrapKind.Belt)) Arrows(piece);
             if (block.Is != null && block.Is.Moves || !block.Isnt(TrapKind.Blink)) Path(block);
             if (piece.Traps.Count > 0 || block.Is != null || piece.Box || piece.Hammer || piece.Blades || plan.Kind == PlatformKind.Sliding || plan.Kind == PlatformKind.Crumbling) _moving.Add(piece);

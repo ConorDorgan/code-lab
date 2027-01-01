@@ -17,8 +17,6 @@ namespace FootRace
 
         private static readonly Vector3 KeptUpper = new Vector3(0.62f, -0.72f, 0.3f), KeptLower = new Vector3(0.35f, 0.62f, 0.7f), KeptTurn = new Vector3(8, 200, -10);
 
-        private const float KnucklesLeft = 38;            // degrees: how far round to the left hold_bar's knuckles are, in guns.py
-
         private struct Key
         {
             public float When, On; // On is how much of the arm is the swing's
@@ -66,7 +64,7 @@ namespace FootRace
             var size = _body.lossyScale;
             _holder.localScale = new Vector3(1 / size.x, 1 / size.y, 1 / size.z) * Bigger;
             _shirt = shirt;
-            _fist = new WrappedHand(library, "hold_bar", _holder, Color.white, Grip.BarWrist);
+            _fist = new WrappedHand(library, "hold_club", _holder, Color.white);
             Take(style);
         }
 
@@ -155,9 +153,9 @@ namespace FootRace
                 _holder.rotation = _body.rotation * Quaternion.Euler(KeptTurn) * Quaternion.Euler(0, _wields.Shown, 0);
             }
             if (IsOut) Swung();
-            // The fist turns round the handle until its knuckles are in line with the arm.
-            var arm = Quaternion.Inverse(_holder.rotation) * (_hand.position - _lower.position);
-            _fist.Root.localRotation = Quaternion.Euler(0, Mathf.Atan2(arm.x, arm.z) * Mathf.Rad2Deg + KnucklesLeft, 0);
+            var arm = _hand.position - _lower.position;
+            _holder.rotation = ClubSwing.Held(_holder.rotation, arm);
+            _fist.Root.localRotation = ClubSwing.Fist(_holder.rotation, arm);
             WrappedHand.Hide(_hand, true);
             _holder.position += _hand.position - _fist.Joint;
             _club.Wobble(Mathf.Min(dt, 0.05f), _cut);

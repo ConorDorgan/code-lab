@@ -8,300 +8,1201 @@
 # theme cave                             (rock and crystals instead of grass)
 # exit x y z                             (where the next checkpoint starts)
 
-section crystal_cavern 1 Crystal Cavern
-rating 10
-theme cave
-piece solid 0 0 12 28 18 item
-piece crumbling -3 0 27.3 4 4
-piece crumbling 2 0 35.6 4 4
-piece crumbling -1 0 43.9 4 4 item
-piece crumbling 3 0 52.2 4 4
-piece solid 0 0 70.2 8 24
-trap laser 0 0.4 -6 8 3.84 0 0 4.2 0
-trap laser 0 1.25 0 8 3.84 0 0 4.2 1.1
-trap laser 0 0.4 6 8 3.84 0 0 4.2 2.2
-piece solid 0 0 96.2 30 20
-piece hammer 0 0 110.3 8 8
-piece hammer 0 0 118.4 8 8
-piece hammer 0 0 126.5 8 8
-piece crumbling 0 0 137.4 5 5 item
-piece solid 0 0 146.2 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 0
-piece solid 0 0 155 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 -0.72
-piece solid 0 0 163.8 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 -1.44
-piece solid 0 0 172.6 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 -2.16
-piece solid 0 0 192.1 36 26 item
-piece solid 9 1.2 189 8 12
-piece solid 9 2.4 189 6 6
-piece solid -11 1.2 191 12 8
-piece solid -5.5 0 210.4 4.5 4.5
-trap glass 0 0 0 0 0 3 0 1 0
-piece solid 0 0 210.4 4.5 4.5
-trap glass 0 0 0 0 1 3 0 1 0
-piece solid 5.5 0 210.4 4.5 4.5
-trap glass 0 0 0 0 2 3 0 1 0
-piece solid -5.5 0 217.8 4.5 4.5
-trap glass 0 0 0 1 0 3 0 1 0
-piece solid 0 0 217.8 4.5 4.5
-trap glass 0 0 0 1 1 3 0 1 0
-piece solid 5.5 0 217.8 4.5 4.5
-trap glass 0 0 0 1 2 3 0 1 0
-piece solid -5.5 0 225.4 4.5 4.5
-trap glass 0 0 0 2 0 3 0 1 0
-piece solid 0 0 225.4 4.5 4.5
-trap glass 0 0 0 2 1 3 0 1 0
-piece solid 5.5 0 225.4 4.5 4.5
-trap glass 0 0 0 2 2 3 0 1 0
-piece solid -5.5 0 232.8 4.5 4.5
-trap glass 0 0 0 3 0 3 0 1 0
-piece solid 0 0 232.8 4.5 4.5
-trap glass 0 0 0 3 1 3 0 1 0
-piece solid 5.5 0 232.8 4.5 4.5
-trap glass 0 0 0 3 2 3 0 1 0
-piece solid -5.5 0 240.4 4.5 4.5
-trap glass 0 0 0 4 0 3 0 1 0
-piece solid 0 0 240.4 4.5 4.5
-trap glass 0 0 0 4 1 3 0 1 0
-piece solid 5.5 0 240.4 4.5 4.5
-trap glass 0 0 0 4 2 3 0 1 0
-piece solid 0 0 258.2 5 24
-trap laser 0 0.4 -8.16 5 3.36 0 0 2.5 0
-trap laser 0 1.25 -4.08 5 3.36 0 0 2.5 1.1
-trap laser 0 0.4 0 5 3.36 0 0 2.5 2.2
-trap laser 0 1.25 4.08 5 3.36 0 0 2.5 3.3
-trap laser 0 0.4 8.16 5 3.36 0 0 2.5 4.4
-piece solid 0 0 279.2 10 10
-trap sweeper 0 0.4 0 4.6 3 0 0 3.62 0
-trap sweeper 0 1.25 0 4.6 2 0 0 -4.18 0
-piece solid 0 0 299.2 32 22
-wall 2 7 319.2 1 16 10
-wall -2 9 331.2 1 16 12
-piece sliding 0 0 344.2 8 8
-piece solid 0 0 359.7 14 14 item
+section dog_park 1 Dog Park
+rating 6.5
+piece solid -3 0.2 6.6 8 8
+piece solid 3 0.4 17.2 8 8
+piece solid 0 0.6 27.8 8 8
+piece solid 0 0.6 46.8 36 24 item
+piece solid 11 1.8 45 12 8
+piece solid 11 3 45 6 6
+piece solid -9 1.8 43 8 12
+piece solid 0 0.6 69.8 14 14
 trap sweeper 0 0.4 0 6.6 2 0 0 4.4 0
-piece hammer 0 0 375.3 6 8
-piece crumbling 0 0 385.9 4 4 item
-piece hammer 0 0 396.5 6 8
-piece crumbling 0 0 407.1 4 4
-decor stalagmite -12 0 13.5 -30 2
-decor crystals -12 0 10 30 1.6
-decor crystal_pink 12 0 15 135 2.8
-decor crystal_pink 12 0 12 -180 1.6
-decor crystals -13 0 96.5 -135 2.4
-decor crystal_pink -13 0 95 150 2
-decor crystals 13 0 95 45 2.4
-decor crystal_pink 13 0 91.5 -180 1.6
-decor crystal_pink -16 0 192.5 0 2.8
-decor stalagmite -16 0 182.5 165 2.8
-decor crystals -16 0 197 165 2.8
-decor crystal_pink 16 0 200 -135 2
-decor stalagmite 16 0 182 -105 2.8
-decor crystals 16 0 190.5 75 2
-decor stalagmite -14 0 300.5 -15 1.6
-decor crystals -14 0 300.5 -120 2
-decor stalagmite 14 0 305 -75 2
-decor stalagmite 14 0 302 135 2.4
-exit 0 0 413.1
+piece solid 0 0.6 90.3 30 20
+piece dogs 0 0.6 120.8 26 34
+piece solid 18 0.6 106.1 6 6
+piece solid 21 0.6 114.9 6 6
+piece solid 18 0.6 123.7 6 6
+piece solid 21 0.6 132.5 6 6
+piece solid 18 0.6 141.3 6 6
+piece solid 0 0.6 162.3 50 30 item
+piece solid -16 1.8 161 8 12
+piece solid -16 3 161 6 6
+piece solid 16 1.8 161 8 12
+piece solid -2 0.9 184.3 6 6
+trap bounce 0 0 0 13 0 0 0 1 0
+piece solid 2 1.2 194.3 6 6
+trap bounce 0 0 0 13 0 0 0 1 0
+piece solid -2 1.5 204.3 6 6
+trap bounce 0 0 0 13 0 0 0 1 0
+piece solid 0 1.5 222.8 36 24
+piece solid -10 2.7 220 10 10
+piece solid -10 3.9 220 6 6
+piece solid 0 1.5 248.8 8 20
+trap spikes 0 0 -8 8 3.8 0.42 0 2.4 0
+trap spikes 0 0 -4 8 3.8 0.42 0 2.4 -0.5
+trap spikes 0 0 0 8 3.8 0.42 0 2.4 -1
+trap spikes 0 0 4 8 3.8 0.42 0 2.4 -1.5
+trap spikes 0 0 8 8 3.8 0.42 0 2.4 -2
+piece sliding 0 1.5 267.4 12 10 item
+piece solid 0 1.5 288.9 40 26
+piece solid -11 2.7 288 12 8
+piece solid -11 3.9 288 6 6
+piece solid 11 2.7 286 8 12
+piece hammer 0 1.5 310.9 12 12
+piece hammer 0 1.5 325.9 12 12
+piece solid 0 1.5 345.9 8 20
+trap belt 0 0 0 -2.5 0 0 0 1 0
+trap spikes 0 0 -3 8 3 0.4 0 2.3 0
+trap spikes 0 0 5 8 3 0.4 0 2.3 1.1
+piece solid 0 1.5 370.4 36 22
+piece solid 9 2.7 365 8 12
+piece solid 9 3.9 365 6 6
+piece solid 3 1.8 387.9 7 7
+piece solid -3 2.1 397.9 7 7 item
+piece solid 0 2.4 407.9 7 7
+decor rocks -16 0.6 45.5 -15 3
+decor tree_round -16 0.6 46.5 -120 2
+decor tree_round 16 0.6 46.5 -105 3
+decor tree_pine 16 0.6 47.5 45 2.5
+decor tree_pine -13 0.6 87 -135 3
+decor tree_round -13 0.6 86 105 3.5
+decor rocks 13 0.6 95 165 3
+decor tree_round 13 0.6 87 150 3.5
+decor tree_round -23 0.6 172 -75 3.5
+decor tree_pine -23 0.6 173 -120 2.5
+decor tree_pine 23 0.6 174 -90 2.5
+decor tree_round 23 0.6 169.5 105 3
+decor tree_pine -16 1.5 216 -75 2.5
+decor rocks -16 1.5 231 150 2
+decor tree_round 16 1.5 218.5 165 2
+decor tree_round 16 1.5 218.5 -30 2.5
+decor tree_pine -18 1.5 293.5 150 2
+decor rocks -18 1.5 279.5 -75 3
+decor rocks 18 1.5 282 -90 2
+decor tree_round 18 1.5 294 -45 2
+decor tree_round -16 1.5 372.5 -60 2
+decor tree_round -16 1.5 377.5 0 3
+decor rocks 16 1.5 367 150 2
+decor tree_round 16 1.5 364 -30 3.5
+exit 0 2.4 414.4
 
-section mushroom_hollow 2 Mushroom Hollow
-rating 11
+section mushroom_hollow 1 Mushroom Hollow
+rating 4
 theme cave
-piece solid -3 0.3 6.7 5 5
+piece solid -3 0.4 6.7 5 5
 trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 0.6 16.2 5 5 item
+piece solid 0 0.8 16.1 5 5 item
 trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 3 0.9 25.7 5 5
+piece solid 3 1.2 25.5 5 5
 trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 1.2 35.2 5 5
+piece solid 0 1.6 34.9 5 5
 trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 2.2 50.7 28 18
-piece hammer 0 3.2 67.7 6 9
-piece hammer 0 4.2 80.2 6 9
-piece crumbling 0 4.8 90.7 4 4 item
-piece solid 0 4.8 99.4 5 5
-trap geyser 0 -6 -4.6 1.5 11 0.42 0 2.5 0
-piece solid 0 4.8 108.6 5 5
-trap geyser 0 -6 -4.6 1.5 11 0.42 0 2.5 0.9
-piece solid 0 4.8 117.8 5 5
-trap geyser 0 -6 -4.6 1.5 11 0.42 0 2.5 1.8
-piece solid 0 4.8 136.3 34 24 item
-piece solid -10 6 133 10 10
-piece solid -10 7.2 133 6 6
-piece solid 11 6 134 12 8
-piece solid -2 4.8 154.5 4 4
+piece solid 0 2.6 51.4 32 20 item
+piece solid 2 3.1 67.9 5 5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid -2 5.1 76.9 5 5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 2 7.1 85.9 5 5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid -2 9.1 94.9 5 5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 0 9.6 112.9 36 24
+piece solid -10 10.8 110 10 10
+piece solid -10 12 110 6 6
+piece solid 11 10.8 111 12 8
+piece crumbling -3 8.8 131 4 4
+piece crumbling 1 8 139.1 4 4 item
+piece crumbling 3 7.2 147.2 4 4
+piece crumbling 0 6.4 155.3 4 4
+piece solid 0 6.4 168.3 14 14
+trap sweeper 0 0.4 0 6.6 2 0 0 4.4 0
+piece solid 0 5.4 188.3 28 18
+piece solid 0 5.4 203.8 5 5
+trap geyser 0 -6 -4.5 1.5 11 0.45 0 2.38 0
+piece solid 0 5.4 212.8 5 5
+trap geyser 0 -6 -4.5 1.5 11 0.45 0 2.38 0.9
+piece solid 0 5.4 221.8 5 5
+trap geyser 0 -6 -4.5 1.5 11 0.45 0 2.38 1.8
+piece solid 0 5.4 230.8 5 5
+trap geyser 0 -6 -4.5 1.5 11 0.45 0 2.38 2.7
+piece solid 0 5.4 248.1 34 22 item
+piece solid 11 6.6 245 12 8
+piece solid 11 7.8 245 6 6
+piece solid -10 6.6 244 10 10
+piece solid -10 5.6 265.8 5 5
 trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 2 4.8 163.5 4 4
+piece solid -8 5.8 275.2 5 5 item
 trap bounce 0 0 0 14 0 0 0 1 0
-piece solid -2 4.8 172.5 4 4
+piece solid -10 6 284.6 5 5
 trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 4.8 180.7 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 0
-piece solid -2 4.8 188.9 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 0.9
-piece solid 2 4.8 197.1 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 1.8
-piece solid 0 4.8 205.3 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 2.7
-piece solid -2 4.8 213.5 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 3.6
-piece solid 2 5.2 221.7 4 4
-trap bounce 0 0 0 14.5 0 0 0 1 0
-piece solid -2 5.6 231 4 4
-trap bounce 0 0 0 14.5 0 0 0 1 0
-piece solid 2 6 240.3 4 4
-trap bounce 0 0 0 14.5 0 0 0 1 0
-piece solid 0 6 252.3 10 10
-trap sweeper 0 0.4 0 4.6 3 0 0 3.1 0
-trap sweeper 0 1.25 0 4.6 2 0 0 -3.5 0
-piece solid 0 6 271.3 5 20
-trap flame -2.5 0.7 -7.2 5 0 0.596 0 1.8 0
-trap flame 2.5 0.7 -3.6 -5 0 0.596 0 1.8 0.7
-trap flame -2.5 0.7 0 5 0 0.596 0 1.8 1.4
-trap flame 2.5 0.7 3.6 -5 0 0.596 0 1.8 2.1
-trap flame -2.5 0.7 7.2 5 0 0.596 0 1.8 2.8
-piece solid 0 6 295.5 30 20
-wall 2 13 314.5 1 16 10
-wall -2 15 326.5 1 16 12
-piece crumbling 0 6 338.5 6 6 item
-piece solid 0 6 355.5 8 20
+piece solid -8 6.2 294 5 5
+trap bounce 0 0 0 14 0 0 0 1 0
+piece hammer 9 5.4 266.6 8 10
+piece hammer 9 5.4 279.1 8 10
+piece hammer 9 5.4 291.6 8 10
+piece solid 0 6.2 312.1 40 24
+piece solid -11 7.4 310 12 8
+piece solid -11 8.6 310 6 6
+piece solid 11 7.4 308 8 12
+piece solid 0 6.2 338.1 8 20
 trap saw 0 0.35 -6 -3.2 0 1.03 0 2.33 0
 trap saw 0 0.35 0 3.2 0 1.03 0 2.33 0.45
 trap saw 0 0.35 6 -3.2 0 1.03 0 2.33 0.9
-piece solid -3 6 371.8 4 4
-piece solid 2 6 380.1 4 4
-decor mushroom -12 2.2 55.5 -120 2
-decor mushroom -12 2.2 49 -45 1.6
-decor mushrooms 12 2.2 45 30 2
-decor mushrooms 12 2.2 54 0 1.6
-decor mushrooms -15 4.8 138 0 2.8
-decor mushroom -15 4.8 139.5 75 2.8
-decor stalagmite -15 4.8 128 -180 2.4
-decor stalagmite 15 4.8 137.5 -45 2.4
-decor mushrooms 15 4.8 128.5 90 2.4
-decor mushrooms 15 4.8 130 30 1.6
-decor stalagmite -13 6 296.5 150 2.8
-decor mushrooms -13 6 293.5 -90 2
-decor stalagmite 13 6 298.5 -105 2
-decor mushroom 13 6 291 -30 2
-exit 0 6 386.1
+piece solid 0 6.2 361.1 28 18 item
+piece solid 2 6.7 376.6 4.5 4.5
+trap bounce 0 0 0 15 0 0 0 1 0
+piece solid -2 7.7 385.6 4.5 4.5
+trap bounce 0 0 0 15 0 0 0 1 0
+piece solid 2 8.7 394.6 4.5 4.5
+trap bounce 0 0 0 15 0 0 0 1 0
+piece sliding 0 7.7 404.8 8 8
+decor mushroom -14 2.6 57 -120 2
+decor mushroom -14 2.6 49.5 -45 1.6
+decor mushrooms 14 2.6 45 30 2
+decor mushrooms 14 2.6 55.5 0 1.6
+decor mushrooms -16 9.6 114.5 0 2.8
+decor mushroom -16 9.6 116 75 2.8
+decor stalagmite -16 9.6 105 -180 2.4
+decor stalagmite 16 9.6 114 -45 2.4
+decor mushrooms 16 9.6 105 90 2.4
+decor mushrooms 16 9.6 106.5 30 1.6
+decor stalagmite -12 5.4 189 150 2.8
+decor mushrooms -12 5.4 186.5 -90 2
+decor stalagmite 12 5.4 190.5 -105 2
+decor mushroom 12 5.4 184.5 -30 2
+decor mushrooms -15 5.4 251.5 45 2
+decor mushrooms -15 5.4 250 150 2.8
+decor mushrooms 15 5.4 255 135 2.4
+decor mushroom 15 5.4 252 -105 2.4
+decor stalagmite -18 6.2 314.5 -60 2.8
+decor mushroom -18 6.2 311 -90 2
+decor mushrooms -18 6.2 319.5 -180 2.8
+decor stalagmite 18 6.2 303.5 -150 2
+decor stalagmite 18 6.2 315.5 60 2.8
+decor mushroom 18 6.2 311 -120 2.8
+decor mushrooms -12 6.2 365 90 1.6
+decor mushrooms -12 6.2 366.5 165 2.8
+decor mushroom 12 6.2 359.5 -30 2.4
+decor mushrooms 12 6.2 366 -30 2
+exit 0 7.2 412.6
 
-section runaway_carts 3 Runaway Carts
-rating 21
+section crystal_cavern 1 Crystal Cavern
+rating 7.3
 theme cave
-piece crumbling 0 0 9 4 12
-piece sliding 0 0 22.5 6 6 item
-piece solid 0 0 39.5 8 20
-trap belt 0 0 0 -4.5 0 0 0 1 0
-trap spikes 0 0 -3 8 3 0.4 0 2.3 0
-trap spikes 0 0 5 8 3 0.4 0 2.3 1.1
-piece solid 0 0 59.6 8 20
-trap belt 0 0 0 4.5 0 0 0 1 0
-trap spikes 0 0 -3 8 3 0.4 0 2.3 1
-trap spikes 0 0 5 8 3 0.4 0 2.3 2.1
-piece solid 0 0 82.6 28 18
-piece sliding 0 0 98.5 12 5
-piece sliding 0 0 107.9 12 5
-piece solid 0 0 132.4 10 36
+piece solid -3 0.4 7.2 6 8
+piece solid 3 0.8 18.4 6 8
+piece solid 0 1.2 29.6 6 8 item
+piece solid 0 1.2 47.1 30 20
+piece solid 0 1.2 73.1 8 24
+trap laser 0 0.4 -6 8 3.84 0 0 4.2 0
+trap laser 0 1.25 0 8 3.84 0 0 4.2 1.1
+trap laser 0 0.4 6 8 3.84 0 0 4.2 2.2
+piece solid 0 1.2 99.1 32 20 item
+piece solid -11 2.4 95 12 8
+piece solid -11 3.6 95 6 6
+piece solid 0 1.2 115.5 6 6
+trap blink 0 0 0 0 0 0.62 0 2.9 0
+piece solid 0 1.2 124.9 6 6
+trap blink 0 0 0 0 0 0.62 0 2.9 -0.72
+piece solid 0 1.2 134.3 6 6
+trap blink 0 0 0 0 0 0.62 0 2.9 -1.44
+piece solid 0 1.2 143.7 6 6
+trap blink 0 0 0 0 0 0.62 0 2.9 -2.16
+piece solid 0 1.2 161.5 34 22
+piece solid -11 2.4 159 12 8
+piece solid -11 3.6 159 6 6
+piece solid 11 2.4 159 12 8
+piece solid -2.8 1.2 177.8 4.5 4.5
+trap glass 0 0 0 0 0 2 0 1 0
+piece solid 2.8 1.2 177.8 4.5 4.5
+trap glass 0 0 0 0 1 2 0 1 0
+piece solid -2.8 1.2 185.3 4.5 4.5
+trap glass 0 0 0 1 0 2 0 1 0
+piece solid 2.8 1.2 185.3 4.5 4.5
+trap glass 0 0 0 1 1 2 0 1 0
+piece solid 0 1.2 201 30 20 item
+piece hammer 0 1.2 219.5 8 10
+piece hammer 0 1.2 233 8 10
+piece solid 0 1.2 253.8 8 24
+trap laser 0 0.4 -6 8 3.744 0 0 3.86 0
+trap laser 0 1.25 0 8 3.744 0 0 3.86 1.1
+trap laser 0 0.4 6 8 3.744 0 0 3.86 2.2
+piece solid 0 1.2 281.8 36 24
+piece solid 9 2.4 278 8 12
+piece solid 9 3.6 278 6 6
+piece solid -10 2.4 279 10 10
+piece crumbling -3 1.2 300.3 5 5
+piece crumbling -1 1.2 309.3 5 5
+piece crumbling 2 1.2 318.3 5 5 item
+piece crumbling 3 1.2 327.3 5 5
+piece crumbling -3 1.2 336.3 5 5
+piece solid 0 1.2 349.8 14 14
+trap sweeper 0 0.4 0 6.6 2 0 0 4.4 0
+piece solid 0 1.2 369.8 28 18 item
+wall 2 8.2 387.8 1 16 10
+wall -2 10.2 399.8 1 16 12
+piece solid 0 1.2 413.8 10 10
+piece sliding 0 1.2 426.8 8 8
+piece sliding 0 1.2 438.8 8 8
+decor stalagmite -13 1.2 49 -30 2
+decor crystals -13 1.2 45 30 1.6
+decor crystal_pink 13 1.2 50.5 135 2.8
+decor crystal_pink 13 1.2 47 -180 1.6
+decor crystals -14 1.2 99.5 -135 2.4
+decor crystal_pink -14 1.2 98 150 2
+decor crystals 14 1.2 98 45 2.4
+decor crystal_pink 14 1.2 94 -180 1.6
+decor crystal_pink -15 1.2 162 0 2.8
+decor stalagmite -15 1.2 154 165 2.8
+decor crystals 15 1.2 165.5 165 2.8
+decor crystal_pink 15 1.2 168 -135 2
+decor crystal_pink -13 1.2 201 135 1.6
+decor crystals -13 1.2 200 75 2
+decor crystals 13 1.2 197 90 2.8
+decor crystal_pink 13 1.2 199 90 1.6
+decor crystals -16 1.2 277.5 -135 2
+decor crystals -16 1.2 279.5 135 2.4
+decor crystal_pink -16 1.2 289.5 -45 2.8
+decor stalagmite 16 1.2 277 -30 2.4
+decor crystals 16 1.2 288 -105 2
+decor crystals 16 1.2 285.5 45 2.4
+decor crystals -12 1.2 366 0 2
+decor crystal_pink -12 1.2 370.5 75 2
+decor crystal_pink 12 1.2 371 105 1.6
+decor crystal_pink 12 1.2 368 -120 2.8
+exit 0 1.2 446.6
+
+section clockwork 1 Clockwork
+rating 6.6
+piece sliding 0 0 8.2 8 8
+piece hammer 0 0 21.4 9 10
+piece sliding 0 0.3 34.6 8 8 item
+piece hammer 0 0.3 47.8 9 10
+piece solid 0 0.3 66.8 30 20
+piece solid 0 0.3 87.8 14 14
+trap sweeper 0 0.4 0 6.6 2 0 0 4.4 0
+piece crumbling 0 0.3 101.8 6 6 item
+piece solid 0 0.3 115.8 14 14
+trap sweeper 0 0.4 0 6.6 2 0 0 -4.27 0
+piece solid 0 0.3 139.8 40 26
+piece solid -11 1.5 137 8 12
+piece solid -11 2.7 137 6 6
+piece solid 11 1.5 137 8 12
+piece solid 0 0.3 159.2 6 6
+trap wheel 0 0 0 3 0 0 0 8 0
+piece solid 0 0.3 159.2 6 6
+trap wheel 0 0 0 3 0.333 0 0 8 0
+piece solid 0 0.3 159.2 6 6
+trap wheel 0 0 0 3 0.667 0 0 8 0
+piece solid 0 0.3 176.2 30 20 item
+piece sliding -12 0.3 194.8 8 8
+piece sliding -12 0.3 207.4 8 8 item
+piece sliding -12 0.3 220 8 8
+piece sliding -12 0.3 232.6 8 8
+piece hammer 12 0.3 192.3 12 12
+piece hammer 12 0.3 204.4 12 12 item
+piece hammer 12 0.3 216.5 12 12
+piece hammer 12 0.3 228.6 12 12
+piece solid 0 0.3 253.6 46 26
+piece solid -13 1.5 252 10 10
+piece solid -13 2.7 252 6 6
+piece solid 12 1.5 253 12 8
+piece solid 0 0.3 284.6 8 28
+trap sweeper 0 0.4 -9 3.7 2 0 0 -3.8 0
+trap sweeper 0 0.4 0 3.7 2 0 0 3.8 0.6
+trap sweeper 0 0.4 9 3.7 2 0 0 -3.8 1.2
+piece solid 0 0.3 312.6 30 20 item
+piece solid 0 2.3 330.4 8 8
+trap lift 0 0 0 3 0 0 0 4.2 0
+trap sweeper 0 0.4 0 3.6 2 0 0 -4.2 0
+piece solid 0 4.7 342.2 8 8
+trap lift 0 0 0 3 0 0 0 4.2 1.4
+trap sweeper 0 0.4 0 3.6 2 0 0 4.2 0
+piece solid 0 6.3 361 34 22
+piece solid 10 7.5 357 10 10
+piece solid 10 8.7 357 6 6
+piece solid 0 6.3 388 8 24
+trap stomper 0 0 -5.5 8 3.56 0 0 2.78 0
+trap stomper 0 0 -0.5 8 3.56 0 0 2.78 0.92
+trap stomper 0 0 4.5 8 3.56 0 0 2.78 1.84
+trap stomper 0 0 9.5 8 3.56 0 0 2.78 2.76
+piece hammer 0 6.3 409 8 10
+piece hammer 0 6.3 423 8 10
+decor rocks -13 0.3 64 -180 3
+decor tree_round -13 0.3 63 135 3
+decor rocks 13 0.3 60 90 3
+decor rocks 13 0.3 60 45 2
+decor tree_round -18 0.3 131.5 -135 2.5
+decor tree_pine -18 0.3 134.5 90 3
+decor rocks 18 0.3 147 -15 3
+decor rocks 18 0.3 147.5 -120 3
+decor rocks -13 0.3 171 120 2
+decor tree_round -13 0.3 178.5 -60 3.5
+decor tree_round 13 0.3 174.5 -105 3
+decor tree_round 13 0.3 176.5 45 2.5
+decor rocks -21 0.3 253 135 3
+decor tree_round -21 0.3 245 -105 3.5
+decor tree_round 21 0.3 253 90 2.5
+decor rocks 21 0.3 257 -15 3
+decor rocks -13 0.3 311 30 3
+decor rocks -13 0.3 316.5 -45 2
+decor tree_round 13 0.3 316.5 0 2.5
+decor tree_round 13 0.3 317 15 3.5
+decor tree_round -15 6.3 361.5 -120 2
+decor rocks -15 6.3 369 105 3
+decor tree_pine 15 6.3 365.5 -150 3.5
+decor rocks 15 6.3 355 105 2
+exit 0 6.3 432
+
+section howling_tunnels 1 Howling Tunnels
+rating 7
+theme cave
+piece fan 0 0 10 6 12
+piece fan 0 0 26 6 12
+piece solid 0 0 39 6 6 item
+piece solid 0 0 55 28 18
+piece solid 0 0 80 5 24
+trap cannon -11 0.8 -7.333 24 0 11 0.7 2 0
+trap cannon 11 0.8 0 -24 0 11 0.7 2 0.53
+trap cannon -11 0.8 7.333 24 0 11 0.7 2 1.06
+piece fan 0 0 103 6 14
+piece solid 0 0 125 34 22 item
+piece solid -11 1.2 122 12 8
+piece solid -11 2.4 122 6 6
+piece solid 10 1.2 121 10 10
+piece fan -2 0.5 145.2 5 10
+piece fan 1 1 159.4 5 10
+piece fan -2 1.5 173.6 5 10
+piece crumbling 0 1.5 185.3 5 5
+piece solid 0 2 201.8 30 20
+piece solid -2 2 218.6 6 6
+trap cannon -11 0.8 0 24 0 11 0.7 2.3 0
+piece solid 2 2 228.4 6 6
+trap cannon 11 0.8 0 -24 0 11 0.7 2.3 0.7
+piece solid -2 2 238.2 6 6 item
+trap cannon -11 0.8 0 24 0 11 0.7 2.3 1.4
+piece solid 2 2 248 6 6
+trap cannon 11 0.8 0 -24 0 11 0.7 2.3 2.1
+piece solid 0 2 266 32 22
+piece solid 10 3.2 262 10 10
+piece solid 10 4.4 262 6 6
+piece solid -10 3.2 262 10 10
+piece fan 0 2 287.2 5 12
+piece fan 0 2 303.4 5 12
+piece solid 0 2 325.4 6 24
+trap ram -3 0 -7.333 6.2 3.2 0 0 2.49 0
+trap ram 3 0 0 -6.2 3.2 0 0 2.49 0.62
+trap ram -3 0 7.333 6.2 3.2 0 0 2.49 1.24
+piece crumbling 0 2 344.1 5 5 item
+piece solid 0 2 362.6 36 24
+piece solid 9 3.2 359 8 12
+piece solid 9 4.4 359 6 6
+piece solid -11 3.2 361 12 8
+piece fan 0 2 385.8 5 14
+piece solid 0 2 403.8 14 14
+trap sweeper 0 0.4 0 6.6 2 0 0 4.14 0
+piece fan 0 2 421 5 12
+piece solid 0 2 433.3 5 5
+trap blink 0 0 0 0 0 0.61 0 2.85 0
+piece solid 0 2 442.1 5 5 item
+trap blink 0 0 0 0 0 0.61 0 2.85 -0.71
+piece solid 0 2 450.9 5 5
+trap blink 0 0 0 0 0 0.61 0 2.85 -1.42
+piece solid 0 2 469.4 4 24
+trap cannon -11 0.8 -8.25 24 0 11.4 0.73 1.82 0
+trap cannon 11 0.8 -2.75 -24 0 11.4 0.73 1.82 0.53
+trap cannon -11 0.8 2.75 24 0 11.4 0.73 1.82 1.06
+trap cannon 11 0.8 8.25 -24 0 11.4 0.73 1.82 1.59
+decor mushrooms -12 0 60.5 30 2
+decor stalagmite -12 0 54 165 2.4
+decor mushrooms 12 0 53 -15 2
+decor mushrooms 12 0 56.5 -90 2.8
+decor stalagmite -15 0 119 120 2.8
+decor mushroom -15 0 122.5 15 2.8
+decor stalagmite 15 0 131.5 -150 2
+decor mushroom 15 0 129.5 105 2.4
+decor stalagmite -13 2 204 15 2
+decor mushrooms -13 2 203.5 -90 1.6
+decor mushrooms 13 2 207 -90 2
+decor mushrooms 13 2 199.5 -75 2.8
+decor mushrooms -14 2 273 -165 1.6
+decor mushrooms -14 2 262.5 15 2.4
+decor stalagmite 14 2 269 75 2.8
+decor mushrooms 14 2 269 15 1.6
+decor mushrooms -16 2 359.5 -30 2.8
+decor mushrooms -16 2 354.5 15 2.4
+decor mushrooms -16 2 360 165 2.4
+decor mushrooms 16 2 361 135 2.4
+decor mushrooms 16 2 360.5 -105 1.6
+decor mushroom 16 2 359.5 15 1.6
+exit 0 2 485.4
+
+section leap_of_faith 2 Leap of Faith
+rating 15
+piece solid 0 1 11 20 18
+piece solid 4 -9 37.5 20 18
+piece solid 1 -9 53.7 6 6
+trap bounce 0 0 0 14 0 0 0 1 0
+piece solid 4 -9 64.5 6 6 item
+trap bounce 0 0 0 14 0 0 0 1 0
+piece solid 7 -9 75.3 6 6
+trap bounce 0 0 0 14 0 0 0 1 0
+piece crumbling 4 -13 88.3 6 6
+piece solid 0 -16 107.3 24 20
+piece solid -2.8 -16 122.6 4.5 4.5
+trap glass 0 0 0 0 0 2 0 1 0
+piece solid 2.8 -16 122.6 4.5 4.5
+trap glass 0 0 0 0 1 2 0 1 0
+piece solid -2.8 -16 130 4.5 4.5
+trap glass 0 0 0 1 0 2 0 1 0
+piece solid 2.8 -16 130 4.5 4.5
+trap glass 0 0 0 1 1 2 0 1 0
+piece solid -2.8 -16 137.6 4.5 4.5
+trap glass 0 0 0 2 0 2 0 1 0
+piece solid 2.8 -16 137.6 4.5 4.5
+trap glass 0 0 0 2 1 2 0 1 0
+piece crumbling -2 -17.5 146.7 5 5
+piece crumbling 2 -19 156.1 5 5
+piece solid 0 -24 176.6 28 22 item
+piece solid -9 -22.8 172 8 12
+piece solid -9 -21.6 172 6 6
+wall 2 -17 196.6 1 16 10
+wall -2 -15 208.6 1 16 12
+wall 2 -13 220.6 1 16 14
+piece solid 0 -27 239.6 24 20
+piece solid 0 -24.9 256.2 6 6
+trap lift 0 0 0 3 0 0 0 3.6 0
+piece solid 0 -22.5 265.8 6 6
+trap lift 0 0 0 3 0 0 0 3.6 1.3
+piece solid 0 -22.5 274.9 5 5
+trap wheel 0 0 0 3.2 0 0 0 7 0
+piece solid 0 -22.5 274.9 5 5
+trap wheel 0 0 0 3.2 0.333 0 0 7 0
+piece solid 0 -22.5 274.9 5 5
+trap wheel 0 0 0 3.2 0.667 0 0 7 0
+piece solid -5 -29.5 288.9 8 8 item
+piece solid 0 -35.5 312.4 30 24
+piece solid 10 -34.3 309 10 10
+piece solid 10 -33.1 309 6 6
+piece crumbling -10.5 -35.5 330.4 5 5
+piece crumbling -3.5 -35.5 330.4 5 5
+piece crumbling 3.5 -35.5 330.4 5 5
+piece crumbling 10.5 -35.5 330.4 5 5
+piece crumbling -3.5 -35.5 339.3 5 5
+piece crumbling 3.5 -35.5 339.3 5 5
+piece crumbling 10.5 -35.5 339.3 5 5
+piece crumbling 3.5 -35.5 348.2 5 5
+piece crumbling 10.5 -35.5 348.2 5 5
+piece crumbling 3.5 -35.5 357.1 5 5
+piece crumbling 10.5 -35.5 357.1 5 5
+piece crumbling -10.5 -35.5 366 5 5
+piece crumbling -3.5 -35.5 366 5 5
+piece crumbling 3.5 -35.5 366 5 5
+piece crumbling 10.5 -35.5 366 5 5
+piece solid 0 -40.5 378.5 6 6
+piece solid 2 -40.5 388.2 5 5
+trap bounce 0 0 0 14.5 0 0 0 1 0
+piece solid -2 -40.5 398.2 5 5
+trap bounce 0 0 0 14.5 0 0 0 1 0
+piece solid 2 -40.5 408.2 5 5
+trap bounce 0 0 0 14.5 0 0 0 1 0
+piece solid 0 -44.5 428.7 30 22 item
+piece solid 2 -45.5 446.2 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 0
+piece solid -2 -46.5 455.2 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 -0.68
+piece solid 2 -47.5 464.2 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 -1.36
+piece solid 5 -54.5 478.7 8 8 item
+piece solid 0 -61.5 503.7 36 26
+piece solid 11 -60.3 503 12 8
+piece solid 11 -59.1 503 6 6
+piece solid -10 -60.3 502 10 10
+piece solid -2.5 -63 525.2 3 9
+piece solid 2.5 -64.5 538.2 3 9
+piece solid -2.5 -66 551.2 3 9
+piece hammer 0 -68 565.7 8 10
+piece hammer 0 -70 580.7 8 10
+decor tree_pine -8 1 6 120 2
+decor rocks -8 1 11 0 2
+decor tree_round 8 1 14 -135 3
+decor rocks 8 1 12 0 2
+decor rocks -4 -9 39 -165 3
+decor tree_round -4 -9 32.5 60 3.5
+decor tree_round 12 -9 41.5 -105 2.5
+decor rocks 12 -9 39 15 2
+decor tree_round -10 -16 101 75 3.5
+decor tree_round -10 -16 107.5 -75 3.5
+decor tree_round 10 -16 101 75 2
+decor tree_round 10 -16 103 -165 2
+decor tree_round -12 -24 184 -30 3.5
+decor rocks -12 -24 179.5 60 3
+decor tree_round 12 -24 178 -105 3
+decor tree_round 12 -24 181.5 75 3.5
+decor rocks -10 -27 233 -120 2
+decor tree_round -10 -27 243 -15 2.5
+decor rocks 10 -27 236.5 90 2
+decor tree_round 10 -27 239.5 -150 2.5
+decor tree_round -13 -35.5 314 -60 2.5
+decor rocks -13 -35.5 312.5 0 3
+decor tree_pine 13 -35.5 313.5 135 2.5
+decor rocks 13 -35.5 310.5 -105 2
+decor tree_round -13 -44.5 436.5 150 3
+decor tree_pine -13 -44.5 433.5 165 3
+decor tree_pine 13 -44.5 427.5 0 3
+decor rocks 13 -44.5 421 60 2
+decor tree_round -16 -61.5 501 -165 2
+decor rocks -16 -61.5 497 75 2
+decor tree_pine 16 -61.5 504 -45 3.5
+decor rocks 16 -61.5 503 -30 2
+exit 0 -77 593.7
+
+section hound_pits 2 Hound Pits
+rating 17.3
+theme cave
+piece dogs 0 0 17 16 26
+piece crumbling 0 0 36.8 5 5 item
+piece solid 0 0 53.3 8 20
+trap ice 0 0 0 0 0 0 0 1 0
+trap saw 0 0.35 -3.2 -3.2 0 1 0 2.72 0
+trap saw 0 0.35 3.2 3.2 0 1 0 2.72 0.8
+piece solid 0 0 77.3 30 20
+piece solid 0 0 98.3 14 14
+trap ice 0 0 0 0 0 0 0 1 0
+trap sweeper 0 0.4 0 6.6 2 0 0 4 0
+piece dogs 0 0 121.3 14 24
+piece solid 0 0 148.3 34 22 item
+piece solid -10 1.2 144 10 10
+piece solid -10 2.4 144 6 6
+piece solid 10 1.2 144 10 10
+piece dogs -12 0 178.5 14 30
+piece hammer -12 0 201.9 6 8
+piece crumbling 8 0 165.6 4 4
+piece crumbling 11 0 173.9 4 4 item
+piece crumbling 8 0 182.2 4 4
+piece crumbling 11 0 190.5 4 4
+piece hammer 9 0 200.9 6 8
+piece crumbling 9 0 211.3 4 4
+piece solid 0 0 228.3 44 22 item
+piece solid 0 0 253.3 5 20
+trap ice 0 0 0 0 0 0 0 1 0
+trap saw 0 0.35 -6.4 -1.7 0 1 0 2.36 0
+trap saw 0 0.35 0 1.7 0 1 0 2.36 0.8
+trap saw 0 0.35 6.4 -1.7 0 1 0 2.36 1.6
+piece solid 0 0 272.3 10 10
+trap ice 0 0 0 0 0 0 0 1 0
+trap sweeper 0 0.4 0 4.6 2 0 0 3.6 0
+piece crumbling 0 0 284 5 5
+piece solid 0 0 301.5 34 22
+piece solid 9 1.2 297 8 12
+piece solid 9 2.4 297 6 6
+piece solid -10 1.2 298 10 10
+piece solid 0 0 328.5 8 24
+trap ice 0 0 0 0 0 0 0 1 0
+trap laser 0 0.4 -6 8 3.696 0 0 3.69 0
+trap laser 0 1.25 0 8 3.696 0 0 3.69 1.1
+trap laser 0 0.4 6 8 3.696 0 0 3.69 2.2
+piece dogs 0 0 356.8 12 24
+piece solid 0 0 382.8 5 20
+trap spikes 0 0 -8 5 3.8 0.498 0 2.04 0
+trap spikes 0 0 -4 5 3.8 0.498 0 2.04 0.348
+trap spikes 0 0 0 5 3.8 0.498 0 2.04 -0.904
+trap spikes 0 0 4 5 3.8 0.498 0 2.04 -0.556
+trap spikes 0 0 8 5 3.8 0.498 0 2.04 -1.808
+piece solid 0 0 406.8 30 20 item
+piece solid 0 0 434.8 8 28
+trap ice 0 0 0 0 0 0 0 1 0
+trap sweeper 0 0.4 -9 3.7 2 0 0 -3.47 0
+trap sweeper 0 0.4 0 3.7 2 0 0 3.47 0.6
+trap sweeper 0 0.4 9 3.7 2 0 0 -3.47 1.2
+piece hammer 0 0 457.4 6 8
+piece crumbling 0 0 468 4 4 item
+piece dogs 0 0 486.3 12 24
+decor stalagmite -13 0 80 150 1.6
+decor bones -13 0 78.5 150 1.6
+decor bones 13 0 75 135 2.8
+decor stalagmite 13 0 73 60 2.4
+decor stalagmite -15 0 148 -150 2.4
+decor bones -15 0 149.5 -15 2
+decor crystal_pink 15 0 146.5 -60 1.6
+decor stalagmite 15 0 154.5 -60 1.6
+decor bones -20 0 234 -165 2.8
+decor bones -20 0 235.5 -15 1.6
+decor stalagmite 20 0 227.5 -165 2.8
+decor stalagmite 20 0 221 60 1.6
+decor stalagmite -15 0 304 15 2
+decor bones -15 0 301 -165 2.8
+decor bones 15 0 305 -75 1.6
+decor stalagmite 15 0 306 165 2
+decor crystal_pink -13 0 406 0 2
+decor crystal_pink -13 0 411 -120 2
+decor stalagmite 13 0 404 -135 2.4
+decor stalagmite 13 0 400 -150 2.8
+exit 0 0 502.3
+
+section bat_roost 3 Bat Roost
+rating 29
+theme cave
+piece solid -1.5 0 6.4 5.5 5.5
+trap blink 0 0 0 0 0 0.62 0 2.9 0
+piece solid 1.5 0 15.6 5.5 5.5
+trap blink 0 0 0 0 0 0.62 0 2.9 -0.72
+piece solid -1.5 0 24.8 5.5 5.5 item
+trap blink 0 0 0 0 0 0.62 0 2.9 -1.44
+piece solid 1.5 0 34 5.5 5.5
+trap blink 0 0 0 0 0 0.62 0 2.9 -2.16
+piece solid 0 0 49.8 26 18
+wall 2 7 67.8 1 16 10
+wall -2 9 79.8 1 16 12
+piece crumbling 0 0 91.8 6 6 item
+piece solid 2 0 101.2 5 5
+trap blink 0 0 0 0 0 0.59 0 2.75 0
+piece solid -2 0 110.1 5 5
+trap blink 0 0 0 0 0 0.59 0 2.75 -0.69
+piece solid 2 0 119 5 5
+trap blink 0 0 0 0 0 0.59 0 2.75 -1.38
+piece solid 0 0 135.5 8 20
+trap saw 0 0.35 -6 -3.2 0 1.03 0 2.33 0
+trap saw 0 0.35 0 3.2 0 1.03 0 2.33 0.45
+trap saw 0 0.35 6 -3.2 0 1.03 0 2.33 0.9
+piece solid 0 0 160.5 32 22 item
+piece solid -10 1.2 156 10 10
+piece solid -10 2.4 156 6 6
+piece solid 11 1.2 158 12 8
+wall 2 7 180.5 1 16 10
+wall -2 9 192.5 1 16 12
+wall 2 11 204.5 1 16 14
+piece sliding 0 0 218 9 9
+piece solid 0 0 228.6 5 5
+trap wheel 0 0 0 3.2 0 0 0 6.5 0
+piece solid 0 0 228.6 5 5
+trap wheel 0 0 0 3.2 0.333 0 0 6.5 0
+piece solid 0 0 228.6 5 5
+trap wheel 0 0 0 3.2 0.667 0 0 6.5 0
+piece solid 0 0 244.1 28 18
+piece solid -1.5 0 259.5 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 0
+piece solid 1.5 0 268.4 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 -0.68
+piece solid -1.5 0 277.3 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 -1.36
+piece solid 1.5 0 286.2 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 -2.04
+piece solid 0 0 304.7 6 24
+trap ram -3 0 -7.333 6.2 3.2 0 0 2.27 0
+trap ram 3 0 0 -6.2 3.2 0 0 2.27 0.62
+trap ram -3 0 7.333 6.2 3.2 0 0 2.27 1.24
+piece solid 0 0 330.7 30 20 item
+piece solid 0 0 347.7 6 6
+trap blink 0 0 0 0 0 0.59 0 2.75 0
+piece solid 0 0 357.7 6 6
+trap blink 0 0 0 0 0 0.59 0 2.75 -0.69
+piece solid 0 0 367.7 6 6
+trap blink 0 0 0 0 0 0.59 0 2.75 -1.38
+wall 2 7 379.7 1 16 10
+wall -2 9 391.7 1 16 12
+piece solid 0 0 404.7 8 8
+trap blink 0 0 0 0 0 0.65 0 2.8 0
+piece solid 0 0 422.7 8 20
+trap flame -4 0.7 -6.75 8 0 0.548 0 2 0
+trap flame 4 0.7 -2.25 -8 0 0.548 0 2 0.7
+trap flame -4 0.7 2.25 8 0 0.548 0 2 1.4
+trap flame 4 0.7 6.75 -8 0 0.548 0 2 2.1
+piece solid 0 0 447.7 34 22
+piece solid 11 1.2 445 12 8
+piece solid 11 2.4 445 6 6
+piece solid -10 1.2 444 10 10
+piece solid -1.5 0 466.8 3 9
+piece solid 1.5 0 479.4 3 9
+piece solid -1.5 0 492 3 9
+piece solid 1.5 0.3 502.9 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 0
+piece solid -1.5 0.6 511.8 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 -0.68
+piece solid 1.5 0.9 520.7 5 5 item
+trap blink 0 0 0 0 0 0.58 0 2.7 -1.36
+piece solid -1.5 1.2 529.6 5 5
+trap blink 0 0 0 0 0 0.58 0 2.7 -2.04
+piece solid 0 1.2 543.1 14 14
+trap sweeper 0 0.4 0 6.6 2 0 0 4.14 0
+piece crumbling 0 1.2 556.9 5 5
+decor crystal_pink -11 0 51 -120 2.4
+decor bones -11 0 46.5 -90 2.4
+decor stalagmite 11 0 49 75 2
+decor bones 11 0 50 -30 2.4
+decor bones -14 0 159.5 -60 2
+decor stalagmite -14 0 159 90 2.8
+decor stalagmite 14 0 164.5 120 2.4
+decor stalagmite 14 0 167 -180 2
+decor stalagmite -12 0 246.5 30 2.4
+decor bones -12 0 243.5 75 1.6
+decor stalagmite 12 0 249 -105 2.8
+decor crystal_pink 12 0 238.5 -120 1.6
+decor bones -13 0 328.5 -135 2
+decor stalagmite -13 0 330 30 2.8
+decor stalagmite 13 0 325 75 2.4
+decor stalagmite 13 0 325.5 60 1.6
+decor bones -15 0 445.5 -165 2
+decor crystal_pink -15 0 452 -180 2.8
+decor crystal_pink 15 0 446.5 -105 1.6
+decor bones 15 0 455.5 150 2.4
+exit 0 1.2 563.4
+
+section runaway_carts 2 Runaway Carts
+rating 20.8
+theme cave
+piece crumbling 0 0 9 5 12
+piece sliding 0 0 22.7 8 7
+piece sliding 0 0 33.9 8 7 item
+piece solid 0 0 59.4 10 36
 trap boulder -3.2 1.3 18 0 -32 8 1.35 3.3 0
 trap boulder 0 1.3 18 0 -32 8 1.35 3.3 1.15
 trap boulder 3.2 1.3 18 0 -32 8 1.35 3.3 2.3
-piece crumbling 0 0 157.2 5 5 item
-piece solid 0 0 175.7 34 24
-piece solid 11 1.2 174 12 8
-piece solid 11 2.4 174 6 6
-piece solid -10 1.2 173 10 10
-piece hammer 0 0 196.3 6 8
-piece sliding 0 0 207.9 6 6
-piece hammer 0 0 219.5 6 8
-piece sliding 0 0 231.1 6 6 item
-piece hammer 0 0 242.7 6 8
-piece sliding 0 0 254.3 6 6
-wall 17 7 196.7 1 16 10
-wall 13 9 208.7 1 16 12
-wall 17 11 220.7 1 16 14
-wall 13 13 232.7 1 16 16
-piece solid 0 0 272.3 44 22 item
-piece solid 0 0 305.3 10 36
+piece solid 0 0 90.4 28 18
+piece solid 0 0 113.4 8 20
+trap belt 0 0 0 -4.5 0 0 0 1 0
+trap spikes 0 0 -3 8 3 0.4 0 2.3 0
+trap spikes 0 0 5 8 3 0.4 0 2.3 1.1
+piece solid 0 0 133.5 8 20
+trap belt 0 0 0 4.5 0 0 0 1 0
+trap spikes 0 0 -3 8 3 0.4 0 2.3 1
+trap spikes 0 0 5 8 3 0.4 0 2.3 2.1
+piece solid 0 0 159.5 6 24
+trap ram -3 0 -7.333 6.2 3.2 0 0 2.27 0
+trap ram 3 0 0 -6.2 3.2 0 0 2.27 0.62
+trap ram -3 0 7.333 6.2 3.2 0 0 2.27 1.24
+piece crumbling 0 0 178.3 5 5 item
+piece solid 0 0 196.8 34 24
+piece solid 11 1.2 195 12 8
+piece solid 11 2.4 195 6 6
+piece solid -10 1.2 194 10 10
+piece hammer 0 0 217.4 6 8
+piece sliding 0 0 229 6 6
+piece hammer 0 0 240.6 6 8
+piece sliding 0 0 252.2 6 6 item
+piece hammer 0 0 263.8 6 8
+piece sliding 0 0 275.4 6 6
+wall 17 7 217.8 1 16 10
+wall 13 9 229.8 1 16 12
+wall 17 11 241.8 1 16 14
+wall 13 13 253.8 1 16 16
+piece solid 0 0 293.4 44 22 item
+piece solid 0 0 326.4 10 36
+trap belt 0 0 0 0 -1.2 0 0 1 0
+trap boulder -3.2 1.3 18 0 -32 8.8 1.41 2.7 0
+trap boulder 0 1.3 18 0 -32 8.8 1.41 2.7 0.95
+trap boulder 3.2 1.3 18 0 -32 8.8 1.41 2.7 1.9
+piece solid 0 0 358.4 5 20
+trap belt 0 0 0 0 -2 0 0 1 0
+trap saw 0 0.35 -6 -1.7 0 1.05 0 2.15 0
+trap saw 0 0.35 0 1.7 0 1.05 0 2.15 0.45
+trap saw 0 0.35 6 -1.7 0 1.05 0 2.15 0.9
+piece crumbling 0 0 375.1 5 5
+piece solid 0 0 391.6 30 20 item
+piece solid 0 0 415.6 8 20
+trap belt 0 0 0 0 -2.54 0 0 1 0
+trap laser 0 0.4 -4 8 2 0 0 3.26 0
+trap laser 0 1.25 1 8 2 0 0 3.26 1.1
+trap laser 0 0.4 6 8 2 0 0 3.26 2.2
+piece solid 0 0 441.6 6 24
+trap ram -3 0 -8.25 6.2 3.2 0 0 2.105 0
+trap ram 3 0 -2.75 -6.2 3.2 0 0 2.105 0.62
+trap ram -3 0 2.75 6.2 3.2 0 0 2.105 1.24
+trap ram 3 0 8.25 -6.2 3.2 0 0 2.105 1.86
+piece solid 0 0 466.6 28 18
+piece solid 0 0 497.6 10 36
 trap boulder -3.2 1.3 18 0 -32 9.2 1.44 2.4 0
 trap boulder 0 1.3 18 0 -32 9.2 1.44 2.4 0.85
 trap boulder 3.2 1.3 18 0 -32 9.2 1.44 2.4 1.7
-piece solid 0 0 337.3 5 20
-trap belt 0 0 0 0 -2.5 0 0 1 0
-trap saw 0 0.35 -6.75 -1.7 0 1.08 0 1.88 0
-trap saw 0 0.35 -2.25 1.7 0 1.08 0 1.88 0.45
-trap saw 0 0.35 2.25 -1.7 0 1.08 0 1.88 0.9
-trap saw 0 0.35 6.75 1.7 0 1.08 0 1.88 1.35
-piece solid 0 0 369.3 10 36
-trap boulder -3.2 1.3 18 0 -32 9.6 1.47 2.1 0
-trap boulder 0 1.3 18 0 -32 9.6 1.47 2.1 0.75
-trap boulder 3.2 1.3 18 0 -32 9.6 1.47 2.1 1.5
-piece solid 0 0 401.3 30 20
-piece hammer 0 0 418.7 8 6
-piece hammer 0 0 429.1 8 6
-piece crumbling 0 0 438.9 5 5 item
-piece solid 0 0 457.4 6 24
-trap ram -3 0 -7.333 6.2 3.2 0 0 2.6 0
-trap ram 3 0 0 -6.2 3.2 0 0 2.6 0.62
-trap ram -3 0 7.333 6.2 3.2 0 0 2.6 1.24
-decor rocks -12 0 82 -75 2.8
-decor mine_cart -12 0 77.5 -75 1.6
-decor stalagmite 12 0 84.5 30 1.6
-decor rocks 12 0 76.5 120 2
-decor mine_cart -15 0 170.5 135 2
-decor lantern -15 0 180.5 -45 2
-decor lantern -15 0 178.5 -75 2
-decor mine_cart 15 0 175 45 2.4
-decor mine_cart 15 0 169.5 -165 1.6
-decor stalagmite 15 0 184 15 2.4
-decor mine_cart -20 0 273.5 -45 2.4
-decor lantern -20 0 271.5 -165 2
-decor lantern 20 0 279.5 -15 2
-decor rocks 20 0 269 -45 2.8
-decor rocks -13 0 398 165 2.4
-decor stalagmite -13 0 398.5 -180 1.6
-decor lantern 13 0 397 15 2
-decor rocks 13 0 399 30 2
-exit 0 0 473.4
+piece solid 0 0 529.6 32 20
+piece solid -9 1.2 524 8 12
+piece solid -9 2.4 524 6 6
+piece hammer 0 0 547 8 6
+piece hammer 0 0 557.4 8 6
+piece crumbling 0 0 567.2 5 5 item
+piece solid 0 0 583.7 8 20
+trap belt 0 0 0 -5 0 0 0 1 0
+trap spikes 0 0 -3 8 3 0.4 0 2.3 0
+trap spikes 0 0 5 8 3 0.4 0 2.3 1.1
+piece solid 0 0 603.8 8 20
+trap belt 0 0 0 5 0 0 0 1 0
+trap spikes 0 0 -3 8 3 0.4 0 2.3 1
+trap spikes 0 0 5 8 3 0.4 0 2.3 2.1
+piece sliding 0 0 621.2 7 6
+piece sliding 0 0 631.6 7 6
+decor rocks -12 0 90 -75 2.8
+decor mine_cart -12 0 85.5 -75 1.6
+decor stalagmite 12 0 92 30 1.6
+decor rocks 12 0 84.5 120 2
+decor mine_cart -15 0 191.5 135 2
+decor lantern -15 0 201.5 -45 2
+decor lantern -15 0 200 -75 2
+decor mine_cart 15 0 196 45 2.4
+decor mine_cart 15 0 191 -165 1.6
+decor stalagmite 15 0 205 15 2.4
+decor mine_cart -20 0 294.5 -45 2.4
+decor lantern -20 0 293 -165 2
+decor lantern 20 0 300.5 -15 2
+decor rocks 20 0 290 -45 2.8
+decor rocks -13 0 388.5 165 2.4
+decor stalagmite -13 0 388.5 -180 1.6
+decor lantern 13 0 387 15 2
+decor rocks 13 0 389 30 2
+decor mine_cart -12 0 463.5 45 2.4
+decor rocks -12 0 471 -45 2.8
+decor lantern 12 0 462 -105 2
+decor lantern 12 0 467 45 2
+decor mine_cart -14 0 533 105 2.4
+decor mine_cart -14 0 529 135 2.4
+decor lantern 14 0 535 -180 2
+decor lantern 14 0 532 105 2
+exit 0 0 638.6
+
+section magma_fields 2 Magma Fields
+rating 19.8
+theme cave
+piece crumbling -9.8 0 5.8 4.5 4.5
+piece crumbling -3.2 0 5.8 4.5 4.5
+piece crumbling 3.2 0 5.8 4.5 4.5
+piece crumbling 9.8 0 5.8 4.5 4.5
+piece crumbling -9.8 0 13.8 4.5 4.5
+piece crumbling -3.2 0 13.8 4.5 4.5
+piece crumbling 3.2 0 13.8 4.5 4.5
+piece crumbling -3.2 0 21.8 4.5 4.5
+piece crumbling 3.2 0 21.8 4.5 4.5
+piece crumbling 9.8 0 21.8 4.5 4.5
+piece crumbling -3.2 0 29.8 4.5 4.5
+piece crumbling 3.2 0 29.8 4.5 4.5
+piece crumbling 9.8 0 29.8 4.5 4.5
+piece solid 0 0 38.7 5 5
+trap geyser 0 -6 -4.6 1.5 11 0.44 0 2.42 0
+piece solid 0 0 47.9 5 5 item
+trap geyser 0 -6 -4.6 1.5 11 0.44 0 2.42 0.9
+piece solid 0 0 57.1 5 5
+trap geyser 0 -6 -4.6 1.5 11 0.44 0 2.42 1.8
+piece solid 0 0 66.3 5 5
+trap geyser 0 -6 -4.6 1.5 11 0.44 0 2.42 2.7
+piece solid 0 0 82.8 30 20
+piece solid 0 0 108.8 8 24
+trap flame -4 0.7 -8 4 0 0.57 0 2.32 0
+trap flame 4 0.7 -8 -4 0 0.57 0 2.32 0
+trap flame -4 0.7 0 4 0 0.57 0 2.32 0.9
+trap flame 4 0.7 0 -4 0 0.57 0 2.32 0.9
+trap flame -4 0.7 8 4 0 0.57 0 2.32 1.8
+trap flame 4 0.7 8 -4 0 0.57 0 2.32 1.8
+piece crumbling 2 0 127 4 4
+piece crumbling -2 0 135.2 4 4 item
+piece crumbling 2 0 143.4 4 4
+piece solid 0 0 159.4 8 20
+trap flame -4 0.7 -6.75 8 0 0.548 0 2 0
+trap flame 4 0.7 -2.25 -8 0 0.548 0 2 0.7
+trap flame -4 0.7 2.25 8 0 0.548 0 2 1.4
+trap flame 4 0.7 6.75 -8 0 0.548 0 2 2.1
+piece solid 0 0 185.4 36 24 item
+piece solid -10 1.2 182 10 10
+piece solid -10 2.4 182 6 6
+piece solid 9 1.2 181 8 12
+piece crumbling -9.8 0 203.1 4.5 4.5
+piece crumbling -3.2 0 203.1 4.5 4.5
+piece crumbling 3.2 0 203.1 4.5 4.5
+piece crumbling 9.8 0 203.1 4.5 4.5
+piece crumbling 3.2 0 211.2 4.5 4.5
+piece crumbling 9.8 0 211.2 4.5 4.5
+piece crumbling -9.8 0 219.3 4.5 4.5
+piece crumbling -3.2 0 219.3 4.5 4.5
+piece crumbling 3.2 0 219.3 4.5 4.5
+piece crumbling 9.8 0 219.3 4.5 4.5
+piece crumbling -9.8 0 227.4 4.5 4.5
+piece crumbling 3.2 0 227.4 4.5 4.5
+piece crumbling 9.8 0 227.4 4.5 4.5
+piece solid -2 0 235.9 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.47 0 2.3 0
+piece solid 2 0 244.1 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.47 0 2.3 0.9
+piece solid 0 0 252.3 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.47 0 2.3 1.8
+piece solid -2 0 260.5 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.47 0 2.3 2.7
+piece hammer 0 0 270.7 7 8
+piece solid 0 0 288.7 30 20 item
+piece solid 0 0 318.7 5 32
+trap flame -2.5 0.7 -12 2.5 0 0.61 0 2.16 0
+trap flame 2.5 0.7 -12 -2.5 0 0.61 0 2.16 0
+trap flame -2.5 0.7 -4 2.5 0 0.61 0 2.16 0.9
+trap flame 2.5 0.7 -4 -2.5 0 0.61 0 2.16 0.9
+trap flame -2.5 0.7 4 2.5 0 0.61 0 2.16 1.8
+trap flame 2.5 0.7 4 -2.5 0 0.61 0 2.16 1.8
+trap flame -2.5 0.7 12 2.5 0 0.61 0 2.16 2.7
+trap flame 2.5 0.7 12 -2.5 0 0.61 0 2.16 2.7
+piece solid -2 0 341.1 4.5 4.5
+trap bounce 0 0 0 14 0 0 0 1 0
+piece solid 2 0 350.4 4.5 4.5
+trap bounce 0 0 0 14 0 0 0 1 0
+piece solid -2 0 359.7 4.5 4.5
+trap bounce 0 0 0 14 0 0 0 1 0
+piece solid 0 0 376 5 20
+trap flame -2.5 0.7 -7.2 5 0 0.584 0 1.85 0
+trap flame 2.5 0.7 -3.6 -5 0 0.584 0 1.85 0.7
+trap flame -2.5 0.7 0 5 0 0.584 0 1.85 1.4
+trap flame 2.5 0.7 3.6 -5 0 0.584 0 1.85 2.1
+trap flame -2.5 0.7 7.2 5 0 0.584 0 1.85 2.8
+piece solid 0 0 401 34 22
+piece solid 10 1.2 397 10 10
+piece solid 10 2.4 397 6 6
+piece solid -9 1.2 396 8 12
+piece solid 2 0 418.2 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 0
+piece solid -2 0 426.4 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 0.9
+piece solid 2 0 434.6 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 1.8
+piece solid -2 0 442.8 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 2.7
+piece crumbling 2 0 451.1 4 4
+piece crumbling -2 0 459.4 4 4
+piece crumbling 1 0 467.7 4 4 item
+piece solid 0 0 482.7 28 18
+piece solid 0 0 505.7 5 20
+trap spikes 0 0 -8 5 3.8 0.511 0 1.98 0
+trap spikes 0 0 -4 5 3.8 0.511 0 1.98 0.356
+trap spikes 0 0 0 5 3.8 0.511 0 1.98 -0.888
+trap spikes 0 0 4 5 3.8 0.511 0 1.98 -0.532
+trap spikes 0 0 8 5 3.8 0.511 0 1.98 -1.776
+piece solid 0 0 531.7 5 24
+trap flame -2.5 0.7 -8 2.5 0 0.62 0 2.12 0
+trap flame 2.5 0.7 -8 -2.5 0 0.62 0 2.12 0
+trap flame -2.5 0.7 0 2.5 0 0.62 0 2.12 0.9
+trap flame 2.5 0.7 0 -2.5 0 0.62 0 2.12 0.9
+trap flame -2.5 0.7 8 2.5 0 0.62 0 2.12 1.8
+trap flame 2.5 0.7 8 -2.5 0 0.62 0 2.12 1.8
+piece solid 0 0 556.7 30 18 item
+piece sliding 0 0 573.7 8 7
+piece sliding 0 0 585.2 8 7
+decor crystals -13 0 78.5 105 2
+decor stalagmite -13 0 82 -150 1.6
+decor stalagmite 13 0 81 -180 2.4
+decor crystal_pink 13 0 81 30 2.4
+decor crystals -16 0 177 135 2.8
+decor crystals -16 0 194 45 2.8
+decor stalagmite -16 0 182.5 -165 2.4
+decor crystal_pink 16 0 193 75 2.4
+decor crystal_pink 16 0 192.5 -15 2.8
+decor crystal_pink 16 0 176.5 -30 2.8
+decor crystal_pink -13 0 287 15 1.6
+decor crystal_pink -13 0 293 165 2.8
+decor crystal_pink 13 0 293 135 2
+decor stalagmite 13 0 295 105 2
+decor crystal_pink -15 0 393.5 -165 1.6
+decor crystals -15 0 408 -30 2
+decor crystals 15 0 400 -150 2.8
+decor crystals 15 0 408.5 120 1.6
+decor crystals -12 0 477.5 -75 2.8
+decor crystal_pink -12 0 488 90 2
+decor crystals 12 0 479.5 30 2.8
+decor stalagmite 12 0 483.5 45 1.6
+decor crystals -13 0 560 135 2.4
+decor crystals -13 0 562 135 1.6
+decor stalagmite 13 0 554 60 1.6
+decor stalagmite 13 0 552 15 1.6
+exit 0 0 592.7
+
+section bottomless_shaft 2 Bottomless Shaft
+rating 21.8
+theme cave
+piece crumbling -2 -3 8 5 5
+piece crumbling 2 -6 18.5 5 5 item
+piece crumbling -2 -9 29 5 5
+piece hammer 0 -11 41.5 7 9
+piece solid 0 -11 62 8 24
+trap stomper 0 0 -5.5 8 3.74 0 0 2.42 0
+trap stomper 0 0 -0.5 8 3.74 0 0 2.42 0.83
+trap stomper 0 0 4.5 8 3.74 0 0 2.42 1.66
+trap stomper 0 0 9.5 8 3.74 0 0 2.42 2.49
+piece solid 0 -13 88 28 18
+wall 2 -6 106 1 16 10
+wall -2 -4 118 1 16 12
+wall 2 -2 130 1 16 14
+piece sliding 0 -15 143 8 8
+piece solid 0 -15 161.4 5 20
+trap saw 0 0.35 -6.75 -1.7 0 1.06 0 2.06 0
+trap saw 0 0.35 -2.25 1.7 0 1.06 0 2.06 0.45
+trap saw 0 0.35 2.25 -1.7 0 1.06 0 2.06 0.9
+trap saw 0 0.35 6.75 1.7 0 1.06 0 2.06 1.35
+piece crumbling 2 -17 178.4 4 4 item
+piece crumbling -2 -19 187.4 4 4
+piece solid 0 -19 205.4 5 24
+trap flame -2.5 0.7 -8 2.5 0 0.6 0 2.2 0
+trap flame 2.5 0.7 -8 -2.5 0 0.6 0 2.2 0
+trap flame -2.5 0.7 0 2.5 0 0.6 0 2.2 0.9
+trap flame 2.5 0.7 0 -2.5 0 0.6 0 2.2 0.9
+trap flame -2.5 0.7 8 2.5 0 0.6 0 2.2 1.8
+trap flame 2.5 0.7 8 -2.5 0 0.6 0 2.2 1.8
+piece solid 0 -22 233.4 34 22 item
+piece solid 11 -20.8 230 12 8
+piece solid 11 -19.6 230 6 6
+piece solid -10 -20.8 229 10 10
+piece solid 0 -19.9 250.5 5 5
+trap lift 0 0 0 3 0 0 0 3.6 0
+piece solid 0 -17.5 259.1 5 5
+trap lift 0 0 0 3 0 0 0 3.6 1.3
+piece solid 0 -17 267.6 4 4
+trap wheel 0 0 0 3.2 0 0 0 6 0
+piece solid 0 -17 267.6 4 4
+trap wheel 0 0 0 3.2 0.333 0 0 6 0
+piece solid 0 -17 267.6 4 4
+trap wheel 0 0 0 3.2 0.667 0 0 6 0
+piece solid 0 -15 277.4 8 8
+trap lift 0 0 0 3 0 0 0 4.2 0
+trap sweeper 0 0.4 0 3.6 2 0 0 -3.6 0
+piece solid 0 -12.6 289.2 8 8
+trap lift 0 0 0 3 0 0 0 4.2 1.4
+trap sweeper 0 0.4 0 3.6 2 0 0 3.6 0
+piece solid -2 -12.6 299.2 4 4
+trap blink 0 0 0 0 0 0.54 0 2.5 0
+piece solid 2 -12.6 307.2 4 4
+trap blink 0 0 0 0 0 0.54 0 2.5 -0.64
+piece solid -2 -12.6 315.2 4 4
+trap blink 0 0 0 0 0 0.54 0 2.5 -1.28
+piece solid 0 -12.1 331.2 30 20 item
+piece solid 0 -9.8 347.3 5 5
+trap lift 0 0 0 3.4 0 0 0 3.6 0
+piece solid 0 -7.2 355.9 5 5
+trap lift 0 0 0 3.4 0 0 0 3.6 1.3
+piece solid 0 -7.2 364.6 4 4
+trap cannon -11 0.8 0 24 0 12.4 0.805 1.67 0
+piece solid 2 -7.2 372.8 4 4
+trap cannon 11 0.8 0 -24 0 12.4 0.805 1.67 0.7
+piece solid 0 -7.2 381 4 4
+trap cannon -11 0.8 0 24 0 12.4 0.805 1.67 1.4
+piece solid -2 -7.2 389.2 4 4
+trap cannon 11 0.8 0 -24 0 12.4 0.805 1.67 2.1
+piece solid 0 -7.2 397.2 4 4
+trap wheel 0 0 0 3.2 0 0 0 -5.5 0
+piece solid 0 -7.2 397.2 4 4
+trap wheel 0 0 0 3.2 0.5 0 0 -5.5 0
+piece solid 0 -7.2 415.2 5 24
+trap laser 0 0.4 -8.16 5 3.408 0 0 2.67 0
+trap laser 0 1.25 -4.08 5 3.408 0 0 2.67 1.1
+trap laser 0 0.4 0 5 3.408 0 0 2.67 2.2
+trap laser 0 1.25 4.08 5 3.408 0 0 2.67 3.3
+trap laser 0 0.4 8.16 5 3.408 0 0 2.67 4.4
+piece solid 0 -7.2 441.2 30 20
+piece solid -11 -6 437 12 8
+piece solid -11 -4.8 437 6 6
+piece solid -2 -6.7 457.6 4.5 4.5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 2 -4.7 466.4 4.5 4.5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid -2 -2.7 475 4.5 4.5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 0 -0.7 485.1 8 8
+trap lift 0 0 0 3 0 0 0 4.2 0
+trap sweeper 0 0.4 0 3.6 2 0 0 -3.12 0
+piece solid 0 1.7 496.9 8 8
+trap lift 0 0 0 3 0 0 0 4.2 1.4
+trap sweeper 0 0.4 0 3.6 2 0 0 3.12 0
+piece solid 0 1.7 516.9 4 24
+trap ram -2 0 -8.8 4.2 3.2 0 0 1.83 0
+trap ram 2 0 -4.4 -4.2 3.2 0 0 1.83 0.62
+trap ram -2 0 0 4.2 3.2 0 0 1.83 1.24
+trap ram 2 0 4.4 -4.2 3.2 0 0 1.83 1.86
+trap ram -2 0 8.8 4.2 3.2 0 0 1.83 2.48
+piece crumbling 0 1.7 535.6 5 5 item
+decor crystals -12 -13 82.5 -120 2.4
+decor crystals -12 -13 85 135 2.8
+decor crystal_pink 12 -13 85.5 -180 2.4
+decor crystals 12 -13 89 0 2.4
+decor crystal_pink -15 -22 226 0 2.8
+decor crystal_pink -15 -22 240.5 -180 2.8
+decor crystals 15 -22 232 -150 2.4
+decor crystals 15 -22 236 30 2.4
+decor stalagmite -13 -12.1 326.5 60 2.4
+decor crystals -13 -12.1 337.5 60 2.8
+decor crystal_pink 13 -12.1 327.5 165 2
+decor crystals 13 -12.1 329 -60 2.4
+decor crystal_pink -13 -7.2 443 45 2.4
+decor crystals -13 -7.2 439.5 -120 2.4
+decor stalagmite 13 -7.2 447 -135 2.4
+decor crystals 13 -7.2 436.5 45 2
+exit 0 1.7 542.1
 
 section stalactite_smash 2 Stalactite Smash
-rating 10.5
+rating 21
 theme cave
 piece hammer 0 0 4.1 8 8
 piece hammer 0 0 12.2 8 8
 piece hammer 0 0 20.3 8 8
-piece solid 0 0 31.2 5 5 item
-piece solid 0 0 49.7 8 24
-trap stomper 0 0 -5.5 8 3.5 0 0 2.9 0
-trap stomper 0 0 -0.5 8 3.5 0 0 2.9 0.95
-trap stomper 0 0 4.5 8 3.5 0 0 2.9 1.9
-trap stomper 0 0 9.5 8 3.5 0 0 2.9 2.85
-piece solid 0 0 74.7 28 18
-piece hammer -2 0 92.1 5 8
-piece hammer 2 0 104.5 5 8
-piece solid 0 0 122.5 8 20
-trap spikes 0 0 -8 8 3.8 0.446 0 2.28 0
-trap spikes 0 0 -4 8 3.8 0.446 0 2.28 -0.484
-trap spikes 0 0 0 8 3.8 0.446 0 2.28 -0.968
-trap spikes 0 0 4 8 3.8 0.446 0 2.28 -1.452
-trap spikes 0 0 8 8 3.8 0.446 0 2.28 -1.936
-piece solid 0 0 138.6 5 5
-trap wheel 0 0 0 3.2 0 0 0 7 0
-piece solid 0 0 138.6 5 5
-trap wheel 0 0 0 3.2 0.333 0 0 7 0
-piece solid 0 0 138.6 5 5
-trap wheel 0 0 0 3.2 0.667 0 0 7 0
-piece solid 0 0 155.1 8 20
-trap saw 0 0.35 -6 -3.2 0 1.01 0 2.51 0
-trap saw 0 0.35 0 3.2 0 1.01 0 2.51 0.45
-trap saw 0 0.35 6 -3.2 0 1.01 0 2.51 0.9
-piece solid 0 0 180.1 34 22 item
-piece solid -10 1.2 176 10 10
-piece solid -10 2.4 176 6 6
-piece solid 9 1.2 175 8 12
-piece solid 0 0 213.1 5 36
+piece crumbling 0 0 31.2 5 5 item
+piece solid 0 0 55.7 8 36
+trap stomper 0 0 -13 8 3.6 0 0 2.96 0
+trap stomper 0 0 -9 8 3.6 0 0 2.96 -0.5
+trap stomper 0 0 -5 8 3.6 0 0 2.96 -1
+trap stomper 0 0 -1 8 3.6 0 0 2.96 -1.5
+trap stomper 0 0 3 8 3.6 0 0 2.96 -2
+trap stomper 0 0 7 8 3.6 0 0 2.96 -2.5
+trap stomper 0 0 11 8 3.6 0 0 2.96 -3
+trap stomper 0 0 15 8 3.6 0 0 2.96 -3.5
+piece solid 0 0 86.7 28 18
+piece solid 0 0 117.7 8 36
+trap stomper 0 0 -10.8 8 3.77 0 0 2.36 0
+trap stomper 0 0 -4.4 8 3.77 0 0 2.36 0.815
+trap stomper 0 0 2 8 3.77 0 0 2.36 1.63
+trap stomper 0 0 8.4 8 3.77 0 0 2.36 2.445
+trap stomper 0 0 14.8 8 3.77 0 0 2.36 3.26
+piece hammer -2 0 144.1 5 8
+piece hammer 2 0 156.5 5 8
+piece solid 0 0 174.5 5 20
+trap spikes 0 0 -8 5 3.8 0.511 0 1.98 0
+trap spikes 0 0 -4 5 3.8 0.511 0 1.98 0.356
+trap spikes 0 0 0 5 3.8 0.511 0 1.98 -0.888
+trap spikes 0 0 4 5 3.8 0.511 0 1.98 -0.532
+trap spikes 0 0 8 5 3.8 0.511 0 1.98 -1.776
+piece solid 0 0 199.5 34 22 item
+piece solid -10 1.2 196 10 10
+piece solid -10 2.4 196 6 6
+piece solid 9 1.2 194 8 12
+piece solid 0 0 232.5 5 36
+trap stomper 0 0 -13 5 3.6 0 0 2.64 0
+trap stomper 0 0 -9 5 3.6 0 0 2.64 -0.5
+trap stomper 0 0 -5 5 3.6 0 0 2.64 -1
+trap stomper 0 0 -1 5 3.6 0 0 2.64 -1.5
+trap stomper 0 0 3 5 3.6 0 0 2.64 -2
+trap stomper 0 0 7 5 3.6 0 0 2.64 -2.5
+trap stomper 0 0 11 5 3.6 0 0 2.64 -3
+trap stomper 0 0 15 5 3.6 0 0 2.64 -3.5
+piece solid 0 0 256.4 4.5 4.5
+trap wheel 0 0 0 3.2 0 0 0 6 0
+piece solid 0 0 256.4 4.5 4.5
+trap wheel 0 0 0 3.2 0.333 0 0 6 0
+piece solid 0 0 256.4 4.5 4.5
+trap wheel 0 0 0 3.2 0.667 0 0 6 0
+piece solid 0 0 280.6 5 36
+trap stomper 0 0 -11.333 5 3.98 0 0 1.94 0
+trap stomper 0 0 -6 5 3.98 0 0 1.94 0.71
+trap stomper 0 0 -0.667 5 3.98 0 0 1.94 1.42
+trap stomper 0 0 4.667 5 3.98 0 0 1.94 2.13
+trap stomper 0 0 10 5 3.98 0 0 1.94 2.84
+trap stomper 0 0 15.333 5 3.98 0 0 1.94 3.55
+piece solid 0 0 314.6 4 24
+trap ram -2 0 -8.8 4.2 3.2 0 0 1.94 0
+trap ram 2 0 -4.4 -4.2 3.2 0 0 1.94 0.62
+trap ram -2 0 0 4.2 3.2 0 0 1.94 1.24
+trap ram 2 0 4.4 -4.2 3.2 0 0 1.94 1.86
+trap ram -2 0 8.8 4.2 3.2 0 0 1.94 2.48
+piece solid 0 0 341.6 44 22 item
+piece hammer -12 0 363.8 16 14
+piece hammer -12 0 382 16 14 item
+piece hammer -12 0 400.2 16 14
+piece hammer 10 0.2 356.2 6 7
+piece hammer 10 0.4 363.3 6 7
+piece hammer 10 0.6 370.4 6 7
+piece hammer 10 0.8 377.5 6 7
+piece hammer 10 1 384.6 6 7
+piece hammer 10 1.2 391.7 6 7
+piece solid 0 1.2 421.2 30 20
+piece solid 0 1.2 453.2 5 36
 trap stomper 0 0 -11.714 5 3.98 0 0 1.94 0
 trap stomper 0 0 -7.143 5 3.98 0 0 1.94 0.71
 trap stomper 0 0 -2.571 5 3.98 0 0 1.94 1.42
@@ -309,733 +1210,527 @@ trap stomper 0 0 2 5 3.98 0 0 1.94 2.13
 trap stomper 0 0 6.571 5 3.98 0 0 1.94 2.84
 trap stomper 0 0 11.143 5 3.98 0 0 1.94 3.55
 trap stomper 0 0 15.714 5 3.98 0 0 1.94 4.26
-piece hammer 0 0 234.7 6 7
-piece hammer 0 0 241.8 6 7
-piece solid 0 0 267.3 5 36
-trap stomper 0 0 -11.333 5 4.07 0 0 1.76 0
-trap stomper 0 0 -6 5 4.07 0 0 1.76 0.665
-trap stomper 0 0 -0.667 5 4.07 0 0 1.76 1.33
-trap stomper 0 0 4.667 5 4.07 0 0 1.76 1.995
-trap stomper 0 0 10 5 4.07 0 0 1.76 2.66
-trap stomper 0 0 15.333 5 4.07 0 0 1.76 3.325
-piece solid 0 0 300.3 44 22
-piece hammer -12 0 322.5 16 14
-piece hammer -12 0 340.7 16 14 item
-piece hammer -12 0 358.9 16 14
-piece hammer 10 0.2 314.9 6 7
-piece hammer 10 0.4 322 6 7
-piece hammer 10 0.6 329.1 6 7
-piece hammer 10 0.8 336.2 6 7
-piece hammer 10 1 343.3 6 7
-piece hammer 10 1.2 350.4 6 7
-piece solid 0 1.2 379.9 30 20
-piece solid 0 1.2 405.9 6 24
-trap ram -3 0 -8.25 6.2 3.2 0 0 2.27 0
-trap ram 3 0 -2.75 -6.2 3.2 0 0 2.27 0.62
-trap ram -3 0 2.75 6.2 3.2 0 0 2.27 1.24
-trap ram 3 0 8.25 -6.2 3.2 0 0 2.27 1.86
-piece crumbling 0 1.2 424.7 5 5 item
-piece hammer 0 1.4 431.3 8 8
-piece hammer 0 1.6 439.4 8 8
-decor bones -12 0 79.5 -75 1.6
-decor stalagmite -12 0 72 -120 2.4
-decor crystal_pink 12 0 75.5 30 1.6
-decor stalagmite 12 0 73 -90 2
-decor bones -15 0 178.5 -105 1.6
-decor stalagmite -15 0 178.5 90 1.6
-decor stalagmite 15 0 172.5 30 2
-decor stalagmite 15 0 187.5 135 2.4
-decor bones -20 0 301.5 -165 2.4
-decor stalagmite -20 0 297 -105 2.8
-decor bones 20 0 300.5 -105 2.8
-decor crystal_pink 20 0 303 -90 2
-decor bones -13 1.2 382.5 60 2
-decor bones -13 1.2 385.5 135 2.4
-decor stalagmite 13 1.2 374 75 2
-decor crystal_pink 13 1.2 386.5 165 1.6
-exit 0 1.6 447.4
+piece crumbling 0 1.2 477.9 5 5
+piece solid 0 1.2 493.4 28 18
+piece solid 0 1.2 511.4 10 10
+trap sweeper 0 0.4 0 4.6 3 0 0 3.36 0
+trap sweeper 0 1.25 0 4.6 2 0 0 -3.84 0
+piece solid 0 1.2 538.4 5 36
+trap stomper 0 0 -13 5 3.6 0 0 2.4 0
+trap stomper 0 0 -9 5 3.6 0 0 2.4 -0.5
+trap stomper 0 0 -5 5 3.6 0 0 2.4 -1
+trap stomper 0 0 -1 5 3.6 0 0 2.4 -1.5
+trap stomper 0 0 3 5 3.6 0 0 2.4 -2
+trap stomper 0 0 7 5 3.6 0 0 2.4 -2.5
+trap stomper 0 0 11 5 3.6 0 0 2.4 -3
+trap stomper 0 0 15 5 3.6 0 0 2.4 -3.5
+piece solid 0 1.2 570.4 30 20 item
+piece solid 0 1.2 596.4 4 24
+trap ram -2 0 -8.8 4.2 3.2 0 0 1.72 0
+trap ram 2 0 -4.4 -4.2 3.2 0 0 1.72 0.62
+trap ram -2 0 0 4.2 3.2 0 0 1.72 1.24
+trap ram 2 0 4.4 -4.2 3.2 0 0 1.72 1.86
+trap ram -2 0 8.8 4.2 3.2 0 0 1.72 2.48
+piece hammer 0 1.4 612.5 6 8
+piece hammer 0 1.6 620.6 6 8
+piece crumbling 0 1.6 631.4 5 5
+decor bones -12 0 91.5 -75 1.6
+decor stalagmite -12 0 84 -120 2.4
+decor crystal_pink 12 0 87.5 30 1.6
+decor stalagmite 12 0 85 -90 2
+decor bones -15 0 198 -105 1.6
+decor stalagmite -15 0 198 90 1.6
+decor stalagmite 15 0 191.5 30 2
+decor stalagmite 15 0 207 135 2.4
+decor bones -20 0 342.5 -165 2.4
+decor stalagmite -20 0 338 -105 2.8
+decor bones 20 0 342 -105 2.8
+decor crystal_pink 20 0 344.5 -90 2
+decor bones -13 1.2 423.5 60 2
+decor bones -13 1.2 427 135 2.4
+decor stalagmite 13 1.2 415 75 2
+decor crystal_pink 13 1.2 428 165 1.6
+decor stalagmite -12 1.2 492.5 30 2.4
+decor crystal_pink -12 1.2 497 -105 2
+decor stalagmite 12 1.2 492.5 -75 2.4
+decor stalagmite 12 1.2 498.5 120 2.8
+decor bones -13 1.2 571 -90 2.4
+decor stalagmite -13 1.2 567 90 2.4
+decor bones 13 1.2 572.5 15 1.6
+decor stalagmite 13 1.2 568.5 -105 2.4
+exit 0 1.6 637.9
 
-section bat_roost 3 Bat Roost
-rating 16
+section grinding_gears 3 Grinding Gears
+rating 25.3
 theme cave
-piece solid 0 0 11 24 16
-wall 2 7 28 1 16 10
-wall -2 9 40 1 16 12
-piece crumbling 0 0 52 6 6 item
-piece solid -2 0 61.3 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 0
-piece solid 2 0 70.1 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 -0.72
-piece solid -2 0 78.9 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 -1.44
-piece solid 0 0 94.4 28 18
-wall 2 7 112.4 1 16 10
-wall -2 9 124.4 1 16 12
-wall 2 11 136.4 1 16 14
-piece sliding 0 0 150.4 10 10
-piece solid 0 0 161.5 5 5
-trap wheel 0 0 0 3.2 0 0 0 7 0
-piece solid 0 0 161.5 5 5
-trap wheel 0 0 0 3.2 0.333 0 0 7 0
-piece solid 0 0 161.5 5 5
-trap wheel 0 0 0 3.2 0.667 0 0 7 0
-piece solid 0 0 180 34 24 item
-piece solid -11 1.2 178 12 8
-piece solid -11 2.4 178 6 6
-piece solid 11 1.2 178 12 8
-piece solid -1.5 0 199 6 6
-trap blink 0 0 0 0 0 0.59 0 2.75 0
-piece solid 1.5 0 209 6 6
-trap blink 0 0 0 0 0 0.59 0 2.75 -0.69
-piece solid -1.5 0 219 6 6
-trap blink 0 0 0 0 0 0.59 0 2.75 -1.38
-wall 2 7 231 1 16 10
-wall -2 9 243 1 16 12
-piece solid 0 0 256 8 8
-trap blink 0 0 0 0 0 0.65 0 2.8 0
-piece solid 0 0 266.3 5 5
-trap wheel 0 0 0 3.2 0 0 0 6.5 0
-piece solid 0 0 266.3 5 5
-trap wheel 0 0 0 3.2 0.5 0 0 6.5 0
-piece solid 2 0 274.8 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 0
-piece solid -2 0 282.8 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 -0.64
-piece solid 2 0 290.8 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 -1.28
-piece solid 0 0 306.8 30 20
-wall 2 7 325.8 1 16 10
-wall -2 9 337.8 1 16 12
-piece sliding 0 0 350.8 8 8 item
-piece crumbling 0 0 361.7 5 5
-piece solid 0 0 378.2 8 20
-trap flame -4 0.7 -6.75 8 0 0.524 0 2.1 0
-trap flame 4 0.7 -2.25 -8 0 0.524 0 2.1 0.7
-trap flame -4 0.7 2.25 8 0 0.524 0 2.1 1.4
-trap flame 4 0.7 6.75 -8 0 0.524 0 2.1 2.1
-piece solid 0 0 399.2 14 14
-trap sweeper 0 0.4 0 6.6 2 0 0 4.27 0
-piece hammer 0 0 414.8 6 8
-piece crumbling 0 0 425.4 4 4
-decor crystal_pink -10 0 12 -120 2.4
-decor bones -10 0 8.5 -90 2.4
-decor stalagmite 10 0 10 75 2
-decor bones 10 0 11 -30 2.4
-decor bones -12 0 94 -60 2
-decor stalagmite -12 0 93.5 90 2.8
-decor stalagmite 12 0 97 120 2.4
-decor stalagmite 12 0 99 -180 2
-decor stalagmite -15 0 177.5 -105 2.4
-decor bones -15 0 171 90 2.8
-decor stalagmite -15 0 187 -105 2.8
-decor crystal_pink 15 0 171.5 -120 1.6
-decor stalagmite 15 0 173.5 60 2.4
-decor stalagmite 15 0 178 165 2
-decor stalagmite -13 0 301 75 2.4
-decor stalagmite -13 0 301.5 60 1.6
-decor stalagmite 13 0 309 -105 2
-decor crystal_pink 13 0 303.5 45 2.4
-exit 0 0 431.4
-
-section magma_fields 3 Magma Fields
-rating 16.2
-theme cave
-piece crumbling -9 0 5.5 4 4
-piece crumbling -3 0 5.5 4 4
-piece crumbling 3 0 5.5 4 4
-piece crumbling 9 0 5.5 4 4
-piece crumbling -9 0 13.1 4 4
-piece crumbling -3 0 13.1 4 4
-piece crumbling 3 0 13.1 4 4
-piece crumbling -3 0 20.7 4 4
-piece crumbling 3 0 20.7 4 4
-piece crumbling 9 0 20.7 4 4
-piece crumbling -3 0 28.3 4 4
-piece crumbling 3 0 28.3 4 4
-piece crumbling 9 0 28.3 4 4
-piece crumbling 3 0 35.9 4 4
-piece crumbling 9 0 35.9 4 4
-piece solid 0 0 44.6 5 5
-trap geyser 0 -6 -4.6 1.5 11 0.42 0 2.5 0
-piece solid 0 0 53.8 5 5 item
-trap geyser 0 -6 -4.6 1.5 11 0.42 0 2.5 0.9
-piece solid 0 0 63 5 5
-trap geyser 0 -6 -4.6 1.5 11 0.42 0 2.5 1.8
-piece solid 0 0 72.2 5 5
-trap geyser 0 -6 -4.6 1.5 11 0.42 0 2.5 2.7
-piece solid 0 0 88.7 30 20
-piece crumbling -6 0 104.2 4 4
-piece crumbling 0 0 104.2 4 4
-piece crumbling 6 0 104.2 4 4
-piece crumbling -6 0 112.2 4 4
-piece crumbling 0 0 112.2 4 4
-piece crumbling 6 0 112.2 4 4
-piece crumbling -6 0 120.2 4 4
-piece crumbling 0 0 120.2 4 4
-piece crumbling -6 0 128.2 4 4
-piece crumbling 0 0 128.2 4 4
-piece crumbling -6 0 136.2 4 4
-piece crumbling 0 0 136.2 4 4
-piece hammer 0 0 146.2 8 8
-piece solid 0 0 164.2 8 20
-trap belt 0 0 0 -4.5 0 0 0 1 0
+piece solid 0 0 14 5 20
+trap saw 0 0.35 -6.75 -1.7 0 1.06 0 2.06 0
+trap saw 0 0.35 -2.25 1.7 0 1.06 0 2.06 0.45
+trap saw 0 0.35 2.25 -1.7 0 1.06 0 2.06 0.9
+trap saw 0 0.35 6.75 1.7 0 1.06 0 2.06 1.35
+piece crumbling 0 0 30.3 4 4 item
+piece solid 0 0 41.3 10 10
+trap sweeper 0 0.4 0 4.6 3 0 0 3.62 0
+trap sweeper 0 1.25 0 4.6 2 0 0 -4.18 0
+piece solid 0 0 59.3 28 18
+piece solid 0 0 82.3 5 20
+trap belt 0 0 0 0 -2 0 0 1 0
+trap saw 0 0.35 -6.75 -1.7 0 1.08 0 1.88 0
+trap saw 0 0.35 -2.25 1.7 0 1.08 0 1.88 0.45
+trap saw 0 0.35 2.25 -1.7 0 1.08 0 1.88 0.9
+trap saw 0 0.35 6.75 1.7 0 1.08 0 1.88 1.35
+piece solid 0 0 106.3 8 20
+trap belt 0 0 0 -5.5 0 0 0 1 0
 trap spikes 0 0 -3 8 3 0.4 0 2.3 0
 trap spikes 0 0 5 8 3 0.4 0 2.3 1.1
-piece solid 0 0 184.3 8 20
-trap belt 0 0 0 4.5 0 0 0 1 0
+piece solid 0 0 126.4 8 20
+trap belt 0 0 0 5.5 0 0 0 1 0
 trap spikes 0 0 -3 8 3 0.4 0 2.3 1
 trap spikes 0 0 5 8 3 0.4 0 2.3 2.1
-piece solid 0 0 211.3 36 26 item
-piece solid -10 1.2 209 10 10
-piece solid -10 2.4 209 6 6
-piece solid 10 1.2 209 10 10
-piece solid -2 0 230.5 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 0
-piece solid 2 0 238.7 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 0.9
-piece solid 0 0 246.9 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 1.8
-piece solid -2 0 255.1 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 2.7
-piece solid 0 0 271.1 5 20
-trap flame -2.5 0.7 -7.2 5 0 0.596 0 1.8 0
-trap flame 2.5 0.7 -3.6 -5 0 0.596 0 1.8 0.7
-trap flame -2.5 0.7 0 5 0 0.596 0 1.8 1.4
-trap flame 2.5 0.7 3.6 -5 0 0.596 0 1.8 2.1
-trap flame -2.5 0.7 7.2 5 0 0.596 0 1.8 2.8
-piece crumbling 2 0 287.4 4 4
-piece crumbling -2 0 295.7 4 4
-piece solid 2 0 303.9 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.51 0 2.14 0
-piece solid -2 0 312.1 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.51 0 2.14 0.9
-piece solid 2 0 320.3 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.51 0 2.14 1.8
-piece solid 0 0 336.3 5 20
-trap flame -2.5 0.7 -7.2 5 0 0.608 0 1.75 0
-trap flame 2.5 0.7 -3.6 -5 0 0.608 0 1.75 0.7
-trap flame -2.5 0.7 0 5 0 0.608 0 1.75 1.4
-trap flame 2.5 0.7 3.6 -5 0 0.608 0 1.75 2.1
-trap flame -2.5 0.7 7.2 5 0 0.608 0 1.75 2.8
-piece solid 0 0 360.3 30 20
-piece solid -2 0 377 5 5
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 2 0 386.5 5 5
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid -2 0 396 5 5
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 0 414.5 8 24
-trap laser 0 0.4 -6 8 3.744 0 0 3.86 0
-trap laser 0 1.25 0 8 3.744 0 0 3.86 1.1
-trap laser 0 0.4 6 8 3.744 0 0 3.86 2.2
-piece crumbling 3 0 432.8 4 4
-piece crumbling -2 0 441.1 4 4
-piece crumbling 1 0 449.4 4 4 item
-piece crumbling -3 0 457.7 4 4
-decor crystals -13 0 90.5 105 2.8
-decor stalagmite -13 0 94.5 30 2.8
-decor crystal_pink 13 0 94 -180 2.4
-decor crystal_pink 13 0 87 30 2.4
-decor stalagmite -16 0 211 165 2.8
-decor crystal_pink -16 0 217.5 -15 2.8
-decor crystals -16 0 220 -75 2.4
-decor stalagmite 16 0 213.5 105 2.4
-decor stalagmite 16 0 216 -120 2.4
-decor stalagmite 16 0 215.5 120 2.4
-decor crystal_pink -13 0 358.5 15 1.6
-decor crystal_pink -13 0 365 165 2.8
-decor crystal_pink 13 0 364.5 135 2
-decor stalagmite 13 0 366.5 105 2
-exit 0 0 463.7
+piece solid 0 0 154.4 6 28
+trap sweeper 0 0.4 -9 2.7 2 0 0 -3.03 0
+trap sweeper 0 0.4 0 2.7 2 0 0 3.03 0.6
+trap sweeper 0 0.4 9 2.7 2 0 0 -3.03 1.2
+piece crumbling 0 0 174.7 4 4
+piece solid 0 0 191.7 36 22 item
+piece solid 10 1.2 188 10 10
+piece solid 10 2.4 188 6 6
+piece solid -11 1.2 189 12 8
+piece solid 0 0 216.7 5 20
+trap belt 0 0 0 0 -2.96 0 0 1 0
+trap laser 0 0.4 -4 5 2 0 0 2.84 0
+trap laser 0 1.25 1 5 2 0 0 2.84 1.1
+trap laser 0 0.4 6 5 2 0 0 2.84 2.2
+piece solid 0 0 232.7 4 4
+trap wheel 0 0 0 3.2 0 0 0 5.5 0
+piece solid 0 0 232.7 4 4
+trap wheel 0 0 0 3.2 0.333 0 0 5.5 0
+piece solid 0 0 232.7 4 4
+trap wheel 0 0 0 3.2 0.667 0 0 5.5 0
+piece solid 0 0 243.7 10 10
+trap sweeper 0 0.4 0 4.6 3 0 0 -3.23 0
+trap sweeper 0 1.25 0 4.6 2 0 0 3.67 0
+piece solid 0 0 270.7 5 36
+trap stomper 0 0 -11.333 5 3.98 0 0 1.94 0
+trap stomper 0 0 -6 5 3.98 0 0 1.94 0.71
+trap stomper 0 0 -0.667 5 3.98 0 0 1.94 1.42
+trap stomper 0 0 4.667 5 3.98 0 0 1.94 2.13
+trap stomper 0 0 10 5 3.98 0 0 1.94 2.84
+trap stomper 0 0 15.333 5 3.98 0 0 1.94 3.55
+piece solid 0 0 302.7 30 20 item
+piece solid 0 0 328.7 4 24
+trap ram -2 0 -8.8 4.2 3.2 0 0 1.61 0
+trap ram 2 0 -4.4 -4.2 3.2 0 0 1.61 0.62
+trap ram -2 0 0 4.2 3.2 0 0 1.61 1.24
+trap ram 2 0 4.4 -4.2 3.2 0 0 1.61 1.86
+trap ram -2 0 8.8 4.2 3.2 0 0 1.61 2.48
+piece solid 0 0 354.7 5 20
+trap belt 0 0 0 0 -2.5 0 0 1 0
+trap saw 0 0.35 -7.2 -1.7 0 1.09 0 1.79 0
+trap saw 0 0.35 -3.6 1.7 0 1.09 0 1.79 0.45
+trap saw 0 0.35 0 -1.7 0 1.09 0 1.79 0.9
+trap saw 0 0.35 3.6 1.7 0 1.09 0 1.79 1.35
+trap saw 0 0.35 7.2 -1.7 0 1.09 0 1.79 1.8
+piece solid 0 2 372.5 8 8
+trap lift 0 0 0 3 0 0 0 4.2 0
+trap sweeper 0 0.4 0 3.6 2 0 0 -3 0
+piece solid 0 4.4 384.3 8 8
+trap lift 0 0 0 3 0 0 0 4.2 1.4
+trap sweeper 0 0.4 0 3.6 2 0 0 3 0
+piece solid 0 5.9 402.3 32 20
+piece solid 11 7.1 398 12 8
+piece solid 11 8.3 398 6 6
+piece solid 0 5.9 434.8 6 37
+trap sweeper 0 0.4 -13.5 2.7 3 0 0 -2.81 0
+trap sweeper 0 0.4 -4.5 2.7 3 0 0 2.81 0.6
+trap sweeper 0 0.4 4.5 2.7 3 0 0 -2.81 1.2
+trap sweeper 0 0.4 13.5 2.7 3 0 0 2.81 1.8
+piece hammer 0 6.1 456.9 6 7
+piece hammer 0 6.3 464 6 7
+piece hammer 0 6.5 471.1 6 7
+piece solid 0 6.5 488.6 5 20
+trap belt 0 0 0 0 -3.2 0 0 1 0
+trap laser 0 0.4 -4 5 2 0 0 2.6 0
+trap laser 0 1.25 1 5 2 0 0 2.6 1.1
+trap laser 0 0.4 6 5 2 0 0 2.6 2.2
+piece crumbling 0 6.5 504.9 4 4 item
+piece solid 0 6.5 515.9 10 10
+trap sweeper 0 0.4 0 4.6 3 0 0 3.1 0
+trap sweeper 0 1.25 0 4.6 2 0 0 -3.5 0
+decor rocks -12 0 55.5 -165 2.8
+decor lantern -12 0 62 -60 2
+decor lantern 12 0 54.5 0 2
+decor lantern 12 0 56.5 -135 2
+decor lantern -16 0 189 150 2
+decor rocks -16 0 199.5 -105 2.8
+decor rocks 16 0 196 -165 2.8
+decor lantern 16 0 185 90 2
+decor lantern -13 0 298.5 -45 2
+decor lantern -13 0 297 -30 2
+decor mine_cart 13 0 307 30 2
+decor stalagmite 13 0 308 90 1.6
+decor mine_cart -14 5.9 402.5 165 2.4
+decor mine_cart -14 5.9 403.5 90 2.4
+decor stalagmite 14 5.9 404 150 1.6
+decor stalagmite 14 5.9 397 -45 2.8
+exit 0 6.5 524.9
 
-section howling_tunnels 2 Howling Tunnels
-rating 10.8
-theme cave
-piece fan 0 0 10.5 4 12
-piece fan 0 0 27 4 12
-piece hammer 0 0 41.4 6 8
-piece solid 0 0 52.3 5 5 item
-piece solid 0 0 70.8 5 24
-trap cannon -11 0.8 -7.333 24 0 11 0.7 2 0
-trap cannon 11 0.8 0 -24 0 11 0.7 2 0.53
-trap cannon -11 0.8 7.333 24 0 11 0.7 2 1.06
-piece solid 0 0 95.8 28 18
-piece fan 0 0 114.2 5 10
-piece crumbling -2 0 125.5 4 4
-piece fan 0 0 136.9 5 10
-piece crumbling 2 0 148.2 4 4 item
-piece solid 0 0 161.2 14 14
-trap sweeper 0 0.4 0 6.6 2 0 0 4.01 0
-trap sweeper 0 1.25 0 6.6 1 0 0 -4.69 0
-piece solid 0 0 184.2 34 24 item
-piece solid -10 1.2 181 10 10
-piece solid -10 2.4 181 6 6
-piece solid 11 1.2 182 12 8
-piece solid 0 0 212.2 3 24
+section skyscraper 3 Skyscraper
+rating 42.3
+piece solid 0 1.4 6 10 10
+piece solid 5 2.8 18.8 10 10
+piece solid 0 4.2 29.6 6 6
+piece crumbling -5 5.6 38.4 6 6
+piece solid 0 7 47.2 6 6 item
+piece solid 0 9.1 56.3 5 5
+trap lift 0 0 0 3 0 0 0 3.6 0
+piece solid 0 11.5 64.9 5 5
+trap lift 0 0 0 3 0 0 0 3.6 1.3
+piece solid 0 11.5 83.4 4 24
+trap ram -2 0 -8.8 4.2 3.2 0 0 1.83 0
+trap ram 2 0 -4.4 -4.2 3.2 0 0 1.83 0.62
+trap ram -2 0 0 4.2 3.2 0 0 1.83 1.24
+trap ram 2 0 4.4 -4.2 3.2 0 0 1.83 1.86
+trap ram -2 0 8.8 4.2 3.2 0 0 1.83 2.48
+piece solid 0 12.7 107.9 28 18 item
+wall -5 19.7 125.9 1 16 10
+wall -9 21.7 137.9 1 16 12
+wall -5 23.7 149.9 1 16 14
+wall 5 19.7 125.9 1 16 10
+wall 9 21.7 137.9 1 16 12
+wall 5 23.7 149.9 1 16 14
+piece solid 0 12.7 166.9 20 16
+piece solid 0 15 181 5 5
+trap lift 0 0 0 3.4 0 0 0 3.6 0
+piece solid 0 17.6 189.6 5 5
+trap lift 0 0 0 3.4 0 0 0 3.6 1.3
+piece solid 0 17.6 208.1 3 24
 trap cannon -11 0.8 -8.8 24 0 12.6 0.82 1.28 0
 trap cannon 11 0.8 -4.4 -24 0 12.6 0.82 1.28 0.53
 trap cannon -11 0.8 0 24 0 12.6 0.82 1.28 1.06
 trap cannon 11 0.8 4.4 -24 0 12.6 0.82 1.28 1.59
 trap cannon -11 0.8 8.8 24 0 12.6 0.82 1.28 2.12
-piece fan 0 0 233.6 4 10
-piece solid 0 0 254.6 3 24
+piece solid 0 19.6 227.9 8 8
+trap lift 0 0 0 3 0 0 0 4.2 0
+trap sweeper 0 0.4 0 3.6 2 0 0 -3.24 0
+piece solid 0 22 239.7 8 8
+trap lift 0 0 0 3 0 0 0 4.2 1.4
+trap sweeper 0 0.4 0 3.6 2 0 0 3.24 0
+piece solid 0 22 249.7 4 4
+trap wheel 0 0 0 3.2 0 0 0 5.5 0
+piece solid 0 22 249.7 4 4
+trap wheel 0 0 0 3.2 0.333 0 0 5.5 0
+piece solid 0 22 249.7 4 4
+trap wheel 0 0 0 3.2 0.667 0 0 5.5 0
+piece solid 0 23 265.7 28 20 item
+piece solid -2 23.5 282.2 4.5 4.5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 2 25.5 290.8 4.5 4.5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid -2 27.5 299.6 4.5 4.5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 2 29.5 308.2 4.5 4.5
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 0 29.5 326.5 4 24
+trap ram -2 0 -8.8 4.2 3.2 0 0 1.72 0
+trap ram 2 0 -4.4 -4.2 3.2 0 0 1.72 0.62
+trap ram -2 0 0 4.2 3.2 0 0 1.72 1.24
+trap ram 2 0 4.4 -4.2 3.2 0 0 1.72 1.86
+trap ram -2 0 8.8 4.2 3.2 0 0 1.72 2.48
+piece solid 0 29.5 351.5 28 18
+piece solid 0 31.8 366.6 5 5
+trap lift 0 0 0 3.4 0 0 0 3.6 0
+piece solid 0 34.4 375.2 5 5
+trap lift 0 0 0 3.4 0 0 0 3.6 1.3
+piece solid 0 34.4 399.7 5 36
+trap stomper 0 0 -11.333 5 4.04 0 0 1.82 0
+trap stomper 0 0 -6 5 4.04 0 0 1.82 0.68
+trap stomper 0 0 -0.667 5 4.04 0 0 1.82 1.36
+trap stomper 0 0 4.667 5 4.04 0 0 1.82 2.04
+trap stomper 0 0 10 5 4.04 0 0 1.82 2.72
+trap stomper 0 0 15.333 5 4.04 0 0 1.82 3.4
+piece solid 0 35.4 431.7 30 20 item
+piece solid 0 35.4 447.9 4 4
+trap cannon -11 0.8 0 24 0 12.6 0.82 1.58 0
+piece solid 2 35.4 456.1 4 4
+trap cannon 11 0.8 0 -24 0 12.6 0.82 1.58 0.7
+piece solid 0 35.4 464.3 4 4
+trap cannon -11 0.8 0 24 0 12.6 0.82 1.58 1.4
+piece solid -2 35.4 472.5 4 4
+trap cannon 11 0.8 0 -24 0 12.6 0.82 1.58 2.1
+piece solid 0 35.4 480.7 4 4
+trap cannon -11 0.8 0 24 0 12.6 0.82 1.58 2.8
+piece solid 2 36.2 488.6 4 4
+trap blink 0 0 0 0 0 0.54 0 2.5 0
+piece solid -2 37 496.5 4 4
+trap blink 0 0 0 0 0 0.54 0 2.5 -0.64
+piece solid 2 37.8 504.4 4 4
+trap blink 0 0 0 0 0 0.54 0 2.5 -1.28
+piece solid -2 38.6 512.3 4 4
+trap blink 0 0 0 0 0 0.54 0 2.5 -1.92
+piece solid 0 38.6 527.3 28 18
+piece solid 0 40.9 541.9 4 4
+trap lift 0 0 0 3.4 0 0 0 3.6 0
+piece solid 0 43.5 549.5 4 4
+trap lift 0 0 0 3.4 0 0 0 3.6 1.3
+piece solid 0 43.5 567.5 3 24
 trap cannon -11 0.8 -9.167 24 0 13 0.85 1.1 0
 trap cannon 11 0.8 -5.5 -24 0 13 0.85 1.1 0.53
 trap cannon -11 0.8 -1.833 24 0 13 0.85 1.1 1.06
 trap cannon 11 0.8 1.833 -24 0 13 0.85 1.1 1.59
 trap cannon -11 0.8 5.5 24 0 13 0.85 1.1 2.12
 trap cannon 11 0.8 9.167 -24 0 13 0.85 1.1 2.65
-piece fan 0 0 276 4 10
-piece solid 0 0 297 4 24
-trap ram -2 0 -8.8 4.2 3.2 0 0 1.83 0
-trap ram 2 0 -4.4 -4.2 3.2 0 0 1.83 0.62
-trap ram -2 0 0 4.2 3.2 0 0 1.83 1.24
-trap ram 2 0 4.4 -4.2 3.2 0 0 1.83 1.86
-trap ram -2 0 8.8 4.2 3.2 0 0 1.83 2.48
-piece solid 0 0 323 30 20
-piece sliding 0 0 339.9 12 5
-piece sliding 0 0 349.3 12 5
-piece crumbling 0 0 358.6 5 5 item
-piece fan 0 0 371.5 5 12
-piece solid 0 0 383.8 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 0
-piece solid 0 0 392.6 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 -0.72
-piece solid 0 0 401.4 5 5
-trap blink 0 0 0 0 0 0.62 0 2.9 -1.44
-piece hammer 0 0 412.4 5 8
-decor mushrooms -12 0 101.5 30 2
-decor stalagmite -12 0 94.5 165 2.4
-decor mushrooms 12 0 94 -15 2
-decor mushrooms 12 0 97.5 -90 2.8
-decor stalagmite -15 0 177.5 120 2.8
-decor mushroom -15 0 181.5 15 2.8
-decor stalagmite -15 0 191.5 -150 2
-decor mushroom 15 0 189.5 105 2.4
-decor stalagmite 15 0 178 105 2.8
-decor mushrooms 15 0 189.5 165 2.8
-decor mushroom -13 0 329 -150 2.4
-decor mushrooms -13 0 325.5 15 2
-decor stalagmite 13 0 324 45 2
-decor mushrooms 13 0 329.5 -165 1.6
-exit 0 0 420.4
-
-section bottomless_shaft 1 Bottomless Shaft
-rating 7.5
-theme cave
-piece solid 0 0 10 22 16
-piece crumbling -2 -3 27 6 6
-piece crumbling 2 -6 39 6 6 item
-piece crumbling -2 -9 51 6 6
-piece hammer 0 -11 64 7 9
-piece solid 0 -13 82.5 28 18
-wall 2 -6 100.5 1 16 10
-wall -2 -4 112.5 1 16 12
-wall 2 -2 124.5 1 16 14
-piece sliding 0 -15 137.5 8 8
-piece solid 0 -15 155.9 8 20
-trap saw 0 0.35 -6 -3.2 0 1.03 0 2.33 0
-trap saw 0 0.35 0 3.2 0 1.03 0 2.33 0.45
-trap saw 0 0.35 6 -3.2 0 1.03 0 2.33 0.9
-piece crumbling 0 -15 172.7 5 5 item
-piece solid 0 -18 192.2 34 24 item
-piece solid 10 -16.8 189 10 10
-piece solid 10 -15.6 189 6 6
-piece solid -11 -16.8 190 12 8
-piece solid 0 -15.9 210.3 5 5
-trap lift 0 0 0 3 0 0 0 3.6 0
-piece solid 0 -13.5 218.9 5 5
-trap lift 0 0 0 3 0 0 0 3.6 1.3
-piece solid 0 -13 227.4 4 4
-trap wheel 0 0 0 3.2 0 0 0 6 0
-piece solid 0 -13 227.4 4 4
-trap wheel 0 0 0 3.2 0.333 0 0 6 0
-piece solid 0 -13 227.4 4 4
-trap wheel 0 0 0 3.2 0.667 0 0 6 0
-piece solid 0 -10.7 235.5 5 5
-trap lift 0 0 0 3.4 0 0 0 3.6 0
-piece solid 0 -8.1 244.1 5 5
-trap lift 0 0 0 3.4 0 0 0 3.6 1.3
-piece solid -2 -8.1 252.6 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 0
-piece solid 2 -8.1 260.6 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 -0.64
-piece solid -2 -8.1 268.6 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 -1.28
-piece solid 0 -8.1 276.6 4 4
-trap wheel 0 0 0 3.2 0 0 0 -5.5 0
-piece solid 0 -8.1 276.6 4 4
-trap wheel 0 0 0 3.2 0.5 0 0 -5.5 0
-piece solid 0 -8.1 294.6 5 24
-trap laser 0 0.4 -8.16 5 3.36 0 0 2.5 0
-trap laser 0 1.25 -4.08 5 3.36 0 0 2.5 1.1
-trap laser 0 0.4 0 5 3.36 0 0 2.5 2.2
-trap laser 0 1.25 4.08 5 3.36 0 0 2.5 3.3
-trap laser 0 0.4 8.16 5 3.36 0 0 2.5 4.4
-piece solid 0 -8.1 320.6 30 20
-piece hammer 0 -8.6 334.7 8 8
-piece hammer 0 -9.1 342.8 8 8
-piece crumbling 0 -10.6 354.3 5 5 item
-piece sliding 0 -13.6 366.3 7 7
-piece sliding 0 -16.6 379.3 7 7
-piece solid 0 -16.6 398.8 8 24
-trap stomper 0 0 -5.5 8 3.68 0 0 2.54 0
-trap stomper 0 0 -0.5 8 3.68 0 0 2.54 0.86
-trap stomper 0 0 4.5 8 3.68 0 0 2.54 1.72
-trap stomper 0 0 9.5 8 3.68 0 0 2.54 2.58
-piece solid 0 -19.6 425.8 30 20
-piece crumbling -2 -21.6 444 6 6
-piece crumbling 2 -23.6 455.2 6 6
-piece crumbling -2 -25.6 466.4 6 6
-decor crystals -9 0 5.5 -120 2.4
-decor crystals -9 0 7.5 135 2.8
-decor crystal_pink 9 0 7.5 -180 2.4
-decor crystals 9 0 11 0 2.4
-decor crystal_pink -12 -13 77 0 2.8
-decor crystal_pink -12 -13 87.5 -180 2.8
-decor crystals 12 -13 81.5 -150 2.4
-decor crystals 12 -13 84.5 30 2.4
-decor crystals -15 -18 189.5 135 2.4
-decor crystals -15 -18 200.5 60 2.8
-decor crystal_pink -15 -18 187.5 165 2
-decor crystals 15 -18 189.5 -60 2.4
-decor crystal_pink 15 -18 198 -60 2
-decor stalagmite 15 -18 190.5 -15 2
-decor stalagmite -13 -8.1 326.5 -135 2.4
-decor crystals -13 -8.1 315.5 45 2
-decor crystal_pink 13 -8.1 318 -75 2.4
-decor crystals 13 -8.1 326 -135 2.8
-decor crystals -13 -19.6 424.5 135 2
-decor crystal_pink -13 -19.6 420.5 135 2
-decor crystals 13 -19.6 422.5 15 2.8
-decor crystals 13 -19.6 424 -45 2.8
-exit 0 -27.6 474.4
-
-section hound_pits 1 Hound Pits
-rating 9.7
-theme cave
-piece dogs 0 0 17 16 26
-piece solid 0 0 44 8 20
-trap spikes 0 0 -8 8 3.8 0.42 0 2.4 0
-trap spikes 0 0 -4 8 3.8 0.42 0 2.4 -0.5
-trap spikes 0 0 0 8 3.8 0.42 0 2.4 -1
-trap spikes 0 0 4 8 3.8 0.42 0 2.4 -1.5
-trap spikes 0 0 8 8 3.8 0.42 0 2.4 -2
-piece solid 0 0 60.8 5 5 item
-piece solid 0 0 77.3 30 20
-piece dogs -12 0 106.5 14 30
-piece hammer -12 0 129.9 6 8
-piece crumbling 8 0 93.6 4 4
-piece crumbling 11 0 101.9 4 4 item
-piece crumbling 8 0 110.2 4 4
-piece crumbling 11 0 118.5 4 4
-piece hammer 9 0 128.9 6 8
-piece crumbling 9 0 139.3 4 4
-piece solid 0 0 156.3 44 22 item
-piece solid 0 0 181.3 5 20
-trap ice 0 0 0 0 0 0 0 1 0
-trap saw 0 0.35 -6.4 -1.7 0 1 0 2.27 0
-trap saw 0 0.35 0 1.7 0 1 0 2.27 0.8
-trap saw 0 0.35 6.4 -1.7 0 1 0 2.27 1.6
-piece solid 0 0 200.3 10 10
-trap ice 0 0 0 0 0 0 0 1 0
-trap sweeper 0 0.4 0 4.6 2 0 0 3.6 0
-piece solid 0 0 219.3 5 20
-trap spikes 0 0 -8 5 3.8 0.55 0 1.8 0
-trap spikes 0 0 -4 5 3.8 0.55 0 1.8 0.38
-trap spikes 0 0 0 5 3.8 0.55 0 1.8 -0.84
-trap spikes 0 0 4 5 3.8 0.55 0 1.8 -0.46
-trap spikes 0 0 8 5 3.8 0.55 0 1.8 -1.68
-piece solid 0 0 238.3 10 10
-trap ice 0 0 0 0 0 0 0 1 0
-trap sweeper 0 0.4 0 4.6 3 0 0 3.2 0
-piece solid 0 0 259.3 34 24
-piece solid -11 1.2 257 12 8
-piece solid -11 2.4 257 6 6
-piece solid 9 1.2 255 8 12
-piece hammer 0 0 279.9 6 8
-piece crumbling 0 0 290.5 4 4 item
-piece dogs 0 0 308.8 12 24
-piece solid 0 0 336.8 6 24
-trap ram -3 0 -7.333 6.2 3.2 0 0 2.38 0
-trap ram 3 0 0 -6.2 3.2 0 0 2.38 0.62
-trap ram -3 0 7.333 6.2 3.2 0 0 2.38 1.24
-decor stalagmite -13 0 80 150 1.6
-decor bones -13 0 78.5 150 1.6
-decor bones 13 0 75 135 2.8
-decor stalagmite 13 0 73 60 2.4
-decor stalagmite -20 0 156 -150 2.4
-decor bones -20 0 157.5 -15 2
-decor crystal_pink 20 0 154.5 -60 1.6
-decor stalagmite 20 0 162.5 -60 1.6
-decor stalagmite -15 0 263 -105 2.8
-decor bones -15 0 258 -165 1.6
-decor stalagmite -15 0 252.5 90 2
-decor bones 15 0 264 75 1.6
-decor stalagmite 15 0 255.5 60 1.6
-decor bones 15 0 259.5 -90 2
-exit 0 0 352.8
-
-section grinding_gears 3 Grinding Gears
-rating 16.5
-theme cave
-piece hammer 0 0 8.6 6 8
-piece sliding 0 0 20.2 6 6 item
-piece solid 0 0 37.2 8 20
-trap saw 0 0.35 -6 -3.2 0 1 0 2.6 0
-trap saw 0 0.35 0 3.2 0 1 0 2.6 0.45
-trap saw 0 0.35 6 -3.2 0 1 0 2.6 0.9
-piece solid 0 0 60.2 28 18
-piece solid 0 0 80.2 14 14
-trap sweeper 0 0.4 0 6.6 2 0 0 4.01 0
-trap sweeper 0 1.25 0 6.6 1 0 0 -4.69 0
-piece solid 0 0 93.5 4 4 item
-piece sliding 0 0.4 103.3 8 7
-piece sliding 0 0.8 114.6 8 7
-piece solid 0 0.8 134.1 8 24
-trap stomper 0 0 -5.5 8 3.74 0 0 2.42 0
-trap stomper 0 0 -0.5 8 3.74 0 0 2.42 0.83
-trap stomper 0 0 4.5 8 3.74 0 0 2.42 1.66
-trap stomper 0 0 9.5 8 3.74 0 0 2.42 2.49
-piece solid 0 0.8 162.1 36 24 item
-piece solid 10 2 159 10 10
-piece solid 10 3.2 159 6 6
-piece solid -10 2 159 10 10
-piece solid 0 0.8 188.1 5 20
-trap belt 0 0 0 0 -2 0 0 1 0
-trap saw 0 0.35 -6.75 -1.7 0 1.08 0 1.88 0
-trap saw 0 0.35 -2.25 1.7 0 1.08 0 1.88 0.45
-trap saw 0 0.35 2.25 -1.7 0 1.08 0 1.88 0.9
-trap saw 0 0.35 6.75 1.7 0 1.08 0 1.88 1.35
-piece solid 0 0.8 207.1 10 10
-trap sweeper 0 0.4 0 4.6 3 0 0 3.36 0
-trap sweeper 0 1.25 0 4.6 2 0 0 -3.84 0
-piece solid 0 0.8 228.1 4 24
-trap ram -2 0 -8.8 4.2 3.2 0 0 1.83 0
-trap ram 2 0 -4.4 -4.2 3.2 0 0 1.83 0.62
-trap ram -2 0 0 4.2 3.2 0 0 1.83 1.24
-trap ram 2 0 4.4 -4.2 3.2 0 0 1.83 1.86
-trap ram -2 0 8.8 4.2 3.2 0 0 1.83 2.48
-piece solid 0 0.8 254.1 8 20
-trap belt 0 0 0 -5.5 0 0 0 1 0
-trap spikes 0 0 -3 8 3 0.4 0 2.3 0
-trap spikes 0 0 5 8 3 0.4 0 2.3 1.1
-piece solid 0 0.8 274.2 8 20
-trap belt 0 0 0 5.5 0 0 0 1 0
-trap spikes 0 0 -3 8 3 0.4 0 2.3 1
-trap spikes 0 0 5 8 3 0.4 0 2.3 2.1
-piece solid 0 0.8 290.2 4 4
-trap wheel 0 0 0 3.2 0 0 0 5.5 0
-piece solid 0 0.8 290.2 4 4
-trap wheel 0 0 0 3.2 0.333 0 0 5.5 0
-piece solid 0 0.8 290.2 4 4
-trap wheel 0 0 0 3.2 0.667 0 0 5.5 0
-piece solid 0 0.8 314.2 5 36
-trap stomper 0 0 -11.333 5 3.92 0 0 2.06 0
-trap stomper 0 0 -6 5 3.92 0 0 2.06 0.74
-trap stomper 0 0 -0.667 5 3.92 0 0 2.06 1.48
-trap stomper 0 0 4.667 5 3.92 0 0 2.06 2.22
-trap stomper 0 0 10 5 3.92 0 0 2.06 2.96
-trap stomper 0 0 15.333 5 3.92 0 0 2.06 3.7
-piece solid 0 0.8 341.2 10 10
-trap sweeper 0 0.4 0 4.6 3 0 0 -3.23 0
-trap sweeper 0 1.25 0 4.6 2 0 0 3.67 0
-piece solid 0 0.8 360.2 30 20
-wall 2 7.8 379.2 1 16 10
-wall -2 9.8 391.2 1 16 12
-piece sliding 0 0.8 404.2 8 8 item
-piece fan 0 0.8 418.2 5 12
-piece hammer 0 1 428.3 8 8
-piece hammer 0 1.2 436.4 8 8
-piece hammer 0 1.4 444.5 8 8
-decor rocks -12 0 56.5 -165 2.8
-decor lantern -12 0 63 -60 2
-decor lantern 12 0 55.5 0 2
-decor lantern 12 0 57 -135 2
-decor lantern -16 0.8 159 150 2
-decor rocks -16 0.8 171 -105 2.8
-decor rocks -16 0.8 167 -165 2.8
-decor lantern 16 0.8 154.5 90 2
-decor lantern 16 0.8 169.5 75 2
-decor lantern 16 0.8 156.5 -45 2
-decor mine_cart -13 0.8 362 -105 2.4
-decor stalagmite -13 0.8 353.5 -150 2
-decor lantern 13 0.8 357 -60 2
-decor lantern 13 0.8 359.5 90 2
-exit 0 1.4 452.5
-
-section heart_of_the_mountain 3 Heart of the Mountain
-rating 26.5
-theme cave
-piece hammer 0 0.2 4.1 8 8
-piece hammer 0 0.4 12.2 8 8
-piece hammer 0 0.6 20.3 8 8
-piece crumbling 0 0.6 30.5 4 4 item
-piece solid 0 0.6 38.7 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.46 0 2.34 0
-piece solid 0 0.6 46.9 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.46 0 2.34 0.9
-piece solid 0 0.6 55.1 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.46 0 2.34 1.8
-piece solid 0 0.6 71.1 30 20
-wall 2 7.6 90.1 1 16 10
-wall -2 9.6 102.1 1 16 12
-wall 2 11.6 114.1 1 16 14
-piece sliding 0 0.6 128.1 10 10
-piece solid 0 0.6 149.1 5 24
-trap laser 0 0.4 -8.16 5 3.552 0 0 3.18 0
-trap laser 0 1.25 -4.08 5 3.552 0 0 3.18 1.1
-trap laser 0 0.4 0 5 3.552 0 0 3.18 2.2
-trap laser 0 1.25 4.08 5 3.552 0 0 3.18 3.3
-trap laser 0 0.4 8.16 5 3.552 0 0 3.18 4.4
-piece crumbling 0 0.6 167.9 5 5 item
-piece solid 0 0.6 186.4 36 24 item
-piece solid -9 1.8 182 8 12
-piece solid -9 3 182 6 6
-piece solid 9 1.8 182 8 12
-piece solid -5.5 0.6 203.7 4.5 4.5
-trap glass 0 0 0 0 0 3 0 1 0
-piece solid 0 0.6 203.7 4.5 4.5
-trap glass 0 0 0 0 1 3 0 1 0
-piece solid 5.5 0.6 203.7 4.5 4.5
-trap glass 0 0 0 0 2 3 0 1 0
-piece solid -5.5 0.6 211.2 4.5 4.5
-trap glass 0 0 0 1 0 3 0 1 0
-piece solid 0 0.6 211.2 4.5 4.5
-trap glass 0 0 0 1 1 3 0 1 0
-piece solid 5.5 0.6 211.2 4.5 4.5
-trap glass 0 0 0 1 2 3 0 1 0
-piece solid 0 0.6 235 5 36
-trap stomper 0 0 -11.333 5 3.86 0 0 2.18 0
-trap stomper 0 0 -6 5 3.86 0 0 2.18 0.77
-trap stomper 0 0 -0.667 5 3.86 0 0 2.18 1.54
-trap stomper 0 0 4.667 5 3.86 0 0 2.18 2.31
-trap stomper 0 0 10 5 3.86 0 0 2.18 3.08
-trap stomper 0 0 15.333 5 3.86 0 0 2.18 3.85
-piece solid -2 0.6 259 4 4
-trap blink 0 0 0 0 0 0.56 0 2.6 0
-piece solid 2 0.6 267 4 4
-trap blink 0 0 0 0 0 0.56 0 2.6 -0.66
-piece solid -2 0.6 275 4 4
-trap blink 0 0 0 0 0 0.56 0 2.6 -1.32
-piece solid 0 0.6 286 10 10
-trap sweeper 0 0.4 0 4.6 3 0 0 3.36 0
-trap sweeper 0 1.25 0 4.6 2 0 0 -3.84 0
-piece solid 0 0.6 305 30 20 item
-piece solid 2 0.6 321.2 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 0
-piece solid -2 0.6 329.4 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 0.9
-piece solid 2 0.6 337.6 4 4
-trap geyser 0 -6 -4.1 1.5 11 0.5 0 2.18 1.8
-piece solid 0 0.6 353.6 5 20
-trap ice 0 0 0 0 0 0 0 1 0
-trap saw 0 0.35 -6.4 -1.7 0 1 0 2.18 0
-trap saw 0 0.35 0 1.7 0 1 0 2.18 0.8
-trap saw 0 0.35 6.4 -1.7 0 1 0 2.18 1.6
-piece solid 0 0.6 379.6 3 24
-trap cannon -11 0.8 -8.8 24 0 12.6 0.82 1.28 0
-trap cannon 11 0.8 -4.4 -24 0 12.6 0.82 1.28 0.53
-trap cannon -11 0.8 0 24 0 12.6 0.82 1.28 1.06
-trap cannon 11 0.8 4.4 -24 0 12.6 0.82 1.28 1.59
-trap cannon -11 0.8 8.8 24 0 12.6 0.82 1.28 2.12
-piece solid -2 0.6 397.8 4 4
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 2 0.6 406.8 4 4
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid -2 0.6 415.8 4 4
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 0.6 431.8 5 20
-trap flame -2.5 0.7 -7.2 5 0 0.596 0 1.8 0
-trap flame 2.5 0.7 -3.6 -5 0 0.596 0 1.8 0.7
-trap flame -2.5 0.7 0 5 0 0.596 0 1.8 1.4
-trap flame 2.5 0.7 3.6 -5 0 0.596 0 1.8 2.1
-trap flame -2.5 0.7 7.2 5 0 0.596 0 1.8 2.8
-piece solid 0 0.6 458.3 36 24
-piece solid -10 1.8 455 10 10
-piece solid -10 3 455 6 6
-piece solid 9 1.8 454 8 12
-piece crumbling -3 0.6 476.6 4 4
-piece crumbling 2 0.6 484.9 4 4
-piece crumbling -1 0.6 493.2 4 4 item
-piece crumbling 3 0.6 501.5 4 4
-piece hammer 0 0.6 512.1 6 8
-piece sliding 0 0.6 523.7 6 6
-piece hammer 0 0.6 535.3 6 8
-piece sliding 0 0.6 546.9 6 6 item
-decor crystals -13 0.6 71 -90 2.8
-decor bones -13 0.6 64.5 105 2.8
-decor lantern 13 0.6 67 90 2
-decor crystals 13 0.6 71 90 1.6
-decor lantern -16 0.6 188.5 -120 2
-decor mushrooms -16 0.6 184.5 -30 1.6
-decor crystals -16 0.6 194 15 2.4
-decor lantern 16 0.6 194.5 90 2
-decor lantern 16 0.6 178 -45 2
-decor crystals 16 0.6 189.5 135 2.8
-decor crystals -13 0.6 311.5 75 2
-decor crystal_pink -13 0.6 305 -30 1.6
-decor lantern 13 0.6 302.5 0 2
-decor crystal_pink 13 0.6 311 150 2
-decor lantern -16 0.6 465 -120 2
-decor crystal_pink -16 0.6 457 -45 1.6
-decor mushrooms -16 0.6 463.5 -165 1.6
-decor crystal_pink 16 0.6 454 105 2
-decor mushrooms 16 0.6 449.5 105 2
-decor crystals 16 0.6 457.5 -150 2.8
-exit 0 0.6 553.9
-
-section skyscraper 3 Skyscraper
-rating 22.2
-piece solid 0 1.4 6 10 10
-piece solid 5 2.8 18.8 10 10
-piece solid 0 4.2 29.6 6 6
-piece crumbling -5 5.6 38.4 6 6
-piece solid 0 7 47.2 6 6 item
-piece solid 0 9.1 56.8 6 6
-trap lift 0 0 0 3 0 0 0 3.6 0
-piece solid 0 11.5 66.4 6 6
-trap lift 0 0 0 3 0 0 0 3.6 1.3
-piece solid 0 12.9 81.4 28 18 item
-wall -5 19.9 99.4 1 16 10
-wall -9 21.9 111.4 1 16 12
-wall -5 23.9 123.4 1 16 14
-wall 5 19.9 99.4 1 16 10
-wall 9 21.9 111.4 1 16 12
-wall 5 23.9 123.4 1 16 14
-piece solid 0 12.9 140.4 20 16
-piece solid 0 12.9 164.4 6 24
-trap ram -3 0 -7.333 6.2 3.2 0 0 2.6 0
-trap ram 3 0 0 -6.2 3.2 0 0 2.6 0.62
-trap ram -3 0 7.333 6.2 3.2 0 0 2.6 1.24
-piece solid 0 12.9 190.4 28 20 item
-piece solid 0 15.2 206.5 5 5
-trap lift 0 0 0 3.4 0 0 0 3.6 0
-piece solid 0 17.8 215.1 5 5
-trap lift 0 0 0 3.4 0 0 0 3.6 1.3
-piece solid 0 17.8 233.6 4 24
+piece solid 0 44.5 593.5 28 20
+piece solid -10 45.7 588 10 10
+piece solid -10 46.9 588 6 6
+wall 2 51.5 612.5 1 16 10
+wall -2 53.5 624.5 1 16 12
+piece crumbling 0 44.5 636.5 6 6
+piece solid -2 45.3 647.5 3 8
+piece solid 2 46.1 659.5 3 8
+piece solid -2 46.9 671.5 3 8
+piece solid 0 46.9 691.5 4 24
 trap ram -2 0 -8.8 4.2 3.2 0 0 1.5 0
 trap ram 2 0 -4.4 -4.2 3.2 0 0 1.5 0.62
 trap ram -2 0 0 4.2 3.2 0 0 1.5 1.24
 trap ram 2 0 4.4 -4.2 3.2 0 0 1.5 1.86
 trap ram -2 0 8.8 4.2 3.2 0 0 1.5 2.48
-piece solid 0 20.1 251.7 5 5
-trap lift 0 0 0 3.4 0 0 0 3.6 0
-piece solid 0 22.7 260.3 5 5
-trap lift 0 0 0 3.4 0 0 0 3.6 1.3
-piece solid 0 22.7 278.8 3 24
-trap cannon -11 0.8 -8.8 24 0 12.6 0.82 1.28 0
-trap cannon 11 0.8 -4.4 -24 0 12.6 0.82 1.28 0.53
-trap cannon -11 0.8 0 24 0 12.6 0.82 1.28 1.06
-trap cannon 11 0.8 4.4 -24 0 12.6 0.82 1.28 1.59
-trap cannon -11 0.8 8.8 24 0 12.6 0.82 1.28 2.12
-piece solid 0 22.7 296.8 4 4
-trap wheel 0 0 0 3.2 0 0 0 5.5 0
-piece solid 0 22.7 296.8 4 4
-trap wheel 0 0 0 3.2 0.333 0 0 5.5 0
-piece solid 0 22.7 296.8 4 4
-trap wheel 0 0 0 3.2 0.667 0 0 5.5 0
-piece solid 0 22.7 320.8 5 36
+piece solid 0 48.9 711.3 8 8
+trap lift 0 0 0 3 0 0 0 4.2 0
+trap sweeper 0 0.4 0 3.6 2 0 0 -3 0
+decor rocks -12 12.7 108.5 -150 3
+decor tree_pine -12 12.7 110.5 150 2.5
+decor rocks 12 12.7 103.5 -45 3
+decor tree_pine 12 12.7 108.5 75 2
+decor tree_round -8 12.7 171 -105 3.5
+decor rocks -8 12.7 166.5 105 2
+decor rocks 8 12.7 170.5 120 2
+decor tree_round 8 12.7 170.5 165 3.5
+decor tree_pine -12 23 268 -150 3
+decor tree_round -12 23 268 -105 3
+decor tree_round 12 23 262 105 2
+decor tree_round 12 23 260 -30 2.5
+decor rocks -12 29.5 346.5 -30 2
+decor tree_round -12 29.5 357.5 15 3.5
+decor rocks 12 29.5 348.5 135 3
+decor rocks 12 29.5 357 -180 2
+decor tree_pine -13 35.4 428.5 -30 3
+decor tree_round -13 35.4 432.5 105 2
+decor tree_pine 13 35.4 434.5 30 3
+decor tree_round 13 35.4 433.5 45 2
+decor tree_pine -12 38.6 524.5 30 2
+decor tree_pine -12 38.6 530.5 120 2.5
+decor tree_pine 12 38.6 527 0 3
+decor rocks 12 38.6 531.5 90 2
+decor tree_round -12 44.5 590.5 165 2
+decor tree_round -12 44.5 594 135 2.5
+decor tree_round 12 44.5 592 -75 3
+decor tree_pine 12 44.5 597.5 -60 3
+exit 0 50.4 719.3
+
+section grand_finale 3 Grand Tour
+rating 56.3
+piece hammer 0 0 5.1 8 10
+piece hammer 0 0 15.2 8 10
+piece sliding 0 0 28.1 7 7 item
+piece dogs 0 0 48.6 14 26
+piece solid 2 0 67.8 4.5 4.5
+trap blink 0 0 0 0 0 0.56 0 2.6 0
+piece solid -2 0 76.2 4.5 4.5
+trap blink 0 0 0 0 0 0.56 0 2.6 -0.66
+piece solid 2 0 84.6 4.5 4.5
+trap blink 0 0 0 0 0 0.56 0 2.6 -1.32
+piece solid 0 0 100.8 32 20
+piece solid -10 1.2 96 10 10
+piece solid -10 2.4 96 6 6
+piece solid 11 1.2 97 12 8
+piece solid -2.8 0 116 4.5 4.5
+trap glass 0 0 0 0 0 2 0 1 0
+piece solid 2.8 0 116 4.5 4.5
+trap glass 0 0 0 0 1 2 0 1 0
+piece solid -2.8 0 123.6 4.5 4.5
+trap glass 0 0 0 1 0 2 0 1 0
+piece solid 2.8 0 123.6 4.5 4.5
+trap glass 0 0 0 1 1 2 0 1 0
+piece solid -2.8 0 131 4.5 4.5
+trap glass 0 0 0 2 0 2 0 1 0
+piece solid 2.8 0 131 4.5 4.5
+trap glass 0 0 0 2 1 2 0 1 0
+piece solid -2 0 139.5 4 4
+trap bounce 0 0 0 14 0 0 0 1 0
+piece solid 2 0 148.5 4 4
+trap bounce 0 0 0 14 0 0 0 1 0
+piece solid -2 0 157.5 4 4
+trap bounce 0 0 0 14 0 0 0 1 0
+piece solid 0 0 182.5 10 36
+trap boulder -3.2 1.3 18 0 -32 9.4 1.455 2.25 0
+trap boulder 0 1.3 18 0 -32 9.4 1.455 2.25 0.8
+trap boulder 3.2 1.3 18 0 -32 9.4 1.455 2.25 1.6
+piece solid 0 0 213.5 30 18 item
+piece solid 0 0 236.5 5 20
+trap saw 0 0.35 -6.75 -1.7 0 1.09 0 1.79 0
+trap saw 0 0.35 -2.25 1.7 0 1.09 0 1.79 0.45
+trap saw 0 0.35 2.25 -1.7 0 1.09 0 1.79 0.9
+trap saw 0 0.35 6.75 1.7 0 1.09 0 1.79 1.35
+piece solid 0 0 262.5 5 24
+trap flame -2.5 0.7 -8 2.5 0 0.64 0 2.04 0
+trap flame 2.5 0.7 -8 -2.5 0 0.64 0 2.04 0
+trap flame -2.5 0.7 0 2.5 0 0.64 0 2.04 0.9
+trap flame 2.5 0.7 0 -2.5 0 0.64 0 2.04 0.9
+trap flame -2.5 0.7 8 2.5 0 0.64 0 2.04 1.8
+trap flame 2.5 0.7 8 -2.5 0 0.64 0 2.04 1.8
+piece solid 0 0 289.5 34 22 item
+piece solid 10 1.2 286 10 10
+piece solid 10 2.4 286 6 6
+piece solid -11 1.2 286 12 8
+piece fan 0 0 309.9 4 10
+piece fan 0 0 324.3 4 10
+piece solid 0 0 345.3 3 24
+trap cannon -11 0.8 -8.8 24 0 12.8 0.835 1.19 0
+trap cannon 11 0.8 -4.4 -24 0 12.8 0.835 1.19 0.53
+trap cannon -11 0.8 0 24 0 12.8 0.835 1.19 1.06
+trap cannon 11 0.8 4.4 -24 0 12.8 0.835 1.19 1.59
+trap cannon -11 0.8 8.8 24 0 12.8 0.835 1.19 2.12
+piece solid 2 0 363.3 4 4
+trap blink 0 0 0 0 0 0.53 0 2.45 0
+piece solid -2 0 371.3 4 4
+trap blink 0 0 0 0 0 0.53 0 2.45 -0.63
+piece solid 2 0 379.3 4 4
+trap blink 0 0 0 0 0 0.53 0 2.45 -1.26
+piece solid 0 0 403.3 5 36
+trap stomper 0 0 -13 5 3.6 0 0 2.48 0
+trap stomper 0 0 -9 5 3.6 0 0 2.48 -0.5
+trap stomper 0 0 -5 5 3.6 0 0 2.48 -1
+trap stomper 0 0 -1 5 3.6 0 0 2.48 -1.5
+trap stomper 0 0 3 5 3.6 0 0 2.48 -2
+trap stomper 0 0 7 5 3.6 0 0 2.48 -2.5
+trap stomper 0 0 11 5 3.6 0 0 2.48 -3
+trap stomper 0 0 15 5 3.6 0 0 2.48 -3.5
+piece solid 0 0 435.3 30 20 item
+wall 2 7 454.3 1 16 10
+wall -2 9 466.3 1 16 12
+piece sliding 0 0 478.8 7 7
+piece solid 0 0 496.3 5 20
+trap ice 0 0 0 0 0 0 0 1 0
+trap saw 0 0.35 -6.4 -1.7 0 1 0 2.09 0
+trap saw 0 0.35 0 1.7 0 1 0 2.09 0.8
+trap saw 0 0.35 6.4 -1.7 0 1 0 2.09 1.6
+piece solid 0 0 515.3 10 10
+trap ice 0 0 0 0 0 0 0 1 0
+trap sweeper 0 0.4 0 4.6 3 0 0 3.2 0
+piece solid -2 0 526.5 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.51 0 2.14 0
+piece solid 2 0 534.7 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.51 0 2.14 0.9
+piece solid 0 0 542.9 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.51 0 2.14 1.8
+piece solid -2 0 551.1 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.51 0 2.14 2.7
+piece solid 0 0 568.1 34 22 item
+piece solid 9 1.2 563 8 12
+piece solid 9 2.4 563 6 6
+piece solid -11 1.2 565 12 8
+piece solid 0 2.2 585.2 5 5
+trap lift 0 0 0 3.2 0 0 0 3.6 0
+piece solid 0 4.7 593.8 5 5
+trap lift 0 0 0 3.2 0 0 0 3.6 1.3
+piece solid 0 4.7 612.3 5 24
+trap laser 0 0.4 -8.16 5 3.36 0 0 2.5 0
+trap laser 0 1.25 -4.08 5 3.36 0 0 2.5 1.1
+trap laser 0 0.4 0 5 3.36 0 0 2.5 2.2
+trap laser 0 1.25 4.08 5 3.36 0 0 2.5 3.3
+trap laser 0 0.4 8.16 5 3.36 0 0 2.5 4.4
+piece solid 0 4.7 630.3 4 4
+trap wheel 0 0 0 3.2 0 0 0 -5.5 0
+piece solid 0 4.7 630.3 4 4
+trap wheel 0 0 0 3.2 0.5 0 0 -5.5 0
+piece solid 0 4.7 654.3 5 36
+trap stomper 0 0 -11.333 5 4.04 0 0 1.82 0
+trap stomper 0 0 -6 5 4.04 0 0 1.82 0.68
+trap stomper 0 0 -0.667 5 4.04 0 0 1.82 1.36
+trap stomper 0 0 4.667 5 4.04 0 0 1.82 2.04
+trap stomper 0 0 10 5 4.04 0 0 1.82 2.72
+trap stomper 0 0 15.333 5 4.04 0 0 1.82 3.4
+piece solid 0 4.7 681.3 10 10
+trap sweeper 0 0.4 0 4.6 3 0 0 3.23 0
+trap sweeper 0 1.25 0 4.6 2 0 0 -3.67 0
+piece solid 0 4.7 700.3 30 20 item
+piece solid 0 4.7 724.3 5 20
+trap belt 0 0 0 0 -3.08 0 0 1 0
+trap laser 0 0.4 -4 5 2 0 0 2.72 0
+trap laser 0 1.25 1 5 2 0 0 2.72 1.1
+trap laser 0 0.4 6 5 2 0 0 2.72 2.2
+piece solid 0 4.7 750.3 4 24
+trap ram -2 0 -8.8 4.2 3.2 0 0 1.61 0
+trap ram 2 0 -4.4 -4.2 3.2 0 0 1.61 0.62
+trap ram -2 0 0 4.2 3.2 0 0 1.61 1.24
+trap ram 2 0 4.4 -4.2 3.2 0 0 1.61 1.86
+trap ram -2 0 8.8 4.2 3.2 0 0 1.61 2.48
+piece solid 0 4.7 775.3 28 18
+piece crumbling -3 4.7 790.6 4 4
+piece crumbling 3 4.7 798.9 4 4
+piece crumbling -3 4.7 807.2 4 4
+piece solid 0 4.7 823.2 5 20
+trap flame -2.5 0.7 -7.2 5 0 0.608 0 1.75 0
+trap flame 2.5 0.7 -3.6 -5 0 0.608 0 1.75 0.7
+trap flame -2.5 0.7 0 5 0 0.608 0 1.75 1.4
+trap flame 2.5 0.7 3.6 -5 0 0.608 0 1.75 2.1
+trap flame -2.5 0.7 7.2 5 0 0.608 0 1.75 2.8
+piece solid 0 4.7 851.2 6 28
+trap sweeper 0 0.4 -9 2.7 3 0 0 -2.81 0
+trap sweeper 0 0.4 0 2.7 3 0 0 2.81 0.6
+trap sweeper 0 0.4 9 2.7 3 0 0 -2.81 1.2
+decor tree_pine -14 0 101 -90 3.5
+decor rocks -14 0 106 15 2
+decor rocks 14 0 96 0 3
+decor rocks 14 0 96 -90 3
+decor tree_pine -13 0 209 45 2
+decor tree_pine -13 0 211 -15 3
+decor rocks 13 0 219 120 3
+decor tree_round 13 0 213 135 3
+decor tree_round -15 0 285 30 3.5
+decor tree_round -15 0 291.5 -135 3.5
+decor tree_round 15 0 294.5 135 3.5
+decor rocks 15 0 294.5 90 2
+decor rocks -13 0 440 30 3
+decor tree_round -13 0 437 -105 2.5
+decor tree_round 13 0 436.5 -30 3
+decor tree_pine 13 0 439 -105 2.5
+decor rocks -15 0 567.5 -60 2
+decor tree_round -15 0 569.5 -45 3
+decor rocks 15 0 563.5 150 2
+decor tree_pine 15 0 566.5 -30 2.5
+decor rocks -13 4.7 703.5 15 2
+decor tree_pine -13 4.7 705 60 3
+decor tree_round 13 4.7 694.5 -180 2
+decor tree_round 13 4.7 698 60 2
+decor tree_pine -12 4.7 774.5 135 2.5
+decor tree_round -12 4.7 776.5 -120 2.5
+decor tree_round 12 4.7 772 165 3.5
+decor rocks 12 4.7 779 -30 2
+exit 0 4.7 869.2
+
+section heart_of_the_mountain 3 Heart of the Mountain
+rating 90
+theme cave
+piece hammer 0 0.2 3.6 6 7
+piece hammer 0 0.4 10.7 6 7
+piece hammer 0 0.6 17.8 6 7
+piece solid 0 0.6 37.3 3 24
+trap cannon -11 0.8 -9.167 24 0 12.9 0.842 1.145 0
+trap cannon 11 0.8 -5.5 -24 0 12.9 0.842 1.145 0.53
+trap cannon -11 0.8 -1.833 24 0 12.9 0.842 1.145 1.06
+trap cannon 11 0.8 1.833 -24 0 12.9 0.842 1.145 1.59
+trap cannon -11 0.8 5.5 24 0 12.9 0.842 1.145 2.12
+trap cannon 11 0.8 9.167 -24 0 12.9 0.842 1.145 2.65
+piece solid -2 0.6 55.3 4 4
+trap blink 0 0 0 0 0 0.53 0 2.45 0
+piece solid 2 0.6 63.3 4 4
+trap blink 0 0 0 0 0 0.53 0 2.45 -0.63
+piece solid -2 0.6 71.3 4 4
+trap blink 0 0 0 0 0 0.53 0 2.45 -1.26
+piece solid 0 0.6 86.3 28 18 item
+piece solid 0 0.6 117.3 5 36
 trap stomper 0 0 -11.714 5 4.1 0 0 1.7 0
 trap stomper 0 0 -7.143 5 4.1 0 0 1.7 0.65
 trap stomper 0 0 -2.571 5 4.1 0 0 1.7 1.3
@@ -1043,448 +1738,200 @@ trap stomper 0 0 2 5 4.1 0 0 1.7 1.95
 trap stomper 0 0 6.571 5 4.1 0 0 1.7 2.6
 trap stomper 0 0 11.143 5 4.1 0 0 1.7 3.25
 trap stomper 0 0 15.714 5 4.1 0 0 1.7 3.9
-piece solid 0 22.7 352.8 28 20
-piece hammer 0 22.7 373 8 12
-piece solid 4 17.7 390.5 8 8 item
-piece solid 0 9.7 418 44 30
-piece solid -11 10.9 418 12 8
-piece solid -11 12.1 418 6 6
-piece solid 12 10.9 418 10 10
-piece crumbling -3 9.2 440.3 5 5
-piece crumbling 0 8.7 450.1 5 5 item
-piece crumbling 3 8.2 459.9 5 5
-piece crumbling 0 7.7 469.7 5 5
-piece crumbling -3 7.2 479.5 5 5
-decor rocks -12 12.9 82 -150 3
-decor tree_pine -12 12.9 84 150 2.5
-decor rocks 12 12.9 77 -45 3
-decor tree_pine 12 12.9 82 75 2
-decor tree_round -8 12.9 144.5 -105 3.5
-decor rocks -8 12.9 140 105 2
-decor rocks 8 12.9 144 120 2
-decor tree_round 8 12.9 144 165 3.5
-decor tree_pine -12 12.9 192.5 -150 3
-decor tree_round -12 12.9 192.5 -105 3
-decor tree_round 12 12.9 186.5 105 2
-decor tree_round 12 12.9 185 -30 2.5
-decor rocks -12 22.7 346.5 -30 2
-decor tree_round -12 22.7 359.5 15 3.5
-decor rocks 12 22.7 349.5 135 3
-decor rocks 12 22.7 359 -180 2
-decor tree_pine -20 9.7 413 -30 3
-decor tree_round -20 9.7 419.5 105 2
-decor tree_pine 20 9.7 422.5 30 3
-decor tree_round 20 9.7 421 45 2
-exit 0 4.2 488
-
-section leap_of_faith 2 Leap of Faith
-rating 12.2
-piece solid 0 1 11 20 18
-piece solid 0 -9 37.5 20 18
-piece solid -3 -9 53.7 6 6
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 -9 64.5 6 6 item
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 3 -9 75.3 6 6
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 -9 93.3 24 20
-wall 2 -2 112.3 1 16 10
-wall -2 0 124.3 1 16 12
-wall 2 2 136.3 1 16 14
-piece solid 0 -12 157.3 24 24
-piece solid 0 -9.9 175.9 6 6
-trap lift 0 0 0 3 0 0 0 3.6 0
-piece solid 0 -7.5 185.5 6 6
-trap lift 0 0 0 3 0 0 0 3.6 1.3
-piece solid 0 -7.5 194.6 5 5
-trap wheel 0 0 0 3.2 0 0 0 7 0
-piece solid 0 -7.5 194.6 5 5
-trap wheel 0 0 0 3.2 0.333 0 0 7 0
-piece solid 0 -7.5 194.6 5 5
-trap wheel 0 0 0 3.2 0.667 0 0 7 0
-piece solid 0 -7.5 211.1 24 20
-piece solid -5 -13.5 232.6 8 8 item
-piece solid 0 -19.5 254.1 24 20 item
-piece solid -5.5 -19.5 269.4 4.5 4.5
-trap glass 0 0 0 0 0 3 0 1 0
-piece solid 0 -19.5 269.4 4.5 4.5
-trap glass 0 0 0 0 1 3 0 1 0
-piece solid 5.5 -19.5 269.4 4.5 4.5
-trap glass 0 0 0 0 2 3 0 1 0
-piece solid -5.5 -19.5 276.8 4.5 4.5
-trap glass 0 0 0 1 0 3 0 1 0
-piece solid 0 -19.5 276.8 4.5 4.5
-trap glass 0 0 0 1 1 3 0 1 0
-piece solid 5.5 -19.5 276.8 4.5 4.5
-trap glass 0 0 0 1 2 3 0 1 0
-piece solid -5.5 -19.5 284.4 4.5 4.5
-trap glass 0 0 0 2 0 3 0 1 0
-piece solid 0 -19.5 284.4 4.5 4.5
-trap glass 0 0 0 2 1 3 0 1 0
-piece solid 5.5 -19.5 284.4 4.5 4.5
-trap glass 0 0 0 2 2 3 0 1 0
-piece solid -2 -19.5 293.3 5 5
-trap bounce 0 0 0 14.5 0 0 0 1 0
-piece solid 2 -19.5 303.3 5 5
-trap bounce 0 0 0 14.5 0 0 0 1 0
-piece solid -2 -19.5 313.3 5 5
-trap bounce 0 0 0 14.5 0 0 0 1 0
-piece solid 2 -20 322.4 5 5
-trap blink 0 0 0 0 0 0.56 0 2.6 0
-piece solid -2 -20.5 331.5 5 5
-trap blink 0 0 0 0 0 0.56 0 2.6 -0.66
-piece solid 2 -21 340.6 5 5
-trap blink 0 0 0 0 0 0.56 0 2.6 -1.32
-piece solid 2 -21 349.8 5 5
-trap bounce 0 0 0 14.5 0 0 0 1 0
-piece solid -2 -21 359.8 5 5
-trap bounce 0 0 0 14.5 0 0 0 1 0
-piece solid 0 -24 381.3 30 26
-piece solid 9 -22.8 378 8 12
-piece solid 9 -21.6 378 6 6
-piece crumbling -10.5 -24 400.3 5 5
-piece crumbling -3.5 -24 400.3 5 5
-piece crumbling 3.5 -24 400.3 5 5
-piece crumbling 10.5 -24 400.3 5 5
-piece crumbling -10.5 -24 409.2 5 5
-piece crumbling -3.5 -24 409.2 5 5
-piece crumbling 3.5 -24 409.2 5 5
-piece crumbling 10.5 -24 409.2 5 5
-piece crumbling -10.5 -24 418.1 5 5
-piece crumbling -3.5 -24 418.1 5 5
-piece crumbling 3.5 -24 418.1 5 5
-piece crumbling 10.5 -24 418.1 5 5
-piece crumbling -3.5 -24 427 5 5
-piece crumbling 3.5 -24 427 5 5
-piece crumbling 10.5 -24 427 5 5
-piece crumbling -10.5 -24 435.9 5 5
-piece crumbling -3.5 -24 435.9 5 5
-piece crumbling 3.5 -24 435.9 5 5
-wall -6 -17 447.4 1 16 10
-wall -10 -15 459.4 1 16 12
-wall 6 -17 447.4 1 16 10
-wall 10 -15 459.4 1 16 12
-piece solid 0 -30 481.4 30 24
-piece solid 5 -37 505.4 8 8 item
-piece solid 0 -44 531.4 36 28
-piece solid -9 -42.8 529 8 12
-piece solid -9 -41.6 529 6 6
-piece solid 10 -42.8 530 10 10
-piece hammer 0 -46 555.9 8 10
-piece hammer 0 -48 571.4 8 10
-decor tree_pine -8 1 6 120 2
-decor rocks -8 1 11 0 2
-decor tree_round 8 1 14 -135 3
-decor rocks 8 1 12 0 2
-decor rocks -8 -9 39 -165 3
-decor tree_round -8 -9 32.5 60 3.5
-decor tree_round 8 -9 41.5 -105 2.5
-decor rocks 8 -9 39 15 2
-decor tree_round -10 -9 87 75 3.5
-decor tree_round -10 -9 93.5 -75 3.5
-decor tree_round 10 -9 87 75 2
-decor tree_round 10 -9 89 -165 2
-decor tree_round -10 -12 165.5 -30 3.5
-decor rocks -10 -12 161 60 3
-decor tree_round 10 -12 159 -105 3
-decor tree_round 10 -12 163 75 3.5
-decor tree_round -10 -7.5 207.5 -75 3.5
-decor tree_pine -10 -7.5 212.5 -90 2
-decor tree_round 10 -7.5 205 90 3.5
-decor tree_round 10 -7.5 211 -150 2.5
-decor tree_round -10 -19.5 255.5 -60 2.5
-decor rocks -10 -19.5 254 0 3
-decor tree_pine 10 -19.5 255 135 2.5
-decor rocks 10 -19.5 252.5 -105 2
-decor tree_round -13 -24 378.5 -105 3
-decor tree_pine -13 -24 378 30 3.5
-decor tree_pine 13 -24 381 135 2.5
-decor tree_pine 13 -24 384.5 -150 2
-decor tree_pine -13 -30 473 30 3
-decor tree_round -13 -30 486.5 -105 3.5
-decor tree_pine 13 -30 482 -45 3.5
-decor rocks 13 -30 481 -30 2
-decor tree_pine -16 -44 526 150 2
-decor tree_round -16 -44 522.5 135 3.5
-decor tree_round 16 -44 530 -75 2.5
-decor tree_round 16 -44 533.5 -75 2
-exit 0 -55 584.4
-
-section clockwork 1 Clockwork
-rating 10.3
-piece sliding 0 0 8.6 8 8
-piece hammer 0 0 22.2 8 10
-piece sliding 0 0.4 35.8 8 8 item
-piece hammer 0 0.4 49.4 8 10
-piece solid 0 0.4 65.4 14 14
-trap sweeper 0 0.4 0 6.6 2 0 0 4.4 0
-piece solid 0 0.4 91.4 40 30
-piece solid 11 1.6 91 12 8
-piece solid 11 2.8 91 6 6
-piece solid -10 1.6 91 10 10
-piece sliding -12 0.4 115.4 8 8
-piece sliding -12 0.4 128.4 8 8 item
-piece sliding -12 0.4 141.4 8 8
-piece sliding -12 0.4 154.4 8 8
-piece hammer 12 0.4 112.5 12 12
-piece hammer 12 0.4 124.6 12 12 item
-piece hammer 12 0.4 136.7 12 12
-piece hammer 12 0.4 148.8 12 12
-piece solid 0 0.4 177.4 46 30 item
-piece solid -14 1.6 176 8 12
-piece solid -14 2.8 176 6 6
-piece solid 14 1.6 176 8 12
-piece solid 0 0.4 206.4 8 20
-trap saw 0 0.35 -6 -3.2 0 1.02 0 2.42 0
-trap saw 0 0.35 0 3.2 0 1.02 0 2.42 0.45
-trap saw 0 0.35 6 -3.2 0 1.02 0 2.42 0.9
-piece solid 0 0.4 232.4 6 24
-trap ram -3 0 -8.25 6.2 3.2 0 0 2.38 0
-trap ram 3 0 -2.75 -6.2 3.2 0 0 2.38 0.62
-trap ram -3 0 2.75 6.2 3.2 0 0 2.38 1.24
-trap ram 3 0 8.25 -6.2 3.2 0 0 2.38 1.86
-piece solid 0 0.4 258.4 30 20 item
-piece solid 0 0.4 277.4 10 10
-trap sweeper 0 0.4 0 4.6 2 0 0 3.75 0
-trap sweeper 0 1.25 0 4.6 1 0 0 -4.35 0
-piece solid 0 0.4 288.4 4 4
-trap wheel 0 0 0 3.2 0 0 0 6.5 0
-piece solid 0 0.4 288.4 4 4
-trap wheel 0 0 0 3.2 0.333 0 0 6.5 0
-piece solid 0 0.4 288.4 4 4
-trap wheel 0 0 0 3.2 0.667 0 0 6.5 0
-piece solid 0 0.4 299.4 10 10
-trap sweeper 0 0.4 0 4.6 3 0 0 -3.36 0
-trap sweeper 0 1.25 0 4.6 2 0 0 3.84 0
-piece solid 0 0.4 320.4 5 24
-trap stomper 0 0 -5.5 5 3.98 0 0 1.94 0
-trap stomper 0 0 -0.5 5 3.98 0 0 1.94 0.71
-trap stomper 0 0 4.5 5 3.98 0 0 1.94 1.42
-trap stomper 0 0 9.5 5 3.98 0 0 1.94 2.13
-piece solid 0 0.4 341.4 10 10
+piece solid 0 0.6 144.3 10 10
 trap sweeper 0 0.4 0 4.6 3 0 0 3.1 0
 trap sweeper 0 1.25 0 4.6 2 0 0 -3.5 0
-piece solid 0 0.4 362.9 36 24
-wall -7 7.4 383.9 1 16 10
-wall -11 9.4 395.9 1 16 12
-wall 7 7.4 383.9 1 16 10
-wall 11 9.4 395.9 1 16 12
-piece solid 0 0.4 415.9 30 22
-piece crumbling -3 0.4 433.8 5 5
-piece crumbling 0 0.4 443.2 5 5 item
-piece crumbling 3 0.4 452.6 5 5
-piece crumbling 0 0.4 462 5 5
-piece hammer 0 0.4 473.9 8 10
-decor rocks -18 0.4 86.5 -180 3
-decor tree_round -18 0.4 85 135 3
-decor rocks 18 0.4 79.5 90 3
-decor rocks 18 0.4 79.5 45 2
-decor tree_pine -21 0.4 175 -90 2
-decor tree_round -21 0.4 179.5 90 2.5
-decor rocks 21 0.4 186 -15 3
-decor rocks 21 0.4 186.5 -120 3
-decor rocks -13 0.4 253 120 2
-decor tree_round -13 0.4 260.5 -60 3.5
-decor tree_round 13 0.4 256.5 -105 3
-decor tree_round 13 0.4 258.5 45 2.5
-decor rocks -16 0.4 362.5 135 3
-decor tree_round -16 0.4 355 -105 3.5
-decor tree_round 16 0.4 362 90 2.5
-decor rocks 16 0.4 366 -15 3
-decor tree_round -13 0.4 417 0 3.5
-decor tree_round -13 0.4 414.5 -105 3.5
-decor tree_round 13 0.4 410.5 15 3
-decor rocks 13 0.4 421 30 3
-exit 0 0.4 482.9
-
-section dog_park 2 Dog Park
-rating 12.7
-piece solid 0 0 18 44 30
-piece solid 11 1.2 18 12 8
-piece solid 11 2.4 18 6 6
-piece solid -13 1.2 17 8 12
-piece dogs 0 0 60 36 46
-piece crumbling 24 0 40.4 6 6
-piece crumbling 24 0 50.8 6 6 item
-piece crumbling 24 0 61.2 6 6
-piece crumbling 24 0 71.6 6 6
-wall -20 7 42 1 16 10
-wall -24 9 54 1 16 12
-wall -20 11 66 1 16 14
-wall -24 13 78 1 16 16
-piece solid 0 0 102 50 32
-piece solid 16 1.2 102 8 12
-piece solid 16 2.4 102 6 6
-piece solid -15 1.2 103 10 10
-piece sliding 0 0 127.5 12 10 item
-piece solid -3 0 139.7 6 6
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 3 0 150.2 6 6
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid -3 0 160.7 6 6
-trap bounce 0 0 0 14 0 0 0 1 0
-piece dogs 0 -1 183.2 22 30
-piece solid 0 -1 214.2 40 26 item
-piece solid 10 0.2 212 10 10
-piece solid 10 1.4 212 6 6
-piece solid -10 0.2 212 10 10
-piece solid 0 -1 243.2 4 24
-trap ram -2 0 -8.8 4.2 3.2 0 0 1.83 0
-trap ram 2 0 -4.4 -4.2 3.2 0 0 1.83 0.62
-trap ram -2 0 0 4.2 3.2 0 0 1.83 1.24
-trap ram 2 0 4.4 -4.2 3.2 0 0 1.83 1.86
-trap ram -2 0 8.8 4.2 3.2 0 0 1.83 2.48
-piece solid 0 -1 271.2 5 24
-trap laser 0 0.4 -8.16 5 3.408 0 0 2.67 0
-trap laser 0 1.25 -4.08 5 3.408 0 0 2.67 1.1
-trap laser 0 0.4 0 5 3.408 0 0 2.67 2.2
-trap laser 0 1.25 4.08 5 3.408 0 0 2.67 3.3
-trap laser 0 0.4 8.16 5 3.408 0 0 2.67 4.4
-piece solid 0 -1 297.2 5 20
-trap spikes 0 0 -8 5 3.8 0.537 0 1.86 0
-trap spikes 0 0 -4 5 3.8 0.537 0 1.86 0.372
-trap spikes 0 0 0 5 3.8 0.537 0 1.86 -0.856
-trap spikes 0 0 4 5 3.8 0.537 0 1.86 -0.484
-trap spikes 0 0 8 5 3.8 0.537 0 1.86 -1.712
-piece solid 0 -1 323.2 3 24
-trap cannon -11 0.8 -8.25 24 0 12.2 0.79 1.46 0
-trap cannon 11 0.8 -2.75 -24 0 12.2 0.79 1.46 0.53
-trap cannon -11 0.8 2.75 24 0 12.2 0.79 1.46 1.06
-trap cannon 11 0.8 8.25 -24 0 12.2 0.79 1.46 1.59
-piece solid 0 -1 344.2 10 10
-trap sweeper 0 0.4 0 4.6 3 0 0 3.36 0
-trap sweeper 0 1.25 0 4.6 2 0 0 -3.84 0
-piece solid 0 -1 367.2 40 26
-piece crumbling -3 -1 387.1 5 5
-piece crumbling 0 -1 396.5 5 5 item
-piece crumbling 3 -1 405.9 5 5
-piece crumbling 0 -1 415.3 5 5
-decor rocks -20 0 16 -15 3
-decor tree_round -20 0 18 -120 2
-decor tree_round 20 0 18 -105 3
-decor tree_pine 20 0 19 45 2.5
-decor tree_pine -23 0 96 -135 3
-decor tree_round -23 0 94.5 105 3.5
-decor rocks 23 0 110.5 165 3
-decor tree_round 23 0 96 150 3.5
-decor tree_pine -18 -1 223 -120 2.5
-decor tree_pine -18 -1 224 -90 2.5
-decor tree_round 18 -1 220.5 105 3
-decor rocks 18 -1 213.5 120 3
-decor rocks -18 -1 376.5 150 2
-decor tree_round -18 -1 362.5 165 2
-decor tree_round 18 -1 362.5 -30 2.5
-decor rocks 18 -1 360 -135 2
-exit 0 -1 421.8
-
-section grand_finale 3 Grand Tour
-rating 23
-piece hammer 0 0 16 22 26
-piece sliding 0 0 38 12 10
-piece sliding 0 0.5 52 12 10 item
-piece sliding 0 1 66 12 10
-piece solid 0 1 89 40 28 item
-piece solid -10 2.2 88 10 10
-piece solid -10 3.4 88 6 6
-piece solid 11 2.2 89 12 8
-wall -8 8 112 1 16 10
-wall -12 10 124 1 16 12
-wall -8 12 136 1 16 14
-wall -12 14 148 1 16 16
-wall 8 8 112 1 16 10
-wall 12 10 124 1 16 12
-wall 8 12 136 1 16 14
-wall 12 14 148 1 16 16
-piece fan 0 1 174 18 34
-piece crumbling -12 1 197.5 6 6
-piece crumbling -4 1 197.5 6 6
-piece crumbling 4 1 197.5 6 6
-piece crumbling 12 1 197.5 6 6
-piece crumbling -12 1 206 6 6
-piece crumbling -4 1 206 6 6
-piece crumbling -12 1 214.5 6 6
-piece crumbling -4 1 214.5 6 6
-piece crumbling 4 1 214.5 6 6
-piece crumbling 12 1 214.5 6 6
-piece crumbling -12 1 223 6 6
-piece crumbling -4 1 223 6 6
-piece crumbling 4 1 223 6 6
-piece crumbling -12 1 231.5 6 6
-piece crumbling -4 1 231.5 6 6
-piece crumbling 4 1 231.5 6 6
-piece crumbling 12 1 231.5 6 6
-piece crumbling -12 1 240 6 6
-piece crumbling -4 1 240 6 6
-piece crumbling 4 1 240 6 6
-piece crumbling 12 1 240 6 6
-piece hammer 0 1.5 295.5 26 30
-wall -6 8.5 319.5 1 16 10
-wall -10 10.5 331.5 1 16 12
-wall 6 8.5 319.5 1 16 10
-wall 10 10.5 331.5 1 16 12
-piece solid 0 1.5 352.5 40 24
-piece dogs 0.5 1.5 388.5 30 40
-piece sliding 0.5 1.5 253.5 12 12 item
-piece sliding 3 1.5 270 12 12
-piece crumbling 0.5 1.5 415.5 8 8 item
-piece solid 0 1.5 435.5 36 24 item
-piece solid -10 2.7 432 10 10
-piece solid -10 3.9 432 6 6
-piece solid 11 2.7 434 12 8
-piece solid -2 1.5 453.7 4 4
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 2 1.5 462.7 4 4
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid -2 1.5 471.7 4 4
-trap bounce 0 0 0 14 0 0 0 1 0
-piece solid 0 1.5 496.7 10 36
-trap boulder -3.2 1.3 18 0 -32 9.4 1.455 2.25 0
-trap boulder 0 1.3 18 0 -32 9.4 1.455 2.25 0.8
-trap boulder 3.2 1.3 18 0 -32 9.4 1.455 2.25 1.6
-piece solid -5.5 1.5 520 4.5 4.5
+piece solid 0 0.6 162.3 28 18 item
+piece solid 0 0.6 191.3 5 32
+trap flame -2.5 0.7 -12 2.5 0 0.65 0 2 0
+trap flame 2.5 0.7 -12 -2.5 0 0.65 0 2 0
+trap flame -2.5 0.7 -4 2.5 0 0.65 0 2 0.9
+trap flame 2.5 0.7 -4 -2.5 0 0.65 0 2 0.9
+trap flame -2.5 0.7 4 2.5 0 0.65 0 2 1.8
+trap flame 2.5 0.7 4 -2.5 0 0.65 0 2 1.8
+trap flame -2.5 0.7 12 2.5 0 0.65 0 2 2.7
+trap flame 2.5 0.7 12 -2.5 0 0.65 0 2 2.7
+piece solid 0 0.6 221.3 5 20
+trap belt 0 0 0 0 -2.5 0 0 1 0
+trap saw 0 0.35 -7.2 -1.7 0 1.1 0 1.7 0
+trap saw 0 0.35 -3.6 1.7 0 1.1 0 1.7 0.45
+trap saw 0 0.35 0 -1.7 0 1.1 0 1.7 0.9
+trap saw 0 0.35 3.6 1.7 0 1.1 0 1.7 1.35
+trap saw 0 0.35 7.2 -1.7 0 1.1 0 1.7 1.8
+piece crumbling 0 0.6 237.6 4 4
+piece solid 0 0.6 245.8 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 0
+piece solid -2 0.6 254 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 0.9
+piece solid 2 0.6 262.2 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 1.8
+piece solid 0 0.6 270.4 4 4
+trap geyser 0 -6 -4.1 1.5 11 0.52 0 2.1 2.7
+piece solid 0 0.6 285.4 28 18 item
+piece solid 0 0.6 308.4 5 20
+trap belt 0 0 0 0 -3.2 0 0 1 0
+trap laser 0 0.4 -4 5 2 0 0 2.6 0
+trap laser 0 1.25 1 5 2 0 0 2.6 1.1
+trap laser 0 0.4 6 5 2 0 0 2.6 2.2
+piece solid 0 0.6 332.4 5 20
+trap flame -2.5 0.7 -7.2 5 0 0.62 0 1.7 0
+trap flame 2.5 0.7 -3.6 -5 0 0.62 0 1.7 0.7
+trap flame -2.5 0.7 0 5 0 0.62 0 1.7 1.4
+trap flame 2.5 0.7 3.6 -5 0 0.62 0 1.7 2.1
+trap flame -2.5 0.7 7.2 5 0 0.62 0 1.7 2.8
+piece solid 0 0.6 356.4 30 20 item
+piece solid 10 1.8 351 10 10
+piece solid 10 3 351 6 6
+piece solid 0 0.6 380.4 5 20
+trap ice 0 0 0 0 0 0 0 1 0
+trap saw 0 0.35 -6.4 -1.7 0 1 0 2 0
+trap saw 0 0.35 0 1.7 0 1 0 2 0.8
+trap saw 0 0.35 6.4 -1.7 0 1 0 2 1.6
+piece solid 0 0.6 399.4 10 10
+trap ice 0 0 0 0 0 0 0 1 0
+trap sweeper 0 0.4 0 4.6 3 0 0 3.2 0
+piece solid 0 0.6 420.4 4 24
+trap ram -2 0 -8.8 4.2 3.2 0 0 1.61 0
+trap ram 2 0 -4.4 -4.2 3.2 0 0 1.61 0.62
+trap ram -2 0 0 4.2 3.2 0 0 1.61 1.24
+trap ram 2 0 4.4 -4.2 3.2 0 0 1.61 1.86
+trap ram -2 0 8.8 4.2 3.2 0 0 1.61 2.48
+piece solid 0 0.6 445.4 28 18 item
+piece solid 0 0.6 470.4 5 24
+trap ice 0 0 0 0 0 0 0 1 0
+trap laser 0 0.4 -8.16 5 3.36 0 0 2.5 0
+trap laser 0 1.25 -4.08 5 3.36 0 0 2.5 1.1
+trap laser 0 0.4 0 5 3.36 0 0 2.5 2.2
+trap laser 0 1.25 4.08 5 3.36 0 0 2.5 3.3
+trap laser 0 0.4 8.16 5 3.36 0 0 2.5 4.4
+piece solid 0 0.6 500.4 6 28
+trap ice 0 0 0 0 0 0 0 1 0
+trap sweeper 0 0.4 -9 2.7 3 0 0 -2.7 0
+trap sweeper 0 0.4 0 2.7 3 0 0 2.7 0.6
+trap sweeper 0 0.4 9 2.7 3 0 0 -2.7 1.2
+piece solid 0 0.6 528.4 30 20 item
+piece solid 9 1.8 522 8 12
+piece solid 9 3 522 6 6
+piece solid 0 2.9 544.2 4.5 4.5
+trap lift 0 0 0 3.4 0 0 0 3.6 0
+piece solid 0 5.5 552.4 4.5 4.5
+trap lift 0 0 0 3.4 0 0 0 3.6 1.3
+piece solid 0 7.5 562.4 8 8
+trap lift 0 0 0 3 0 0 0 4.2 0
+trap sweeper 0 0.4 0 3.6 2 0 0 -3 0
+piece solid 0 9.9 574.2 8 8
+trap lift 0 0 0 3 0 0 0 4.2 1.4
+trap sweeper 0 0.4 0 3.6 2 0 0 3 0
+piece solid 0 9.9 584.2 4 4
+trap wheel 0 0 0 3.2 0 0 0 5 0
+piece solid 0 9.9 584.2 4 4
+trap wheel 0 0 0 3.2 0.333 0 0 5 0
+piece solid 0 9.9 584.2 4 4
+trap wheel 0 0 0 3.2 0.667 0 0 5 0
+piece solid 0 10.9 599.2 28 18 item
+piece solid -2 11.4 614.4 4 4
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 2 13.4 622.6 4 4
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid -2 15.4 630.8 4 4
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 2 17.4 639 4 4
+trap bounce 0 0 0 16 0 0 0 1 0
+piece solid 2 17.4 647.2 4 4
+trap cannon -11 0.8 0 24 0 13 0.85 1.4 0
+piece solid -2 17.4 655.4 4 4
+trap cannon 11 0.8 0 -24 0 13 0.85 1.4 0.7
+piece solid 2 17.4 663.6 4 4
+trap cannon -11 0.8 0 24 0 13 0.85 1.4 1.4
+piece solid -2 17.4 671.8 4 4
+trap cannon 11 0.8 0 -24 0 13 0.85 1.4 2.1
+piece solid 0 18.4 687.8 30 20 item
+piece solid -11 19.6 684 12 8
+piece solid -11 20.8 684 6 6
+piece solid -5.5 18.4 703.1 4.5 4.5
 trap glass 0 0 0 0 0 3 0 1 0
-piece solid 0 1.5 520 4.5 4.5
+piece solid 0 18.4 703.1 4.5 4.5
 trap glass 0 0 0 0 1 3 0 1 0
-piece solid 5.5 1.5 520 4.5 4.5
+piece solid 5.5 18.4 703.1 4.5 4.5
 trap glass 0 0 0 0 2 3 0 1 0
-piece solid -5.5 1.5 527.4 4.5 4.5
+piece solid -5.5 18.4 710.6 4.5 4.5
 trap glass 0 0 0 1 0 3 0 1 0
-piece solid 0 1.5 527.4 4.5 4.5
+piece solid 0 18.4 710.6 4.5 4.5
 trap glass 0 0 0 1 1 3 0 1 0
-piece solid 5.5 1.5 527.4 4.5 4.5
+piece solid 5.5 18.4 710.6 4.5 4.5
 trap glass 0 0 0 1 2 3 0 1 0
-piece solid -5.5 1.5 535 4.5 4.5
-trap glass 0 0 0 2 0 3 0 1 0
-piece solid 0 1.5 535 4.5 4.5
-trap glass 0 0 0 2 1 3 0 1 0
-piece solid 5.5 1.5 535 4.5 4.5
-trap glass 0 0 0 2 2 3 0 1 0
-piece solid 0 1.5 550.8 5 20
-trap saw 0 0.35 -6.75 -1.7 0 1.08 0 1.88 0
-trap saw 0 0.35 -2.25 1.7 0 1.08 0 1.88 0.45
-trap saw 0 0.35 2.25 -1.7 0 1.08 0 1.88 0.9
-trap saw 0 0.35 6.75 1.7 0 1.08 0 1.88 1.35
-piece solid 2 1.5 566.8 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 0
-piece solid -2 1.5 574.8 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 -0.64
-piece solid 2 1.5 582.8 4 4
-trap blink 0 0 0 0 0 0.54 0 2.5 -1.28
-piece solid 0 1.5 600.8 5 24
-trap stomper 0 0 -5.5 5 4.04 0 0 1.82 0
-trap stomper 0 0 -0.5 5 4.04 0 0 1.82 0.68
-trap stomper 0 0 4.5 5 4.04 0 0 1.82 1.36
-trap stomper 0 0 9.5 5 4.04 0 0 1.82 2.04
-decor tree_pine -18 1 89.5 -90 3.5
-decor rocks -18 1 97 15 2
-decor rocks 18 1 81 0 3
-decor rocks 18 1 81.5 -90 3
-decor rocks -18 1.5 358.5 90 2
-decor tree_pine -18 1.5 354.5 45 2
-decor rocks 18 1.5 357 75 3
-decor tree_pine 18 1.5 345.5 90 2.5
-decor tree_pine -16 1.5 436 -90 3.5
-decor rocks -16 1.5 442 15 2
-decor rocks 16 1.5 429 0 3
-decor rocks 16 1.5 429.5 -90 3
-exit 0 1.5 616.8
+piece solid 0 18.4 734.8 5 36
+trap stomper 0 0 -13 5 3.6 0 0 2.4 0
+trap stomper 0 0 -9 5 3.6 0 0 2.4 -0.5
+trap stomper 0 0 -5 5 3.6 0 0 2.4 -1
+trap stomper 0 0 -1 5 3.6 0 0 2.4 -1.5
+trap stomper 0 0 3 5 3.6 0 0 2.4 -2
+trap stomper 0 0 7 5 3.6 0 0 2.4 -2.5
+trap stomper 0 0 11 5 3.6 0 0 2.4 -3
+trap stomper 0 0 15 5 3.6 0 0 2.4 -3.5
+piece solid 0 18.4 774.8 10 36
+trap boulder -3.2 1.3 18 0 -32 10 1.5 1.8 0
+trap boulder 0 1.3 18 0 -32 10 1.5 1.8 0.65
+trap boulder 3.2 1.3 18 0 -32 10 1.5 1.8 1.3
+piece solid 0 18.4 805.8 28 18 item
+piece solid 0 18.4 823.8 10 10
+trap sweeper 0 0.4 0 4.6 3 0 0 -3.1 0
+trap sweeper 0 1.25 0 4.6 2 0 0 3.5 0
+piece solid 2 18.4 834.8 4 4
+trap blink 0 0 0 0 0 0.52 0 2.4 0
+piece solid -2 18.4 842.8 4 4
+trap blink 0 0 0 0 0 0.52 0 2.4 -0.62
+piece solid 2 18.4 850.8 4 4
+trap blink 0 0 0 0 0 0.52 0 2.4 -1.24
+piece solid 0 18.4 866.8 5 20
+trap spikes 0 0 -8 5 3.8 0.55 0 1.8 0
+trap spikes 0 0 -4 5 3.8 0.55 0 1.8 0.38
+trap spikes 0 0 0 5 3.8 0.55 0 1.8 -0.84
+trap spikes 0 0 4 5 3.8 0.55 0 1.8 -0.46
+trap spikes 0 0 8 5 3.8 0.55 0 1.8 -1.68
+piece solid 0 18.4 899.3 6 37
+trap sweeper 0 0.4 -13.5 2.7 3 0 0 -2.7 0
+trap sweeper 0 0.4 -4.5 2.7 3 0 0 2.7 0.6
+trap sweeper 0 0.4 4.5 2.7 3 0 0 -2.7 1.2
+trap sweeper 0 0.4 13.5 2.7 3 0 0 2.7 1.8
+piece hammer 0 18.6 921.4 5 7
+piece hammer 0 18.8 928.5 5 7
+piece hammer 0 19 935.6 5 7
+piece crumbling 0 19 945.4 4 4
+decor crystals -12 0.6 86 -90 2.8
+decor bones -12 0.6 80.5 105 2.8
+decor lantern 12 0.6 82.5 90 2
+decor crystals 12 0.6 86.5 90 1.6
+decor lantern -12 0.6 163.5 -120 2
+decor mushrooms -12 0.6 161 -30 1.6
+decor crystals 12 0.6 167.5 15 2.4
+decor lantern 12 0.6 168 90 2
+decor mushrooms -12 0.6 283 120 2
+decor crystals -12 0.6 287.5 135 2.8
+decor mushrooms 12 0.6 290.5 30 2.4
+decor bones 12 0.6 286 -120 2.4
+decor crystals -13 0.6 354 150 2.8
+decor bones -13 0.6 356 -120 2.4
+decor lantern 13 0.6 362 150 2
+decor lantern 13 0.6 354 135 2
+decor lantern -12 0.6 444.5 -45 2
+decor mushrooms -12 0.6 449 -165 1.6
+decor crystal_pink 12 0.6 442.5 105 2
+decor mushrooms 12 0.6 439.5 105 2
+decor crystals -13 0.6 528 -60 2.8
+decor crystal_pink -13 0.6 527 15 2.4
+decor bones 13 0.6 532.5 -30 1.6
+decor lantern 13 0.6 532.5 -180 2
+decor crystals -12 10.9 600 -60 2.8
+decor bones -12 10.9 596 -45 2.8
+decor bones 12 10.9 597.5 -90 2
+decor lantern 12 10.9 595 60 2
+decor crystals -13 18.4 689.5 0 2.8
+decor bones -13 18.4 687 150 2.8
+decor crystals 13 18.4 694.5 -150 2.8
+decor bones 13 18.4 692 15 1.6
+decor crystal_pink -12 18.4 811 -105 2.8
+decor crystals -12 18.4 811 -60 2
+decor crystals 12 18.4 806.5 165 2
+decor crystals 12 18.4 803 -105 2.8
+exit 0 19 951.4

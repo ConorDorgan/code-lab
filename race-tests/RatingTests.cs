@@ -35,6 +35,21 @@ namespace FootRace.Tests
             Assert.Equal(ratings.OrderBy(r => r), ratings);
         }
 
+        /// <summary>The first ones are for a practised player to get through alone at the first go, and the last is many times harder.</summary>
+        [Fact]
+        public void TheFirstCoursesAreFairAndTheLastIsNot()
+        {
+            var all = MatchSetup.InOrder(Maps.Library).ToList();
+            Assert.Equal("heart_of_the_mountain", all[^1].Id);
+            Assert.True(all[^1].Rating > 10 * all[0].Rating);
+            foreach (var course in all.Take(3))
+            {
+                var bot = new Scout(course, CharacterStats.From(Array.Empty<UpgradeDef>()), Skill.Good);
+                Assert.True(bot.Run(200), course.Id);
+                Assert.True(bot.Falls.Count <= 5, $"{course.Id}: {bot.Falls.Count} falls");
+            }
+        }
+
         [Fact]
         public void ASurpriseStillBuildsUp()
         {

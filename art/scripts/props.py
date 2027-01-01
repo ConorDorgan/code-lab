@@ -16,8 +16,8 @@ MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
 
 
 def platform_sizes():
-    """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 24 x 12."""
-    sizes = {"grass": {(24, 12)}, "rock": {(24, 12)}, "dogs": set(), "den": set(), "crumbling": set(), "sliding": set(), "wall": set()}
+    """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 24 x 12, and the title screen's StageBuilder.cs has two."""
+    sizes = {"grass": {(24, 12), (8, 10)}, "rock": {(24, 12)}, "dogs": set(), "den": set(), "crumbling": {(8, 8)}, "sliding": set(), "wall": set()}
     sizes.update({kind: set() for kind in traps.PLATFORMS}, spikes=set())
     cave, last = False, None
 

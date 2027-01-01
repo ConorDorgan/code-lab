@@ -86,6 +86,7 @@ namespace FootRace.Editor
             int most = -1;
             foreach (var b in blocks)
             {
+                if (b.IsSafe && b.Plan.IsCheckpoint) continue; // an empty island would fill the picture
                 int busy = 0;
                 foreach (var o in blocks) if (o.Z >= b.Z && o.Z < b.Z + span) busy += Mathf.Min(4, o.Dangers.Count) + (o.Is != null ? 1 : 0);
                 if (busy > most) (most, first) = (busy, b);

@@ -899,6 +899,13 @@ def hold_bar():
     return alone("hold_bar", grown([club_hand(False).mesh()]))
 
 
+def hold_club():
+    """The right one round a club's handle, which runs slantwise across the palm as people really hold them, so the club goes on the way the arm does and the
+    wrist stays straight. ClubSwing.cs says how far the wrist may bend, and turns the hand round the handle to suit the arm."""
+    tip, handle = math.radians(42), around([stick("Wood", (-.20, .0285), (.20, .0285))])
+    return only("hold_club", wrist(fist(handle, .0285 / BIG, (0, -math.cos(tip), math.sin(tip)), (0, 0, 1))), None)
+
+
 def grip_hand(thing, turn, at, knuckle=.055, rise=.004):
     """The right hand closed round something wide and upright at the origin. turn is how far round it the knuckles have gone from straight ahead, in
     degrees, and the thumb goes round the back of it, where its owner sees it."""
@@ -971,7 +978,7 @@ OTHERS = {
     "shot_rocket": lambda: alone("shot_rocket", rocket()), "shot_pinball": lambda: alone("shot_pinball", pinball_ball()), "shot_disc": lambda: alone("shot_disc", record(r=.16)),
     "shot_staple": lambda: alone("shot_staple", staple()), "shot_harpoon": lambda: alone("shot_harpoon", harpoon()), 
     "arm_fist": arm_fist, "arm_open": arm_open, "hand_club": hand_club, "arm_bare": arm_bare,
-    "hold_can": hold_can, "hold_ball": hold_ball, "hold_bar": hold_bar,
+    "hold_can": hold_can, "hold_ball": hold_ball, "hold_bar": hold_bar, "hold_club": hold_club,
     **{make.__name__: make for make, _ in CLUBS.values() if make is not rubber_chicken},
 }
 CARRY, GUN_VIEW = (.15, -.20, .54), 50   # as in GunDef and GunView: the grip's place from the eye in metres (right, up, forwards), and the picture's height in degrees

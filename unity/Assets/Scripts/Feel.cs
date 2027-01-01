@@ -32,8 +32,9 @@ namespace FootRace
         }
 
         /// <summary>The player's fastest time on a course with the usual rules, or null.</summary>
-        public static float? Best(string course) => PlayerPrefs.HasKey("Best " + course) ? PlayerPrefs.GetFloat("Best " + course) : (float?)null;
-        public static void KeepBest(string course, float seconds) => PlayerPrefs.SetFloat("Best " + course, seconds);
+        public static float? Best(string course) => PlayerPrefs.HasKey(BestKey(course)) ? PlayerPrefs.GetFloat(BestKey(course)) : (float?)null;
+        public static void KeepBest(string course, float seconds) => PlayerPrefs.SetFloat(BestKey(course), seconds);
+        private static string BestKey(string course) => $"Best {MatchSetup.MapsNow} {course}"; // remade courses start afresh
     }
 
     /// <summary>Shakes the picture after a knock. It only turns the camera, so aiming isn't affected.</summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace FootRace
@@ -68,7 +69,9 @@ namespace FootRace
         private Transform _lens, _rig, _right, _left;
         private readonly Dictionary<string, Transform> _hands = new Dictionary<string, Transform>(); // closed round each gun
         private Transform _swinger, _holdLeft, _holdRight; // whole arms: the left one swinging in a run, and two flat on a ledge
-        private Transform _clubArm, _clubAt;               // the one that swings the chicken, up to the wrist, and the hand that holds it
+        private Transform _clubArm, _clubAt, _clubFist;    // the right one that swings the chicken, up to the wrist, and what's beyond it
+        private Vector3 _clubWrist;
+        private Quaternion _clubFistWas;
         private GunModel _club;
         private HeldGun _clubHeld;
         private Club _wields = FootRace.Club.All[0];
@@ -87,8 +90,7 @@ namespace FootRace
         private float _climbs, _vaults, _smacked = 99, _stays, _climbing;
         private int _smacks = -1;
         private bool _smacksOn;             // straight from one into the next
-        private Vector3 _swatHand, _swatStart;
-        private Quaternion _swatTurn, _swatFrom;
+        private Swing3 _swat, _swatFrom;
         private Vector3 _ledge, _along = Vector3.right;
         private Spring _back, _up, _roll, _yaw, _dip, _swayRight, _swayDown, _slides, _lag, _slap;
         private float _drawn, _walk, _runs, _fell, _breath, _far;
@@ -116,10 +118,13 @@ namespace FootRace
             _swinger = Arm("arm_fist", false);
             _holdLeft = Arm("arm_open", false);
             _holdRight = Arm("arm_open", true);
-            _clubArm = Arm("arm_bare", false);
+            _clubArm = Arm("arm_bare", true);
             _clubAt = new GameObject("Club").transform;
             _clubAt.SetParent(_lens, false);
-            Hand("hand_club").SetParent(_clubAt, false);
+            _clubFist = Hand("hold_club");
+            _clubFist.SetParent(_clubAt, false);
+            _clubFistWas = _clubFist.localRotation;
+            _clubWrist = _clubAt.InverseTransformPoint(_clubFist.GetComponentsInChildren<Transform>().First(t => t.name == "Wrist").position);
             TakeClub(_wields);
             _clubAt.gameObject.SetActive(false);
             for (int i = 0; i < Cases; i++)
@@ -264,10 +269,10 @@ namespace FootRace
             Reload(gun, ref at, ref turn, dt);
             if (melee) Swing(ref at, ref turn);
 
-            // Down out of the way for a ledge, or while the other hand is busy.
-            float away = Mathf.SmoothStep(0, 1, _climbs), aside = Mathf.Max(Mathf.SmoothStep(0, 1, _vaults) * 0.6f, Lowered());
-            at += new Vector3(0.05f, -0.55f, -0.10f) * away + new Vector3(0.06f, -0.15f, -0.06f) * aside;
-            turn *= Quaternion.Euler(42 * away - 10 * aside, 12 * aside, -24 * away - 16 * aside);
+            // Down out of the way for a ledge, or while a hand is busy.
+            float away = Mathf.SmoothStep(0, 1, _climbs), aside = Mathf.SmoothStep(0, 1, _vaults) * 0.6f, lowered = Lowered();
+            at += new Vector3(0.05f, -0.55f, -0.10f) * away + new Vector3(0.06f, -0.15f, -0.06f) * aside + new Vector3(0.04f, -0.62f, -0.08f) * lowered; // right out of view for a smack, as that takes the same hand
+            turn *= Quaternion.Euler(42 * away - 10 * aside, 12 * aside, -24 * away - 16 * aside) * Quaternion.Euler(30 * lowered, 0, 0);
 
             // Up from below when it's taken out, a little too far and back.
             _drawn = Mathf.Min(1, _drawn + dt / DrawTime);
@@ -303,7 +308,7 @@ namespace FootRace
             if (_smacks >= 0 && smacks != _smacks)
             {
                 _smacksOn = _smacked < SmackTime;
-                (_swatStart, _swatFrom) = (_swatHand, _swatTurn);
+                _swatFrom = _swat;
                 _smacked = 0;
                 _stays = 0;
                 _club.Show(_clubHeld);
@@ -339,7 +344,7 @@ namespace FootRace
         private static void Reach(Transform arm, Vector3 hand, Vector3 elbow, Quaternion roll) =>
             arm.SetLocalPositionAndRotation(hand, Quaternion.LookRotation(hand - elbow) * roll);
 
-        /// <summary>The left arm by itself: pumping in a run, or swinging the chicken across.</summary>
+        /// <summary>One arm by itself: the left pumping in a run, or the right swinging the chicken across, with the left out for balance.</summary>
         private void PlaceSwinger(GunPose pose, float runs, float dt)
         {
             bool swats = _smacked < SmackTime;
@@ -347,8 +352,8 @@ namespace FootRace
             Show(_clubAt, swats);
             if (swats)
             {
-                Show(_swinger, false);
                 Swat(dt);
+                Balance();
                 return;
             }
             // It comes in once the hand has let go of the gun.
@@ -361,25 +366,36 @@ namespace FootRace
             Reach(_swinger, at.Hand + low, at.Elbow + low, Quaternion.Euler(0, 0, -12 - 10 * swing));
         }
 
+        /// <summary>The other hand, out to the left while the club's swung: back as it goes over and forwards as it comes across.</summary>
+        private void Balance()
+        {
+            float on = Mathf.SmoothStep(0, 1, _smacked / 0.1f) * Mathf.SmoothStep(1, 0, (_smacked - SwatEnds) / (SmackTime - SwatEnds)), over = Mathf.SmoothStep(0, 1, _smacked / 0.2f);
+            Show(_swinger, on > 0.01f);
+            if (on <= 0.01f) return;
+            var at = new Vector3(-0.30f - 0.03f * over, -0.24f - 0.02f * over, 0.47f - 0.06f * over) + new Vector3(-0.04f, -0.34f, -0.08f) * (1 - on);
+            Reach(_swinger, at, at + new Vector3(-0.13f, -0.22f, -0.32f), Quaternion.Euler(0, 0, -14));
+        }
+
         private struct Swing3
         {
             public float When;
-            public Vector3 Hand, Turn; // where the hand is, and how the chicken in it is turned: tipped forwards, round and over to the left
+            public Vector3 Hand, Elbow, Club; // where the wrist and the elbow are, and which way the club would like to point
+            public float Face;                // how far round its handle it's turned, in degrees, for the ones with a front
         }
 
-        // Up over the left shoulder, through the middle as it lands, a little past and held there while it wobbles, and away.
+        // Up by the right shoulder, across the middle as it lands, a little past and held there while it wobbles, and away. The elbow goes with it, so it's the
+        // whole arm that swings and the wrist stays straight.
         private static readonly Swing3[] Keys =
         {
-            new Swing3 { When = 0, Hand = new Vector3(-0.40f, -0.40f, 0.34f), Turn = new Vector3(-10, -20, 40) },
-            new Swing3 { When = 0.05f, Hand = new Vector3(-0.31f, -0.09f, 0.40f), Turn = new Vector3(-22, -14, 38) },
-            new Swing3 { When = SmackLands, Hand = new Vector3(-0.09f, -0.15f, 0.54f), Turn = new Vector3(44, 6, -8) },
-            new Swing3 { When = 0.21f, Hand = new Vector3(0.03f, -0.19f, 0.53f), Turn = new Vector3(40, 16, -52) },
-            new Swing3 { When = SwatEnds, Hand = new Vector3(0.0f, -0.185f, 0.52f), Turn = new Vector3(26, 10, -38) },
-            new Swing3 { When = SmackTime, Hand = new Vector3(-0.14f, -0.74f, 0.42f), Turn = new Vector3(50, 0, -20) },
+            new Swing3 { When = 0, Hand = new Vector3(0.36f, -0.42f, 0.34f), Elbow = new Vector3(0.44f, -0.66f, 0.10f), Club = new Vector3(0.1f, 1, 0.1f), Face = 20 },
+            new Swing3 { When = 0.05f, Hand = new Vector3(0.33f, -0.10f, 0.40f), Elbow = new Vector3(0.42f, -0.36f, 0.18f), Club = new Vector3(0.45f, 1, -0.1f), Face = 25 },
+            new Swing3 { When = SmackLands, Hand = new Vector3(0.10f, -0.17f, 0.54f), Elbow = new Vector3(0.36f, -0.36f, 0.26f), Club = new Vector3(-0.25f, 0.75f, 0.75f), Face = -10 },
+            new Swing3 { When = 0.21f, Hand = new Vector3(-0.05f, -0.22f, 0.52f), Elbow = new Vector3(0.26f, -0.40f, 0.28f), Club = new Vector3(-0.9f, 0.55f, 0.5f), Face = -35 },
+            new Swing3 { When = SwatEnds, Hand = new Vector3(-0.02f, -0.215f, 0.51f), Elbow = new Vector3(0.28f, -0.42f, 0.27f), Club = new Vector3(-0.7f, 0.7f, 0.45f), Face = -30 },
+            new Swing3 { When = SmackTime, Hand = new Vector3(0.20f, -0.70f, 0.42f), Elbow = new Vector3(0.40f, -0.90f, 0.14f), Club = new Vector3(-0.3f, 1, 0.3f), Face = 0 },
         };
-        private static readonly Vector3 Wrist = new Vector3(-0.100f, -0.024f, -0.041f); // from the middle of the grip, as guns.py prints it
 
-        /// <summary>The hand and the chicken move as one, so the grip never slips, and the arm follows at the wrist.</summary>
+        /// <summary>The arm swings, the club follows as far as the wrist lets it, and the fist stays closed round its handle.</summary>
         private void Swat(float dt)
         {
             int i = 0;
@@ -387,11 +403,13 @@ namespace FootRace
             Swing3 from = Keys[i], to = Keys[i + 1];
             float k = Mathf.Clamp01((_smacked - from.When) / (to.When - from.When));
             k = i switch { 1 => k * k * (1.5f - 0.5f * k), 2 => 1 - (1 - k) * (1 - k), 4 => k * k, _ => Mathf.SmoothStep(0, 1, k) }; // faster and faster until it lands
-            bool on = i == 0 && _smacksOn;
-            var hand = _swatHand = Vector3.Lerp(on ? _swatStart : from.Hand, to.Hand, k);
-            var turn = _swatTurn = Quaternion.Slerp(on ? _swatFrom : Quaternion.Euler(from.Turn), Quaternion.Euler(to.Turn), k);
-            _clubAt.SetLocalPositionAndRotation(hand, turn);
-            Reach(_clubArm, hand + turn * Wrist, new Vector3(-0.27f, -0.47f, 0.10f), Quaternion.identity);
+            if (i == 0 && _smacksOn) from = _swatFrom;
+            _swat = new Swing3 { Hand = Vector3.Lerp(from.Hand, to.Hand, k), Elbow = Vector3.Lerp(from.Elbow, to.Elbow, k), Club = Vector3.Slerp(from.Club.normalized, to.Club.normalized, k), Face = Mathf.Lerp(from.Face, to.Face, k) };
+            var arm = _swat.Hand - _swat.Elbow;
+            var turn = ClubSwing.Held(Quaternion.FromToRotation(Vector3.up, _swat.Club) * Quaternion.Euler(0, _swat.Face, 0), arm);
+            _clubFist.localRotation = ClubSwing.Fist(turn, arm) * _clubFistWas;
+            _clubAt.SetLocalPositionAndRotation(_swat.Hand - turn * ClubSwing.Fist(turn, arm) * _clubWrist, turn);
+            Reach(_clubArm, _swat.Hand, _swat.Elbow, Quaternion.identity);
             _club.Wobble(dt, _smacked <= dt);
         }
 

@@ -129,10 +129,10 @@ public class CourseTests
         Assert.False(SectionValidator.IsFinishable(Section(0, 0, 16, w)));
     }
 
-    // Each is a race of its own: most of a minute at 8 m/s for someone who never falls, which nobody is.
+    // Each is a race of its own: most of a minute at 8 m/s for someone who never falls, which nobody is. The final ones are about twice that.
     [Fact]
     public void RacesAreLongEnough() =>
-        Assert.All(Repo.Sections, s => Assert.InRange(CourseBuilder.Build(1, 1, 1, new[] { s }).Finish.Z, 340, 650));
+        Assert.All(Repo.Sections, s => Assert.InRange(CourseBuilder.Build(1, 1, 1, new[] { s }).Finish.Z, 340, 1000));
 
     [Fact]
     public void MapFileMistakesNameTheLine()

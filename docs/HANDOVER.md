@@ -56,10 +56,11 @@ For the Claude session that carries on. Read this, then `DESIGN.md` and `UNITY_S
   by them, `CourseView` draws the platforms and `TrapView` the rest, `Race.TrapSounds` plays them, and `art/scripts/traps.py` makes the models. Anything that strikes shows it for `Traps.Warning` first: keep that true of new ones.
 - In `sections.txt` a `trap` line belongs to the `piece` above it. `tools/maps.py` has a function for each stretch (`spinner`, `stompers`, `saws`...), each with `hard` from 0 to 1. Low arms and beams
   (0.4 m) are jumped and high ones (1.25 m) slid under.
-- **Every course has a brutal stretch** past halfway, which the owner asked for: a player who's far ahead should be stuck on it for a while. It starts from a checkpoint and aims for 5 to 20 falls by a decent runner. A piece with a
-  trap on it is never a checkpoint.
+- **The courses go from fair to brutal in even steps**, which the owner asked for. A practised player should get through the first ones alone at the first go, with a fall or two: they're still difficult,
+  just not unfair. The last, Heart of the Mountain, should be very hard even for someone who's played it a few times. Each course is about something of its own. Guessing (glass) costs falls that skill
+  can't save, so go easy on it in the first ones. A piece with a trap on it is never a checkpoint.
 - To change or add a map: edit `tools/maps.py`, run it, run `dotnet test tests` (it says which models are missing: `props.py platforms`, then copy them to `unity/Assets/models`), run
-  `race-tests/rate.sh 1 Perfect` (it must finish, with hardly a fall) and `race-tests/rate.sh 6 Decent` (falls for an ordinary player), put those in `RATING`, run `maps.py` again, take the course pictures, rebuild the scene.
+  `race-tests/rate.sh 1 Perfect` (it must finish, with hardly a fall) and `race-tests/rate.sh 4 Decent` and `rate.sh 4 Good` (falls for an ordinary player and a practised one), put them in `RATING`, run `maps.py` again, take the course pictures, rebuild the scene.
 
 ## Connecting Claude Code to Unity
 
@@ -150,7 +151,7 @@ The owner asked for movement to be redone without changing `core`, so core's `Ru
   `WrappedHand`, which puts them in place of a runner's own hands outside and bends the arms to meet them. After changing a gun's front, run `guns.py <gun> mitten_<gun> hand_<gun>`. Its `Hold` is
   where the left hand goes, palm up, or over the top for the guns in `OVER`. All these hands are `BIG` times life size.
 - `Grips.cs` says how each item is held: which hand model, how big the item is, and which point of it sits in the hand. The hands are made already closed round a can, ball or bar by
-  `art/scripts/guns.py` (`hold_can`, `hold_ball`, `hold_bar`). The runner's own fingers only make a fist, so in third person that hand is shrunk away and one of these replaces it.
+  `art/scripts/guns.py` (`hold_can`, `hold_ball`, `hold_bar`, and `hold_club` for what they hit people with: `ClubSwing.cs` keeps that wrist straight). The runner's own fingers only make a fist, so in third person that hand is shrunk away and one of these replaces it.
 - Every hand comes from `art/scripts/hands.py`: one jointed hand that's posed or wrapped round a shape, then skinned in one piece. `guns.py` prints where each wrist ends up, for `Grips.cs`
   and `GunView.Wrist`. The runner's hands and gloves are the same one, 1.6 times bigger (`HAND_SIZE`, and `Bigger` in `Grips.cs`), with bones `Fingers`, `Tips` and `Thumb`. A clip closes them
   with `p.fingers(side, 0 to 1)`. An outfit with gloves needs its colour in `Dresser.Hands`, for the hands in first person and round items.
