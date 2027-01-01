@@ -14,6 +14,8 @@ namespace FootRace
         private const double Never = double.NegativeInfinity;
 
         public readonly GunDef Gun;
+        /// <summary>The same with whoever holds it's power cards counted in.</summary>
+        public readonly GunDef Tuned;
         public int Rounds { get; private set; }
         /// <summary>0 when not reloading, then up to 1. With ReloadEach it goes round once for every round.</summary>
         public float Reloading { get; private set; }
@@ -50,15 +52,16 @@ namespace FootRace
         private int _inARow, _left; // shots since the pattern began, and still to come in this burst
         private double _next = Never, _burstNext, _lastShot = Never, _pressed = Never, _ready = Never;
 
-        public HeldGun(GunDef gun)
+        public HeldGun(GunDef gun, Boosts by = null)
         {
             Gun = gun;
-            Rounds = gun.Magazine;
-            Spread = _loose = gun.HipSpread;
+            Tuned = (by ?? Boosts.None).Tune(gun);
+            Rounds = Tuned.Magazine;
+            Spread = _loose = Tuned.HipSpread;
         }
 
-        private bool Ammo => Gun.Endless || Rounds > 0;
-        private double Interval => 1.0 / Gun.Rate;
+        private bool Ammo => Tuned.Endless || Rounds > 0;
+        private double Interval => 1.0 / Tuned.Rate;
 
         /// <summary>Once a tick. Returns how many times it fires in this one.</summary>
         public int Step(Trigger trigger, double now)
@@ -68,7 +71,7 @@ namespace FootRace
             Settle(now);
             Spread = SpreadFor(trigger);
             if (trigger.Pressed) _pressed = now;
-            if (now >= _ready && _ready > Never) { Sound = Gun.ReadySound; _ready = Never; }
+            if (now >= _ready && _ready > Never) { Sound = Tuned.ReadySound; _ready = Never; }
 
             Turn(trigger);
             if (trigger.Reload) StartReload();
@@ -81,7 +84,7 @@ namespace FootRace
                 if (now >= _next && now - _lastShot >= EmptyWait) StartReload();
                 return 0;
             }
-            return Gun.Mode == FireMode.Charge ? StepCharge(trigger, now) : StepShots(trigger, now);
+            return Tuned.Mode == FireMode.Charge ? StepCharge(trigger, now) : StepShots(trigger, now);
         }
 
         /// <summary>Shots are due at set times, not "long enough after the last one", so no part of a tick is lost and rates are exact.</summary>
@@ -96,17 +99,17 @@ namespace FootRace
                     _left--;
                     Shoot(trigger, now);
                     fired++;
-                    _burstNext += 1.0 / Gun.BurstRate;
+                    _burstNext += 1.0 / Tuned.BurstRate;
                     if (!Ammo) _left = 0;
                     continue;
                 }
-                bool wanted = Gun.Holds && trigger.Held || now - _pressed <= Early;
-                if (!wanted || Gun.SpinUp > 0 && Spin < 1 || !Due(_next, now)) break;
+                bool wanted = Tuned.Holds && trigger.Held || now - _pressed <= Early;
+                if (!wanted || Tuned.SpinUp > 0 && Spin < 1 || !Due(_next, now)) break;
                 _pressed = Never;
                 if (_next < now - Tick) _next = now; // it was idle, and doesn't save shots up
-                if (Gun.Mode == FireMode.Burst)
+                if (Tuned.Mode == FireMode.Burst)
                 {
-                    _left = Gun.BurstCount;
+                    _left = Tuned.BurstCount;
                     _burstNext = _next;
                     _next += Interval;
                     continue;
@@ -125,12 +128,12 @@ namespace FootRace
             if (trigger.Held && Due(_next, now))
             {
                 if (Charge == 0) Sound = "gun_charge";
-                Charge = Math.Min(1, Charge + Tick / Gun.ChargeTime);
+                Charge = Math.Min(1, Charge + Tick / Tuned.ChargeTime);
                 return 0;
             }
             float charge = Charge;
             Charge = 0;
-            if (trigger.Held || charge < Gun.LeastCharge) return 0;
+            if (trigger.Held || charge < Tuned.LeastCharge) return 0;
             Power = charge;
             _next = now + Interval;
             Shoot(trigger, now);
@@ -139,20 +142,20 @@ namespace FootRace
 
         private void Shoot(Trigger trigger, double now)
         {
-            if (!Gun.Endless) Rounds--;
+            if (!Tuned.Endless) Rounds--;
             Shots++;
             _lastShot = now;
-            if (Gun.ReadySound != null) _ready = now + Interval * 0.4;
-            _thrown = PatternAt(_inARow++) * (trigger.Aimed ? Gun.AimKick : 1);
-            _bloom = Math.Clamp(_bloom + Gun.Bloom, -Gun.MostBloom, Gun.MostBloom);
+            if (Tuned.ReadySound != null) _ready = now + Interval * 0.4;
+            _thrown = PatternAt(_inARow++) * (trigger.Aimed ? Tuned.AimKick : 1);
+            _bloom = Math.Clamp(_bloom + Tuned.Bloom, -Tuned.MostBloom, Tuned.MostBloom);
         }
 
         /// <summary>Where the pattern is at a shot. Past its end it goes back and forth over the last few.</summary>
         private Vector2 PatternAt(int shot)
         {
-            var path = Gun.Pattern;
+            var path = Tuned.Pattern;
             if (shot < path.Length) return path[shot];
-            int loop = Math.Min(Gun.KickLoop, path.Length);
+            int loop = Math.Min(Tuned.KickLoop, path.Length);
             if (loop < 2) return path[path.Length - 1];
             int over = (shot - path.Length + 1) % (2 * (loop - 1));
             return path[path.Length - 1 - (over < loop ? over : 2 * (loop - 1) - over)];
@@ -161,12 +164,12 @@ namespace FootRace
         /// <summary>Recoil and bloom come back once it's been longer than usual since the last shot.</summary>
         private void Settle(double now)
         {
-            double since = now - _lastShot, wait = Gun.Mode == FireMode.Automatic ? 1.25 / Gun.Rate : Gun.Mode == FireMode.Burst ? 1.25 / Gun.BurstRate : 0.06;
+            double since = now - _lastShot, wait = Tuned.Mode == FireMode.Automatic ? 1.25 / Tuned.Rate : Tuned.Mode == FireMode.Burst ? 1.25 / Tuned.BurstRate : 0.06;
             if (since > wait)
             {
-                _thrown *= (float)Math.Exp(-Gun.KickSettle * Tick);
+                _thrown *= (float)Math.Exp(-Tuned.KickSettle * Tick);
                 if (_thrown.LengthSquared() < 1e-4f) _thrown = Vector2.Zero;
-                _bloom = _bloom > 0 ? Math.Max(0, _bloom - Gun.BloomSettle * Tick) : Math.Min(0, _bloom + Gun.BloomSettle * Tick);
+                _bloom = _bloom > 0 ? Math.Max(0, _bloom - Tuned.BloomSettle * Tick) : Math.Min(0, _bloom + Tuned.BloomSettle * Tick);
             }
             if (since > PatternRest) _inARow = 0;
             Kick += (_thrown - Kick) * (1 - (float)Math.Exp(-Snap * Tick));
@@ -176,46 +179,46 @@ namespace FootRace
         /// <summary>From the hip it's a circle that grows with how fast they go. With the sights up, shots go exactly where they point.</summary>
         private float SpreadFor(Trigger trigger)
         {
-            float wants = (Gun.HipSpread + (trigger.InAir ? Gun.AirSpread : Gun.MoveSpread * Math.Min(trigger.Pace, MostPace))) * (trigger.Low && !trigger.InAir ? LowShare : 1);
+            float wants = (Tuned.HipSpread + (trigger.InAir ? Tuned.AirSpread : Tuned.MoveSpread * Math.Min(trigger.Pace, MostPace))) * (trigger.Low && !trigger.InAir ? LowShare : 1);
             _loose += (wants - _loose) * (1 - (float)Math.Exp(-(wants > _loose ? Widens : Narrows) * Tick));
             if (Math.Abs(wants - _loose) < 1e-3f) _loose = wants;
-            return trigger.Aimed ? Gun.AimSpread : Math.Max(0, _loose + _bloom);
+            return trigger.Aimed ? Tuned.AimSpread : Math.Max(0, _loose + _bloom);
         }
 
         /// <summary>Aiming keeps the barrels turning, so it's ready to fire.</summary>
         private void Turn(Trigger trigger)
         {
-            if (Gun.SpinUp <= 0) return;
+            if (Tuned.SpinUp <= 0) return;
             bool on = (trigger.Held || trigger.Aimed) && Reloading == 0 && Ammo;
             if (on && Spin == 0) Sound = "gun_spin_up";
-            Spin = Math.Clamp(Spin + (on ? Tick / Gun.SpinUp : -Tick / (Gun.SpinUp * 1.3f)), 0, 1);
+            Spin = Math.Clamp(Spin + (on ? Tick / Tuned.SpinUp : -Tick / (Tuned.SpinUp * 1.3f)), 0, 1);
             if (Spin > 0.9999f) Spin = 1;
         }
 
         private void StartReload()
         {
-            if (NoReload || Gun.Endless || Reloading > 0 || Rounds >= Gun.Magazine || _left > 0) return;
+            if (NoReload || Tuned.Endless || Reloading > 0 || Rounds >= Tuned.Magazine || _left > 0) return;
             Reloading = 1e-4f;
             Charge = 0;
             _ready = Never;
-            if (!Gun.ReloadEach) Sound = Gun.ReloadSound;
+            if (!Tuned.ReloadEach) Sound = Tuned.ReloadSound;
         }
 
         private void StepReload(Trigger trigger, double now)
         {
             if (Reloading <= 0) return;
-            if (Gun.ReloadEach && Rounds > 0 && trigger.Pressed) { Reloading = 0; return; }
-            Reloading += Tick / Gun.ReloadTime;
+            if (Tuned.ReloadEach && Rounds > 0 && trigger.Pressed) { Reloading = 0; return; }
+            Reloading += Tick / Tuned.ReloadTime;
             if (Reloading < 0.9999f) return;
-            if (!Gun.ReloadEach)
+            if (!Tuned.ReloadEach)
             {
-                Rounds = Gun.Magazine;
+                Rounds = Tuned.Magazine;
                 Reloading = 0;
                 return;
             }
             Rounds++;
-            Sound = Gun.ReloadSound;
-            Reloading = Rounds < Gun.Magazine ? 1e-4f : 0;
+            Sound = Tuned.ReloadSound;
+            Reloading = Rounds < Tuned.Magazine ? 1e-4f : 0;
         }
 
         /// <summary>Out of the way while the hand does something else: no reload, charge or press carries on.</summary>
@@ -229,7 +232,7 @@ namespace FootRace
         /// <summary>Fired on another computer, so only the rounds and the look of it matter here.</summary>
         internal void Spend()
         {
-            if (!Gun.Endless && Rounds > 0) Rounds--;
+            if (!Tuned.Endless && Rounds > 0) Rounds--;
             Shots++;
         }
 
@@ -243,7 +246,7 @@ namespace FootRace
         }
 
         /// <summary>Full again, for modes that hand out bullets.</summary>
-        public void Refill() => Load(Gun.Magazine);
+        public void Refill() => Load(Tuned.Magazine);
 
         /// <summary>Exactly this many rounds and no reloading: One in the Chamber.</summary>
         public void Load(int rounds)

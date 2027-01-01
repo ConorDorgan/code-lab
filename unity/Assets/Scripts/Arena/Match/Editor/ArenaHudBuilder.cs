@@ -20,6 +20,7 @@ namespace FootRace.Editor
             hud.Panels = panels.gameObject.AddComponent<CanvasGroup>();
             ArenaScores(hud, panels);
             hud.Health = Vitals(panels);
+            ArenaPowers(hud, panels);
             ArenaGun(hud, panels);
             ArenaFeed(hud, panels);
             ArenaMessages(hud, whole);
@@ -51,6 +52,18 @@ namespace FootRace.Editor
 
             hud.Mode = TextAt("Mode", panels, "", 36, Yellow, TopLeft, new Vector2(Side + 6, -28), new Vector2(480, 50), _heavy, TextAlignmentOptions.Left, true);
             hud.Goal = TextAt("Goal", panels, "", 25, Cream, TopLeft, new Vector2(Side + 6, -74), new Vector2(480, 38), _heavy, TextAlignmentOptions.Left, true);
+        }
+
+        /// <summary>The cards they've won in a showdown, under what's being played, and the dash above their health.</summary>
+        private static void ArenaPowers(ArenaHud hud, Transform panels)
+        {
+            hud.Powers = Strip(panels, 5);
+            Pin((RectTransform)hud.Powers.transform, TopLeft, new Vector2(Side + 6, -124), new Vector2(480, 180));
+            hud.Powers.transform.localScale = Vector3.one * 0.75f;
+            hud.Dash = Ability("Dash", panels, 0, "powers/dash", "E", out hud.DashWait, out hud.DashText);
+            hud.DashText.fontSize = 34;
+            Pin(hud.DashText.rectTransform, BottomRight, new Vector2(8, -10), new Vector2(50, 46));
+            hud.Dash.gameObject.SetActive(false);
         }
 
         private static Image ScorePlate(string name, Transform top, Vector2 side, string who, out TMP_Text score, out TMP_Text label)
@@ -174,7 +187,7 @@ namespace FootRace.Editor
             hud.CountIn = Group(count);
             hud.CountText = Text("Number", count, "", 190, Yellow, _sign, TextAlignmentOptions.Center, true);
 
-            var down = Pin(Child("Down", whole), Bottom, new Vector2(0, 150), new Vector2(780, 190));
+            var down = Pin(Child("Down", whole), Bottom, new Vector2(0, 40), new Vector2(780, 190));
             hud.Down = Group(down);
             Slab("Edge", down, Ink.With(0.92f), 22, Lean);
             hud.DownWho = TextAt("Who", down, "", 50, Cream, Top, new Vector2(0, -18), new Vector2(700, 66), _heavy).Fit(28);

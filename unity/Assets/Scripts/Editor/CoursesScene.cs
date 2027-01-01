@@ -135,7 +135,8 @@ namespace FootRace.Editor
             game.Arena = Arena(game, library);
             game.Hud.Icons = All<Texture2D>("t:Texture2D", "Assets/icons/items");
             game.Menus.LookPictures = All<Texture2D>("t:Texture2D", "Assets/icons/looks");
-            game.Hud.UpgradeIcons = All<Texture2D>("t:Texture2D", "Assets/icons/upgrades");
+            game.Hud.UpgradeIcons = All<Texture2D>("t:Texture2D", "Assets/icons/upgrades").Concat(All<Texture2D>("t:Texture2D", "Assets/icons/powers")).ToArray();
+            game.Menus.GunPictures = All<Texture2D>("t:Texture2D", "Assets/icons/guns");
 
             var picture = new GameObject("Picture").AddComponent<Picture>();
             picture.Cameras = new[] { camera, game.Menus.Stage.Camera };

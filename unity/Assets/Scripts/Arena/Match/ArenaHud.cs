@@ -28,6 +28,12 @@ namespace FootRace
         public GameObject Reload;
         public Color RoundsUsual, RoundsLow;
 
+        [Header("Power cards")]
+        public UpgradeStrip Powers;
+        public CanvasGroup Dash;
+        public RectTransform DashWait;
+        public TMP_Text DashText;
+
         [Header("Messages")]
         public KillRow[] Feed = new KillRow[0];
         public CanvasGroup Callout, Out, Told, Intro, CountIn;
@@ -82,10 +88,18 @@ namespace FootRace
         private int _seconds = -1, _yours = int.MinValue, _bests = int.MinValue, _rounds = -1, _changes = -1, _wait = -1, _far = -1, _shots = -1, _teams = -1, _nextBlow, _nextNumber;
         private Fighter _best;
         private string _note;
+        private int _dashes = -1;
+        private float _dashPop = 9;
+        private Dictionary<string, Texture2D> _cards;
+        private Fighter _seen;
+
+        /// <summary>Who someone is watching, now they're out for the rest of a bout.</summary>
+        internal Fighter Watched;
 
         /// <summary>A new round. Listens to it until the next one.</summary>
-        public void Begin(Arena arena, ArenaGame game)
+        public void Begin(Arena arena, ArenaGame game, IReadOnlyList<Texture2D> cards)
         {
+            _cards ??= System.Linq.Enumerable.ToDictionary(cards, c => c.name);
             _arena = arena;
             _blows = new Blow[From.Length];
             _numbers = new Number[Numbers.Length];
@@ -110,7 +124,12 @@ namespace FootRace
 
             var rules = arena.Rules;
             Mode.text = BoardTitle.text = IntroName.text = rules.Name;
-            Goal.text = $"First to {arena.Mode.Limit} {rules.Point}";
+            Goal.text = rules.Goal ?? $"First to {arena.Mode.Limit} {rules.Point}";
+            Powers.Show(arena.You.Powers, card => _cards.TryGetValue(card.Id, out var icon) ? icon : null);
+            Dash.gameObject.SetActive(arena.You.Boosts.Dashes > 0);
+            _dashes = -1;
+            _dashPop = 9;
+            Watched = _seen = null;
             IntroRule.text = rules.Rule;
             IntroPlace.text = game.IsParty ? $"Round {Mathf.Min(game.Played + 1, game.Setup.Rounds)} of {game.Setup.Rounds}  •  {arena.Map.Name}" : arena.Map.Name;
             foreach (var icon in Icons) if (icon.name == rules.Icon) IntroIcon.sprite = icon;
@@ -124,6 +143,9 @@ namespace FootRace
             arena.Called += (who, words) => { if (who == _arena.You) Call(words); };
             arena.Told += Tell;
         }
+
+        /// <summary>What's being played slides in, once a vote is over.</summary>
+        public void Introduce() => _intro = 0;
 
         private static Color Dim(Color c) => Color.Lerp(c, new Color(0.08f, 0.09f, 0.18f), 0.25f);
         private static string Hex(Fighter f) => ColorUtility.ToHtmlStringRGB(Color.Lerp(FighterView.ColourOf(f), Color.white, 0.4f));
@@ -234,6 +256,7 @@ namespace FootRace
             DrawScores(you);
             Health.Show(you.Body.IsDown ? 0 : Mathf.Max(0, you.Health), you.Body.Health.Most, dt);
             DrawGun(you, dt);
+            if (you.Boosts.Dashes > 0) DrawDash(you, dt);
             DrawAim(you, camera, size, over);
             DrawHits(you, camera, size, dt);
             DrawMessages(you, dt, over);
@@ -276,6 +299,22 @@ namespace FootRace
             text.SetText("{0}", shown = now);
         }
 
+        /// <summary>How many are ready, and how long until the next.</summary>
+        private void DrawDash(Fighter you, float dt)
+        {
+            if (_dashes != you.Dashes)
+            {
+                if (_dashes >= 0 && you.Dashes > _dashes) _dashPop = 0;
+                _dashes = you.Dashes;
+                if (you.Boosts.Dashes > 1) DashText.SetText("{0}", _dashes);
+                else DashText.text = "";
+            }
+            DashWait.anchorMax = new Vector2(1, you.Dashes < you.Boosts.Dashes ? 1 - Mathf.Clamp01(you.DashReady) : 0);
+            Dash.alpha = you.Dashes > 0 ? 1 : 0.75f;
+            _dashPop += dt / 0.25f;
+            Dash.transform.localScale = Vector3.one * Mathf.LerpUnclamped(1.3f, 1, Hud.Pop(_dashPop));
+        }
+
         private void DrawGun(Fighter you, float dt)
         {
             var held = you.Held;
@@ -292,7 +331,7 @@ namespace FootRace
                 Rounds.gameObject.SetActive(!held.Gun.Endless);
                 Magazine.gameObject.SetActive(!held.Gun.Endless);
                 if (held.NoReload) Magazine.text = "";
-                else Magazine.SetText("/ {0}", held.Gun.Magazine);
+                else Magazine.SetText("/ {0}", held.Tuned.Magazine);
                 _rounds = _shots = -1;
                 _gunPop = 0;
             }
@@ -300,7 +339,7 @@ namespace FootRace
             {
                 _rounds = held.Rounds;
                 Rounds.SetText("{0}", _rounds);
-                Rounds.color = _rounds <= Mathf.Max(held.Gun.Magazine > 4 ? 1 : 0, held.Gun.Magazine / 4) ? RoundsLow : RoundsUsual;
+                Rounds.color = _rounds <= Mathf.Max(held.Tuned.Magazine > 4 ? 1 : 0, held.Tuned.Magazine / 4) ? RoundsLow : RoundsUsual;
             }
             _gunPop += dt / 0.22f;
             if (_shots != held.Shots) { if (_shots >= 0) _gunPop = Mathf.Max(_gunPop, 0.55f); _shots = held.Shots; }
@@ -383,7 +422,16 @@ namespace FootRace
             for (int i = 0; i < Feed.Length; i++) Feed[i].Draw(Feed[i].transform.GetSiblingIndex() * FeedGap, dt);
 
             Down.alpha = Mathf.MoveTowards(Down.alpha, !you.IsAlive && !over ? 1 : 0, dt * 7);
-            if (you.IsAlive) return;
+            if (you.IsAlive) { Watched = _seen = null; return; }
+            if (_arena.Mode.OneLife)
+            {
+                if (_wait == -1) { _wait = 0; DownWait.text = "Out until the next bout"; }
+                if (Watched == _seen) return;
+                _seen = Watched;
+                DownWho.text = $"Watching <color=#{Hex(_seen)}>{_seen.Name}</color>";
+                DownGun.text = "Fire to watch someone else";
+                return;
+            }
             int wait = Mathf.Max(0, Mathf.CeilToInt((float)you.Body.BackIn));
             if (wait == _wait) return;
             _wait = wait;

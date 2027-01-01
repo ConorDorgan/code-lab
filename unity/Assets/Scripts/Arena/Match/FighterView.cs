@@ -82,6 +82,10 @@ namespace FootRace
         public static Color ColourOf(Fighter f) => f.Team > 0 ? TeamColour(f.Team) : RunnerColours.Get(f.Colour);
         public static Color TeamColour(int team) => ModelLibrary.Colour(team == 1 ? "#ff6b1a" : "#2f7bff");
 
+        /// <summary>The round hasn't begun, so nobody needs to see who's safe.</summary>
+        public bool Waits;
+        private float _faded; // how long they've been fading away
+
         /// <summary>Call before each tick.</summary>
         public void Remember() => _before = CourseView.ToUnity(Fighter.Position);
 
@@ -104,17 +108,18 @@ namespace FootRace
             if (_hits != body.Hits && Fighter.IsAlive) _flash.Start();
             _hits = body.Hits;
             if (body.IsDown && !_fading && body.BackIn < FadeTime) { _fading = true; _flash.DissolveOut(FadeTime, HitFlash.KoEdge); }
+            _faded = _fading ? _faded + dt : 0;
             _flash.Draw(dt);
             Animate(dt);
 
             float pitch = Fighter.Pitch * Mathf.Rad2Deg;
             var state = body.Motor.State;
             Gun.Busy = Cheers || body.IsLimp || body.IsDown || state != RunnerState.Normal && state != RunnerState.WallRunning; // hands are full
-            Gun.Draw(Fighter.Held, Fighter.Aimed > 0.5f, pitch, Fighter.Smacks, dt);
+            Gun.Draw(_faded > FadeTime * 0.6f ? null : Fighter.Held, Fighter.Aimed > 0.5f, pitch, Fighter.Smacks, dt);
             Hide(hidden);
             if (_outlined != outlined) Outlines.Set(_body, (_outlined = outlined) ? Outlines.Target : null);
 
-            bool safe = Fighter.IsAlive && Fighter.Safe && !hidden;
+            bool safe = Fighter.IsAlive && Fighter.Safe && !hidden && !Waits;
             if (_bubble.gameObject.activeSelf != safe) _bubble.gameObject.SetActive(safe);
             if (safe) _bubble.transform.position = Shown + Vector3.up * 0.8f;
             DrawName(camera, hidden, friend);

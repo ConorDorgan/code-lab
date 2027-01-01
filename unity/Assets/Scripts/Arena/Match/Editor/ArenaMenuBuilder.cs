@@ -22,6 +22,7 @@ namespace FootRace.Editor
             WhatToPlay(menus, root);
             ArenaSetup(menus, root);
             ArenaResults(menus, root);
+            Vote(menus, root);
         }
 
         private static void WhatToPlay(Menus menus, Transform root)
@@ -30,7 +31,7 @@ namespace FootRace.Editor
             menus.PlayScreen = screen.gameObject;
             Banner(screen, "PICK A GAME", out _);
             menus.PlayCourses = PlayCard(screen, "Courses", "Obstacle courses", "Run, leap and shove your way past\nhammers, dogs and lava.", "Courses/crystal_cavern", Yellow, -1);
-            menus.PlayArena = PlayCard(screen, "Arena", "Arena", "Guns out. Ten party games\nagainst a crew of rivals.", "Arenas/toy_box", Orange, 1);
+            menus.PlayArena = PlayCard(screen, "Arena", "Arena", "Guns out. Eleven party games\nagainst a crew of rivals.", "Arenas/toy_box", Orange, 1);
             var foot = Foot(screen);
             menus.PlayBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
             Help(foot, 40);
@@ -73,7 +74,7 @@ namespace FootRace.Editor
             var tile = Pin(Slab("Tile", face, Deep, 11), TopLeft, new Vector2(10, -9), Vector2.one * 48);
             card.IconBack = tile.GetComponent<Image>();
             card.Icon = Icon("star", tile, Cream, Middle, Vector2.zero, 34);
-            card.Name = TextAt("Name", face, "", 27, Cream, TopLeft, new Vector2(68, -9), new Vector2(236, 48), _heavy, TextAlignmentOptions.Left).Fit(18);
+            card.Name = TextAt("Name", face, "", 27, Cream, TopLeft, new Vector2(68, -9), new Vector2(218, 48), _heavy, TextAlignmentOptions.Left).Fit(18);
             card.Rule = TextAt("Rule", face, "", 21, Muted, BottomLeft, new Vector2(14, 6), new Vector2(288, 60), _body, TextAlignmentOptions.TopLeft).Fit(16);
             card.Rule.textWrappingMode = TextWrappingModes.Normal;
             card.Usual = Plate;
@@ -99,7 +100,7 @@ namespace FootRace.Editor
             var row = SettingLine(store);
             row.name = "Arena Row";
             var room = row.GetComponent<UnityEngine.UI.LayoutElement>();
-            room.minHeight = room.preferredHeight = 68;
+            room.minHeight = room.preferredHeight = 62;
             row.Label.rectTransform.sizeDelta = new Vector2(190, 56);
             ((RectTransform)row.Stepper.transform).sizeDelta = new Vector2(322, 54);
             ((RectTransform)row.Icon.transform).sizeDelta = Vector2.one * 48;
@@ -142,7 +143,7 @@ namespace FootRace.Editor
             var rows = Child("Rows", game);
             Inset(rows, 26, 26, 26, 348);
             var layout = rows.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            layout.spacing = 7;
+            layout.spacing = 5;
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandHeight = false;
             menus.ArenaRows = rows;
@@ -179,8 +180,8 @@ namespace FootRace.Editor
             menus.ArenaPartyTitle = party;
             menus.ArenaPartyBoard = points;
 
-            menus.ArenaNext = Button("Next", screen, "Play again", Green, Ink, BottomRight, new Vector2(-60, 50), new Vector2(400, 112), 44, "play");
-            menus.ArenaAgain = Button("Again", screen, "Same arena", Yellow, Ink, BottomRight, new Vector2(-484, 58), new Vector2(340, 96), 34, "flag");
+            menus.ArenaNext = Button("Next", screen, "Play again", Green, Ink, BottomRight, new Vector2(-60, 50), new Vector2(440, 112), 44, "play");
+            menus.ArenaAgain = Button("Again", screen, "Same arena", Yellow, Ink, BottomRight, new Vector2(-524, 58), new Vector2(340, 96), 34, "flag");
             menus.ArenaChange = Button("Change", screen, "Change mode", Cyan, Ink, BottomLeft, new Vector2(330, 58), new Vector2(360, 96), 34, "sliders");
             menus.ArenaMenu = Button("Menu", screen, "Menu", Cream, Ink, BottomLeft, new Vector2(60, 58), new Vector2(246, 96), 34, "leave");
             foreach (var b in new[] { menus.ArenaNext, menus.ArenaAgain, menus.ArenaChange, menus.ArenaMenu }) b.Comes(new Vector2(0, -260), 0.18f);

@@ -1,4 +1,4 @@
-"""Renders a transparent icon for every upgrade and pick-up. File names match the ids in core/Runtime."""
+"""Renders a transparent icon for every upgrade, pick-up and power card. File names match the ids in core/Runtime, and in Powers.cs for the cards."""
 import math
 import os
 import sys
@@ -282,6 +282,206 @@ UPGRADES = [quick_feet, spring_socks, air_legs, gym_membership, quick_recovery, 
             second_breakfast, iron_pants, fast_healer, stiff_upper_lip, lucky_clover]
 
 
+
+# ---------- Power-Up Showdown's own cards ----------
+
+BOLT = [(.06, .40), (-.22, -.04), (-.04, -.04), (-.10, -.40), (.22, .10), (.04, .10), (.14, .40)]
+
+
+def bullet(x, z, k=1.0, turn=0, y=0.0, tip="Orange"):
+    """Standing up, with its middle at the point, and turned to the right by so many degrees."""
+    parts = [tube("Case", [((0, 0, h * k), r * k, r * k) for h, r in ((-.42, .15), (-.41, .175), (-.35, .175), (-.34, .145), (-.31, .145), (-.30, .165), (.10, .165), (.11, .15))], "Yellow", 24),
+             tube("Tip", [((0, 0, h * k), r * k, r * k) for h, r in ((.08, .148), (.20, .146), (.32, .115), (.41, .06), (.445, .01))], tip, 24)]
+    one = join(parts, "Bullet")
+    one.rotation_euler = (0, math.radians(turn), 0)
+    one.location = (x, y, z)
+    return one
+
+
+def magazine(x=0.0, z=0.0, k=1.0, turn=0, mat="Blue"):
+    """A box of bullets with the top two showing."""
+    parts = [extrude("Box", [(-.22 * k, .30 * k), (.22 * k, .30 * k), (.30 * k, -.46 * k), (-.14 * k, -.50 * k)], .26 * k, mat, bevel=.05 * k),
+             extrude("Foot", [(-.18 * k, -.44 * k), (.34 * k, -.40 * k), (.35 * k, -.53 * k), (-.18 * k, -.57 * k)], .34 * k, "Dark", bevel=.04 * k)]
+    for i in range(3):
+        parts.append(extrude("Rib", [(-.13 * k, (.16 - .17 * i) * k), (.20 * k, (.16 - .17 * i) * k), (.21 * k, (.09 - .17 * i) * k), (-.12 * k, (.09 - .17 * i) * k)], .05 * k, "Ice", (.012 * i * k, -.14 * k, 0), bevel=.012 * k))
+    for h, out in ((.34, 0), (.48, .03)):
+        parts.append(tube("Round", [((a * k + out * k, 0, h * k), r * k, r * k) for a, r in ((-.22, .068), (.06, .068), (.14, .060), (.22, .035), (.26, .006))], "Yellow", 16))
+    one = join(parts, "Magazine")
+    one.rotation_euler = (0, math.radians(turn), 0)
+    one.location = (x, 0, z)
+    return one
+
+
+def flame(x, z, k, lean=0.0, y=0.0):
+    """A lick of fire going up."""
+    shape = ((0, .10), (.12, .19), (.26, .20), (.44, .14), (.62, .065), (.76, .006))
+    return [tube("Flame", [((x + lean * h * h, y, z + h * k), r * k, r * k) for h, r in shape], "Ember", 18),
+            tube("Core", [((x + lean * h * h * .36, y - .15 * k, z + (.06 + h * .62) * k), r * .55 * k, r * .55 * k) for h, r in shape], "FlameLight", 16)]
+
+
+def quick_hands():
+    return [magazine(.14, .04, .98, 10)] + streaks(-.78, ((.28, 1.2), (.04, 1.6), (-.20, 1.2)), .36)
+
+
+def itchy_finger():
+    """Three shots, one after another."""
+    parts = [bullet(.30 - .40 * i, .26 - .26 * i, 1 - .10 * i, 90) for i in range(3)]
+    return parts + [tube("Streak", capsule_rings((-.14 - .40 * i, 0, .26 - .26 * i), (-.42 - .40 * i, 0, .26 - .26 * i), .04, .018, 3, 3), "Ice", 10) for i in range(2)]
+
+
+def bandolier():
+    parts, n = [], 7
+    for i in range(n):
+        a = math.radians(-36 + 72 * i / (n - 1))
+        x, z = math.sin(a) * 1.15, 1.02 - math.cos(a) * 1.15
+        parts.append(bullet(x, z + .03, .62, -math.degrees(a), -.06, "Red"))
+    path = [(math.sin(a) * 1.15, .05, 1.02 - math.cos(a) * 1.15) for a in (math.radians(-46 + 92 * i / 24) for i in range(25))]
+    belt = tube("Belt", [(p, .125, .045) for p in path], "Coat", 14, power=4)
+    loops = tube("Loop", [((x, -.15, z), .05, .022) for x, _, z in path[2:-2]], "CoatDark", 10, power=4)
+    return parts + [belt, loops]
+
+
+def steady_hands():
+    """A target with one neat bunch in the middle."""
+    parts = [cylinder("Face", (0, .03 * -i, 0), r, r, .07, mat, 48, .015, (90, 0, 0)) for i, (r, mat) in enumerate(((.66, "Red"), (.50, "White"), (.34, "Red"), (.18, "Yellow")))]
+    for x, z in ((-.05, .05), (.06, .02), (-.01, -.07)):
+        parts.append(ball("Hole", (x, -.13, z), (.042, .02, .042), "Dark", 14, 8))
+    return parts
+
+
+def dash():
+    return [extrude("Chevron", [(a * .95 + x, b * .95) for a, b in ((-.22, .52), (.06, .52), (.34, 0), (.06, -.52), (-.22, -.52), (.06, 0))], .22, mat, bevel=.045)
+            for x, mat in ((-.52, "Ice"), (-.04, "Crystal"), (.44, "Blue"))] + streaks(-1.02, ((.24, 1), (-.24, 1)), .30)
+
+
+def hot_barrel():
+    parts = [tube("Barrel", [((h, 0, -.16), r, r) for h, r in ((-.66, .17), (-.64, .19), (.44, .19), (.45, .24), (.64, .24), (.66, .20), (.655, .12), (.50, .11))], "MetalDark", 28, cap=False),
+             cylinder("Bore", (.53, 0, -.16), .13, .13, .04, "Dark", 24, .005, (0, 90, 0))]
+    for i in range(3):
+        parts.append(ring("Glow", (-.34 + .27 * i, 0, -.16), .195, .035, "Ember", (0, 90, 0)))
+    return parts + flame(-.38, .02, .72, -.10) + flame(-.02, .04, .96, -.12) + flame(.34, .02, .66, -.10)
+
+
+def heavy_rounds():
+    """One enormous bullet in an iron band."""
+    return [bullet(0, 0, 1.45, 14, tip="Red")] + [box("Weight", (-.06, -.02, -.26), (.60, .52, .26), "MetalDark", .05, 4, (0, 14, 0))] + [
+        ball("Rivet", (-.06 + .18 * s, -.28, -.26 - .045 * s), (.04, .03, .04), "Yellow", 12, 8) for s in (-1, 1)]
+
+
+def patched_up():
+    """Two plasters crossed."""
+    made = []
+    for turn, y in ((45, .06), (-45, -.10)):
+        parts = [tube("Plaster", capsule_rings((-.46, 0, 0), (.46, 0, 0), .19, .19, 4), "Skin", 28), box("Pad", (0, -.03, 0), (.34, .37, .33), "White", .05, 4)]
+        parts += [ball("Hole", (s * (.34 + d), -.165, z), (.026, .02, .026), "Orange", 10, 6) for s in (1, -1) for d in (0, .13) for z in (-.07, .07)]
+        one = join(parts, "Plaster")
+        one.rotation_euler = (0, math.radians(turn), 0)
+        one.location = (0, y, 0)
+        made.append(one)
+    w, l = .055, .15
+    plus = [(-w, l), (w, l), (w, w), (l, w), (l, -w), (w, -w), (w, -l), (-w, -l), (-w, -w), (-l, -w), (-l, w), (-w, w)]
+    return made + [extrude("Plus", plus, .07, "Red", (0, -.30, 0), bevel=.012)]
+
+
+def shock_absorber():
+    parts = [cylinder("Rod", (0, 0, 0), .10, .10, 1.10, "Metal", 24, .02), cylinder("Body", (0, 0, -.24), .17, .17, .56, "Dark", 28, .03), coil(0, -.46, .44, .27, 4.6, "Red", .058)]
+    for z in (-.52, .50):
+        parts.append(cylinder("Seat", (0, 0, z), .35, .35, .09, "Yellow", 36, .03))
+    for z in (-.68, .66):
+        parts.append(ring("Eye", (0, 0, z), .11, .05, "Metal", (90, 0, 0)))
+    return parts
+
+
+def lunch_break():
+    """A burger."""
+    bun = tube("Top", [((0, 0, z), r, r) for z, r in ((.10, .50), (.11, .58), (.20, .60), (.34, .53), (.46, .37), (.52, .20), (.54, .02))], "Wood", 40)
+    frill = [((.60 + .045 * math.sin(a * 9)) * math.cos(a), (.60 + .045 * math.sin(a * 9)) * math.sin(a), .02 + .03 * math.sin(a * 9 + 1)) for a in (math.radians(i * 5) for i in range(73))]
+    parts = [bun, tube("Lettuce", [(p, .05, .045) for p in frill], "LeafLight", 10), cylinder("Green", (0, 0, .02), .58, .58, .06, "Leaf", 40, .02),
+             cylinder("Patty", (0, 0, -.12), .58, .58, .18, "CoatDark", 40, .07), cylinder("Base", (0, 0, -.32), .56, .54, .18, "Wood", 40, .07),
+             extrude("Cheese", [(-.30, 0), (.30, 0), (0, -.20)], .05, "Yellow", (-.06, -.575, -.03), (8, 0, 0), .012)]
+    for a, h in ((-100, .40), (-70, .28), (-120, .27), (-88, .22), (-52, .38), (-135, .38)):
+        r = (.53 - (h - .22) * .75)
+        parts.append(ball("Seed", (math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r, h + .03), (.035, .03, .055), "Trim", 10, 8))
+    return parts
+
+
+def thirsty_straw():
+    """A tall red drink with a heart on it."""
+    heart = []
+    for i in range(36):
+        t = (i + .5) / 36 * 2 * math.pi
+        heart.append((.0125 * 16 * math.sin(t) ** 3, .0125 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))))
+    return [tube("Cup", [((0, 0, z), r, r) for z, r in ((-.62, .28), (-.60, .31), (.18, .42))], "Red", 36), cylinder("Lid", (0, 0, .22), .46, .46, .10, "White", 36, .035),
+            cylinder("Dome", (0, 0, .30), .36, .30, .08, "White", 36, .03), extrude("Heart", heart, .07, "White", (0, -.385, -.20), (-7, 0, 0), .003),
+            tube("Straw", [((x, 0, z), .05, .05) for x, z in ((.02, .30), (.10, .62), (.14, .74), (.24, .80), (.46, .84))], "Yellow", 14),
+            ball("Drop", (.56, 0, .66), (.055, .055, .075), "Red", 14, 10)]
+
+
+def fresh_mag():
+    """A full magazine, new out of the box."""
+    parts = [magazine(0, -.06, 1.06, 0, "Leaf")]
+    for x, z, k in ((.54, .46, .20), (-.52, .10, .15), (.56, -.22, .13)):
+        star = [((1 if i % 2 == 0 else .36) * k * math.sin(i * math.pi / 4), (1 if i % 2 == 0 else .36) * k * math.cos(i * math.pi / 4)) for i in range(8)]
+        parts.append(extrude("Glint", star, .06, "Yellow", (x, -.1, z), bevel=.012))
+    return parts
+
+
+def headhunter():
+    """A surprised head with a crosshair on it."""
+    parts = [ball("Head", (0, .10, 0), (.40, .38, .42), "Skin", 32, 20), ball("Hair", (0, .18, .16), (.41, .37, .33), "Hair", 28, 16)]
+    for s in (1, -1):
+        parts += [ball("White", (s * .15, -.25, .04), (.085, .05, .10), "White", 18, 12), ball("Eye", (s * .15, -.295, .04), (.035, .02, .042), "Eye", 12, 8)]
+    parts.append(ball("Mouth", (0, -.25, -.19), (.065, .04, .08), "Mouth", 16, 10))
+    parts.append(ring("Ring", (-.13, -.42, .03), .52, .05, "Red", (90, 0, 0), 48))
+    for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        parts.append(tube("Tick", capsule_rings((x * .36 - .13, -.42, z * .36 + .03), (x * .68 - .13, -.42, z * .68 + .03), .045, .045, 2), "Red", 12))
+    return parts
+
+
+def heavy_hitter():
+    """A mallet coming down."""
+    parts = [tube("Handle", capsule_rings((0, 0, -.72), (0, 0, .20), .065, .065, 3), "Wood", 16), cylinder("Head", (0, 0, .30), .27, .27, .78, "Purple", 32, .05, (0, 90, 0)), ball("End", (0, 0, -.74), (.09, .09, .09), "Dark", 16, 10)]
+    parts += [ring("Band", (s * .27, 0, .30), .272, .035, "Yellow", (0, 90, 0)) for s in (1, -1)]
+    mallet = join(parts, "Mallet")
+    mallet.rotation_euler = (0, math.radians(-38), 0)
+    star = [((.34 if i % 2 == 0 else .17) * math.sin(i * math.pi / 8), (.34 if i % 2 == 0 else .17) * math.cos(i * math.pi / 8)) for i in range(16)]
+    return [mallet, extrude("Smack", star, .10, "Yellow", (-.60, -.05, .02), bevel=.02)]
+
+
+def overclocked():
+    """A cog with lightning through it."""
+    teeth = []
+    for i in range(10):
+        for d, r in ((-11, .50), (-7, .64), (7, .64), (11, .50)):
+            a = math.radians(i * 36 + d)
+            teeth.append((math.cos(a) * r, math.sin(a) * r))
+    return [extrude("Cog", teeth, .20, "MetalDark", bevel=.03), cylinder("Face", (0, -.10, 0), .40, .40, .06, "Dark", 40, .02, (90, 0, 0)), extrude("Bolt", [(a * 1.5, b * 1.5) for a, b in BOLT], .14, "Yellow", (0, -.22, 0), bevel=.025)]
+
+
+def hard_hat():
+    dome = tube("Dome", [((0, 0, z), r, r * 1.12) for z, r in ((-.08, .50), (.04, .50), (.20, .46), (.34, .36), (.43, .22), (.47, .02))], "Yellow", 40)
+    parts = [dome, cylinder("Brim", (0, 0, -.10), .58, .55, .07, "Yellow", 44, .03), ball("Peak", (0, -.46, -.12), (.42, .26, .05), "Yellow", 28, 10)]
+    for x, h in ((0, .50), (-.19, .455), (.19, .455)):
+        parts.append(tube("Rib", [((x, -math.cos(a) * .565 * (1 - abs(x) * .5), -.04 + math.sin(a) * h), .05, .05) for a in (math.radians(i * 9) for i in range(21))], "Orange", 12))
+    return parts + [cylinder("Badge", (0, -.60, .10), .11, .11, .05, "White", 24, .015, (72, 0, 0))]
+
+
+def afterburner():
+    """A jet engine at full blast, going up and to the right."""
+    parts = [tube("Body", [((0, 0, z), r, r) for z, r in ((-.20, .22), (-.16, .26), (.10, .31), (.36, .30), (.46, .25), (.47, .20), (.40, .17))], "Blue", 36, cap=False),
+             ball("Spinner", (0, 0, .42), (.15, .15, .17), "Yellow", 24, 14), cylinder("Inside", (0, 0, .36), .24, .24, .03, "Dark", 32, .005), ring("Lip", (0, 0, .455), .235, .035, "Metal"), ring("Band", (0, 0, -.02), .288, .028, "White"),
+             tube("Nozzle", [((0, 0, z), r, r) for z, r in ((-.34, .17), (-.33, .19), (-.18, .235))], "MetalDark", 32),
+             tube("Flame", [((0, 0, z), r, r) for z, r in ((-.33, .14), (-.44, .19), (-.62, .17), (-.86, .09), (-1.06, .006))], "Ember", 24),
+             tube("Core", [((0, -.10, z), r, r) for z, r in ((-.34, .08), (-.44, .115), (-.58, .095), (-.74, .04), (-.82, .005))], "FlameLight", 20)]
+    jet = join(parts, "Jet")
+    jet.rotation_euler = (0, math.radians(42), 0)
+    return [jet]
+
+
+POWERS = [quick_hands, itchy_finger, bandolier, steady_hands, dash, hot_barrel, heavy_rounds, patched_up, shock_absorber, lunch_break, thirsty_straw, fresh_mag, headhunter,
+          heavy_hitter, overclocked, hard_hat, afterburner]
+
+
 def bow_and_arrow():
     """The arrow nocked on the string."""
     parts = [props.bow(), props.arrow()]
@@ -328,7 +528,7 @@ def icon(name, folder, objs, yaw=-18):
 if __name__ == "__main__":
     # Pass ids to render only those, e.g. `python icons.py moon_boots banana`.
     wanted = sys.argv[1:]
-    jobs = [("upgrades", f.__name__, f) for f in UPGRADES] + [("items", n, lambda f=f: [f()]) for n, f in ITEMS.items()]
+    jobs = [("upgrades", f.__name__, f) for f in UPGRADES] + [("powers", f.__name__, f) for f in POWERS] + [("items", n, lambda f=f: [f()]) for n, f in ITEMS.items()]
     for folder, name, make in jobs:
         if wanted and name not in wanted:
             continue

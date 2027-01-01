@@ -12,7 +12,9 @@ namespace FootRace
         Ping = 1, Pong, Hello, Refused, Room, Start, Next, Ready, Go, At, Hit, Pull, Place, Effect, Show, Done, Finish, End, Left, Bye, Pick, Picked,
         // In an arena
         Poses, Fired, Claim, Fell, Hurt, Out, Back, Armed, Given, Item, Scores, Told,
-        Wear
+        Wear,
+        // In a Power-Up Showdown
+        Poll, Vote, Voted
     }
 
     public enum Refusal : byte { Full = 1, Started, Version }
@@ -53,7 +55,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 8, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 9, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
@@ -144,7 +146,7 @@ namespace FootRace
                 case Say.Refused: f.Kind(ref Why); break;
                 case Say.Room: f.Seats(ref Seats, false); f.Short(ref You); break;
                 case Say.Start: f.Long(ref Seed); f.Setup(ref Setup); f.Arena(ref Arena); f.Seats(ref Seats, false); break;
-                case Say.Next: case Say.Ready: case Say.Go: f.Byte(ref Race); break;
+                case Say.Next: case Say.Ready: case Say.Go: case Say.Poll: f.Byte(ref Race); break;
                 case Say.At:
                     f.Byte(ref Race); f.Int(ref Tick); f.Place(ref P, Far); f.Place(ref V, Fast); f.Number(ref Facing, -10, 10); f.Text(ref Animation, 24);
                     f.Number(ref Health, 0, 1); f.Looks(ref Looks); f.Text(ref Item, 24);
@@ -159,8 +161,8 @@ namespace FootRace
                 case Say.Done: f.Byte(ref Race); f.Number(ref Time, 0, 7200); break;
                 case Say.Finish: f.Byte(ref Race); f.Short(ref You); f.Number(ref Time, 0, 7200); break; // You is who finished
                 case Say.End: f.Byte(ref Race); f.Seats(ref Seats, true); break;
-                case Say.Pick: f.Byte(ref Race); f.Short(ref Number); break; // which of the upgrades on offer
-                case Say.Picked: f.Byte(ref Race); f.Short(ref You); f.Short(ref Number); break; // You is who picked
+                case Say.Vote: case Say.Pick: f.Byte(ref Race); f.Short(ref Number); break; // which of the guns or upgrades on offer
+                case Say.Voted: case Say.Picked: f.Byte(ref Race); f.Short(ref You); f.Short(ref Number); break; // You is who picked
                 case Say.Left: f.Short(ref You); break;
                 case Say.Poses: f.Byte(ref Race); f.Int(ref Tick); f.Poses(ref Poses, Far, Fast); f.Healths(ref Healths); break; // healths only from the host
                 case Say.Fired:
@@ -294,6 +296,7 @@ namespace FootRace
                 _w.Write((byte)Math.Clamp(v.Rounds, 1, ArenaSetup.MostRounds));
                 _w.Write((byte)Math.Clamp(v.Skill, 0, 2));
                 _w.Write((byte)v.View);
+                _w.Write((byte)v.Showdown);
             }
 
             public void Gun(ref GunDef v) => _w.Write(GunAt(v));
@@ -416,8 +419,8 @@ namespace FootRace
             {
                 v = null;
                 if (!_r.ReadBoolean()) return;
-                v = new ArenaSetup { Mode = Words(40), Map = Words(40), Fill = _r.ReadByte(), Rounds = _r.ReadByte(), Skill = _r.ReadByte(), View = (ViewRule)_r.ReadByte() };
-                if (v.Fill > FootRace.Arena.Most || v.Rounds < 1 || v.Rounds > ArenaSetup.MostRounds || v.Skill > 2 || v.View > ViewRule.Third) throw new FormatException();
+                v = new ArenaSetup { Mode = Words(40), Map = Words(40), Fill = _r.ReadByte(), Rounds = _r.ReadByte(), Skill = _r.ReadByte(), View = (ViewRule)_r.ReadByte(), Showdown = (ShowdownKind)_r.ReadByte() };
+                if (v.Fill > FootRace.Arena.Most || v.Rounds < 1 || v.Rounds > ArenaSetup.MostRounds || v.Skill > 2 || v.View > ViewRule.Third || v.Showdown > ShowdownKind.LastStanding) throw new FormatException();
             }
 
             public void Gun(ref GunDef v)

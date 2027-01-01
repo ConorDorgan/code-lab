@@ -37,6 +37,21 @@ First person by default; `V` switches to third person and back, unless the setup
 - Raising the sights takes 0.15 s with a pistol up to 0.27 s with the scope or a heavy gun (`GunDef.RaiseTime`). In first person the crosshair goes away meanwhile, and the gun's own sights do the aiming; in third person it stays.
 - Every mode works alone with bots and online with friends.
 
+## Power-Up Showdown
+
+One game is 3 to 10 rounds (1 to 10 online). Each goes: the map, a vote on the gun, the round, the results, a card each. Points for each round's place add up, and the most at the end wins.
+
+- **Two ways to win a round** (`ArenaSetup.Showdown`, the setup's "Win by"): the most knockouts in 1 or 2 minutes, or the last one standing, best of three. Whoever is out of a bout watches the others, and
+  fire switches between them. After 60 s everyone left loses 5 health a second, so nobody can hide. If three people take a bout each, knockouts decide.
+- **The vote** (`Ballot`): three guns of different kinds or Random, and none of the three from last time. A draw is settled by luck. Everyone gets the same gun.
+- **The cards** (`Powers.cs`): three to pick from, with the courses' own draft (`Kit`, `UpgradeDraft`), so the further back someone came, the rarer they are. First place gets 70% common and no legendary; last gets
+  20% common, 35% uncommon, 30% rare and 15% legendary; everyone between is in between. They last for the whole game, and there are none after the last round.
+- Six cards are the courses' (`CharacterStats` does those). The rest are added up in `Boosts`, with caps so they can't run away: fire rate stops at 1.8 times. `HeldGun.Tuned` is the gun as they have it, and `HeldGun.Gun` is always the one in the catalogue.
+- A dash (`Mover.Dash`, `E`) replaces the dive: 0.17 s at three times running speed, then 1.3 times. It comes back in 4 s.
+- To add a card: a line in `ArenaPowers.All`, a picture from `art/scripts/icons.py` in `Assets/icons/powers` with its id, and nothing else. `ShowdownTests` checks that it does something. A new gun needs `guns.py vote <id>` for its picture on the vote.
+- It isn't part of Party Mix, because it's a whole game by itself.
+- Online, a round waits up to 15 s for votes and 20 s for cards, then the host picks for whoever hasn't. Everyone works out the offers from the same seed. A card picked on a faster computer waits until the round has ended on this one (`ArenaGame.Take`).
+
 ## Online
 
 Same rooms and codes as the courses ([ONLINE_UNITY.md](ONLINE_UNITY.md)). The host picks **Change the game > Arena**, and bots fill the empty places.
@@ -52,5 +67,5 @@ Same rooms and codes as the courses ([ONLINE_UNITY.md](ONLINE_UNITY.md)). The ho
 |---|---|
 | `Race/Arena/Match/ArenaLink.cs` | What a match needs from a connection, without knowing about one |
 | `Race/Net/ArenaNet.cs` | That, over a room |
-| `Race/Net/OnlineArena.cs` | Rounds in step: loading, playing, results, the next one |
+| `Race/Net/OnlineArena.cs` | Rounds in step: loading, voting in a showdown, playing, results and cards, the next one |
 | `tests-online/ArenaTests.cs` | Every mode played on three computers over a bad network, ending the same on all |

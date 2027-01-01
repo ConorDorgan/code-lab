@@ -17,6 +17,8 @@ namespace FootRace.Online.Tests
             public OnlineArena Match;
             public Func<Arena, (Orders, Trigger)> Plays;
             public int Rounds, Outs, Backs, Overs;
+            /// <summary>Votes and picks cards at once, in a showdown.</summary>
+            public bool Chooses = true;
             public readonly List<string> Told = new List<string>();
             public readonly List<string> Left = new List<string>();
             public Arena Arena => Match?.Arena;
@@ -32,6 +34,11 @@ namespace FootRace.Online.Tests
                     Match = new OnlineArena(Room, start, () => net.Now);
                     Match.PlayerLeft += who => Left.Add(who.Name);
                     Match.RoundOver += () => Overs++;
+                    if (Chooses)
+                    {
+                        Match.VoteOpens += () => Match.VoteHere(number % Ballot.Choices);
+                        Match.RoundOver += () => { if (Match.Game.IsShowdown && Match.Game.Kit.CanChoose) Match.PickHere(number % 3); };
+                    }
                     Match.RoundStarts += () =>
                     {
                         Rounds++;
@@ -82,7 +89,7 @@ namespace FootRace.Online.Tests
                 Net.Lost = 0.08;
                 Net.Jitter = 0.06;
                 Host.Room.Begin();
-                Assert.True(Until(() => Mates.All(m => m.Match != null && m.Match.IsGoing), 5));
+                Assert.True(Until(() => Mates.All(m => m.Match != null && m.Match.IsGoing), 30));
             }
 
             public void Run(double seconds) => Until(() => false, seconds);
@@ -200,6 +207,59 @@ namespace FootRace.Online.Tests
             Assert.Single(gang.Mates.Select(m => m.Points()).Distinct());
             gang.Run(4);
             Assert.All(gang.Mates, m => Assert.Equal(LobbyStatus.Waiting, m.Room.Status)); // ready for another
+        }
+
+        private static string Hands(Mate m) => string.Join(" | ", m.Match.Game.Kits.Select(k => string.Join(",", k.Has.Select(u => u.Id))));
+
+        [Fact]
+        public void A_showdown_votes_picks_and_goes_the_same_way_for_everyone()
+        {
+            var setup = new ArenaSetup { Mode = ArenaModes.ShowdownId, Map = "toy_box", Fill = 5, Rounds = 3, Skill = 2, Showdown = ShowdownKind.LastStanding };
+            var gang = new Gang(3, setup).Playing();
+            for (int round = 0; round < 3; round++)
+            {
+                Assert.True(gang.Until(() => gang.Mates.All(m => m.Match.Round == round && m.Match.Now == OnlineArena.Phase.Playing), 60));
+                gang.Run(0.5);
+                Assert.Single(gang.Mates.Select(m => m.Match.Game.Vote.Gun).Distinct());
+                Assert.Single(gang.Mates.Select(Hands).Distinct());
+                foreach (var m in gang.Mates) Assert.All(m.Arena.Fighters, f => { Assert.Equal(round, f.Powers.Count); Assert.Same(m.Match.Game.Vote.Gun, f.Held.Gun); });
+                Assert.True(gang.Until(() => gang.Mates.All(m => m.Arena.Now == Arena.Stage.Over), 60 * 6), gang.Host.Scores());
+                gang.Run(1);
+                Assert.Single(gang.Mates.Select(m => m.Scores()).Distinct());
+                Assert.Single(gang.Mates.Select(m => m.Points()).Distinct());
+                Assert.Single(gang.Mates.Select(m => ((Showdown)m.Arena.Mode).Bout).Distinct());
+            }
+            Assert.All(gang.Mates, m => Assert.Equal(OnlineArena.Phase.Over, m.Match.Now));
+            Assert.Single(gang.Mates.Select(Hands).Distinct());
+        }
+
+        [Fact]
+        public void A_showdown_does_not_wait_for_ever_for_someone_who_never_chooses()
+        {
+            var setup = new ArenaSetup { Mode = ArenaModes.ShowdownId, Map = "toy_box", Fill = 0, Rounds = 2, Showdown = ShowdownKind.OneMinute };
+            var gang = new Gang(3, setup, m => m.Chooses = false);
+            Assert.All(gang.Mates, m => Assert.NotNull(m.Match.Game.Vote.Gun));
+            Assert.Single(gang.Mates.Select(m => m.Match.Game.Vote.Gun).Distinct());
+            Assert.True(gang.Until(() => gang.Mates.All(m => m.Match.Now == OnlineArena.Phase.Results), 60 * 4));
+            Assert.All(gang.Mates, m => Assert.True(m.Match.Game.Kit.CanChoose));
+            // One of them goes while it's still open, and a bot makes up their mind.
+            var gone = gang.Mates[2];
+            gang.Mates.Remove(gone);
+            gone.Room.Leave();
+            for (int i = 0; i < 60; i++) { gang.Net.Now += 1 / 60.0; gone.Room.Step(); foreach (var m in gang.Mates) m.Frame(); }
+            Assert.True(gang.Until(() => gang.Mates.All(m => m.Match.Round == 1 && m.Match.IsGoing), 70));
+            Assert.Single(gang.Mates.Select(Hands).Distinct());
+            Assert.All(gang.Host.Match.Game.Kits, k => Assert.Single(k.Has));
+            Assert.Single(gang.Mates.Select(m => m.Match.Game.Vote.Gun).Distinct());
+        }
+
+        [Fact]
+        public void A_guests_cards_count_on_the_hosts_computer()
+        {
+            var gang = Duel(ArenaModes.ShowdownId);
+            var (host, guest) = (gang.Host, gang.Mates[1]);
+            Assert.Same(guest.Match.Game.Vote.Gun, guest.You.Held.Gun);
+            Assert.Same(guest.You.Held.Gun, host.Arena.Find(guest.You.Id).Held.Gun);
         }
 
         /// <summary>Two people who stand still unless told otherwise.</summary>

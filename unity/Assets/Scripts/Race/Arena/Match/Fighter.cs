@@ -24,6 +24,18 @@ namespace FootRace
         /// <summary>1 or 2, or 0 without teams.</summary>
         public int Team;
         public readonly RunnerBody Body;
+        /// <summary>The power cards they have, and what they come to.</summary>
+        public readonly IReadOnlyList<UpgradeDef> Powers;
+        public readonly Boosts Boosts;
+        /// <summary>It'll save them from one more knockout. Only the host knows.</summary>
+        internal bool Hat;
+
+        /// <summary>Seconds for each dash to come back.</summary>
+        public const float DashWait = 4;
+        /// <summary>How many they can do right now.</summary>
+        public int Dashes { get; private set; }
+        /// <summary>How far off the next one is, 0 to 1. 1 if they have them all.</summary>
+        public float DashReady { get; private set; } = 1;
         /// <summary>Who plays for them, or null for a person.</summary>
         public Bot Bot;
         /// <summary>Set if another computer runs them.</summary>
@@ -107,14 +119,17 @@ namespace FootRace
         private readonly Arena _arena;
         private int _inHand;
 
-        internal Fighter(Arena arena, int index, string id, string name, int colour, Show show)
+        internal Fighter(Arena arena, int index, string id, string name, int colour, Show show, IReadOnlyList<UpgradeDef> powers = null)
         {
+            Powers = powers ?? Array.Empty<UpgradeDef>();
+            Boosts = Boosts.From(Powers);
+            Dashes = Boosts.Dashes;
             _arena = arena;
             Index = index;
             Id = id;
             Name = name;
             Colour = colour;
-            Body = new RunnerBody(arena.Run, CharacterStats.From(Array.Empty<UpgradeDef>()), show, id) { HurtSlows = false };
+            Body = new RunnerBody(arena.Run, CharacterStats.From(Powers), show, id) { HurtSlows = false };
         }
 
         /// <summary>right and down in radians on the screen, before the sights slow it.</summary>
@@ -132,8 +147,8 @@ namespace FootRace
         {
             var had = Held;
             Guns.Clear();
-            if (first != null) Guns.Add(new HeldGun(first));
-            if (second != null) Guns.Add(new HeldGun(second));
+            if (first != null) Guns.Add(new HeldGun(first, Boosts));
+            if (second != null) Guns.Add(new HeldGun(second, Boosts));
             _inHand = 0;
             Held?.TakeOver(had);
             Changes++;
@@ -143,7 +158,7 @@ namespace FootRace
         /// <summary>Picks a gun up in place of the second one, and holds it.</summary>
         public void Take(GunDef gun)
         {
-            var taken = new HeldGun(gun);
+            var taken = new HeldGun(gun, Boosts);
             taken.TakeOver(Held);
             if (Guns.Count > 1) Guns[1] = taken;
             else Guns.Add(taken);
@@ -182,6 +197,22 @@ namespace FootRace
             Aimed = Math.Clamp(Aimed + (up ? 1 : -1) * Tick / (held?.Gun.RaiseTime ?? 0.16f), 0, 1);
             Body.AimSpeed = (held?.Gun.MoveShare ?? 1) * (1 + (AimedSpeed - 1) * Aimed);
             Body.Sight = Ahead;
+        }
+
+        /// <summary>Once a tick. With the card, the dive button dashes instead. True when they do.</summary>
+        internal bool StepDash(ref Orders orders)
+        {
+            if (Boosts.Dashes == 0) return false;
+            if (Dashes < Boosts.Dashes && (DashReady += Tick / DashWait * Boosts.DashBack) >= 1)
+            {
+                Dashes++;
+                DashReady = Dashes < Boosts.Dashes ? DashReady - 1 : 1;
+            }
+            bool wants = orders.Dive;
+            orders.Dive = false;
+            if (!wants || Dashes == 0 || !IsAlive || !Body.Motor.Dash(orders.Move)) return false;
+            if (Dashes-- == Boosts.Dashes) DashReady = 0;
+            return true;
         }
 
         /// <summary>Once a tick. True when it lands.</summary>
@@ -237,6 +268,8 @@ namespace FootRace
             LastHurt = double.NegativeInfinity;
             _smackedAt = _smackWanted = double.NegativeInfinity;
             _landing = false;
+            Dashes = Boosts.Dashes;
+            DashReady = 1;
         }
     }
 }

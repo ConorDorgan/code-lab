@@ -20,7 +20,9 @@ namespace FootRace
         private const float ResultsAfter = 2.6f, FallTime = 0.45f;  // seconds until the results, and for the camera to leave a beaten player's eyes
         private const float SqueakHeard = 28;                       // metres
         private const float Outlined = 14;                          // metres: further off, or behind something, outlines would be clutter
-        private const float RoundTheWinner = 14, WinnerAway = 3.6f; // degrees a second, and metres
+        private const float RoundTheWinner = 14, WinnerAway = 3.6f, VoterAway = 6.5f; // degrees a second, and metres
+        private const float VotedLook = 1.5f;                       // seconds to see which gun won
+        private const float WatchAfter = 2.2f, WatchedOut = 1.2f, WatchTurn = 7;       // seconds after going out for good until they watch someone else, the same once that one is out too, and how quickly the camera comes round
 
         public PlayerControls Controls;
         public ModelLibrary Library;
@@ -56,9 +58,13 @@ namespace FootRace
         private ArenaShow _show;
         private FighterView _you;
         private LineRenderer _hill;
-        private float _near, _left, _part, _rush, _dead, _over, _round, _dust;
+        private float _near, _left, _part, _rush, _dead, _over, _round, _dust, _voted, _watchYaw, _watchedOut;
         private int _cuts, _second;
         private bool _results, _paused;
+        private bool _voting;      // in a showdown, until everyone knows what they're fighting with
+        private Fighter _watched;  // by someone who's out until the next bout
+        private bool _watchNext;
+        private Fighter _beatYou;
         private Vector2 _turned;
         private Vector3 _lastEye;
         private Quaternion _lastTurn = Quaternion.identity;
@@ -133,15 +139,67 @@ namespace FootRace
             Arena.Killed += Fell;
             Arena.Wounded += Hurt;
             Arena.Ended += () => { _over = 0; Sounds.Play("finish"); };
-            _left = _part = _dead = _over = _rush = 0;
+            _left = _part = _dead = _over = _rush = _voted = 0;
+            _watched = null;
+            _watchNext = false;
             _second = Mathf.CeilToInt(Arena.CountIn) + 1;
             _results = _paused = false;
             _cuts = -1;
             Hud.gameObject.SetActive(true);
-            Hud.Begin(Arena, Game);
+            Hud.Begin(Arena, Game, CourseHud.UpgradeIcons);
             Menus.Close();
             Controls.Pad = true;
             Controls.Capture(true);
+            _voting = Game.IsShowdown && (_friends != null || Game.Vote.IsOpen);
+            if (_voting && _friends == null) OpenVote();
+        }
+
+        // ---------- Around a showdown's rounds ----------
+
+        /// <summary>The choice of guns. Online it's when the host says so, once everyone has the map.</summary>
+        public void OpenVote()
+        {
+            Controls.Capture(false);
+            Menus.ShowVote(Game, _friends);
+        }
+
+        /// <summary>The player votes, or takes one of their cards.</summary>
+        public void Vote(int choice)
+        {
+            if (_friends != null) _friends.VoteHere(choice);
+            else if (Game.Cast(Arena.You.Index, choice)) Menus.Voted();
+        }
+
+        public void Pick(int index)
+        {
+            if (_friends != null) _friends.PickHere(index);
+            else if (Game.Take(Arena.You.Index, index)) Menus.Picked();
+        }
+
+        /// <summary>Someone online has voted or picked, or has left and a bot did it for them.</summary>
+        public void Chose()
+        {
+            Menus.Voted();
+            Menus.Picked();
+        }
+
+        /// <summary>Instead of Run while there's a vote. Everyone stands about, and the camera goes round the player.</summary>
+        private void RunVote()
+        {
+            bool waits = _friends != null && _friends.Now == OnlineArena.Phase.Loading;
+            if (waits && !Plays && !Menus.IsOpen) Menus.ShowArenaPause(Arena, Game, true);
+            Hud.gameObject.SetActive(waits && !Menus.IsOpen);
+            Controls.TakeTurn();
+            _paused = false;
+            _part = 1;
+            Draw(Time.deltaTime);
+            if (_friends != null ? !_friends.IsGoing : Game.Vote.IsOpen || (_voted += Time.deltaTime) < VotedLook) return;
+            _voting = false;
+            Menus.Close();
+            Controls.Capture(true);
+            Hud.gameObject.SetActive(true);
+            Hud.Introduce();
+            Hud.Tell(Game.Vote.Gun.Name, Game.Vote.Gun.Blurb);
         }
 
         /// <summary>Puts everything away, for Game to go back to the courses.</summary>
@@ -173,6 +231,7 @@ namespace FootRace
         /// <summary>Instead of the race's Update.</summary>
         public void Run()
         {
+            if (_voting) { RunVote(); return; }
             _paused = !Plays && _friends == null;
             Hud.gameObject.SetActive(Plays && !_results);
             if (!Plays && !Menus.IsOpen) Menus.ShowArenaPause(Arena, Game, _friends != null);
@@ -220,18 +279,25 @@ namespace FootRace
         {
             var ahead = Arena.You.Ahead;
             bool wheel = Controls.TakeWheel();
+            bool fires = Controls.TakeUse();
+            _watchNext |= fires && !Arena.You.IsAlive;
             return (new Orders
             {
                 Move = new Flat(ahead.Y, -ahead.X) * Controls.Stick.x + ahead * Controls.Stick.y,
                 Jump = Controls.TakeJump(), JumpHeld = Controls.JumpHeld, Dive = Controls.TakeDive(), Slide = Controls.SlideHeld,
                 Switch = Controls.TakeSwitch() || wheel, Aim = Controls.AimHeld
-            }, new Trigger { Pressed = Controls.TakeUse(), Held = Controls.FireHeld, Reload = Controls.TakeReload(), Smack = Controls.TakeShove() });
+            }, new Trigger { Pressed = fires, Held = Controls.FireHeld, Reload = Controls.TakeReload(), Smack = Controls.TakeShove() });
         }
 
         /// <summary>Three, two, one.</summary>
         private void Count()
         {
-            if (_second < 0) return;
+            if (_second < 0)
+            {
+                if (Arena.Now != Arena.Stage.CountIn) return;
+                _second = Mathf.CeilToInt(Arena.CountIn) + 1; // another bout
+                if (Arena.Mode is Showdown showdown) Hud.Tell(showdown.Bout == Showdown.Bouts ? "Last bout!" : $"Bout {showdown.Bout}", "");
+            }
             int now = Arena.Now == Arena.Stage.CountIn ? Mathf.CeilToInt(Arena.Left) : 0;
             if (now >= _second) return;
             _second = now;
@@ -255,6 +321,7 @@ namespace FootRace
         {
             var at = kill.Who.Position;
             if (kill.Lava && kill.Who != Arena.You && Arena.Map.HasLava) _show.Splash(new Point(at.X, Arena.Map.LavaLevel, at.Z));
+            if (kill.Who == Arena.You) _beatYou = kill.By;
             if (kill.By == Arena.You) Sounds.Play("shield_break", 0.7f);
         }
 
@@ -262,11 +329,13 @@ namespace FootRace
         {
             var you = Arena.You;
             bool over = Arena.Now == Arena.Stage.Over;
+            var standing = over && Arena.Mode.OneLife ? Standing() : null;
             foreach (var v in _views)
             {
-                v.Cheers = over && v.Fighter.IsAlive && Arena.PlaceOf(v.Fighter) == 1;
+                v.Cheers = over && v.Fighter.IsAlive && (v.Fighter == standing || Arena.PlaceOf(v.Fighter) == 1);
+                v.Waits = _voting;
                 bool mine = v == _you;
-                v.Draw(_part, dt, Camera, mine && you.IsAlive && !over && (Arena.Aim.FirstPerson || you.Scoped), !mine && v.Fighter.IsAlive && v.Fighter == Arena.Mode.Star, !mine && you.Team > 0 && v.Fighter.Team == you.Team);
+                v.Draw(_part, dt, Camera, mine && you.IsAlive && !over && !_voting && (Arena.Aim.FirstPerson || you.Scoped), !mine && v.Fighter.IsAlive && v.Fighter == Arena.Mode.Star, !mine && you.Team > 0 && v.Fighter.Team == you.Team);
             }
             DrawItems(dt);
             if (_hill) ModelLibrary.Paint(_hill, Arena.Mode.IsFought ? ModelLibrary.Colour("#f23d3d") : Arena.Mode.Star is Fighter king ? FighterView.ColourOf(king) : ModelLibrary.Colour("#ffd11f"));
@@ -330,7 +399,7 @@ namespace FootRace
             _dust = 0.06f;
             foreach (var f in Arena.Fighters)
             {
-                if (!f.Body.Motor.IsSliding) continue;
+                if (!f.Body.Motor.IsSliding && !f.Body.Motor.IsDashing) continue;
                 _show.Dust(f.Position + new Point(f.Velocity.X, 0, f.Velocity.Z) * 0.04f + Point.UnitY * 0.08f);
             }
         }
@@ -363,7 +432,7 @@ namespace FootRace
             _tumbles.Late(_part, dt);
             DrawGun(you, aim, over, dt);
             Map.Draw(dt, Camera.transform.position);
-            if (!_paused && !_results) Hud.Draw(Camera, dt, Controls.ScoresHeld);
+            if (!_paused && !_results && Hud.gameObject.activeSelf) Hud.Draw(Camera, dt, Controls.ScoresHeld);
             Outlines.Look(Camera);
             Insides.Look(Camera.transform.position);
             Sounds.SetContext(Camera.transform.position, Camera.transform.right, Mathf.Sqrt(going.X * going.X + going.Z * going.Z), Mathf.Max(0, -going.Y), _paused || _results);
@@ -373,16 +442,19 @@ namespace FootRace
         private float Place(ArenaAim aim, Point feet, bool over, float dt)
         {
             float outside = Picture.Now.View;
-            if (over)
+            if (over || _voting)
             {
                 _round += RoundTheWinner * dt;
-                Circle(Arena.Winner);
+                if (over) Circle(Standing(), WinnerAway, 0.75f);
+                else Circle(Arena.You, VoterAway, 2.6f);
                 return outside;
             }
             var (eye, way) = aim.View(feet);
             if (Arena.You.IsAlive)
             {
                 _dead = 0;
+                _watched = null;
+                _watchNext = false;
                 var turn = Quaternion.LookRotation(CourseView.ToUnity(way));
                 if (aim.FirstPerson) turn *= Quaternion.Euler(0, 0, -aim.Head.Lean);
                 Camera.transform.SetPositionAndRotation(_lastEye = CourseView.ToUnity(eye), _lastTurn = turn);
@@ -390,6 +462,7 @@ namespace FootRace
             }
             // Out of their eyes and back, to see them fall.
             _dead += dt;
+            if (Arena.Mode.OneLife && _dead > WatchAfter && Watch(dt)) return outside;
             float k = Mathf.SmoothStep(0, 1, _dead / FallTime);
             var from = CourseView.ToUnity(Aim.Behind(Arena.Run, feet, Arena.You.Yaw, 0.55f, 0));
             var to = Vector3.Lerp(_lastEye, from, k);
@@ -398,12 +471,43 @@ namespace FootRace
             return Mathf.Lerp(aim.FirstPerson ? Eyes.Vertical(ArenaPrefs.View) : outside, outside, k);
         }
 
+        /// <summary>Over the shoulder of someone who's still in: whoever beat them to begin with, and someone else with each click. False if nobody is.</summary>
+        private bool Watch(float dt)
+        {
+            bool cut = false;
+            _watchedOut = _watched == null || _watched.IsAlive ? 0 : _watchedOut + dt;
+            if (_watched == null || _watchNext || _watchedOut > WatchedOut)
+            {
+                var beat = _watched == null ? _beatYou : null;
+                int from = (_watched ?? Arena.You).Index, count = Arena.Fighters.Count;
+                for (int i = 1; i <= count && (beat == null || !beat.IsAlive); i++) beat = Arena.Fighters[(from + i) % count];
+                if (beat.IsAlive && beat != _watched) { _watched = beat; cut = true; }
+                _watchNext = false;
+            }
+            Hud.Watched = _watched;
+            if (_watched == null) return false;
+            _watchYaw = cut ? _watched.Yaw : Mathf.LerpAngle(_watchYaw * Mathf.Rad2Deg, _watched.Yaw * Mathf.Rad2Deg, 1 - Mathf.Exp(-dt * WatchTurn)) * Mathf.Deg2Rad;
+            var feet = _views[_watched.Index].Shown;
+            var eye = CourseView.ToUnity(Aim.Behind(Arena.Run, Rules(feet), _watchYaw, 0.22f, 0));
+            var ahead = new Vector3(Mathf.Sin(_watchYaw), 0, Mathf.Cos(_watchYaw));
+            Camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(feet + Vector3.up * 1.25f + ahead * 6 - eye));
+            return true;
+        }
+
+        /// <summary>Whoever won, or the best of those on their feet if the winner was out for the last bout.</summary>
+        private Fighter Standing()
+        {
+            if (!Arena.Mode.OneLife || Arena.Winner.IsAlive) return Arena.Winner;
+            foreach (var f in Arena.Table) if (f.IsAlive) return f;
+            return Arena.Winner;
+        }
+
         /// <summary>Slowly round whoever won.</summary>
-        private void Circle(Fighter winner)
+        private void Circle(Fighter winner, float away, float above)
         {
             var at = _views[winner.Index].Shown + Vector3.up * 1.05f;
             float turn = (winner.Yaw * Mathf.Rad2Deg + 160 + _round) * Mathf.Deg2Rad;
-            var step = new Vector3(Mathf.Sin(turn) * WinnerAway, 0.75f, Mathf.Cos(turn) * WinnerAway);
+            var step = new Vector3(Mathf.Sin(turn) * away, above, Mathf.Cos(turn) * away);
             float clear = Arena.Run.Cover(Rules(at), Rules(step)).Share;
             var eye = at + step * (clear < 1 ? Mathf.Max(0.2f, clear - 0.08f) : 1);
             Camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at - eye));
@@ -411,7 +515,7 @@ namespace FootRace
 
         private void DrawGun(Fighter you, ArenaAim aim, bool over, float dt)
         {
-            bool inView = aim.FirstPerson && you.IsAlive && !over && !you.Scoped && you.Held != null;
+            bool inView = aim.FirstPerson && you.IsAlive && !over && !_voting && !you.Scoped && you.Held != null;
             if (inView)
             {
                 var v = you.Velocity;

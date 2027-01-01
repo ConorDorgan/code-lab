@@ -22,11 +22,15 @@ namespace FootRace
         /// <summary>0 easy, 1 normal, 2 hard.</summary>
         public int Skill = 1;
         public ViewRule View;
+        /// <summary>What takes a round of a showdown.</summary>
+        public ShowdownKind Showdown = ShowdownKind.TwoMinutes;
     }
 
     /// <summary>
     /// What's played from the arena screen: one mode over and over, or a party of different ones, with points for each place added up over the rounds.
     /// With friends there are always points, and with the same setup, seed and people it goes the same way on every computer.
+    /// A Power-Up Showdown also has a vote on the gun before each round, and cards to pick from after it: the further down someone came, the rarer.
+    /// Those have to be told to it in the same order everywhere too.
     /// </summary>
     public sealed class ArenaGame
     {
@@ -44,6 +48,16 @@ namespace FootRace
         public readonly ArenaSetup Setup;
         public bool IsParty => IsMix || _people != null;
         private bool IsMix => Setup.Mode == ArenaSetup.Party;
+        public bool IsShowdown => Setup.Mode == ArenaModes.ShowdownId;
+        /// <summary>In a showdown: everyone's cards, in the order of Arena.Fighters.</summary>
+        public IReadOnlyList<Kit> Kits { get; private set; } = Array.Empty<Kit>();
+        /// <summary>The vote on this round's gun, or null if it isn't a showdown.</summary>
+        public Ballot Vote { get; private set; }
+        /// <summary>Is anyone still picking a card?</summary>
+        public bool Picking => Kits.Any(k => k.CanChoose);
+        /// <summary>The one who's you.</summary>
+        public Kit Kit => IsShowdown ? Kits[Arena.You.Index] : null;
+        public IReadOnlyList<Part> People => _people;
         /// <summary>Rounds finished.</summary>
         public int Played { get; private set; }
         /// <summary>The last round of a party has been played. A single mode never is.</summary>
@@ -56,11 +70,13 @@ namespace FootRace
         private readonly Rng _rng;
         private readonly int _nameFrom;
         private readonly bool _player;
-        private readonly List<Part> _people;
+        private List<Part> _people;
         private readonly List<ModeDef> _modes = new List<ModeDef>();
         private readonly List<ArenaMap> _maps = new List<ArenaMap>();
         private Guest[] _guests;
         private bool _counted;
+        private readonly Dictionary<int, int> _early = new Dictionary<int, int>();
+        private ulong[] _minds;
 
         public ArenaGame(ArenaSetup setup, ulong seed, bool player = true)
         {
@@ -68,6 +84,9 @@ namespace FootRace
             _rng = new Rng(seed);
             _nameFrom = _rng.NextInt(Bot.Names.Length);
             _player = player;
+            if (!IsShowdown) return;
+            _people = Arena.Alone(setup.Bots, player, _nameFrom);
+            Kits = _people.Select(p => new Kit()).ToList();
         }
 
         /// <summary>With friends, in the same order on every computer. Bots fill the places left.</summary>
@@ -80,9 +99,10 @@ namespace FootRace
                 string name = Bot.Names[(_nameFrom + i) % Bot.Names.Length];
                 _people.Add(new Part { Id = "bot " + i, Name = name, Colour = colours[i], Style = Style.Of(name), IsBot = true });
             }
+            if (IsShowdown) Kits = _people.Select(p => new Kit()).ToList();
         }
 
-        /// <summary>A bot plays for them from now on.</summary>
+        /// <summary>A bot plays for them from now on, and makes up their mind for them.</summary>
         public void Left(string id)
         {
             int at = _people.FindIndex(p => p.Id == id);
@@ -90,16 +110,82 @@ namespace FootRace
             var part = _people[at];
             part.IsBot = true;
             _people[at] = part;
+            if (!IsShowdown) return;
+            if (Vote != null && Vote.Cast(at, Ballot.Random)) Settle();
+            Choose(at);
+        }
+
+        /// <summary>Someone votes on the gun. Once everyone has, it's settled. False if they can't.</summary>
+        public bool Cast(int who, int choice)
+        {
+            if (Vote == null || !Vote.Cast(who, choice)) return false;
+            Settle();
+            return true;
+        }
+
+        private void Settle()
+        {
+            if (!Vote.IsOpen || !Vote.AllIn) return;
+            Vote.Close(_rng);
+            ((Showdown)Arena.Mode).Choose(Vote.Gun);
+        }
+
+        /// <summary>Someone takes one of their cards. Online, word of it can come before the round has ended here, and then it waits for the deal.</summary>
+        public bool Take(int who, int index)
+        {
+            if (who < 0 || who >= Kits.Count) return false;
+            if (!_counted) { _early[who] = index; return false; }
+            return Kits[who].Take(index);
+        }
+
+        /// <summary>A bot makes up its mind. It comes to the same whenever it's asked, as someone can leave before or after the deal.</summary>
+        private void Choose(int who)
+        {
+            if (Kits[who].CanChoose) Kits[who].Take(UpgradeDraft.Choose(new Rng(_minds[who]), Kits[who].Offer));
+        }
+
+        /// <summary>After a round, everyone gets three cards to pick from, and the further back they came the rarer they are. Bots pick at once.</summary>
+        private void Deal()
+        {
+            for (int place = 1; place <= Arena.Table.Count; place++)
+            {
+                var f = Arena.Table[place - 1];
+                var kit = Kits[f.Index];
+                kit.Deal(_rng, place, Arena.Table.Count, ArenaPowers.All);
+            }
+            _minds = Kits.Select(k => _rng.NextULong()).ToArray();
+            for (int i = 0; i < Kits.Count; i++)
+            {
+                if (_early.TryGetValue(i, out int index)) Kits[i].Take(index);
+                if (_people[i].IsBot) Choose(i);
+            }
+            _early.Clear();
         }
 
         /// <summary>Starts the next round, or the same one again.</summary>
         public Arena Next(Show show, bool again = false, ArenaLink link = null)
         {
-            var mode = again && Arena != null ? Arena.Rules : IsMix ? Draw(_modes, ArenaModes.All, Arena?.Rules) : ArenaModes.Get(Setup.Mode);
+            var mode = again && Arena != null ? Arena.Rules : IsMix ? Draw(_modes, ArenaModes.Mixed, Arena?.Rules) : IsShowdown ? ArenaModes.Showdown(Setup.Showdown) : ArenaModes.Get(Setup.Mode);
             var map = again && Arena != null ? Arena.Map : string.IsNullOrEmpty(Setup.Map) ? Draw(_maps, ArenaMaps.All, Arena?.Map) : ArenaMaps.All.FirstOrDefault(m => m.Id == Setup.Map) ?? ArenaMaps.All[0];
             ulong seed = _rng.NextULong();
+            for (int i = 0; i < Kits.Count; i++)
+            {
+                Kits[i].Close();
+                var part = _people[i];
+                part.Powers = Kits[i].Has.ToArray();
+                _people[i] = part;
+            }
             Arena = _people != null ? new Arena(map, mode, _people, Setup.Skill, show, seed, link) : new Arena(map, mode, Setup.Bots, Setup.Skill, show, seed, _player, _nameFrom);
             _counted = false;
+            if (IsShowdown)
+            {
+                Vote = new Ballot(_people.Count, _rng, Vote);
+                for (int i = 0; i < _people.Count; i++)
+                {
+                    int likes = _rng.NextInt(Ballot.Choices);
+                    if (_people[i].IsBot) Cast(i, likes);
+                }
+            }
             if (_guests == null)
             {
                 _guests = Arena.Fighters.Select(f => new Guest { Name = f.Name, Colour = f.Colour, IsYou = f == Arena.You }).ToArray();
@@ -135,6 +221,7 @@ namespace FootRace
             var order = Table.OrderByDescending(g => g.Points).ThenByDescending(g => g.Last).ToList();
             Table.Clear();
             Table.AddRange(order);
+            if (IsShowdown && !IsOver) Deal();
         }
     }
 }

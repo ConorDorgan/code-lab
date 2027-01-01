@@ -13,6 +13,8 @@ namespace FootRace
         public int Colour;
         public Style Style;
         public bool IsYou, IsBot;
+        /// <summary>The cards they've won, or null.</summary>
+        public IReadOnlyList<UpgradeDef> Powers;
     }
 
     /// <summary>One shot, with everything another computer needs to show the same one.</summary>

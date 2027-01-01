@@ -58,7 +58,7 @@ namespace FootRace
 
         private Fighter _target;
         private int _looked;                          // whose turn it is to be looked for
-        private double _choose, _rethink, _swapAt, _tapAt, _burstAt, _restUntil, _sideAt, _hopAt, _slideUntil, _nextRun, _driftAt, _hideAt, _smackAt;
+        private double _choose, _rethink, _swapAt, _tapAt, _burstAt, _restUntil, _sideAt, _hopAt, _slideUntil, _nextRun, _driftAt, _hideAt, _smackAt, _dashAt;
         private const float SmackFrom = 2.6f, ChargeFrom = 6, LungeFrom = 3.5f;       // metres from their eyes to the middle of someone
         private Flat _drift, _miss;                   // the aim's wander, where it's heading and where it is, of length up to 1
         private float _tracked;                       // seconds the aim has been on the target
@@ -121,8 +121,9 @@ namespace FootRace
             {
                 _wasHeld = false;
                 var held = _me.Held;
-                if (held != null && held.Rounds < held.Gun.Magazine * 0.6f && _arena.Time - LastSaw > 1) trigger.Reload = true;
+                if (held != null && held.Rounds < held.Tuned.Magazine * 0.6f && _arena.Time - LastSaw > 1) trigger.Reload = true;
             }
+            Dash(ref orders, sees);
             Check(orders);
         }
 
@@ -387,6 +388,18 @@ namespace FootRace
             orders.Jump = walk.Jump;
             orders.JumpHeld = walk.JumpHeld;
             Hurry(ref orders);
+        }
+
+        /// <summary>Out of the way when they're being hit, and along the straights.</summary>
+        private void Dash(ref Orders orders, bool sees)
+        {
+            double now = _arena.Time;
+            if (_me.Dashes == 0 || now < _dashAt || orders.Move.Length() < 0.5f || _walk.Busy || _me.Body.Standing == null) return;
+            _dashAt = now + 0.25;
+            bool hit = now - _me.LastHurt < 0.5;
+            if (!Chance(hit ? 0.5f : sees ? 0.08f : 0.2f) || !Safe(Unit(orders.Move), 6)) return;
+            orders.Dive = true;
+            _dashAt = now + Between(0.6f, 1.6f);
         }
 
         private bool Near(Vector3 spot, float within) => Race.Apart(spot, _me.Position) < within && Math.Abs(spot.Y - _me.Position.Y) < 1.5f;

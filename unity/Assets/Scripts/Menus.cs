@@ -39,8 +39,8 @@ namespace FootRace
             public Action Begin, CarryOn, Again, Next, Leave, Changed, NextRound;
             public Action<ArenaSetup> BeginArena;
             public Action<string> Try;
-            /// <summary>Takes one of the upgrades on offer.</summary>
-            public Action<int> Pick;
+            /// <summary>Takes one of the upgrades on offer, or votes for one of the guns.</summary>
+            public Action<int> Pick, Vote;
         }
 
         public bool IsOpen => _open.Count > 0;
@@ -55,7 +55,7 @@ namespace FootRace
         private float _openedAt;
 
         private GameObject Top => _open.Count > 0 ? _open[_open.Count - 1] : null;
-        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish, DraftScreen, PlayScreen, ArenaScreen, ArenaFinish, WardrobeScreen, WorkshopScreen };
+        private IEnumerable<GameObject> Screens => new[] { Front, Setup, FriendsScreen, LobbyScreen, SettingsScreen, KeepScreen, SuggestScreen, Pause, Finish, DraftScreen, PlayScreen, ArenaScreen, ArenaFinish, VoteScreen, WardrobeScreen, WorkshopScreen };
 
         public void Fill(IReadOnlyList<SectionDef> library, MatchSetup setup, IReadOnlyList<Texture2D> icons, IReadOnlyList<Texture2D> upgradeIcons, Actions actions)
         {
@@ -79,6 +79,7 @@ namespace FootRace
             FillFinish();
             FillDraft(upgradeIcons);
             FillArena();
+            FillVote();
             FillWardrobe();
             FillWorkshop();
             foreach (var screen in Screens) screen.SetActive(false);
@@ -154,7 +155,7 @@ namespace FootRace
             foreach (var screen in Screens) screen.SetActive(screen == top);
             _openedAt = Time.unscaledTime;
             Picture.InMenu = top;
-            bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish) || _open.Contains(ArenaFinish) || top == DraftScreen;
+            bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish) || _open.Contains(ArenaFinish) || top == DraftScreen || top == VoteScreen;
             if (racing) Stage.Hide();
             else if (top == WardrobeScreen) Stage.Show(Racks[_rack].Shot);
             else if (top == WorkshopScreen) Stage.Show("Workshop");
@@ -174,6 +175,7 @@ namespace FootRace
                 : screen == DraftScreen ? FirstInDraft : screen == LobbyScreen ? (Ready.gameObject.activeSelf && Ready.interactable ? Ready : CopyCode) : null;
             if (screen == PlayScreen) return (_lastArena ? PlayArena : PlayCourses).gameObject;
             if (screen == ArenaScreen) return ArenaBegin.gameObject;
+            if (screen == VoteScreen) return FirstInVote;
             if (screen == ArenaFinish) return FirstInArenaFinish.gameObject;
             if (screen == SettingsScreen) return FirstSetting;
             if (screen == WardrobeScreen) return _tiles.Count > 0 ? FirstLook : LookBack.gameObject;
@@ -187,12 +189,13 @@ namespace FootRace
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            float dark = Top == null || Top == Front || Top == Finish || Top == SettingsScreen || Top == WardrobeScreen || Top == WorkshopScreen ? 0 : Top == Pause || Top == ArenaFinish ? 0.35f : 1;
+            float dark = Top == null || Top == Front || Top == Finish || Top == SettingsScreen || Top == WardrobeScreen || Top == WorkshopScreen ? 0 : Top == Pause || Top == ArenaFinish || Top == VoteScreen ? 0.35f : 1;
             Curtain.alpha = Mathf.MoveTowards(Curtain.alpha, dark, dt * 5);
             if (!Top) return;
             if (Top == LobbyScreen) UpdateLobby();
             if (Top == Finish) UpdateFinish(dt);
             if (Top == DraftScreen) UpdateDraft();
+            if (Top == VoteScreen) UpdateVote();
             if (Top == SettingsScreen) UpdateSettings();
             if (Top == KeepScreen) UpdateKeep();
             if (Top == WardrobeScreen) UpdateWardrobe(dt);

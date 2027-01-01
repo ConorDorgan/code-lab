@@ -211,10 +211,10 @@ namespace FootRace
             else _wire.Send(0, m.Write(), m.CanBeLost);
         }
 
-        private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End || type == Say.Picked ||
+        private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End || type == Say.Picked || type == Say.Poll || type == Say.Voted ||
             type == Say.Hurt || type == Say.Out || type == Say.Back || type == Say.Armed || type == Say.Given || type == Say.Item || type == Say.Scores || type == Say.Told;
         private static bool IsForOne(Say type) => type == Say.Hit || type == Say.Pull || type == Say.Place || type == Say.Effect;
-        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done || type == Say.Pick || type == Say.Claim || type == Say.Fell;
+        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done || type == Say.Pick || type == Say.Vote || type == Say.Claim || type == Say.Fell;
         private static bool IsForOthers(Say type) => type == Say.At || type == Say.Show || type == Say.Poses || type == Say.Fired;
 
         /// <summary>The host: gives a message to whoever should have it.</summary>

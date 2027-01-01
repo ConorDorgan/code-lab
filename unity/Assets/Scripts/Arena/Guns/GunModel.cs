@@ -180,9 +180,9 @@ namespace FootRace
             _since = fired > 0 ? 0 : _since + dt;
             _clock += dt;
             _busy = Mathf.MoveTowards(_busy, _held.Reloading > 0 ? 1 : 0, dt / 0.16f);
-            float real = _held.Reloading, next = _reload + dt / Gun.ReloadTime;
+            float real = _held.Reloading, next = _reload + dt / _held.Tuned.ReloadTime;
             _reload = real <= 0 || Mathf.Abs(real - next) > 0.3f ? real : Mathf.Min(1, Mathf.Lerp(next, real, 1 - Mathf.Exp(-10 * dt)));
-            float rate = Gun.Mode == FireMode.Burst ? Gun.BurstRate : Gun.Rate;
+            float rate = Gun.Mode == FireMode.Burst ? _held.Tuned.BurstRate : _held.Tuned.Rate;
             _turned += dt * (Gun.SpinUp > 0 ? _held.Spin * 1500 : Mathf.Clamp01(1 - _since * 2.5f) * 720);
             for (int i = 0; i < _parts.Count; i++) Move(_parts[i], rate);
 

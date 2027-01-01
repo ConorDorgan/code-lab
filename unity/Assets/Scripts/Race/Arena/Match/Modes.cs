@@ -20,6 +20,8 @@ namespace FootRace
         public bool Kits = true;
         /// <summary>What a point is called.</summary>
         public string Point = "points";
+        /// <summary>What to aim for, if it isn't first to so many points.</summary>
+        public string Goal;
         public Func<Mode> Make;
     }
 
@@ -27,6 +29,7 @@ namespace FootRace
     {
         public static readonly IReadOnlyList<ModeDef> All = new[]
         {
+            Showdown(ShowdownKind.TwoMinutes),
             new ModeDef { Id = "gun_game", Name = "Gun Game", Rule = "Every knockout gives you the next gun. Finish the rack to win.", Icon = "sliders", Minutes = 7, Point = "guns", Make = () => new GunGame() },
             new ModeDef { Id = "pistols", Name = "Pistols Only", Rule = "Small guns, quick hands. First to 25.", Icon = "gun", Point = "knockouts", Make = () => new Loadouts(25, GunKind.Pistol) },
             new ModeDef { Id = "free_for_all", Name = "Free For All", Rule = "Everyone for themselves. Grab better guns off the floor.", Icon = "star", Point = "knockouts", Make = () => new FreeForAll() },
@@ -39,7 +42,22 @@ namespace FootRace
             new ModeDef { Id = "juggernaut", Name = "Juggernaut", Rule = "One big brute against the lot of you. Take them down to be next.", Icon = "shake", Point = "points", Make = () => new Juggernaut() },
         };
 
-        public static ModeDef Get(string id) => All.FirstOrDefault(m => m.Id == id) ?? All[0];
+        public const string ShowdownId = "showdown";
+        /// <summary>What a party is made of. A showdown is a whole game by itself.</summary>
+        public static readonly IReadOnlyList<ModeDef> Mixed = All.Where(m => m.Id != ShowdownId).ToList();
+
+        public static ModeDef Get(string id) => All.FirstOrDefault(m => m.Id == id) ?? Mixed[0];
+
+        public static ModeDef Showdown(ShowdownKind kind)
+        {
+            bool lives = kind == ShowdownKind.LastStanding;
+            return new ModeDef
+            {
+                Id = ShowdownId, Name = "Power-Up Showdown", Rule = "Vote on a gun, fight, pick a power. Last gets the best ones.", Icon = "plus",
+                Minutes = lives ? FootRace.Showdown.BoutTime / 60 : kind == ShowdownKind.OneMinute ? 1 : 2, Point = lives ? "bouts" : "knockouts",
+                Goal = lives ? "Last one standing, best of three" : "Most knockouts when time's up", Make = () => new Showdown(kind)
+            };
+        }
     }
 
     /// <summary>The rules of one party game while it's being played.</summary>
@@ -49,6 +67,12 @@ namespace FootRace
         protected Rng Rng => Arena.Rng;
         /// <summary>The score that ends it.</summary>
         public abstract int Limit { get; }
+        /// <summary>Somebody has done it.</summary>
+        public virtual bool IsDone => Arena.ScoreOf(Arena.Table[0]) >= Limit;
+        /// <summary>Whoever is out stays out until the mode says so, and the clock doesn't end it.</summary>
+        public virtual bool OneLife => false;
+        /// <summary>Health comes back by itself.</summary>
+        internal virtual bool Heals => true;
 
         /// <summary>A place to be, or null.</summary>
         public virtual Vector3? Spot => null;
@@ -63,6 +87,8 @@ namespace FootRace
 
         internal virtual void Join(Arena arena) => Arena = arena;
         internal virtual void Begin() { }
+        /// <summary>It's counting in again for another bout, on every computer.</summary>
+        internal virtual void Recounted() { }
         /// <summary>Gives someone who's just come back their guns.</summary>
         internal abstract void Arm(Fighter f);
         /// <summary>Someone has just been handed guns, on every computer.</summary>

@@ -87,6 +87,25 @@ namespace FootRace
             return copy;
         }
 
+        /// <summary>The same gun in the hands of someone with power cards. Only HeldGun has these: everything else goes by the gun in the catalogue.</summary>
+        internal GunDef Tuned(Boosts by)
+        {
+            var copy = (GunDef)MemberwiseClone();
+            copy.Rate *= by.Fire;
+            copy.BurstRate *= by.Fire;
+            copy.SpinUp /= by.Fire;
+            copy.ChargeTime /= by.Fire;
+            copy.ReloadTime /= by.Reload;
+            copy.Magazine = (int)Math.Ceiling(Magazine * by.Rounds - 1e-3f);
+            copy.HipSpread *= by.Spread;
+            copy.MoveSpread *= by.Spread;
+            copy.AirSpread *= by.Spread;
+            copy.Bloom *= by.Spread;
+            copy.MostBloom *= by.Spread;
+            copy.Pattern = Array.ConvertAll(Pattern, p => p * by.Kick);
+            return copy;
+        }
+
         /// <summary>Each pellet's damage this far from the barrel.</summary>
         public float DamageAt(float metres)
         {

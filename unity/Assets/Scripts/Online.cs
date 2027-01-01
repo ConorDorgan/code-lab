@@ -45,6 +45,7 @@ namespace FootRace
         {
             var all = new StringBuilder(sections.Replace("\r", ""));
             foreach (var g in GunCatalog.Everything) all.Append(FormattableString.Invariant($"{g.Id} {g.Damage} {g.Pellets} {g.Rate} {g.Magazine} {g.Speed}\n"));
+            foreach (var p in ArenaPowers.All) all.Append($"{p.Id} {p.Description} {p.Rarity}\n");
             foreach (var m in ArenaMaps.All)
             {
                 all.Append(m.Id);
@@ -83,6 +84,8 @@ namespace FootRace
             var match = Arena = new OnlineArena(Room, start, () => Now);
             match.RoundStarts += () => _game.PlayArenaOnline(match);
             match.PlayerLeft += who => _game.Arena.Hud.Tell($"{who.Name} left", "A bot is playing for them");
+            match.VoteOpens += () => _game.Arena.OpenVote();
+            match.Chose += () => _game.Arena.Chose();
             match.RoundOver += () => { if (match.Now == OnlineArena.Phase.Over) _roomAt = Now + RoomAfterRounds; };
             match.Begin();
         }

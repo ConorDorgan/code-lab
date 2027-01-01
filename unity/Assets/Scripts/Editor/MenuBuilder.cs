@@ -37,7 +37,7 @@ namespace FootRace.Editor
             ArenaScreens(menus, root.transform);
             Wardrobe(menus, root.transform);
             ModelWorkshop(menus, root.transform);
-            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen, menus.PlayScreen, menus.ArenaScreen, menus.ArenaFinish, menus.WardrobeScreen, menus.WorkshopScreen }) screen.SetActive(false);
+            foreach (var screen in new[] { menus.SettingsScreen, menus.KeepScreen, menus.SuggestScreen, menus.Setup, menus.FriendsScreen, menus.LobbyScreen, menus.Pause, menus.Finish, menus.DraftScreen, menus.PlayScreen, menus.ArenaScreen, menus.ArenaFinish, menus.VoteScreen, menus.WardrobeScreen, menus.WorkshopScreen }) screen.SetActive(false);
         }
 
         // ---------- Title ----------
@@ -700,7 +700,8 @@ namespace FootRace.Editor
             var draft = Fill("Pick an Upgrade", root);
             menus.DraftScreen = draft.gameObject;
             menus.RarityColours = new[] { Muted, Green, Cyan, Orange };
-            TextAt("Title", draft, "Pick an upgrade", 92, Yellow, Top, new Vector2(0, -34), new Vector2(1500, 120), _sign, TextAlignmentOptions.Center, true).Comes(Vector2.zero, 0, 1.8f, -5);
+            menus.DraftTitle = TextAt("Title", draft, "Pick an upgrade", 92, Yellow, Top, new Vector2(0, -34), new Vector2(1500, 120), _sign, TextAlignmentOptions.Center, true);
+            menus.DraftTitle.Comes(Vector2.zero, 0, 1.8f, -5);
             menus.DraftOdds = TextAt("Odds", draft, "", 32, Cream, Top, new Vector2(0, -156), new Vector2(1500, 48), _heavy, TextAlignmentOptions.Center, true).Fit(20);
             menus.Cards = new UpgradeCard[3];
             for (int i = 0; i < 3; i++) menus.Cards[i] = Card(draft, i);

@@ -39,7 +39,7 @@ namespace FootRace
         private readonly List<ArenaCard> _modes = new List<ArenaCard>();
         private readonly List<ScoreRow> _standings = new List<ScoreRow>();
         private ArenaSetup _arena;
-        private SettingRow _mapRow, _botsRow, _skillRow, _roundsRow, _viewRow;
+        private SettingRow _mapRow, _botsRow, _skillRow, _roundsRow, _winRow, _viewRow;
         private bool _lastArena;
         private string _went; // how a round went, in a line
 
@@ -53,7 +53,7 @@ namespace FootRace
             PlayBack.onClick.AddListener(GoBack);
             ArenaBack.onClick.AddListener(GoBack);
             ArenaBegin.onClick.AddListener(() => { if (IsOnline) ShowLobby(); else _do.BeginArena(_arena); });
-            ArenaNext.onClick.AddListener(() => _do.NextRound());
+            ArenaNext.onClick.AddListener(() => { if (_kit != null && _kit.CanChoose) OpenDraft(); else _do.NextRound(); });
             ArenaAgain.onClick.AddListener(() => _do.Again());
             ArenaChange.onClick.AddListener(() => _do.Leave());
             ArenaMenu.onClick.AddListener(() => { if (IsOnline) { LeaveRace(); return; } _do.Leave(); ShowFront(); });
@@ -87,6 +87,7 @@ namespace FootRace
             });
             _skillRow = Row("Difficulty", "star", way => _arena.Skill = Around(_arena.Skill + way, 0, Skills.Length - 1));
             _roundsRow = Row("Rounds", "clock", way => _arena.Rounds = Around(_arena.Rounds + way, IsOnline ? 1 : LeastRounds, MostRounds));
+            _winRow = Row("Win by", "crown", way => _arena.Showdown = (ShowdownKind)Around((int)_arena.Showdown + way, 0, ShowdownKinds.Names.Length - 1));
             _viewRow = Row("View", "screen", way => _arena.View = (ViewRule)Around((int)_arena.View + way, 0, ViewRules.Names.Length - 1));
             RefreshArena();
         }
@@ -109,7 +110,7 @@ namespace FootRace
 
         private void RefreshArena()
         {
-            bool party = _arena.Mode == ArenaSetup.Party;
+            bool showdown = _arena.Mode == ArenaModes.ShowdownId, party = _arena.Mode == ArenaSetup.Party || showdown;
             foreach (var card in _modes) card.Light(card.Id == _arena.Mode);
             int at = MapAt();
             var map = at < 0 ? null : ArenaMaps.All[at];
@@ -122,6 +123,8 @@ namespace FootRace
             _skillRow.ShowChoice(Skills[Mathf.Clamp(_arena.Skill, 0, Skills.Length - 1)], false);
             _roundsRow.ShowChoice(party || online ? _arena.Rounds.ToString() : "One at a time", false);
             _roundsRow.Usable(party || online);
+            _winRow.gameObject.SetActive(showdown);
+            _winRow.ShowChoice(ShowdownKinds.Names[(int)_arena.Showdown], false);
             _viewRow.ShowChoice(ViewRules.Names[(int)_arena.View], false);
 
             var picture = map == null ? null : Array.Find(ArenaPictures, p => p.name == map.Id);
@@ -130,14 +133,14 @@ namespace FootRace
             ArenaNoPicture.SetActive(!picture);
             ArenaMapName.text = called;
             ArenaMapWords.text = map == null ? "A different one each round." : map.Blurb;
-            string mode = party ? $"{_arena.Rounds} rounds of anything" : ArenaModes.Get(_arena.Mode).Name;
+            string mode = showdown ? $"{_arena.Rounds} showdown rounds" : party ? $"{_arena.Rounds} rounds of anything" : ArenaModes.Get(_arena.Mode).Name;
             ArenaSummary.text = $"{mode}  •  {called}  •  " + (!online ? $"{_arena.Bots} opponents" : party ? _arena.Fill == 0 ? "No bots" : "With bots" : _arena.Rounds == 1 ? "1 round" : $"{_arena.Rounds} rounds");
             WireArena();
         }
 
         private void WireArena()
         {
-            var rows = Parts(new[] { _mapRow, _botsRow, _skillRow, _roundsRow, _viewRow }).Where(r => r.interactable).ToList();
+            var rows = Parts(new[] { _mapRow, _botsRow, _skillRow, _roundsRow, _winRow, _viewRow }.Where(r => r.gameObject.activeSelf)).Where(r => r.interactable).ToList();
             for (int i = 0; i < _modes.Count; i++)
                 Go(_modes[i].Button, up: i < ModesAcross ? null : _modes[i - ModesAcross].Button, down: i + ModesAcross < _modes.Count ? _modes[i + ModesAcross].Button : ArenaBack,
                     left: i % ModesAcross > 0 ? _modes[i - 1].Button : null, right: i % ModesAcross < ModesAcross - 1 && i + 1 < _modes.Count ? (UnityEngine.UI.Selectable)_modes[i + 1].Button : rows[Mathf.Min(i / ModesAcross, rows.Count - 1)]);
@@ -166,7 +169,7 @@ namespace FootRace
             PauseTitle.text = arena.Rules.Name;
             PausePlace.text = RoundOf(arena, game, false) + (friends ? ". The fight goes on!" : "");
             PauseRulesPanel.SetActive(false);
-            ShowOwned(null);
+            ShowOwned(game.IsShowdown ? arena.You.Powers : null);
             Words(End, "Leave arena");
             PauseAgain.gameObject.SetActive(!friends);
             StartWith(Pause);
@@ -183,7 +186,7 @@ namespace FootRace
             int place = arena.PlaceOf(you);
             if (game.IsOver) place = game.Table.FindIndex(g => g.IsYou) + 1;
             bool teams = you.Team > 0 && !game.IsOver;
-            ArenaResult.text = place == 1 ? game.IsOver ? "Party champion!" : teams ? "Your team wins!" : "You win!" : teams ? "Your team lost" : $"{Online.Place(place)} {(game.IsOver ? "overall" : "place")}";
+            ArenaResult.text = place == 1 ? game.IsOver ? game.IsShowdown ? "Showdown champion!" : "Party champion!" : teams ? "Your team wins!" : "You win!" : teams ? "Your team lost" : $"{Online.Place(place)} {(game.IsOver ? "overall" : "place")}";
             ArenaResultWords.text = $"{arena.Rules.Name}  •  {arena.Map.Name}{(game.IsParty ? "  •  " + RoundOf(arena, game, true) : "")}";
 
             foreach (var row in _standings) Destroy(row.gameObject);
@@ -191,7 +194,7 @@ namespace FootRace
             foreach (var f in arena.Table)
                 Standing(ArenaRoundList, arena.PlaceOf(f), f.Name, $"{f.Score}   <size=75%><color=#b9c0ea>{f.Kills} / {f.Deaths}</color></size>", f == you, FighterView.ColourOf(f));
             ArenaPartyBoard.gameObject.SetActive(game.IsParty);
-            ArenaPartyTitle.text = game.IsOver ? "Final points" : "Party points";
+            ArenaPartyTitle.text = game.IsOver ? "Final points" : game.IsShowdown ? "Showdown points" : "Party points";
             if (game.IsParty)
                 for (int i = 0; i < game.Table.Count; i++)
                 {
@@ -201,10 +204,13 @@ namespace FootRace
 
             _went = ArenaResultWords.text;
             bool alone = friends == null;
-            ArenaNext.gameObject.SetActive(alone || game.IsOver);
+            if (game.IsShowdown) MeetFight(game, friends);
+            else Meet(null, null);
+            bool picks = _kit != null && _kit.CanChoose;
+            ArenaNext.gameObject.SetActive(alone || game.IsOver || picks);
             ArenaChange.gameObject.SetActive(alone);
             Words(ArenaMenu, alone ? "Menu" : "Leave");
-            Words(ArenaNext, !alone ? "Back to the room" : !game.IsParty ? "Play again" : game.IsOver ? "New party" : "Next round");
+            Words(ArenaNext, picks ? "Pick a power" : !alone ? "Back to the room" : !game.IsParty ? "Play again" : game.IsOver ? game.IsShowdown ? "New showdown" : "New party" : "Next round");
             ArenaAgain.gameObject.SetActive(alone && !game.IsParty && string.IsNullOrEmpty(game.Setup.Map)); // for the same arena, when it's a different one each time
             Go(ArenaNext, left: Any(ArenaAgain, ArenaChange));
             Go(ArenaAgain, left: ArenaChange, right: ArenaNext);
@@ -215,8 +221,14 @@ namespace FootRace
         }
 
         /// <summary>What happens next, for everyone who's looking at how it went.</summary>
-        public void ArenaWaiting(OnlineArena friends) =>
-            ArenaResultWords.text = friends.Now == OnlineArena.Phase.Results ? $"{_went}  •  Next round in {Mathf.CeilToInt((float)friends.NextIn)}" : _went;
+        public void ArenaWaiting(OnlineArena friends)
+        {
+            bool waits = friends.Now == OnlineArena.Phase.Results;
+            string words = waits ? friends.Game.IsShowdown ? FightWaits() : $"Next round in {Mathf.CeilToInt((float)friends.NextIn)}" : "";
+            ArenaResultWords.text = waits ? $"{_went}  •  {words}" : _went;
+            if (Top == DraftScreen && DraftNote.text != words) DraftNote.text = words;
+            if (waits && !_opened && Top == ArenaFinish && friends.Game.IsShowdown && _kit.CanChoose && friends.SinceOver >= OnlineArena.ResultsLook) OpenDraft();
+        }
 
         private void Standing(RectTransform list, int place, string who, string score, bool you, Color badge)
         {

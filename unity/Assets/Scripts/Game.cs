@@ -61,7 +61,8 @@ namespace FootRace
                 BeginArena = BeginArena, NextRound = () => { if (Online.Arena != null) Online.ToRoom(); else Arena.Next(); },
                 Again = () => { if (Arena.IsOn) Arena.Next(again: true); else Again(); },
                 Next = () => { if (Online.IsOn) { Online.ToRoom(); return; } Match.Next(); Play(Index(Match.Current.Id)); },
-                Pick = index => { if (Online.IsOn) Online.Match.PickHere(index); else if (Match.Kit.Take(index)) Menus.Picked(); },
+                Vote = Arena.Vote,
+                Pick = index => { if (Arena.IsOn) Arena.Pick(index); else if (Online.IsOn) Online.Match.PickHere(index); else if (Match.Kit.Take(index)) Menus.Picked(); },
                 Leave = () => { if (Arena.IsOn) { LeaveArena(); return; } Match = null; _finished = false; Load(Current); Menus.ShowSetup(); },
                 Changed = () => PlayerPrefs.SetString(SavedSetup, JsonUtility.ToJson(Setup))
             });

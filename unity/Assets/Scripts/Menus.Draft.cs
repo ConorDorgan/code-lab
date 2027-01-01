@@ -3,7 +3,6 @@ using System.Linq;
 using FootRace.Core;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using Button = UnityEngine.UI.Button;
 
 namespace FootRace
@@ -14,7 +13,7 @@ namespace FootRace
         [Header("Picking an upgrade")]
         public GameObject DraftScreen;
         public UpgradeCard[] Cards = new UpgradeCard[0];
-        public TMP_Text DraftOdds, DraftNote;
+        public TMP_Text DraftTitle, DraftOdds, DraftNote;
         public PickChip Chip; // one to copy, hidden
         public UpgradeStrip DraftOwned, PauseOwned;
         public GameObject PauseOwnedPanel;
@@ -38,7 +37,7 @@ namespace FootRace
                 int index = i;
                 Cards[i].Button.onClick.AddListener(() => Pick(index));
             }
-            DraftNext.onClick.AddListener(() => _do.Next());
+            DraftNext.onClick.AddListener(() => { if (_fight != null) _do.NextRound(); else _do.Next(); });
         }
 
         /// <summary>Whose upgrades to pick. friends is null when racing alone.</summary>
@@ -46,6 +45,8 @@ namespace FootRace
         {
             _kit = kit;
             _friends = friends;
+            _fight = null;
+            _fighters = null;
             _opened = false;
         }
 
@@ -63,7 +64,9 @@ namespace FootRace
                 var upgrade = _kit.Offer[i];
                 Cards[i].Show(upgrade, UpgradeIcon(upgrade), RarityColours[(int)upgrade.Rarity], _kit.Count(upgrade));
             }
-            DraftOdds.text = _friends != null && _friends.Present.Count() > 1 ? $"You came {Online.Place(_friends.You.LastPlace)}. The further back you finish, the rarer they get." : "Keep it for the rest of the match.";
+            DraftTitle.text = _fight != null ? "Pick a power" : "Pick an upgrade";
+            Words(DraftNext, _fight != null ? "Next round" : "Next course");
+            DraftOdds.text = _fight != null ? $"You came {Online.Place(_fight.Arena.PlaceOf(_fight.Arena.You))} of {_fight.People.Count}. The further back you finish, the rarer they get." : _friends != null && _friends.Present.Count() > 1 ? $"You came {Online.Place(_friends.You.LastPlace)}. The further back you finish, the rarer they get." : "Keep it for the rest of the match.";
             DraftNote.text = "";
             DraftNext.gameObject.SetActive(false);
             DraftOwned.Show(_kit.Has, UpgradeIcon);
@@ -84,19 +87,21 @@ namespace FootRace
         {
             if (_kit == null) return;
             if (Top == Finish && _friends != null && !_kit.CanChoose) Next.gameObject.SetActive(false); // the time ran out before they opened it
+            if (Top == ArenaFinish && _fighters != null && !_kit.CanChoose && !_fight.IsOver) ArenaNext.gameObject.SetActive(false);
             if (Top != DraftScreen) return;
             Others();
             if (_kit.CanChoose || !Cards.Any(c => c.Button.interactable && !c.IsTaken)) return;
             foreach (var card in Cards) card.Settle(card.Upgrade == _kit.Took);
             DraftOwned.Show(_kit.Has, UpgradeIcon);
             MenuButton.Heard("upgrade_pick");
-            Words(Next, "Next course");
-            if (_friends == null)
+            if (_fight != null) { Words(ArenaNext, "Next round"); ArenaNext.gameObject.SetActive(_fighters == null); }
+            else Words(Next, "Next course");
+            if (_friends == null && _fighters == null)
             {
                 DraftNext.gameObject.SetActive(true);
                 if (UnityEngine.EventSystems.EventSystem.current) UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(DraftNext.gameObject);
             }
-            else Next.gameObject.SetActive(false); // everyone goes on together
+            else if (_fight == null) Next.gameObject.SetActive(false); // everyone goes on together
         }
 
         /// <summary>What friends have picked so far.</summary>
@@ -104,13 +109,17 @@ namespace FootRace
         {
             foreach (var chip in _chips) Destroy(chip.gameObject);
             _chips.Clear();
-            if (_friends == null) return;
-            foreach (var p in _friends.Present.Where(p => !p.IsYou))
-            {
-                var chip = Instantiate(Chip, Chip.transform.parent);
-                chip.Show(p.Name, RunnerColours.Get(p.Colour), p.Kit.Took == null ? null : UpgradeIcon(p.Kit.Took), p.Kit.CanChoose);
-                _chips.Add(chip);
-            }
+            if (_fight != null)
+                for (int i = 0; i < _fight.People.Count; i++) { if (!_fight.People[i].IsYou) Other(_fight.People[i].Name, _fight.People[i].Colour, _fight.Kits[i]); }
+            else if (_friends != null)
+                foreach (var p in _friends.Present.Where(p => !p.IsYou)) Other(p.Name, p.Colour, p.Kit);
+        }
+
+        private void Other(string who, int colour, Kit kit)
+        {
+            var chip = Instantiate(Chip, Chip.transform.parent);
+            chip.Show(who, RunnerColours.Get(colour), kit.Took == null ? null : UpgradeIcon(kit.Took), kit.CanChoose);
+            _chips.Add(chip);
         }
 
         /// <summary>What everyone is waiting for, every frame.</summary>
@@ -123,11 +132,8 @@ namespace FootRace
 
         private void UpdateDraft()
         {
-            var keys = Keyboard.current;
-            if (keys == null || Time.unscaledTime - _openedAt < Settle) return;
-            if (keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame) Pick(0);
-            else if (keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame) Pick(1);
-            else if (keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame) Pick(2);
+            int key = NumberPressed();
+            if (key >= 0) Pick(key);
         }
 
         private void ShowOwned(IReadOnlyList<UpgradeDef> upgrades)

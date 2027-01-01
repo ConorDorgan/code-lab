@@ -1,7 +1,7 @@
 """The arena's guns, what they shoot and the hands that hold them. They go straight into the Unity project.
 
 `python guns.py` builds everything and `python guns.py kettle grandad` just those. `python guns.py draw <folder>` then `paste <folder>` make previews/guns.png.
-`python guns.py icon Sword Bat` draws those for the wardrobe, and without names every one of them.
+`python guns.py icon Sword Bat` draws those for the wardrobe, and without names every one of them. `python guns.py vote` draws the guns for the vote, by name or all of them.
 
 The grip is the origin and the barrel points towards -Y, as in props.py, so the runner's right is -X. A gun is a Body, any moving parts with
 their origin where they turn, and three empties: Muzzle (the end of the barrel), Sight (the point the eye lines up with) and Hold (the left hand).
@@ -780,6 +780,21 @@ def club_icon(name):
     render(os.path.join(ROOT, "..", "unity", "Assets", "icons", "looks", f"Melee_{name}.png"), tuple((low + high) / 2), far * 100 / 36, (256, 256), yaw=180 if back else 0, pitch=8, lens=100, samples=48, transparent=True)
 
 
+
+def gun_icon(make):
+    """Its picture for the vote: side on and nose up a little, pointing right."""
+    reset()
+    objs = [o for o in make() if o.type == "MESH"]
+    lean = Matrix.Rotation(math.radians(-14), 4, "Y") @ Matrix.Rotation(math.radians(90 + 16), 4, "Z")
+    for o in objs:
+        o.data.transform(lean @ Matrix.Translation(o.location))
+        o.location = (0, 0, 0)
+    spots = np.array([v.co for o in objs for v in o.data.vertices])
+    low, high = spots.min(0), spots.max(0)
+    far = max(high[0] - low[0], (high[2] - low[2]) * 8 / 5) * 1.06
+    render(os.path.join(ROOT, "..", "unity", "Assets", "icons", "guns", f"{make.__name__}.png"), tuple((low + high) / 2), far * 100 / 36, (640, 400), yaw=0, pitch=10, lens=100, samples=40, transparent=True)
+
+
 # ---------- What they shoot, and the hands ----------
 
 def alone(name, parts):
@@ -979,6 +994,11 @@ if __name__ == "__main__":
     if said and said[0] == "icon":   # icon [Sword Bat]: what's in the wardrobe
         for name in said[1:] or CLUBS:
             club_icon(name)
+        sys.exit()
+    if said and said[0] == "vote":   # vote [kettle grandad]: what's voted on
+        for make in GUNS:
+            if make.__name__ in said[1:] or not said[1:]:
+                gun_icon(make)
         sys.exit()
     for name, make in [(g.__name__, g) for g in GUNS] + list(OTHERS.items()):
         if said and name not in said:

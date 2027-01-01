@@ -40,6 +40,9 @@ namespace FootRace
         public const float CutGravity = 2.6f;   // still rising with jump let go
         public const float FallGravity = 1.28f;
 
+        // Dashing, with a power card in the arena: straight, level and very quick.
+        public const float DashSpeed = 3, DashTime = 0.17f, DashKeeps = 1.3f; // times running speed, seconds, and what's left afterwards
+
         // Landing from high up costs a moment. An ordinary jump lands at about 11.
         public const float SoftLanding = 15, HardLanding = 27, StaggerTime = 0.4f, StaggerSpeed = 0.45f;
 
@@ -98,6 +101,33 @@ namespace FootRace
 
         private float Speed => Stats.MoveSpeed * SpeedFactor;
 
+        public bool IsDashing => _dash > 0;
+        private float _dash;
+        private Vector2 _dashWay;
+
+        /// <summary>False if they can't just now.</summary>
+        public bool Dash(Vector2 way)
+        {
+            if (IsDashing || IsStunned || State != RunnerState.Normal && State != RunnerState.WallRunning) return false;
+            if (State != RunnerState.Normal) LetGo();
+            _dashWay = Vector2.Normalize(way.LengthSquared() > 0.01f ? way : _facing);
+            _dash = DashTime;
+            Velocity = new Vector3(_dashWay.X, 0, _dashWay.Y) * (Stats.MoveSpeed * DashSpeed);
+            IsSliding = _rising = false;
+            _fell = Stagger = 0;
+            return true;
+        }
+
+        private Vector3 DashOn(float dt)
+        {
+            _dash = Math.Max(0, _dash - dt);
+            float fast = Stats.MoveSpeed * DashSpeed;
+            if (Velocity.X * _dashWay.X + Velocity.Z * _dashWay.Y < fast * 0.5f) _dash = 0; // into a wall
+            var step = Velocity * dt;
+            if (_dash <= 0) Velocity *= DashKeeps / DashSpeed;
+            return step;
+        }
+
         private float _coyote, _buffer, _stun, _stateTime, _regrab, _wallCoyote, _noSteer, _loose, _settle, _climbTime, _fell, _falling, _recharge, _slid, _landed, _vaultSpeed, _dropped;
         private Vector3 _carried;
         private int _airJumpsLeft;
@@ -125,6 +155,7 @@ namespace FootRace
             IsGliding = false;
 
             if (IsLimp) return Tumble(input.Grounded && Velocity.Y <= 0, dt);
+            if (IsDashing) return DashOn(dt);
             if (State == RunnerState.Hanging) return Hang(input, dt);
             if (State == RunnerState.Climbing) return Climb(input, dt);
             if (State == RunnerState.Grappling) return Grapple(input, dt);
@@ -602,6 +633,7 @@ namespace FootRace
         public void Knockback(Vector3 velocity, float stun = RunnerMotor.KnockbackStun)
         {
             if (State != RunnerState.Normal) LetGo();
+            _dash = 0;
             Velocity = velocity;
             _stun = stun;
             _coyote = _buffer = _wallCoyote = _noSteer = _fell = 0;
@@ -660,6 +692,7 @@ namespace FootRace
         {
             Velocity = Vector3.Zero;
             _coyote = _buffer = _stun = _regrab = _wallCoyote = _noSteer = _loose = _settle = _fell = 0;
+            _dash = 0;
             LimpLeft = Stagger = _falling = _recharge = _slid = _vaultSpeed = _dropped = 0;
             _landed = 1;
             Hops = 0;

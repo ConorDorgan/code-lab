@@ -35,6 +35,7 @@ namespace FootRace
         public const float Tick = (float)CourseRun.Tick;
         public const double AssistTime = 8, FallTime = 6, SafeTime = 1.5, QuickTime = 4; // seconds
         public const float CountIn = 3, SuddenTime = 60, OutTime = 2, HealAfter = 4, HealRate = 22, KitHeals = 60;
+        private const float HatTime = 0.6f; // seconds nothing else hurts them once a hard hat has saved them
         private const float AssistDamage = 30, MostBulletPush = 3.5f, MostPush = 24;
         private const float Reach = 1.3f, GunBack = 12, KitBack = 16;
 
@@ -94,7 +95,7 @@ namespace FootRace
             : this(map, rules, Alone(bots, player, nameFrom), skill, show, seed) { }
 
         /// <summary>You against bots, or only bots.</summary>
-        private static List<Part> Alone(int bots, bool player, int nameFrom)
+        internal static List<Part> Alone(int bots, bool player, int nameFrom)
         {
             bots = Math.Clamp(bots, player ? 1 : 2, player ? Most - 1 : Most);
             var parts = new List<Part>();
@@ -125,12 +126,11 @@ namespace FootRace
             int bots = 0;
             foreach (var part in parts)
             {
-                var f = Add(part.Id, part.Name, part.Colour, part.IsYou ? show : new Show());
+                var f = Add(part, part.IsYou ? show : new Show());
                 f.Style = part.Style;
                 if (part.IsYou) You = f;
                 else if (part.IsBot && !IsGuest) f.Bot = new Bot(this, f, skill, seed + (ulong)bots++ * 7919);
                 else f.Puppet = new Puppet();
-                f.Body.Waits = IsGuest;
             }
             if (You != null) Aim = new ArenaAim(this);
             if (rules.Kits) foreach (var at in map.HealthSpots) Items.Add(new ArenaItem { At = at });
@@ -139,6 +139,7 @@ namespace FootRace
             foreach (var f in Fighters)
             {
                 f.Body.OutFor = OutTime;
+                f.Body.Waits = IsGuest || Mode.OneLife;
                 f.Body.SpawnAt = () => Spawn(f);
                 f.Body.Restart();
                 Back(f);
@@ -147,9 +148,9 @@ namespace FootRace
             Rank();
         }
 
-        private Fighter Add(string id, string name, int colour, Show show)
+        private Fighter Add(Part part, Show show)
         {
-            var f = new Fighter(this, Fighters.Count, id, name, colour, show);
+            var f = new Fighter(this, Fighters.Count, part.Id, part.Name, part.Colour, show, part.Powers);
             if (Rules.Teams) f.Team = 1 + f.Index % 2;
             Fighters.Add(f);
             Table.Add(f);
@@ -202,8 +203,8 @@ namespace FootRace
                     Left = Rules.Minutes * 60;
                     Mode.Begin();
                     break;
-                case Stage.Playing when ScoreOf(Table[0]) >= Mode.Limit: Finish(); break;
-                case Stage.Playing when Left <= 0:
+                case Stage.Playing when Mode.IsDone: Finish(); break;
+                case Stage.Playing when Left <= 0 && !Mode.OneLife:
                     if (!Tied) { Finish(); break; }
                     Now = Stage.Sudden;
                     Left = SuddenTime;
@@ -217,6 +218,41 @@ namespace FootRace
         {
             Now = Stage.Playing;
             foreach (var f in Fighters) f.SafeUntil = Time + SafeTime;
+        }
+
+        /// <summary>Another bout of the same round: everyone is put back where they start, out or not, and it counts in again.</summary>
+        internal void Recount()
+        {
+            _begun = false;
+            foreach (var f in Fighters)
+            {
+                f.Body.Restart();
+                Back(f);
+            }
+            _begun = true;
+            foreach (var item in Items)
+            {
+                if (item.IsHere) continue;
+                item.IsHere = true;
+                _link?.Moved(item, null);
+            }
+            CountAgain();
+        }
+
+        private void CountAgain()
+        {
+            Now = Stage.CountIn;
+            Left = CountIn;
+            Bullets.Clear();
+            Mode.Recounted();
+        }
+
+        /// <summary>Out of health without being hit. Whoever hurt them last gets the credit.</summary>
+        internal void WornOut(Fighter f)
+        {
+            var by = Helped(f);
+            f.Body.Strike(f.Health, Vector3.Zero, false);
+            Out(new Kill { By = by, Who = f, Gun = by == null ? null : f.LastHurtWith });
         }
 
         private void Finish()
@@ -233,6 +269,7 @@ namespace FootRace
             f.Pushed = 0;
             if (orders.Switch && f.IsAlive) f.Switch();
             f.StepAim(orders.Aim);
+            if (f.StepDash(ref orders)) SoundAt("shove_whoosh", f.Position, 30);
             f.Body.Step(orders);
             if (f != You) f.StepEyes();
             if (f.WasDown && !f.Body.IsDown) Back(f);
@@ -300,7 +337,7 @@ namespace FootRace
 
         private void Heal(Fighter f)
         {
-            if (Time - f.LastHurt > HealAfter && f.Health < f.Body.Health.Most) f.Body.Health.Heal(HealRate * Tick);
+            if (Mode.Heals && Time - f.LastHurt > HealAfter / f.Boosts.Heal && f.Health < f.Body.Health.Most) f.Body.Health.Heal(HealRate * f.Boosts.Heal * Tick);
         }
 
         // ---------- Hits and falls ----------
@@ -329,7 +366,7 @@ namespace FootRace
         private (Vector3 Push, bool Throws) PushOf(GunHit hit, Fighter by, Fighter to)
         {
             bool own = by == to;
-            var push = hit.Push * Mode.PushShare(hit, by, to);
+            var push = hit.Push * (Mode.PushShare(hit, by, to) * (own ? 1 : to.Boosts.Push));
             float hard = push.Length();
             bool throws = hit.Blast || hard >= LimpRules.LeastKnock;
             float most = throws ? MostPush : own ? MostBulletPush : Math.Max(0, MostBulletPush - to.Pushed);
@@ -338,16 +375,30 @@ namespace FootRace
             return (push, throws);
         }
 
+        private float DamageOf(GunHit hit, Fighter by, Fighter to) => Mode.DamageOf(hit, by, to) * (by == to ? 1 : by.Boosts.DamageOf(hit));
+
         private void Decide(GunHit hit, Fighter by, Fighter to)
         {
             if (!Counts(by, to)) return;
             bool own = by == to;
             var (push, throws) = PushOf(hit, by, to);
-            float damage = Mode.DamageOf(hit, by, to), before = to.Health;
+            float damage = DamageOf(hit, by, to), before = to.Health;
             if (own && IsSafeStill(to)) damage = 0;
+            bool saved = to.Hat && damage >= before;
+            if (saved)
+            {
+                damage = Math.Max(0, before - 1);
+                to.Hat = false;
+            }
             if (damage > 0) to.Blame(by, hit.Gun, Math.Min(damage, before), Time);
             if (own && damage > 0) to.LastHurt = Time;
             bool gone = to.Body.Strike(damage, push, throws || own);
+            if (saved)
+            {
+                to.SafeUntil = Time + HatTime;
+                Call(to, "Saved by the hat!");
+            }
+            if (!own && by.IsAlive && by.Boosts.Leech > 0) by.Body.Health.Heal((before - to.Health) * by.Boosts.Leech);
             if (damage > 0) Wounded?.Invoke(hit, by, to, before - to.Health);
             // What they do to themselves has already moved them.
             var felt = own ? Vector3.Zero : push;
@@ -458,7 +509,7 @@ namespace FootRace
                 return;
             }
             _link.Claimed(hit, by, to);
-            float took = Math.Min(Mode.DamageOf(hit, by, to), to.Health);
+            float took = Math.Min(DamageOf(hit, by, to), to.Health);
             to.Body.Strike(0, Vector3.Zero, false);
             if (took > 0) Wounded?.Invoke(hit, by, to, took);
         }
@@ -556,6 +607,7 @@ namespace FootRace
             if (stage == Now || Now == Stage.Over) return;
             if (stage == Stage.Playing) StartPlaying();
             else if (stage == Stage.Over) Finish();
+            else if (stage == Stage.CountIn) { CountAgain(); Left = left; }
             else Now = stage;
         }
 
