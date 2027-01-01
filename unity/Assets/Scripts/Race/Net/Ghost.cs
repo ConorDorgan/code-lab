@@ -29,6 +29,10 @@ namespace FootRace
         public override bool IsLimp => !HasLeft && (Looks & Looks.Limp) != 0;
         public override bool IsGliding => !Gone && (Looks & Looks.Gliding) != 0;
         public override Vector3? HookedTo => !Gone && (Looks & Looks.Hooked) != 0 ? _hook : null;
+        /// <summary>How many times they've shot something.</summary>
+        public int Shots { get; internal set; }
+        /// <summary>How far back they're holding a bow or spear, 0 to 1. Only that they are is sent, and it takes everyone as long.</summary>
+        public float Drawn { get; private set; }
         public bool IsAiming => (Looks & Looks.Aiming) != 0;
         /// <summary>The platform they're standing on.</summary>
         public Block Standing { get; private set; }
@@ -106,6 +110,8 @@ namespace FootRace
             _clock += CourseRun.Tick;
             _track.Step();
             if (HasLeft) return;
+            var w = Item == null ? null : DrawRules.Find(Item.Id);
+            Drawn = (Looks & Looks.Drawing) != 0 && !Gone && DrawRules.Draws(w) ? Math.Min(1, Drawn + (float)CourseRun.Tick / DrawRules.Time(w)) : 0;
             var (at, velocity, facing) = Pose(0);
             Body.Position = at;
             Body.Facing = new Vector3((float)Math.Sin(facing), 0, (float)Math.Cos(facing));

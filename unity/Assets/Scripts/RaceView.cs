@@ -14,6 +14,7 @@ namespace FootRace
 
         private const float OwnSmokeRange = 15; // your own smoke mustn't blind you while the camera follows you out of it
         private const int RopePoints = 15;
+        private const float SpearTip = 0.8f, SpearEnd = 1.4f; // how far the grip and the ring for the rope are behind its point
 
         private readonly Race _race;
         private readonly ModelLibrary _library;
@@ -22,7 +23,6 @@ namespace FootRace
         private readonly List<DummyView> _dummies;
         private readonly List<GhostView> _ghosts;
         private readonly List<Worn> _worn;
-        private readonly Dictionary<OnlineRace.Rope, LineRenderer> _theirRopes = new Dictionary<OnlineRace.Rope, LineRenderer>();
         private readonly Tumbles _tumbles;
         private readonly LassoView _lassos;
         private readonly Func<Racer, Vector3> _whereShown;
@@ -32,8 +32,9 @@ namespace FootRace
         private float _look;
         private float _part;
         private readonly Dictionary<object, Transform> _things = new Dictionary<object, Transform>();
-        private readonly Dictionary<RopeSpear, LineRenderer> _ropes = new Dictionary<RopeSpear, LineRenderer>();
+        private readonly Dictionary<SpearRope, LineRenderer> _ropes = new Dictionary<SpearRope, LineRenderer>();
         private readonly Dictionary<double, Cloud> _clouds = new Dictionary<double, Cloud>();
+        private readonly Dictionary<object, (Vector3 Off, float Left)> _leaving = new Dictionary<object, (Vector3 Off, float Left)>();
         // Kept between frames, so there's nothing for the memory cleaner to stop the game for.
         private readonly HashSet<object> _now = new HashSet<object>();
         private readonly List<object> _gone = new List<object>();
@@ -94,7 +95,7 @@ namespace FootRace
         public void Late()
         {
             _tumbles.Late(_part, Time.deltaTime);
-            foreach (var g in _ghosts) g.Late(_race.Lassos.Of(g.Ghost) != null);
+            foreach (var g in _ghosts) g.Late(_race.Lassos.Of(g.Ghost) != null, _race.Shots.RopeOf(g.Ghost) != null);
             _lassos.Late(_part, Time.deltaTime, _whereShown);
         }
 
@@ -103,13 +104,12 @@ namespace FootRace
         {
             _part = part;
             _runner = runner;
-            var target = _race.Hands.Lock ?? _race.Lassos.Target;
+            var target = _race.Lassos.Target;
             foreach (var d in _dummies) d.Draw(part, dt, camera, target);
             foreach (var g in _ghosts) g.Draw(part, dt, camera, target);
             for (int i = 0; i < _worn.Count; i++) _worn[i].Draw(i == 0 ? runner : i <= _dummies.Count ? _dummies[i - 1].Shown : _ghosts[i - 1 - _dummies.Count].Shown, dt);
-            Things();
-            Ropes(runner, barrel);
-            if (_race.Net != null) TheirRopes(runner);
+            Things(barrel, dt);
+            Ropes(barrel);
             Smoke(dt, camera);
             Mark(dt, camera);
         }
@@ -133,7 +133,7 @@ namespace FootRace
         }
 
         /// <summary>Makes a model for anything new, and removes those of anything gone.</summary>
-        private void Things()
+        private void Things(Vector3? barrel, float dt)
         {
             if (_things.Count > 0)
             {
@@ -141,23 +141,45 @@ namespace FootRace
                 _gone.Clear();
                 foreach (var peel in _race.Pickups.Peels) _now.Add(peel);
                 foreach (var f in _race.Shots.Flying) _now.Add(f);
-                foreach (var rope in _race.Shots.Ropes) _now.Add(rope);
+                foreach (var rope in _race.Shots.Ropes) if (rope.To != null) _now.Add(rope);
                 foreach (var thing in _things.Keys)
                     if (!_now.Contains(thing)) _gone.Add(thing);
                 foreach (var gone in _gone)
                 {
                     UnityEngine.Object.Destroy(_things[gone].gameObject);
                     _things.Remove(gone);
+                    _leaving.Remove(gone);
                 }
             }
             foreach (var peel in _race.Pickups.Peels) Thing(peel, null).position = CourseView.ToUnity(peel.Rule.Position);
-            foreach (var f in _race.Shots.Flying) Point(Thing(f, f.Weapon), f.At, f.Way);
+            foreach (var f in _race.Shots.Flying)             {
+                var thing = Thing(f, f.Weapon);
+                Point(thing, f.At, f.Way);
+                if (DrawRules.IsSpear(f.Weapon)) thing.position -= thing.forward * SpearTip;
+                if (DrawRules.Draws(f.Weapon)) Leave(f, thing, HandOf(f.From, barrel), dt);
+            }
             foreach (var rope in _race.Shots.Ropes)
             {
-                var to = rope.State == RopeSpear.Phase.Flying ? WeaponRules.Middle(rope.Target) - rope.Position : WeaponRules.Middle(rope.Target) - rope.Thrower.Position;
-                Point(Thing(rope, rope.Weapon), rope.Position, to);
+                if (rope.To == null) continue; // it's still flying
+                var thing = Thing(rope, DrawRules.Find(DrawRules.Spear));
+                var at = Stuck(rope);
+                var way = at - _whereShown(rope.From) - Vector3.up * 0.9f;
+                if (way.sqrMagnitude > 0.01f) thing.rotation = Quaternion.LookRotation(way);
+                thing.position = at - thing.forward * (SpearTip - 0.25f); // the point is in them
             }
         }
+
+        /// <summary>The rules shoot from the middle of a runner, so at first it's drawn nearer the hand it came from.</summary>
+        private void Leave(Flight f, Transform thing, Vector3 hand, float dt)
+        {
+            if (!_leaving.TryGetValue(f, out var leaving)) leaving = (Vector3.ProjectOnPlane(hand - thing.position, thing.forward), 1);
+            if (leaving.Left <= 0) return;
+            thing.position += leaving.Off * (leaving.Left * leaving.Left);
+            _leaving[f] = (leaving.Off, leaving.Left - dt / 0.25f);
+        }
+
+        private Vector3 HandOf(Racer racer, Vector3? barrel) =>
+            racer == _race.You ? barrel ?? _runner + Vector3.up : racer is Ghost g ? _ghosts.Find(v => v.Ghost == g).Hand : _whereShown(racer) + Vector3.up;
 
         /// <summary>The model for something, made the first time. Without a weapon it's a banana skin.</summary>
         private Transform Thing(object key, WeaponDef weapon) =>
@@ -178,44 +200,34 @@ namespace FootRace
             if (way.LengthSquared() > 1e-6f) thing.rotation = Quaternion.LookRotation(CourseView.ToUnity(way));
         }
 
-        private void Ropes(Vector3 runner, Vector3? barrel)
+        private Vector3 Stuck(SpearRope rope) => _whereShown(rope.To) + Vector3.up * (rope.To.IsLimp ? 0.45f : 0.9f);
+
+        private void Ropes(Vector3? barrel)
         {
             foreach (var rope in _race.Shots.Ropes)
             {
                 if (!_ropes.TryGetValue(rope, out var line)) _ropes[rope] = line = _library.Line(RopeColour, RopeThick, _parent, RopePoints);
-                Vector3 from = barrel ?? runner + Vector3.up * rope.Weapon.ShootHeight, to = CourseView.ToUnity(rope.Position);
-                float sag = rope.State == RopeSpear.Phase.Flying ? 0.6f : 0.05f;
+                var from = HandOf(rope.From, barrel);
+                var thing = _things[rope.To == null ? rope.Flight : (object)rope];
+                var to = thing.position - thing.forward * (SpearEnd - SpearTip);
+                if (rope.To == null && Vector3.Dot(to - from, thing.forward) < 0) to = thing.position; // it has hardly left
+                float sag = rope.To == null ? 0.05f * Mathf.Min(8, Vector3.Distance(from, to)) : 0.05f;
                 for (int i = 0; i < RopePoints; i++)
                 {
                     float k = i / (RopePoints - 1f);
-                    line.SetPosition(i, Vector3.Lerp(from, to, k) + Vector3.down * (Mathf.Sin(k * Mathf.PI) * sag));
+                    // It snakes out behind the spear, and is pulled tight once there's someone on it.
+                    float wave = rope.To == null ? Mathf.Sin(k * 14 + Time.time * 22) * 0.07f * Mathf.Sin(k * Mathf.PI) : 0;
+                    line.SetPosition(i, Vector3.Lerp(from, to, k) + Vector3.down * (Mathf.Sin(k * Mathf.PI) * sag + wave));
                 }
             }
             if (_ropes.Count == 0) return;
-            foreach (var rope in _ropes.Keys.Where(r => r.Over).ToList())
+            foreach (var rope in _ropes.Keys.Where(r => !_race.Shots.Ropes.Contains(r)).ToList())
             {
                 var points = new Vector3[RopePoints];
                 _ropes[rope].GetPositions(points);
                 _show.DropRope(points);
                 UnityEngine.Object.Destroy(_ropes[rope].gameObject);
                 _ropes.Remove(rope);
-            }
-        }
-
-        private void TheirRopes(Vector3 runner)
-        {
-            if (_theirRopes.Count + _race.Net.Ropes.Count == 0) return;
-            foreach (var gone in _theirRopes.Keys.Where(r => !_race.Net.Ropes.Contains(r)).ToList())
-            {
-                UnityEngine.Object.Destroy(_theirRopes[gone].gameObject);
-                _theirRopes.Remove(gone);
-            }
-            foreach (var rope in _race.Net.Ropes)
-            {
-                if (!_theirRopes.TryGetValue(rope, out var line)) _theirRopes[rope] = line = _library.Line(RopeColour, RopeThick, _parent, 2);
-                var to = rope.To is Ghost other ? _ghosts.Find(g => g.Ghost == other).Shown : runner;
-                line.SetPosition(0, _ghosts.Find(g => g.Ghost == rope.From).Hand);
-                line.SetPosition(1, to + Vector3.up * 0.9f);
             }
         }
 

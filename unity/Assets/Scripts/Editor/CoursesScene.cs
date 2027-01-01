@@ -383,10 +383,13 @@ namespace FootRace.Editor
             states.defaultState = states.AddState("Nothing");
             var clips = controller.layers[0].stateMachine.states.ToDictionary(s => s.state.name, s => s.state.motion);
             foreach (var name in WeaponCatalog.All.SelectMany(w => new[] { w.AimClip, w.ShootClip }).Distinct()) states.AddState(name).motion = clips[name];
-            var drawn = states.AddState(HandsView.BowDrawn);
-            drawn.motion = clips["BowShoot"];
-            drawn.speed = 0;
-            drawn.cycleOffset = 0;
+            // These stand still, at however far back it's being held.
+            foreach (var (name, clip) in new[] { (WeaponArms.BowDrawn, "BowDraw"), (WeaponArms.SpearWound, "SpearDraw") })
+            {
+                var drawn = states.AddState(name);
+                drawn.motion = clips[clip];
+                drawn.speed = 0;
+            }
         }
 
         private static GameObject Put(string path, string name)

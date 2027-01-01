@@ -92,6 +92,8 @@ namespace FootRace
             ["sniper_shot"]      = new Entry(AudioBus.Impact, -3f,  0.12f, 0.03f, 0.8f, 84, ducks: true, duckDb: -6f),
             ["pistol_shot"]      = new Entry(AudioBus.Impact, -4f,  0.08f, 0.05f, 1.0f, 78),
             ["bow_shoot"]        = new Entry(AudioBus.Impact, -9f,  0.10f, 0.05f, 1.0f, 75),
+            ["bow_draw"]         = new Entry(AudioBus.Action, -17f, 0.10f, 0.05f, 0.8f, 60),
+            ["spear_wind"]       = new Entry(AudioBus.Action, -17f, 0.10f, 0.05f, 0.8f, 60),
             ["spear_throw"]      = new Entry(AudioBus.Impact, -9f,  0.12f, 0.05f, 1.0f, 75),
             ["arrow_hit"]        = new Entry(AudioBus.Impact, -8f,  0.07f, 0.06f, 1.2f, 78),
             ["spear_hit"]        = new Entry(AudioBus.Impact, -7f,  0.08f, 0.05f, 1.0f, 78),

@@ -22,7 +22,7 @@ namespace FootRace
     [Flags]
     public enum Looks : ushort
     {
-        None = 0, Safe = 1, Gone = 2, Grounded = 4, Frozen = 8, Shielded = 16, Covered = 32, Floating = 64, Boosted = 128, Limp = 256, Aiming = 512, Gliding = 1024, Hooked = 2048
+        None = 0, Safe = 1, Gone = 2, Grounded = 4, Frozen = 8, Shielded = 16, Covered = 32, Floating = 64, Boosted = 128, Limp = 256, Aiming = 512, Gliding = 1024, Hooked = 2048, Drawing = 4096
     }
 
     /// <summary>Someone in a room, as it's sent.</summary>
@@ -53,7 +53,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 5, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 6, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
@@ -365,7 +365,7 @@ namespace FootRace
             public void Looks(ref Looks v)
             {
                 ushort raw = _r.ReadUInt16();
-                if (raw > 4095) throw new FormatException();
+                if (raw > 8191) throw new FormatException();
                 v = (Looks)raw;
             }
 

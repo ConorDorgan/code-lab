@@ -181,7 +181,7 @@ All are pinned in `unity/Packages/manifest.json`.
   - Without a `NetworkManager`, call `NetworkManager.CallAllRegisters()` before sending anything.
   - It has to be pumped by hand each frame (`UnityUpdate`, `SendMessages`), and only logs why a room can't be joined, after ten tries. `PurrWire` asks the relay first.
   - Don't use `ByteData.Duplicate()`: it ignores the offset and copies the wrong bytes.
-- **Outline**: `Outlines.Set` gives a model an outline. Pick-up boxes within 30 m are gold, and whoever the rope spear is locked on to is red. It needs post
+- **Outline**: `Outlines.Set` gives a model an outline. Pick-up boxes within 30 m are gold, and whoever the lasso would catch is red. It needs post
   effects on. Its volume is on layer 4, which the title camera doesn't look at, or the outlines of distant boxes would show through the runner there.
 - **In-game Debug Console**: the ` key opens it and frees the mouse. A small button appears after an error.
 

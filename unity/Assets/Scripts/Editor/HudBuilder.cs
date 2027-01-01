@@ -351,16 +351,6 @@ namespace FootRace.Editor
             (hud.Scope, hud.ScopeLeft, hud.ScopeRight) = Glass(race);
             (hud.Cross, hud.Ticks) = Crosshair(race);
             hud.HitMark = HitMark(race);
-
-            // Four hooks round whoever is locked on to.
-            hud.Lock = Seen("Lock", race, Drawn("Lock", 256, (x, y) =>
-            {
-                float away = Mathf.Sqrt(x * x + y * y), turn = Mathf.Repeat(Mathf.Atan2(y, x) * Mathf.Rad2Deg, 90);
-                bool edge = turn > 18 && turn < 72 && away > 0.7f && away < 0.98f;
-                if (!edge) return Fade("#ff5a36", 0);
-                return turn > 22 && turn < 68 && away > 0.76f && away < 0.92f ? Fade("#ff6b1a", 1) : Fade("#14172e", 1);
-            }));
-            Pin(hud.Lock, Vector2.one / 2, Vector2.zero, new Vector2(80, 80));
         }
 
         private static CanvasGroup RedEdges(Transform race)

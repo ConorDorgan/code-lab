@@ -17,7 +17,7 @@ namespace FootRace
         private const float SlideDip = 0.42f;      // lower while sliding
         private const float OverLava = 1.2f;       // the camera never goes in
         private const float LowestPitch = -0.6f, HighestPitch = 1.2f;
-        private const float Far = 250, LingerTime = 0.5f, Catch = 16;
+        private const float Far = 250, LingerTime = 0.5f, DrawnTime = 0.45f, Catch = 16;
         private const float ShoulderAway = 2.15f, ShoulderRight = 0.78f, ShoulderUp = 1.52f;
 
         private float _low;
@@ -50,13 +50,15 @@ namespace FootRace
 
         /// <summary>Are they up enough for an accurate shot?</summary>
         public bool Steady => Active && Blend > 0.7f;
-        public float Speed => Weapon == null ? 1 : Mix(1, Weapon.AimSpeed, Blend);
+        /// <summary>Aiming slows them down. Just drawing a bow doesn't, though the camera comes in the same.</summary>
+        public float Speed => Weapon == null ? 1 : Mix(1, Weapon.AimSpeed, _slow);
         public float Zoom => Weapon == null ? 1 : (float)Math.Pow(Weapon.Zoom, Smooth(Blend));
         public bool Scoped => Weapon != null && Weapon.Scope && Blend > 0.8f;
         /// <summary>Along the ground.</summary>
         public Vector3 Ahead => new Vector3((float)Math.Sin(Yaw), 0, (float)Math.Cos(Yaw));
 
         private readonly Race _race;
+        private float _slow, _drew; // how much of the sights is the player's own doing, and time left since they drew something
         private float _linger, _turnYaw, _turnPitch;
 
         public Aim(Race race)
@@ -87,12 +89,17 @@ namespace FootRace
             var inHand = _race.Hands.Weapon;
             // Keep the sights up for a moment after the last shot, to see where it went.
             _linger = inHand != null ? LingerTime : Math.Max(0, _linger - Tick);
+            // From behind, the runner's own back hides what they draw, so the camera comes round their shoulder until the shot has gone.
+            _drew = FirstPerson ? 0 : _race.Hands.Drawn > 0 ? DrawnTime : Math.Max(0, _drew - Tick);
+            bool asked = held;
+            held |= _drew > 0;
             bool want = held && _linger > 0 && !you.Gone && you.Motor.State == RunnerState.Normal && !you.IsLimp && (inHand ?? Weapon) != null;
             if (want && inHand != null) Weapon = inHand;
             if (want != Active) Settle(want);
             Active = want;
             float before = Blend;
             Blend = Math.Clamp(before + (want ? 1 : -1) * Tick / BlendTime, 0, 1);
+            _slow = Math.Min(Blend, Math.Clamp(_slow + (want && asked ? 1 : -1) * Tick / BlendTime, 0, 1));
             float moved = Math.Abs(Blend - before);
             Yaw += _turnYaw * moved;
             Pitch = Limited(Pitch + _turnPitch * moved);

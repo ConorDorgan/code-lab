@@ -101,7 +101,7 @@ namespace FootRace
             Net?.Before();
             Run.Step(You.Standing, Net == null ? null : Ghosts.Select(g => g.Standing).Where(b => b != null).ToList());
             Aim.Step(orders.Aim);
-            Hands.Step();
+            Hands.Step(orders.UseHeld);
             foreach (var d in Dummies) d.Step();
             Dogs.Step(You, Show);
             Pickups.Step();
@@ -109,7 +109,7 @@ namespace FootRace
             Lassos.Step(lasso);
 
             You.AimSpeed = Aim.Speed;
-            You.Sight = Aim.Active ? Looking : (Flat?)null;
+            You.Sight = Aim.Active || Hands.Drawn > 0 ? Looking : (Flat?)null;
             if (orders.Shove && You.CanShove)
             {
                 You.Face(Looking);

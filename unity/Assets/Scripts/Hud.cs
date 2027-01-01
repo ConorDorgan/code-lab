@@ -67,9 +67,9 @@ namespace FootRace
         public RectTransform Cross;
         public RectTransform[] Ticks = new RectTransform[0]; // up, down, left, right
         public GameObject Scope;
-        public RectTransform ScopeLeft, ScopeRight, Lock;
+        public RectTransform ScopeLeft, ScopeRight;
 
-        private const float NoteTime = 3.2f, NoteIn = 0.18f, NoteOut = 0.2f, HurtTime = 0.35f, HurtGap = 0.34f, SmallestLock = 40;
+        private const float NoteTime = 3.2f, NoteIn = 0.18f, NoteOut = 0.2f, HurtTime = 0.35f, HurtGap = 0.34f;
         private const float IntroTime = 2.4f, CalloutTime = 1.3f, TipAhead = 26, TipTime = 4;
         private const int TipsShown = 3; // on this computer, ever
 
@@ -317,11 +317,10 @@ namespace FootRace
                 _itemPop = 0;
                 ItemName.text = held.Item.Name;
                 ItemIcon.texture = Icon(held.Item.Id);
-                bool rope = held.Item.Id == "rope_spear";
+                bool draws = DrawRules.Draws(held.Weapon?.Weapon);
                 UsesBadge.SetActive(held.Weapon != null);
                 AimHint.SetActive(held.Weapon != null);
-                UseWord.text = rope ? "Throw" : held.Weapon != null ? "Shoot" : "Use";
-                AimWord.text = rope ? "Lock on" : "Aim";
+                UseWord.text = draws ? DrawRules.IsSpear(held.Weapon.Weapon) ? "Hold, throw" : "Hold, shoot" : held.Weapon != null ? "Shoot" : "Use";
             }
             else if (count != _usesWere) _itemPop = 0.45f;
             if (count != _usesWere) Uses.text = count < 0 ? "" : count.ToString();
@@ -365,6 +364,10 @@ namespace FootRace
             return _icons.TryGetValue(item, out var icon) ? icon : null;
         }
 
+        private const float WideGap = 46, FullGap = 9;
+        private UnityEngine.UI.Graphic[] _ticks;
+        private float _drawn;
+
         private void DrawAim(FootRace.Race race, Camera camera)
         {
             var size = ((RectTransform)transform).rect.size;
@@ -373,6 +376,13 @@ namespace FootRace
             // The gap shows how far off a shot can go.
             float spread = w == null ? 0 : Mathf.Lerp(w.HipSpread, w.AimedSpread, race.Aim.Blend), view = Half(camera.fieldOfView);
             float gap = Half(spread * 2) / view * size.y / 2 + (w == null ? 0 : 9 - 5 * race.Aim.Blend) * 2;
+            // And for what's held back they close in as it is, and turn gold when there's no more to come.
+            float drawn = race.Hands.Drawn;
+            _drawn = drawn > _drawn ? drawn : Mathf.MoveTowards(_drawn, drawn, Time.deltaTime * 6);
+            if (DrawRules.Draws(race.Hands.Weapon)) gap = Mathf.Lerp(WideGap, FullGap, Mathf.SmoothStep(0, 1, _drawn));
+            if (_ticks == null) _ticks = Ticks.SelectMany(t => t.GetComponentsInChildren<UnityEngine.UI.Graphic>(true)).ToArray();
+            var colour = drawn >= 1 ? ModelLibrary.Colour("#ffc93c") : Color.white;
+            foreach (var part in _ticks) part.canvasRenderer.SetColor(colour);
             foreach (var tick in Ticks) tick.gameObject.SetActive(w != null);
             Ticks[0].anchoredPosition = Vector2.up * (gap + 12);
             Ticks[1].anchoredPosition = Vector2.down * (gap + 12);
@@ -382,15 +392,6 @@ namespace FootRace
             Scope.SetActive(Scoped);
             float side = Mathf.Max(0, (size.x - size.y) / 2);
             ScopeLeft.sizeDelta = ScopeRight.sizeDelta = new Vector2(side, 0);
-
-            var target = race.Hands.Lock;
-            Lock.gameObject.SetActive(target != null);
-            if (target == null) return;
-            var at = CourseView.ToUnity(WeaponRules.Middle(target.Body));
-            var seen = camera.WorldToViewportPoint(at);
-            Lock.anchoredPosition = new Vector2((seen.x - 0.5f) * size.x, (seen.y - 0.5f) * size.y);
-            Lock.sizeDelta = Vector2.one * (Mathf.Max(SmallestLock, 2 / (seen.z * view) * size.y / 2) * (1 + 0.06f * Mathf.Sin(Time.time * 6)));
-            Lock.localRotation = Quaternion.Euler(0, 0, Time.time * 40);
         }
 
         private static float Half(float degrees) => Mathf.Tan(degrees * Mathf.PI / 360);

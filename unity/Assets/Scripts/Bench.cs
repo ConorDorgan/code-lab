@@ -293,6 +293,8 @@ namespace FootRace
             private readonly double _since;
             private readonly List<string> _courses;
             private bool _begun;
+            /// <summary>Which of them stands still and holds the use button down.</summary>
+            public int Holds = -1;
 
             public Friends(Game game, string course)
             {
@@ -340,7 +342,7 @@ namespace FootRace
                     f.Match?.Step();
                     if (f.Began < 0) continue;
                     long due = (long)((Now - f.Began) / CourseRun.Tick);
-                    for (; f.Ran < due; f.Ran++) f.Race.Step(new Orders { Move = new Flat(Mathf.Sin(f.Ran / 40f + i) * 0.6f, 0.4f), Jump = f.Ran % 90 == i * 7 });
+                    for (; f.Ran < due; f.Ran++) f.Race.Step(i == Holds ? new Orders { UseHeld = true } : new Orders { Move = new Flat(Mathf.Sin(f.Ran / 40f + i) * 0.6f, 0.4f), Jump = f.Ran % 90 == i * 7 });
                     f.Net.Flush(f.Race.You.Velocity.Length() > 1 ? "Run" : "Idle");
                 }
             }

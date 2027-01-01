@@ -26,7 +26,9 @@ namespace FootRace
         private readonly BodyMotion _motion;
         private Quaternion _turned = Quaternion.identity; // before leaning
         private Vector3 _before;
-        private string _arms;
+        private readonly WeaponArms _arms;
+        private BowModel _bow;
+        private float _shooting;
         private Transform _held;
         private ItemDef _holding;
         private WeaponDef _weapon;
@@ -34,7 +36,7 @@ namespace FootRace
         private bool _outlined, _upright;
         private readonly ClubInHand _club;
         private readonly ItemInHand _item;
-        private int _hits, _swings;
+        private int _hits, _swings, _shots;
 
         public GhostView(Ghost ghost, ModelLibrary library, Transform parent, TMP_Text label)
         {
@@ -57,6 +59,8 @@ namespace FootRace
             _club = new ClubInHand(_animator, library);
             _item = new ItemInHand(library, _animator, _right, parent, Dresser.Colour(ghost.Style, StylePart.Skin));
             _swings = ghost.Swings;
+            _shots = ghost.Shots;
+            _arms = new WeaponArms(_animator);
 
             _bar = new GameObject("Health").transform;
             _bar.SetParent(parent, false);
@@ -91,7 +95,7 @@ namespace FootRace
             float health = Mathf.Max(0.001f, Ghost.Health.Current / Ghost.Health.Most);
             bool hurt = near && health < 1;
             if (_bar.gameObject.activeSelf != hurt) _bar.gameObject.SetActive(hurt);
-            if (!near) { _club.End(); _swings = Ghost.Swings; return; }
+            if (!near) { _club.End(); _swings = Ghost.Swings; _shots = Ghost.Shots; return; }
 
             if (_outlined != (target == Ghost)) Outlines.Set(_body, (_outlined = !_outlined) ? Outlines.Target : null);
             if (teleported) _motion.Clear();
@@ -127,9 +131,13 @@ namespace FootRace
             _motion.Draw(clip, velocity, facing, OnGround(clip), dt);
             _body.rotation *= _motion.Tip;
 
-            if (_holding != Ghost.Item) Hold(Ghost.Item);
+            // What they shot with stays out until the shot is over, even if it was the last.
+            if (_shots != Ghost.Shots && _weapon != null) _shooting = _arms.Shoot(_weapon);
+            _shots = Ghost.Shots;
+            _shooting = Mathf.Max(0, _shooting - dt);
+            if (_holding != Ghost.Item && _shooting <= 0) Hold(Ghost.Item);
             bool upright = clip == "Run" || clip == "Idle" || clip == "Jump" || clip == "Fall" || clip == "Slide" || clip == "Crouch" || clip == "CrouchWalk" || clip.StartsWith("WallRun", System.StringComparison.Ordinal);
-            bool raise = _weapon != null && upright && !Ghost.IsLimp && (Ghost.IsAiming || !HandsView.IsDrawn(_weapon));
+            bool raise = _weapon != null && upright && !Ghost.IsLimp && (Ghost.IsAiming || Ghost.Drawn > 0 || _shooting > 0 || !HandsView.IsDrawn(_weapon));
             _raised += ((raise ? 1 : 0) - _raised) * Mathf.Min(1, dt * RaiseSpeed);
             if (_swings != Ghost.Swings) _club.Swing();
             _swings = Ghost.Swings;
@@ -137,9 +145,7 @@ namespace FootRace
             if (!_upright) _club.End();
             _club.Step(dt);
             _animator.SetLayerWeight(HandsView.Arms, _raised);
-            if (_weapon == null || _raised < 0.01f) { _arms = null; return; }
-            string state = HandsView.AimState(_weapon);
-            if (_arms != state) _animator.Play(_arms = state, HandsView.Arms, HandsView.IsDrawn(_weapon) ? HandsView.DrawnAt : 0);
+            _arms.Hold(_shooting > 0 ? null : _weapon, Ghost.Drawn, _raised > 0.01f, dt);
         }
 
         private static bool OnGround(string clip) => clip != "Jump" && clip != "Fall" && clip != "Dive" && !clip.StartsWith("Ledge", System.StringComparison.Ordinal) && !clip.StartsWith("WallRun", System.StringComparison.Ordinal);
@@ -149,18 +155,21 @@ namespace FootRace
             _holding = item;
             if (_held) Object.Destroy(_held.gameObject);
             _held = null;
-            _arms = null;
-            _weapon = item == null ? null : WeaponCatalog.All.FirstOrDefault(w => w.Id == item.Id);
+            _bow = null;
+            _weapon = item == null ? null : DrawRules.Find(item.Id);
             if (_weapon != null) _held = HandsView.Hang(_animator, _library, _weapon, _weapon.Id == "bow" ? _leftHand : _right);
+            if (_weapon?.Id == "bow") _bow = new BowModel(_held, _library);
         }
 
-        /// <summary>After the animator has moved the arms: keeps a pick-up in the hand. throws is while that arm has the lasso.</summary>
-        public void Late(bool throws)
+        /// <summary>After the animator has moved the arms: keeps a pick-up in the hand. throws is while that arm has the lasso, and ropes while their spear is out.</summary>
+        public void Late(bool throws, bool ropes)
         {
             _club.Late(Time.deltaTime);
             bool shown = _body.gameObject.activeSelf && !_club.IsOut && !throws; // the chicken or the lasso takes its place for a moment
             _item.Show(shown && _weapon == null ? _holding?.Id : null);
             _item.Late(_upright, Time.deltaTime);
+            _bow?.Draw(Ghost.Drawn > 0 ? _right.position + _right.up * HandsView.Palm : (Vector3?)null, Ghost.Drawn, _shooting <= 0, Time.deltaTime);
+            if (DrawRules.IsSpear(_weapon) && (ropes || _shooting > 0)) shown = false; // it has left the hand
             if (_held && _held.gameObject.activeSelf != shown) _held.gameObject.SetActive(shown);
         }
     }

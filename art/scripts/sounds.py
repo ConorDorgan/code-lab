@@ -181,6 +181,10 @@ SOUNDS = {
     "goblin_laugh_3": lambda: cackle([900, 860, 820, 780, 740, 700, 660, 620, 580, 540, 640, 760, 900, 640, 520, 440], .140),
     "goblin_angry": lambda: chirps((0, .20, .38), lambda i: env(voice(300 - 25 * i, 210 - 20 * i, .16, ((520, 200, 1), (1300, 300, .6)), .5), .008, 3)),
     "goblin_squeal": lambda: env(voice(820, 1500, .42, ((1300, 500, 1), (2600, 700, .7)), .05) * (1 + .3 * np.sin(2 * np.pi * 24 * t(.42))), .01, 1.8),
+    # Wood creaking as it bends, quicker and higher the further it goes.
+    "bow_draw": lambda: mix(chirps([.70 * (i / 20) ** .85 for i in range(21)], lambda i: env(band(.045, 320 + 26 * i, 1500 + 70 * i), .002, 6) * (.55 + .03 * i)),
+                            swell(sweep(95, 190, .74, "triangle"), 1.4) * .35, swell(band(.74, 300, 1400), 1.2) * .25),
+    "spear_wind": lambda: mix(swell(band(.34, 250, 1500), .8) * .8, swell(sweep(150, 300, .34), .8) * .25),
 }
 
 QUIET = {"menu_move": .45, "menu_tally": .45, "menu_press": .8, "menu_back": .8, "menu_slam": .8}  # heard often, so softer than the rest

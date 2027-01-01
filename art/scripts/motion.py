@@ -306,6 +306,36 @@ def ledge_climb(p, t):
         p.shoulder(s, lift=16 * (1 - up) + 10 * tuck)
 
 
+def bow(p, draw, loose=0.0):
+    """Side on like an archer, with the bow out to the right of their head, where the camera behind them can see it. draw is how far back the string is,
+    and loose is the hand flicking away from it. All 0 to 1."""
+    p.body("Spine", 3, -24 - 4 * draw); p.body("Chest", -2, -30 - 8 * draw + 5 * loose); p.body("Head", -2, 50 + 12 * draw - 4 * loose, 5 * draw)
+    for s in "LR":
+        p.leg(s, 7, 13, -6, 3)
+    p.reach("L", (-.30, -.54, 1.04), (.7, -.1, -.7))
+    p.reach("R", (-.33 - .05 * draw - .16 * loose, -.27 + .36 * draw + .12 * loose, 1.05 + .02 * draw + .05 * loose), (-.8, .5, .25))
+
+
+def bow_draw(p, t):
+    """The string from all the way forwards to all the way back. The game picks the moment to show from how far it's drawn."""
+    bow(p, t)
+
+
+def bow_shoot(p, t):
+    """The string has just been let go. The hand flicks back past the ear, and the bow stays up to see where the arrow went."""
+    bow(p, 1 - .35 * smooth((t - .45) / .55), smooth(t / .16) * (1 - smooth((t - .4) / .5)))
+
+
+def spear_draw(p, t):
+    """From runner.py's spear, held level over the shoulder, to all the way back: leaning away, with the other arm out at whoever it's for."""
+    p.move(z=-.012 - .02 * t)
+    p.body("Spine", 2 - 12 * t, -8 - 16 * t); p.body("Chest", -2 - 10 * t, -10 - 26 * t); p.body("Head", 16 * t, 16 + 40 * t)
+    for s in "LR":
+        p.leg(s, 7, 13, -6, 3)
+    p.arm("L", 30 + 62 * t, 30 + 8 * t, 44 - 38 * t)
+    p.reach("R", (-.43 - .02 * t, .08 + .34 * t, 1.18 + .03 * t), (-.9, .5, -.6), ((0, .15, 1), (1, 0, 0)))
+
+
 # name: (function, frames at 30 a second)
 MOVES = {
     "Idle": (idle, 90), "LookAbout": (look_about, 84), "Stretch": (stretch, 78),
@@ -314,5 +344,6 @@ MOVES = {
     "Jump": (jump, 14), "JumpRight": (jump_right, 14), "Fall": (fall, 22), "Land": (land, 13), "Skid": (skid, 12),
     "Slide": (slide, 11), "Crouch": (crouch, 72), "Stumble": (stumble, 24), "Victory": (victory, 42),
     "WallRunLeft": (lambda p, t: wall_run(p, t, 1), RUN.frames), "WallRunRight": (lambda p, t: wall_run(p, t, -1), RUN.frames),
-    "LedgeHang": (ledge_hang, 54), "LedgeClimb": (ledge_climb, 14)}
+    "LedgeHang": (ledge_hang, 54), "LedgeClimb": (ledge_climb, 14),
+    "BowDraw": (bow_draw, 16), "BowShoot": (bow_shoot, 15), "SpearDraw": (spear_draw, 16)}
 LOOPS = ("Idle", "Walk", "Jog", "Run", "Sprint", "WalkBack", "RunBack", "CrouchWalk", "Fall", "Skid", "Slide", "Crouch", "Victory", "WallRunLeft", "WallRunRight", "LedgeHang")

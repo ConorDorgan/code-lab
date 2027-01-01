@@ -89,6 +89,7 @@ namespace FootRace
             foreach (var item in ItemCatalog.All)
             {
                 race.Hands.Give(item);
+                if (DrawRules.Draws(race.Hands.Weapon)) for (int i = 0; i < 20; i++) race.Step(new Orders { Move = Flat.UnitY, UseHeld = i < 16 });
                 for (int i = 0; i < 8; i++) race.Step(new Orders { Move = Flat.UnitY, Jump = i == 0, JumpHeld = true, Aim = true, Use = i == 6, Shove = i == 7 });
             }
             race.You.Hurt(1, new System.Numerics.Vector3(3, 7, 5));
@@ -264,6 +265,7 @@ namespace FootRace
             Controls.TakeRestart();
             Hud.Race.SetActive(Controls.Playing || Driver != null);
             if (!Controls.Playing && !_finished && !Menus.IsOpen && Driver == null) Menus.ShowPause(Courses[Current].Name, null, Online.Match);
+            if (!Controls.Playing && Driver == null) Race.Hands.Relax();
             var turn = Controls.TakeTurn();
             Race.Aim.Turn(turn.x, turn.y);
             _turned += turn * Mathf.Rad2Deg;
@@ -286,6 +288,7 @@ namespace FootRace
             Runner.Animator.speed = playing && Race.You.Effects.Frozen <= 0 ? 1 : 0;
             if (!playing)
             {
+                Race.Hands.Relax();
                 Hud.Race.SetActive(false);
                 if (!Menus.IsOpen) Menus.ShowPause(Courses[Current].Name, Match);
                 return;
@@ -312,7 +315,7 @@ namespace FootRace
             {
                 Move = new Flat(ahead.Y, -ahead.X) * Controls.Stick.x + ahead * Controls.Stick.y,
                 Jump = Controls.TakeJump(), JumpHeld = Controls.JumpHeld, Dive = Controls.TakeDive(), Shove = Controls.TakeShove(),
-                Use = Controls.TakeUse(), Switch = Controls.TakeSwitch(), Aim = Controls.AimHeld, Slide = Controls.SlideHeld, Hook = Controls.TakeHook(), Lasso = Controls.TakeLasso()
+                Use = Controls.TakeUse(), Switch = Controls.TakeSwitch(), UseHeld = Controls.FireHeld, Aim = Controls.AimHeld, Slide = Controls.SlideHeld, Hook = Controls.TakeHook(), Lasso = Controls.TakeLasso()
             };
         }
 
@@ -385,9 +388,17 @@ namespace FootRace
                 },
                 Dives = motor.State == RunnerState.Diving, Belly = motor.State == RunnerState.Sliding,
                 Wall = motor.State != RunnerState.WallRunning ? 0 : wall.X * right.x + wall.Y * right.y > 0 ? -1 : 1,
-                Item = Race.Hands.InHand?.Item, Weapon = Race.Hands.Weapon, Aimed = Race.Aim.Blend, Lasso = Race.Lassos.Yours?.State
+                Item = Race.Hands.InHand?.Item, Weapon = Race.Hands.Weapon, Aimed = Race.Aim.Blend, Lasso = Race.Lassos.Yours?.State ?? Hauling(),
+                Drawn = Race.Hands.Drawn, Loaded = Race.Hands.IsLoaded
             }, dt);
             _turned = Vector2.zero;
+        }
+
+        /// <summary>The arm follows a thrown spear and hauls on its rope just as it does with the lasso.</summary>
+        private LassoThrow.Phase? Hauling()
+        {
+            var rope = Race.Shots.RopeOf(Race.You);
+            return rope == null ? (LassoThrow.Phase?)null : rope.To == null ? LassoThrow.Phase.Flying : LassoThrow.Phase.Caught;
         }
 
         /// <summary>The camera, once the runner has been drawn.</summary>

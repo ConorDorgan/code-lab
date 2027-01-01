@@ -14,17 +14,6 @@ namespace FootRace
     {
         private const int TicksBetween = 3; // 20 times a second
         private const float Apart = 1.8f;
-        private const double RopeTime = 5;  // longer than any rope lasts
-
-        /// <summary>Someone else's rope, which is only drawn.</summary>
-        public sealed class Rope
-        {
-            public Ghost From;
-            public Racer To;
-            internal double Until;
-        }
-
-        public readonly List<Rope> Ropes = new List<Rope>();
 
         private readonly Room _room;
         private readonly OnlineMatch _match;
@@ -74,7 +63,6 @@ namespace FootRace
         {
             _ticks++;
             foreach (var g in _ghosts) g.Step(_race.Run.Time);
-            Ropes.RemoveAll(r => r.From.Gone || r.To.Gone || _race.Run.Time > r.Until);
         }
 
         internal void After()
@@ -104,7 +92,7 @@ namespace FootRace
                 Facing = (float)Math.Atan2(you.Body.Facing.X, you.Body.Facing.Z), Animation = animation ?? "Idle", Health = you.Health.Current / you.Health.Most, Item = _race.Hands.InHand?.Item.Id ?? "",
                 Looks = If(_race.Run.Time < you.Body.ImmuneUntil, Looks.Safe) | If(you.Gone, Looks.Gone) | If(you.Body.Grounded, Looks.Grounded) | If(e.Frozen > 0, Looks.Frozen) |
                     If(e.Shielded > 0, Looks.Shielded) | If(e.Covered > 0, Looks.Covered) | If(e.Floating > 0, Looks.Floating) | If(e.Boosted > 0, Looks.Boosted) |
-                    If(you.IsLimp, Looks.Limp) | If(_race.Aim.Active, Looks.Aiming) | If(you.IsGliding, Looks.Gliding) | If(you.HookedTo != null, Looks.Hooked)
+                    If(you.IsLimp, Looks.Limp) | If(_race.Aim.Active, Looks.Aiming) | If(you.IsGliding, Looks.Gliding) | If(you.HookedTo != null, Looks.Hooked) | If(_race.Hands.Drawn > 0, Looks.Drawing)
             });
         }
 
@@ -194,17 +182,14 @@ namespace FootRace
                     if (_race.Pickups.Peels.RemoveAll(p => p.Owner == m.Owner && p.Number == m.Number && p.Number != 0) > 0) _race.SoundAt("banana_slip", from.Position);
                     break;
                 case Shown.Shot:
-                    var w = WeaponCatalog.All.FirstOrDefault(x => x.Id == m.Item);
+                    var w = DrawRules.Find(m.Item);
                     if (w == null) break;
+                    if (DrawRules.IsSpear(w) && target != null) { _race.Shots.SeeCaught(from, target); break; }
+                    from.Shots++;
                     _race.SoundAt(w.ShootSound, m.P, 70);
-                    if (w.LockDegrees > 0)
-                    {
-                        Ropes.RemoveAll(r => r.From == from);
-                        if (target != null) Ropes.Add(new Rope { From = from, To = target, Until = now + RopeTime });
-                    }
-                    else _race.Shots.See(from, w, m.P, m.V);
+                    _race.Shots.See(from, w, m.P, m.V);
                     break;
-                case Shown.RopeOver: Ropes.RemoveAll(r => r.From == from); break;
+                case Shown.RopeOver: _race.Shots.SeeLetGo(from); break;
                 case Shown.Hook:
                     from.Hooks(m.P);
                     _race.SoundAt("rope_pull", from.Position);

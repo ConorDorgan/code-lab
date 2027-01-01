@@ -13,7 +13,9 @@ namespace FootRace
         public ItemDef Item;       // in hand, or null
         public WeaponDef Weapon;   // the same, if it is one
         public float Aimed;        // 0 to 1
-        public LassoThrow.Phase? Lasso; // being thrown, or null
+        public LassoThrow.Phase? Lasso; // being thrown, or null. A thrown spear's rope is the same
+        public float Drawn;        // how far back the bow or spear is held, 0 to 1
+        public bool Loaded;        // an arrow on the string
     }
 
     /// <summary>
@@ -44,6 +46,9 @@ namespace FootRace
         private Place _thrown;     // where the lasso has the right arm
         private float _throws;
         private Spring _kick;
+        private BowModel _bow;
+        private Place _pulled;     // where the bowstring has it
+        private float _pulls, _draws, _wound;
 
         /// <summary>Where shots and ropes from the hand in view start.</summary>
         public Vector3 RopeFrom { get; private set; }
@@ -65,7 +70,7 @@ namespace FootRace
             if (!_lens) Build();
             if (!_swingerRight) BuildArms();
             dt = Mathf.Min(dt, 0.05f);
-            if (!_lens.gameObject.activeSelf) { _lens.gameObject.SetActive(true); _airs = _dives = _bellies = _walls = _armsUp = _runs = _throws = 0; }
+            if (!_lens.gameObject.activeSelf) { _lens.gameObject.SetActive(true); _airs = _dives = _bellies = _walls = _armsUp = _runs = _throws = _pulls = _draws = _wound = 0; }
             _held = null;
             _shown = false;
             Show(_rig, false);
@@ -91,7 +96,7 @@ namespace FootRace
             if (swats) Swat(dt);
             bool holds = _carries != null;
             PlaceArm(_swinger, -1, body, !swats && !(holds && bow));
-            PlaceArm(_swingerRight, 1, body, !(holds && !bow) || _throws > 0.02f);
+            PlaceArm(_swingerRight, 1, body, !(holds && !bow) || _throws > 0.02f || _pulls > 0.02f);
             PlaceHolds();
             PlaceOnWall();
         }
@@ -114,7 +119,7 @@ namespace FootRace
         {
             float busy = side < 0 ? Mathf.Max(_climbs, _vaults) : _climbs;
             if (side == _wall) busy = Mathf.Max(busy, Mathf.InverseLerp(0.1f, 0.5f, _walls)); // the open hand is there instead
-            float throws = side > 0 ? Mathf.SmoothStep(0, 1, _throws) : 0, shown = Mathf.Max(_armsUp * (1 - busy), throws);
+            float throws = side > 0 ? Mathf.SmoothStep(0, 1, _throws) : 0, pulls = side > 0 ? Mathf.SmoothStep(0, 1, _pulls) : 0, shown = Mathf.Max(_armsUp * (1 - busy), Mathf.Max(throws, pulls));
             Show(arm, wanted && shown > 0.01f);
             if (!wanted || shown <= 0.01f) return;
             var at = Pumping(body, side);
@@ -124,8 +129,9 @@ namespace FootRace
             at = Place.Mix(at, side < 0 ? SlideFront : SlideBack, Mathf.Clamp01(_slides.At));
             at = Place.Mix(at, InDive, _dives);
             at = Place.Mix(at, OnBelly, _bellies);
-            at = Place.Mix(Place.Mix(Away, at, Mathf.SmoothStep(0, 1, shown)), _thrown, throws).Side(side);
-            var trail = Trail();
+            at = Place.Mix(Place.Mix(Away, at, Mathf.SmoothStep(0, 1, shown)), _thrown, throws);
+            at = Place.Mix(at, _pulled, pulls).Side(side);
+            var trail = Trail() * (1 - pulls); // the string has it, which has moved already
             float twist = side * (12 - 10 * side * Mathf.Sin(body.Stride) * _walk * (1 - _airs));
             Reach(arm, at.Hand + trail, at.Elbow + trail, Quaternion.Euler(0, 0, twist));
             if (side > 0) RopeFrom = arm.TransformPoint(0, 0.01f, 0.03f);
@@ -147,7 +153,7 @@ namespace FootRace
         private void PlaceOnWall()
         {
             float on = Mathf.InverseLerp(0.1f, 0.6f, _walls);
-            if (on <= 0.01f || _climbs > 0.01f || _vaults > 0.01f || _wall > 0 && _carries != null && _carrying != "bow" || _wall < 0 && _smacked < SmackTime) return;
+            if (on <= 0.01f || _climbs > 0.01f || _vaults > 0.01f || _wall > 0 && (_carries != null && _carrying != "bow" || _pulls > 0.02f) || _wall < 0 && _carrying == "bow" || _wall < 0 && _smacked < SmackTime) return;
             var arm = _wall < 0 ? _holdLeft : _holdRight;
             Show(arm, true);
             var at = Place.Mix(Away, AtWall, Mathf.SmoothStep(0, 1, on)).Side(_wall);
@@ -172,24 +178,43 @@ namespace FootRace
             _kick.Step(dt, 20, 0.6f);
             bool bow = id == "bow", shown = _carries && _climbs < 0.98f && pose.Aimed * (pose.Weapon != null && pose.Weapon.Scope ? 1 : 0) < 0.8f && !(bow && _smacked < SmackTime);
             shown &= bow || _throws < 0.02f;
+            Towards(ref _draws, pose.Drawn > 0, pose.Drawn > 0 ? 16 : 6, dt);
+            _wound = pose.Drawn > 0 ? pose.Drawn : Mathf.MoveTowards(_wound, 0, dt * 5);
+            _pulls = Mathf.MoveTowards(_pulls, bow && shown && pose.Drawn > 0 ? 1 : 0, dt / (pose.Drawn > 0 ? 0.10f : 0.24f));
             Show(_carry, shown);
             Show(_carryArm, shown);
             if (!shown) return bow;
             Show(_carries, true);
 
             int side = bow ? -1 : 1;
-            float aim = Mathf.SmoothStep(0, 1, pose.Aimed), swing = -side * Mathf.Sin(pose.Body.Stride) * _walk * (1 - aim), away = 1 - Mathf.SmoothStep(0, 1, _takes);
+            float aim = Mathf.Max(Mathf.SmoothStep(0, 1, pose.Aimed), _draws), swing = -side * Mathf.Sin(pose.Body.Stride) * _walk * (1 - aim), away = 1 - Mathf.SmoothStep(0, 1, _takes);
             var (at, turn, raised, raisedTurn) = Carriage(pose);
             at += new Vector3(-side * 0.035f * swing, 0.040f * swing, 0.075f * swing) + new Vector3(0, 0.03f, -0.02f) * _airs;
             turn += new Vector3(-9 * swing, 0, 0);
             at = Vector3.Lerp(at, new Vector3(side * InDive.Hand.x, InDive.Hand.y, InDive.Hand.z - 0.08f), Mathf.Max(_dives, _bellies) * (1 - aim));
             at = Vector3.Lerp(at, raised, aim) + Trail() * (1 - 0.7f * aim) + Vector3.back * _kick.At;
+            if (_draws > 0.001f)
+            {
+                // It comes in a little as it's drawn, and strains once it's all the way back.
+                float back = Mathf.SmoothStep(0, 1, _wound), full = Mathf.InverseLerp(0.9f, 1, _wound) * 0.0016f;
+                at += (bow ? new Vector3(0, 0, 0.05f) : new Vector3(0.01f, 0.03f, -0.17f)) * back + new Vector3(Mathf.Sin(_breath * 47), Mathf.Sin(_breath * 39 + 1), 0) * full;
+                if (!bow) raisedTurn += new Vector3(-5, 4, 0) * back;
+            }
             at += new Vector3(side * 0.05f, -0.42f, -0.10f) * Mathf.Max(away, Mathf.SmoothStep(0, 1, _climbs));
             _carry.SetLocalPositionAndRotation(at, Quaternion.Slerp(Quaternion.Euler(turn), Quaternion.Euler(raisedTurn), aim) * Quaternion.Euler(-160 * _kick.At, 0, 0));
             var wrist = at + _carry.localRotation * (bow ? Wrist : Grip.Of(id).Wrist);
             Reach(_carryArm, wrist, new Vector3(side * 0.34f, -0.45f, 0.05f) + (wrist - new Vector3(side * 0.26f, -0.24f, 0.44f)) * 0.35f, Quaternion.identity);
             if (_throws < 0.02f) RopeFrom = _carry.TransformPoint(0, 0.06f, pose.Weapon != null && pose.Weapon.Projectile == null ? 0.25f : 0);
-            return bow;
+            if (!bow) return false;
+            // The string is pulled from in front of the bow to the chin, with the fist round it.
+            _bow.Pull(pose.Drawn, pose.Loaded, dt);
+            if (pose.Drawn > 0)
+            {
+                var nock = _lens.InverseTransformPoint(_bow.Nock);
+                _pulled = new Place { Hand = nock, Elbow = new Vector3(0.40f, nock.y - 0.10f, nock.z - 0.30f) };
+            }
+            else _pulled.Hand += new Vector3(0.25f, 0.02f, -0.45f) * (dt * _pulls); // flicks back as the arrow goes
+            return true;
         }
 
         /// <summary>Where each is carried and how it's turned, then the same while aiming.</summary>
@@ -211,6 +236,7 @@ namespace FootRace
             if (_carried.TryGetValue(id, out var made)) return made;
             made = Grip.Of(id).Build(pose.Weapon != null ? pose.Weapon.Model : HandsView.ModelOf(id), Hand);
             made.SetParent(_carry, false);
+            if (id == "bow") _bow = new BowModel(made.GetChild(0), Library, Hand);
             return _carried[id] = made;
         }
     }

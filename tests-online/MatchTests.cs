@@ -461,14 +461,17 @@ namespace FootRace.Online.Tests
             var (party, a, b) = Pair(9);
             a.Race.Hands.Give(Item("rope_spear"));
             LookAt(a, WeaponRules.Middle(a.Ghost(b).Body));
-            a.Plays = _ => new Orders { Aim = true };
-            party.Run(0.5);
-            Assert.NotNull(a.Race.Hands.Lock);
+            a.Plays = _ => new Orders { UseHeld = true };
+            party.Run(0.8);
+            Assert.Equal(1, a.Race.Hands.Drawn);
+            Assert.Equal(1, b.Ghost(a).Drawn); // and they can see it coming
             LookAt(a, WeaponRules.Middle(a.Ghost(b).Body));
-            bool thrown = false;
-            a.Plays = _ => { bool now = !thrown; thrown = true; return new Orders { Aim = true, Use = now }; };
-            party.Run(0.25);
-            Assert.Single(b.Race.Net.Ropes);
+            a.Plays = _ => default;
+            party.Run(0.1);
+            Assert.Null(Assert.Single(b.Race.Shots.Ropes).To); // still in the air
+            Assert.Equal(1, b.Ghost(a).Shots);
+            party.Run(0.3);
+            Assert.Equal(b.Race.You, Assert.Single(b.Race.Shots.Ropes).To);
             bool limp = false, seen = false;
             for (int i = 0; i < 150; i++)
             {
@@ -478,7 +481,7 @@ namespace FootRace.Online.Tests
             }
             Assert.True(limp && seen); // dragged along on both computers
             Assert.InRange(Vector3.Distance(a.Race.You.Position, b.Race.You.Position), 0, 4.5f);
-            Assert.Empty(b.Race.Net.Ropes);
+            Assert.Empty(b.Race.Shots.Ropes);
         }
 
         [Fact]

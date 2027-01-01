@@ -11,7 +11,7 @@ namespace FootRace
     {
         public Flat Move;
         public bool Jump, JumpHeld, Dive, Shove, Use, Switch, Hook, Lasso;
-        public bool Aim, Slide; // held down
+        public bool Aim, Slide, UseHeld; // held down
     }
 
     /// <summary>
@@ -47,11 +47,15 @@ namespace FootRace
         public int Swings { get; private set; }
         private bool CanSwing => !Gone && Effects.Frozen <= 0 && Motor.CanAct;
         private double _swing; // until it lands
+        private double _swungAt = double.NegativeInfinity;
+        /// <summary>The chicken is out, so those hands are busy.</summary>
+        public bool IsSwinging => _course.Time - _swungAt < 0.35;
 
         public void Swing()
         {
             Swings++;
             _swing = SwingLands;
+            _swungAt = _course.Time;
         }
 
         /// <summary>Call every tick. True in the one when the swing lands, unless something stopped it.</summary>
