@@ -11,25 +11,31 @@ namespace FootRace
     [DefaultExecutionOrder(50)]
     public sealed class GunInHand : MonoBehaviour
     {
-        private const float Grip = 0.09f, RaiseSpeed = 14, LeanShare = 0.8f;
+        private const float Bigger = 1.15f, RaiseSpeed = 14, LeanShare = 0.8f; // the first is for the hands that are closed round it to be the size of theirs
+        /// <summary>How far a gun is held from where the clips have that hand, to the right, up and forwards, so it's clear of a head this big. The arms reach
+        /// for it.</summary>
+        private static readonly Vector3 OneHanded = new Vector3(0, -0.02f, 0.10f), TwoHanded = new Vector3(0.05f, -0.07f, 0.13f), Heavy = new Vector3(0.07f, -0.27f, 0.10f);
         private const float SwingFrom = 0.4f; // the throwing clip without its wind-up
 
         public Animator Animator;
         public ModelLibrary Library;
         public Style Style;
+        public Color? Shirt;
         /// <summary>Set while the arms are needed for something else, like a ledge. The gun then hangs in the hand.</summary>
         public bool Busy;
         public Vector3 Barrel => _model != null ? _model.Muzzle : transform.position + Vector3.up;
 
-        private struct Hang
+        private sealed class Hands
         {
-            public Vector3 At;
-            public Quaternion Turned;
+            public WrappedHand Right, Left; // Left is null for a gun held in one
         }
 
+        private readonly Dictionary<string, Hands> _hands = new Dictionary<string, Hands>();
+        private Hands _closed;
+        private Transform _otherHand;
         private readonly Dictionary<string, GunModel> _models = new Dictionary<string, GunModel>();
         private Transform _chest, _hand, _holder;
-        private Hang _oneHanded, _twoHanded;
+        private Quaternion _oneHanded, _twoHanded; // how a gun is turned from the hand, to point forwards
         private float _pistolTime, _rifleTime, _swingTime;
         private GunModel _model;
         private ClubInHand _club;
@@ -44,8 +50,11 @@ namespace FootRace
             var bones = Animator.GetComponentsInChildren<Transform>();
             _chest = bones.First(b => b.name == "Chest");
             _hand = bones.First(b => b.name == "Hand.R");
+            _otherHand = bones.First(b => b.name == "Hand.L");
             _holder = new GameObject("Gun").transform;
-            _holder.SetParent(_hand, false);
+            _holder.SetParent(Animator.transform, false); // not in the hand, which is shrunk away
+            var size = Animator.transform.lossyScale;
+            _holder.localScale = new Vector3(1 / size.x, 1 / size.y, 1 / size.z) * Bigger;
 
             var before = Animator.GetCurrentAnimatorStateInfo(0);
             float weight = Animator.GetLayerWeight(HandsView.Arms);
@@ -64,14 +73,14 @@ namespace FootRace
                 else if (clip.name == "SpearThrow") _swingTime = clip.length * (1 - SwingFrom);
             }
 
-            _club = new ClubInHand(Animator, Library, Style); // ready for the first smack
+            _club = new ClubInHand(Animator, Library, Style, Shirt); // ready for the first smack
         }
 
-        private Hang See(string clip)
+        private Quaternion See(string clip)
         {
             Animator.Play(clip, HandsView.Arms, 0);
             Animator.Update(0);
-            return new Hang { At = _hand.InverseTransformPoint(_hand.position + _hand.up * Grip), Turned = Quaternion.Inverse(_hand.rotation) * Animator.transform.rotation };
+            return Quaternion.Inverse(_hand.rotation) * Animator.transform.rotation;
         }
 
         /// <summary>pitch is how far up they look, in degrees. smacks is how many times they've hit out with the chicken.</summary>
@@ -116,6 +125,7 @@ namespace FootRace
         private void StartClub()
         {
             _holder.gameObject.SetActive(false);
+            WrappedHand.Hide(_otherHand, false);
             _club.Swing();
         }
 
@@ -133,13 +143,23 @@ namespace FootRace
             _holder.gameObject.SetActive(true);
             if (!_models.TryGetValue(held.Gun.Id, out _model)) _models[held.Gun.Id] = _model = new GunModel(Library, held.Gun, _holder, false);
             _model.Show(held);
-            var hang = held.Gun.TwoHanded ? _twoHanded : _oneHanded;
-            _holder.localPosition = hang.At;
-            _holder.localRotation = hang.Turned;
-            var size = _hand.lossyScale;
-            _holder.localScale = new Vector3(1 / size.x, 1 / size.y, 1 / size.z);
+            _closed = HandsOn(held.Gun);
+            _leftRest = _closed.Left != null ? _model.PartAt("Pump", Vector3.zero) : Vector3.zero;
             _playing = null;
             _shooting = _back = _backSpeed = 0;
+        }
+
+        private Vector3 _leftRest;
+
+        private Hands HandsOn(GunDef gun)
+        {
+            if (_hands.TryGetValue(gun.Id, out var made)) return made;
+            var skin = Dresser.Hands(Style, Shirt ?? Dresser.Colour(Style, StylePart.Main));
+            return _hands[gun.Id] = new Hands
+            {
+                Right = new WrappedHand(Library, gun.Kind == GunKind.Melee ? "hand_kipper" : "hand_grip", _model.Root, skin),
+                Left = gun.TwoHanded ? new WrappedHand(Library, "hand_" + gun.Model, _model.Root, skin) : null
+            };
         }
 
         public void Hide()
@@ -147,18 +167,40 @@ namespace FootRace
             if (!_holder || _held == null) return;
             if (_club.IsOut) EndClub();
             _holder.gameObject.SetActive(false);
+            WrappedHand.Hide(_hand, false);
+            WrappedHand.Hide(_otherHand, false);
             _held = null;
             _playing = null;
             _raised = 0;
             Animator.SetLayerWeight(HandsView.Arms, 0);
         }
 
-        /// <summary>After the animator has moved the arms: tilts the chest to match where they look.</summary>
+        /// <summary>After the animator has moved the arms: tilts the chest to match where they look, and brings each wrist to the hand that's closed round
+        /// the gun.</summary>
         private void LateUpdate()
         {
-            if (_held == null || _raised < 0.01f) return;
+            if (_held == null) return;
             _chest.rotation = Quaternion.AngleAxis(-_pitch * LeanShare * _raised, Animator.transform.right) * _chest.rotation;
-            _club.Late(Time.deltaTime);
+            if (_club.IsOut) { _club.Late(Time.deltaTime); return; }
+
+            // The gun is where the right wrist meets the animator's. Then a kick moves it, and both arms follow.
+            WrappedHand right = _closed.Right, left = _closed.Left;
+            _holder.rotation = _hand.rotation * (_held.Gun.TwoHanded ? _twoHanded : _oneHanded);
+            var clear = _held.Gun.SpinUp > 0 ? Heavy : _held.Gun.TwoHanded ? TwoHanded : _held.Gun.Kind == GunKind.Melee ? Vector3.zero : OneHanded;
+            _holder.position = _hand.position + _holder.rotation * (clear * _raised - right.Wrist * Bigger);
+            bool both = left != null && _raised > 0.5f;
+            if (both)
+            {
+                // It comes back by as much as the left arm is too short.
+                left.Root.localPosition = _model.Hold + _model.PartAt("Pump", Vector3.zero) - _leftRest;
+                _holder.position -= WrappedHand.Short(_otherHand, left.Joint);
+            }
+            WrappedHand.Hide(_hand, true);
+            WrappedHand.Reach(_hand, right.Joint, 1);
+            left?.Show(both);
+            WrappedHand.Hide(_otherHand, both);
+            if (!both) return;
+            WrappedHand.Reach(_otherHand, left.Joint, 1);
         }
     }
 }

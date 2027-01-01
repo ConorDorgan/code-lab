@@ -112,7 +112,7 @@ namespace FootRace
         }
 
         internal override void Fired(Fighter by, GunShot shot) =>
-            Send(new Message { Type = Say.Fired, Tick = _ticks, By = At(by), Gun = shot.Gun, P = shot.Eye, V = shot.Way, Q = shot.Barrel, Power = shot.Power, Spread = shot.Spread, Number = shot.Seed });
+            Send(new Message { Type = Say.Fired, Tick = _ticks, By = At(by), Gun = shot.Gun, P = shot.Eye, V = shot.Way, Q = shot.Eyes, Power = shot.Power, Spread = shot.Spread, Number = shot.Seed });
 
         private static Message HitOf(Say type, GunHit hit, Fighter by, Fighter to) => new Message
         {
@@ -216,7 +216,7 @@ namespace FootRace
                     for (int i = 0; i < m.Healths.Count; i++) if (m.Healths[i] > 0) _arena.SetHealth(_arena.Fighters[i], m.Healths[i]);
                     break;
                 case Say.Fired when Speaks(m, m.By) && m.Gun != null && m.V.LengthSquared() > 0.25f:
-                    _arena.TheyFired(_arena.Fighters[m.By], new GunShot { Tick = m.Tick, Gun = m.Gun, Power = m.Power, Spread = m.Spread, Eye = m.P, Way = m.V, Barrel = m.Q, Seed = m.Number });
+                    _arena.TheyFired(_arena.Fighters[m.By], new GunShot { Tick = m.Tick, Gun = m.Gun, Power = m.Power, Spread = m.Spread, Eye = m.P, Way = m.V, Eyes = m.Q, Seed = m.Number });
                     break;
                 case Say.Claim when IsHost && Speaks(m, m.By) && m.Gun != null && Who(m.Who) != null: _arena.TheyHit(HitIn(m)); break;
                 case Say.Swap when IsHost && Speaks(m, m.Who): Who(m.Who).Loadout = m.Loadout; break;

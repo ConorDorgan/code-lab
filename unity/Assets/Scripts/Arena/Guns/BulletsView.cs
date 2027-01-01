@@ -127,8 +127,9 @@ namespace FootRace
             flyer.Age = 0;
             flyer.Id = bolt.Id;
             var at = CourseView.ToUnity(bolt.At) - CourseView.ToUnity(bolt.Way) * bolt.Age;
-            flyer.From = at;
-            flyer.Off = bolt.Yours && YourBarrel is Vector3 barrel && Vector3.Distance(barrel, at) < 2.5f ? barrel - at : Vector3.zero;
+            var barrel = bolt.Yours && YourBarrel is Vector3 yours ? yours : CourseView.ToUnity(bolt.Barrel);
+            flyer.From = barrel;
+            flyer.Off = Vector3.Distance(barrel, at) < 2.5f ? barrel - at : Vector3.zero;
             flyer.Body.position = at + flyer.Off;
             flyer.Body.gameObject.SetActive(true);
             if (flyer.Trail) flyer.Trail.Clear();

@@ -56,7 +56,7 @@ namespace FootRace
             _right = bones.First(b => b.name == "Hand.R");
             _leftHand = bones.First(b => b.name == "Hand.L");
 
-            _club = new ClubInHand(_animator, library, ghost.Style);
+            _club = new ClubInHand(_animator, library, ghost.Style, Dresser.Shirt(ghost.Style, ghost.Colour));
             _item = new ItemInHand(library, _animator, _right, parent, Dresser.Hands(ghost.Style, Dresser.Shirt(ghost.Style, ghost.Colour) ?? Dresser.Colour(ghost.Style, StylePart.Main)));
             _swings = ghost.Swings;
             _shots = ghost.Shots;
@@ -164,10 +164,10 @@ namespace FootRace
         /// <summary>After the animator has moved the arms: keeps a pick-up in the hand. throws is while that arm has the lasso, and ropes while their spear is out.</summary>
         public void Late(bool throws, bool ropes)
         {
-            _club.Late(Time.deltaTime);
             bool shown = _body.gameObject.activeSelf && !_club.IsOut && !throws; // the chicken or the lasso takes its place for a moment
             _item.Show(shown && _weapon == null ? _holding?.Id : null);
             _item.Late(_upright, Time.deltaTime);
+            _club.Late(Time.deltaTime); // after the item has let go of that hand
             _bow?.Draw(Ghost.Drawn > 0 ? _right.position + _right.up * HandsView.Palm : (Vector3?)null, Ghost.Drawn, _shooting <= 0, Time.deltaTime);
             if (DrawRules.IsSpear(_weapon) && (ropes || _shooting > 0)) shown = false; // it has left the hand
             if (_held && _held.gameObject.activeSelf != shown) _held.gameObject.SetActive(shown);

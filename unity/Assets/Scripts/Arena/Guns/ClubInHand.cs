@@ -11,17 +11,13 @@ namespace FootRace
     /// </summary>
     public sealed class ClubInHand
     {
-        private const float Grip = 0.09f, Bigger = 1.45f; // it's small from behind otherwise
-        private const float Tip = 62;                     // degrees: the chicken follows the line of the arm
+        private const float Bigger = 1.3f;                 // it's small from behind otherwise
+        private const float Tip = 50;                     // degrees: the chicken follows the line of the arm
         private const float Time = 0.6f;
 
         private static readonly Vector3 KeptUpper = new Vector3(0.62f, -0.72f, 0.3f), KeptLower = new Vector3(0.35f, 0.62f, 0.7f), KeptTurn = new Vector3(8, 200, -10);
 
-        /// <summary>The hand closed round a handle, as in the runner's aiming clips.</summary>
-        private static readonly (string Bone, Vector3 Turn)[] Fist =
-        {
-            ("Fingers.R", new Vector3(332.83f, 325.43f, 69.74f)), ("Tips.R", new Vector3(2.89f, 332.59f, 103.93f)), ("Thumb.R", new Vector3(0.02f, 349.98f, 49.75f)),
-        };
+        private const float KnucklesLeft = 38;            // degrees: how far round to the left hold_bar's knuckles are, in guns.py
 
         private struct Key
         {
@@ -41,7 +37,8 @@ namespace FootRace
         };
 
         private readonly Transform _body, _chest, _upper, _lower, _hand, _holder;
-        private readonly Transform[] _fingers;
+        private readonly WrappedHand _fist;
+        private readonly Color? _shirt;
         private readonly ModelLibrary _library;
         private Club _wields;
         private GunModel _club;
@@ -54,38 +51,39 @@ namespace FootRace
         public IReadOnlyList<Renderer> Parts => _parts;
         public bool IsOut => _at < Time;
 
-        public ClubInHand(Animator animator, ModelLibrary library, Style style)
+        /// <summary>shirt is what they wear if it isn't their style's own colour.</summary>
+        public ClubInHand(Animator animator, ModelLibrary library, Style style, Color? shirt = null)
         {
             _library = library;
             _body = animator.transform;
             var bones = animator.GetComponentsInChildren<Transform>();
             _hand = bones.First(b => b.name == "Hand.R");
-            _fingers = Fist.Select(f => bones.First(b => b.name == f.Bone)).ToArray();
             _lower = _hand.parent;
             _upper = _lower.parent;
             _chest = bones.First(b => b.name == "Chest");
             _holder = new GameObject("Club").transform;
-            _holder.SetParent(_hand, false);
-            _holder.position = _hand.position + _hand.up * Grip;
-            var size = _hand.lossyScale;
+            _holder.SetParent(_body, false); // not in the hand, which is shrunk away
+            var size = _body.lossyScale;
             _holder.localScale = new Vector3(1 / size.x, 1 / size.y, 1 / size.z) * Bigger;
+            _shirt = shirt;
+            _fist = new WrappedHand(library, "hold_bar", _holder, Color.white, Grip.BarWrist);
             Take(style);
         }
 
         /// <summary>Swaps it for the one in this style.</summary>
         public void Take(Style style)
         {
+            _fist.Paint(Dresser.Hands(style, _shirt ?? Dresser.Colour(style, StylePart.Main)));
             var club = Club.Of(style);
             if (club == _wields) return;
             if (_club != null) Object.Destroy(_club.Root.gameObject);
             _wields = club;
             _held = new HeldGun(club.Gun);
             _club = new GunModel(_library, club.Gun, _holder, false);
-            _parts = _club.Root.GetComponentsInChildren<Renderer>(true);
+            _parts = _club.Root.GetComponentsInChildren<Renderer>(true).Concat(_fist.Root.GetComponentsInChildren<Renderer>(true)).ToArray();
             Shade();
             _cut = true;
-            if (IsOut || _kept) _club.Show(_held);
-            else _club.Hide();
+            Out(IsOut || _kept);
         }
 
         /// <summary>Held up to be looked at, when it isn't being swung.</summary>
@@ -95,8 +93,7 @@ namespace FootRace
             {
                 if (value == _kept) return;
                 _kept = _cut = value;
-                if (value) _club.Show(_held);
-                else if (!IsOut) _club.Hide();
+                if (value || !IsOut) Out(value);
             }
         }
 
@@ -105,21 +102,30 @@ namespace FootRace
             _start = IsOut ? _now : Keys[0];
             _cut = !IsOut && !_kept;
             _at = 0;
-            _club.Show(_held);
+            Out(true);
+        }
+
+        private void Out(bool on)
+        {
+            if (on) _club.Show(_held);
+            else _club.Hide();
+            _fist.Show(on);
+            if (!on) WrappedHand.Hide(_hand, false);
         }
 
         /// <summary>Call each frame. True in the one when it's put away.</summary>
         public bool Step(float dt)
         {
-            if (!IsOut || (_at += dt) < Time) return false;
+            if (!IsOut) return false;
+            if (_at + dt < Time) { _at += dt; return false; }
             End();
             return true;
         }
 
         public void End()
         {
+            if (IsOut && !_kept) Out(false);
             _at = Time;
-            if (!_kept) _club.Hide();
         }
 
         /// <summary>It hit someone, so its head whips round.</summary>
@@ -149,7 +155,11 @@ namespace FootRace
                 _holder.rotation = _body.rotation * Quaternion.Euler(KeptTurn) * Quaternion.Euler(0, _wields.Shown, 0);
             }
             if (IsOut) Swung();
-            for (int i = 0; i < Fist.Length; i++) _fingers[i].localRotation = Quaternion.Euler(Fist[i].Turn);
+            // The fist turns round the handle until its knuckles are in line with the arm.
+            var arm = Quaternion.Inverse(_holder.rotation) * (_hand.position - _lower.position);
+            _fist.Root.localRotation = Quaternion.Euler(0, Mathf.Atan2(arm.x, arm.z) * Mathf.Rad2Deg + KnucklesLeft, 0);
+            WrappedHand.Hide(_hand, true);
+            _holder.position += _hand.position - _fist.Joint;
             _club.Wobble(Mathf.Min(dt, 0.05f), _cut);
             _cut = false;
         }

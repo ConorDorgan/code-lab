@@ -18,7 +18,7 @@ namespace FootRace
         public readonly Vector3 Wrist;
 
         // guns.py prints these when it makes the hands.
-        private static readonly Vector3 BarWrist = new Vector3(0.071f, 0, -0.045f), CanWrist = new Vector3(0.087f, 0, -0.056f), BallWrist = new Vector3(0.112f, 0, -0.061f);
+        internal static readonly Vector3 BarWrist = new Vector3(0.100f, -0.024f, -0.041f), CanWrist = new Vector3(0.106f, 0, -0.069f), BallWrist = new Vector3(0.129f, 0, -0.079f);
 
         private Grip(string hand, float size, Vector3 at, Vector3 turn = default)
         {
@@ -77,7 +77,7 @@ namespace FootRace
     /// </summary>
     public sealed class ItemInHand
     {
-        private const float Bigger = 1.6f; // these hands are life size, and a runner's are a cartoon's. It's HAND_SIZE in runner.py
+        private const float Bigger = 1.35f; // these hands are as much again as life size (BIG in guns.py), and a runner's are a cartoon's: HAND_SIZE in runner.py
         private const float Hidden = 0.001f;
 
         private sealed class Made

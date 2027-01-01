@@ -85,6 +85,6 @@ changing a number, run the gun tests with `UPDATE_GUN_TIMES=1`.
 
 1. An entry in `GunCatalog.All`, and in `Ladder` if Gun Game should have it.
 2. A function in `art/scripts/guns.py`, named after the id, in `GUNS`. Moving parts are named after how they move (`Slide`, `Magazine`, `Pump`, `Barrels` and so on; see
-   `GunModel.Move`). Run `python guns.py <id>`, then `python guns.py draw <folder> <id>` to look at it.
+   `GunModel.Move`). Run `python guns.py <id>`, then `python guns.py draw <folder> <id>` to look at it. For a two-handed gun also run `guns.py mitten_<id> hand_<id>`, which closes a left hand round it at its `Hold`.
 3. A sound in `art/scripts/gun_sounds.py`, and how loud it is in `GunSounds.cs`.
 4. Rigger Run > Rebuild Courses Scene, so the game has the new model and sound.

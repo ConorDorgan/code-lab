@@ -46,6 +46,15 @@ namespace FootRace
         {
             _race.SoundAt(weapon.ShootSound, owner.Position, 70);
             var shot = WeaponRules.Fire(owner.Body, weapon, aimAt, aimed, _race.Seen().Select(r => r.Body), _race.Rng, Now);
+            if (aimed && weapon.AssistDegrees <= 0 && owner == _race.You && _race.Aim.FirstPerson)
+            {
+                // Down the sights it leaves from the eyes, so it goes over whatever they can see over. Any spread is kept.
+                var eye = _race.Aim.View(owner.Position).Eye;
+                float speed = shot.Velocity.Length();
+                var off = shot.Velocity / speed - Vector3.Normalize(aimAt - shot.Origin);
+                shot.Velocity = Vector3.Normalize(Vector3.Normalize(aimAt - eye) + off) * speed;
+                shot.Origin = eye;
+            }
             _race.Net?.Fired(weapon, shot.Origin, shot.Velocity);
             if (weapon.Projectile == null) _race.Show.Flash(shot.Origin);
             if (weapon.Speed > 0) Fly(owner, new Flight { Weapon = weapon, Shot = shot, At = shot.Origin, Way = shot.Velocity });

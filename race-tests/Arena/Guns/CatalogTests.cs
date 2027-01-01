@@ -85,7 +85,6 @@ namespace GunTests
                 range.Stand("them", new Vector3(0, 0, metres));
                 var held = new HeldGun(gun);
                 var eye = new Vector3(0, 1.35f, 0);
-                var barrel = eye + new Vector3(0.15f, -0.15f, 0.5f);
                 double start = -1, done = double.PositiveInfinity;
                 for (int i = 0; i < 60 * 8; i++)
                 {
@@ -97,7 +96,7 @@ namespace GunTests
                     var at = new Vector3(0, head ? 1.27f : 0.75f, metres);
                     if (gun.Speed > 0) { float t = metres / gun.Speed; at.Y += gun.Gravity * t * t / 2; } // allowing for the drop
                     int shots = held.Step(trigger, range.Time);
-                    for (int s = 0; s < shots; s++) range.Bullets.Fire("me", held, eye, at - eye, barrel, true);
+                    for (int s = 0; s < shots; s++) range.Bullets.Fire("me", held, eye, at - eye, eye, true);
                     range.Bullets.Step();
                     if (range.DamageTo("them") >= 99.9f) { done = range.Time - start; break; }
                 }

@@ -7,8 +7,10 @@ saying which way its knuckles and its thumb point. Lengths are metres.
 import math
 
 import bmesh
+import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 from kit import finish
 
@@ -49,6 +51,34 @@ def bar(radius, along=(0, 0, 1)):
 
 def globe(radius):
     return lambda p: np.linalg.norm(p, axis=-1) - radius
+
+
+class Solid:
+    """Real models, in metres over `big`, for a hand that's made that much bigger afterwards. Call it with points from outside for how far off it is."""
+
+    def __init__(self, objs, big=1.0, many=9000):
+        verts, tris = [], []
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        for o in objs:
+            mesh = o.evaluated_get(depsgraph).to_mesh()
+            mesh.calc_loop_triangles()
+            start = len(verts)
+            verts += [(o.matrix_world @ v.co) / big for v in mesh.vertices]
+            tris += [[start + i for i in t.vertices] for t in mesh.loop_triangles]
+            o.to_mesh_clear()
+        self.tree = BVHTree.FromPolygons(verts, tris)
+        corners = np.array(verts)[np.array(tris)]
+        size = np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=-1)
+        dice = np.random.default_rng(7)
+        which = dice.choice(len(tris), many, p=size / size.sum())
+        a, b = dice.random((2, many, 1))
+        a, b = np.where(a + b > 1, 1 - a, a), np.where(a + b > 1, 1 - b, b)
+        c = corners[which]
+        self.points = c[:, 0] + a * (c[:, 1] - c[:, 0]) + b * (c[:, 2] - c[:, 0])   # all over it
+
+    def __call__(self, p):
+        p = np.asarray(p, float)
+        return np.array([self.tree.find_nearest(Vector(q))[3] for q in p.reshape(-1, 3)]).reshape(p.shape[:-1])
 
 
 def slab(half, centre=(0, 0, 0), round_=.014, lean=0):
@@ -98,6 +128,39 @@ class Hand:
         self.fingers = [self.finger(i, b, s) for i, (b, s) in enumerate(zip(sets, splay))]
         return self
 
+    def seat(self, solid, press=.0015, most=.12):
+        """Moves the palm along the way it faces until it's against something, a little squashed."""
+        way, far = -self.axes[2], 0.0
+        home = self.at - way * most
+        for step in (.006, .001, .0002):
+            while far < most * 2:
+                self.at = home + way * (far + step)
+                if self.palm(self.into(solid.points), False).min() < -press:
+                    break
+                far += step
+        self.at = home + way * far
+        return self
+
+    def close(self, thing, most=(88, 104, 62), least=(-14, 0, 2), squeeze=.0015, splay=(0, 0, 0, 0), only=range(4)):
+        """Like hold, for something any shape: each joint closes from open until its bone or what's after it touches."""
+        fingers = list(self.fingers) or [None] * 4
+        for i in only:
+            _, longs, ra, rb = FINGERS[i]
+            bends = []
+            for j in range(3):
+                r = self.thick * (ra + (rb - ra) * (j + 1) / 3) - squeeze
+                best = least[j]
+                for bend in np.arange(least[j], most[j] + 1, 3):
+                    path = self.finger(i, bends + [bend] + [0] * (2 - j), splay[i])
+                    a, b = path[j], path[j + 1]
+                    if thing(self.out([a + (b - a) * k for k in (.3, .55, .8, 1)])).min() < r:
+                        break
+                    best = bend
+                bends.append(float(best))
+            fingers[i] = self.finger(i, bends, splay[i])
+        self.fingers = fingers
+        return self
+
     def hold(self, thing, most=(88, 104, 62), least=(-12, 0, 4), squeeze=.0015, splay=(0, 0, 0, 0)):
         """Wraps each finger round something as far as it goes. thing(points) is how far they are from it."""
         self.fingers = []
@@ -142,8 +205,8 @@ class Hand:
         self.fore = (unit(self.axes @ np.asarray(toward, float)) * long, thick)
         return self
 
-    def far(self, p, arm=True):
-        """How far points, in the hand's own space, are from its skin."""
+    def palm(self, p, arm=True):
+        """The hand without its fingers and thumb."""
         k = self.thick
         palm = None
         for (at, _, ra, _), side in zip(FINGERS, (.55, .25, -.15, -.5)):
@@ -155,7 +218,11 @@ class Hand:
         if self.fore and arm:
             end, thick = self.fore
             palm = melt(palm, bone(p, end * .06, end, WRIST * .93 * k, thick), .024)
+        return palm
 
+    def far(self, p, arm=True):
+        """How far points, in the hand's own space, are from its skin."""
+        k, palm = self.thick, self.palm(p, arm)
         r0, r1 = THUMB[2] * k, THUMB[3] * k
         a, b, c, d = self.thumbs
         base = bone(p, a, b, r0 * 1.12, r0 * .93)

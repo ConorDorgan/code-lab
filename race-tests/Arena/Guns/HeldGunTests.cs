@@ -237,7 +237,7 @@ namespace GunTests
                 for (int i = 0; i < 600; i++)
                 {
                     range.Hits.Clear();
-                    range.Bullets.Fire("me", gun, new Vector3(0, 0.85f, 0), Vector3.UnitZ, new Vector3(0, 0.85f, 0.4f), true);
+                    range.Bullets.Fire("me", gun, new Vector3(0, 0.85f, 0), Vector3.UnitZ, new Vector3(0, 0.85f, 0), true);
                     range.Bullets.Marks.Clear();
                     if (range.Hits.Any(h => h.Target == "them")) hits++;
                 }
@@ -246,7 +246,7 @@ namespace GunTests
             Trigger still = default, running = new Trigger { Pace = 1 }, aimed = new Trigger { Aimed = true, Pace = 1 }, low = new Trigger { Low = true };
             Assert.InRange(Chance(still, 5), 0.9f, 1);
             Assert.InRange(Chance(still, 16), 0.4f, 0.8f);
-            Assert.InRange(Chance(running, 16), 0.15f, 0.5f);
+            Assert.InRange(Chance(running, 16), 0.14f, 0.5f);
             Assert.True(Chance(running, 16) < Chance(still, 16) - 0.15f);
             Assert.True(Chance(low, 16) > Chance(still, 16) + 0.05f);
             Assert.Equal(1, Chance(aimed, 16));

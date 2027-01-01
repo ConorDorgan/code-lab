@@ -437,7 +437,7 @@ namespace FootRace
             // Each shot thumps the whole view a little: in and round, about the middle, so the crosshair stays on what it's on.
             float thump = aim.FirstPerson && you.IsAlive && !over ? Comfort.Shake : 0;
             Camera.fieldOfView = Eyes.Zoomed(view + Rush * _rush - Gun.Thump * ThumpIn * thump, you.IsAlive && !over ? aim.Zoom : 1);
-            Camera.transform.rotation *= Quaternion.Euler(0, 0, Gun.Twist * ThumpRound * thump) * Shake.Turn(dt, Mathf.Lerp(1, 0.3f, aim.Aimed) / aim.Zoom);
+            Camera.transform.rotation *= Quaternion.Euler(0, 0, Gun.Twist * ThumpRound * thump) * Shake.Turn(dt, Mathf.Lerp(1, aim.FirstPerson ? 0 : 0.3f, aim.Aimed) / aim.Zoom);
 
             _you.KeepClear(Camera.transform.position);
             _tumbles.Late(_part, dt);

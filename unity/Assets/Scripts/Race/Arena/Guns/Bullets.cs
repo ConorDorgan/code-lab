@@ -11,6 +11,7 @@ namespace FootRace
         public GunDef Gun;
         public string Owner;
         public Vector3 At, Way;     // Way is its speed, metres per second
+        public Vector3 Barrel;      // where it's drawn coming from. It really leaves from the eyes
         public int Id;              // a new one for every shot
         public bool Over;
         public bool Yours;
@@ -43,7 +44,9 @@ namespace FootRace
 
         private const float Tick = (float)CourseRun.Tick;
         private const float LeastBlast = 0.3f;     // of the damage, at the edge
-        private const float Close = 1.2f;          // nearer than this, the barrel is past what's being aimed at
+        private const float Close = 1.2f;          // nearer than this, the runner is past what's being aimed at
+        private const float Ahead = 0.45f, Aside = 0.18f, Below = 0.16f; // where the barrel is drawn, from the eyes
+        private const float Reach = 0.5f;          // and how far past them a shot begins
         private const int MostFlying = 140, MostMarks = 256;
 
         public readonly List<Bolt> Flying = new List<Bolt>();
@@ -71,21 +74,23 @@ namespace FootRace
             if (gun.Sound != null) _world.SoundAt(gun.Sound, at, 22);
         }
 
-        /// <summary>Fires once: every pellet, with its own spread. `way` already has the recoil in it. `yours` is the player on this computer.</summary>
-        public void Fire(string owner, HeldGun held, Vector3 eye, Vector3 way, Vector3 barrel, bool yours) =>
-            Fire(owner, new GunShot { Gun = held.Gun, Power = held.Power, Spread = held.Spread, Eye = eye, Way = way, Barrel = barrel }, yours, _world.Rng);
+        /// <summary>Fires once: every pellet, with its own spread. `way` already has the recoil in it. `eye` is where it's aimed from, which
+        /// is behind the runner's own `eyes` in third person. `yours` is the player on this computer.</summary>
+        public void Fire(string owner, HeldGun held, Vector3 eye, Vector3 way, Vector3 eyes, bool yours) =>
+            Fire(owner, new GunShot { Gun = held.Gun, Power = held.Power, Spread = held.Spread, Eye = eye, Way = way, Eyes = eyes }, yours, _world.Rng);
 
         /// <summary>The same with the shot worked out already. rng says where in the spread each pellet goes.</summary>
         public void Fire(string owner, GunShot shot, bool yours, Rng rng)
         {
             var gun = shot.Gun;
-            Vector3 eye = shot.Eye, way = shot.Way, barrel = shot.Barrel;
-            way = Unit(way, Vector3.UnitZ);
+            // Shots leave from the eyes, not the barrel, so they go exactly where the sights say: over anything the sights can see over.
+            Vector3 eye = shot.Eye, way = Unit(shot.Way, Vector3.UnitZ), eyes = shot.Eyes;
             // Seen from behind, what's between the camera and the runner doesn't count.
-            eye += way * Math.Max(0, Vector3.Dot(barrel - eye, way) - 1);
-            var toBarrel = barrel - eye;
-            float clear = _world.Cover(eye, toBarrel).Share;
-            if (clear < 1) barrel = eye + toBarrel * Math.Max(0, clear - 0.05f); // the barrel is poking into something
+            eye += way * Math.Max(0, Vector3.Dot(eyes - eye, way) - 0.55f);
+            // The barrel is only where they're seen and heard to come from.
+            var toBarrel = way * Ahead + Unit(new Vector3(way.Z, 0, -way.X), Vector3.Zero) * Aside - Vector3.UnitY * Below;
+            float clear = _world.Cover(eyes, toBarrel).Share;
+            var barrel = eyes + toBarrel * (clear < 1 ? Math.Max(0, clear - 0.05f) : 1); // it may be poking into something
 
             float power = 0.15f + 0.85f * shot.Power * shot.Power;
             _world.SoundAt(gun.ShotSound, barrel, gun.Kind == GunKind.Melee ? 25 : 75, gun.Mode == FireMode.Charge ? 0.45f + 0.55f * shot.Power : 1);
@@ -96,8 +101,8 @@ namespace FootRace
             for (int i = 0; i < gun.Pellets; i++)
             {
                 var aim = shot.Spread > 0 ? WeaponRules.Spread(way, shot.Spread, rng.NextDouble(), rng.NextDouble()) : way;
-                if (gun.Speed > 0) Launch(owner, gun, power, eye, aim, barrel, yours);
-                else Ray(owner, gun, power, eye, aim, barrel, yours);
+                if (gun.Speed > 0) Launch(owner, gun, power, eye, aim, eyes, barrel, yours);
+                else Ray(owner, gun, power, eye, aim, eyes, barrel, yours);
             }
             foreach (var w in _wounds)
                 _world.Hit(new GunHit
@@ -115,15 +120,15 @@ namespace FootRace
 
         // ---------- Shots that hit at once ----------
 
-        private void Ray(string owner, GunDef gun, float power, Vector3 eye, Vector3 aim, Vector3 barrel, bool yours)
+        private void Ray(string owner, GunDef gun, float power, Vector3 eye, Vector3 aim, Vector3 eyes, Vector3 barrel, bool yours)
         {
-            var (target, end, wall) = First(owner, eye, aim * gun.Range, gun.Thick);
-            if (gun.Kind != GunKind.Melee && Vector3.Distance(eye, end) > Close)
+            var (target, end, wall, _) = First(owner, eye, aim * gun.Range, gun.Thick);
+            if (gun.Kind != GunKind.Melee && !Same(eye, eyes) && Vector3.Distance(eye, end) > Close)
             {
-                // From the barrel to the same place, and a little on, in case something is in front of the gun but not of the eye.
-                var step = end - barrel;
+                // Seen from behind: from the runner's eyes to the same place, and a little on, in case something is in front of them but not the camera.
+                var step = end - eyes;
                 step += Unit(step, aim) * 0.02f;
-                var (inFront, stop, nearWall) = First(owner, barrel, step, gun.Thick);
+                var (inFront, stop, nearWall, _) = First(owner, eyes, step, gun.Thick);
                 bool blocked = nearWall != Vector3.Zero && Vector3.Distance(stop, end) > 0.1f;
                 if (blocked || inFront != null) (target, end, wall) = (inFront, stop, nearWall);
             }
@@ -135,7 +140,7 @@ namespace FootRace
             }
             Mark(MarkKind.Body, gun, owner, yours, end, -aim);
             bool head = IsHead(target, end) && gun.HeadShare > 1;
-            float damage = gun.DamageAt(Vector3.Distance(barrel, end)) * power * (head ? gun.HeadShare : 1);
+            float damage = gun.DamageAt(Math.Max(0, Vector3.Distance(eyes, end) - Reach)) * power * (head ? gun.HeadShare : 1);
             int at = WoundOf(target);
             var wound = at < 0 ? new Wound { Target = target, At = end } : _wounds[at];
             wound.Damage += damage;
@@ -151,7 +156,7 @@ namespace FootRace
         }
 
         /// <summary>What a step reaches first: someone, or something solid and the way it faces, or neither.</summary>
-        private (IGunTarget Target, Vector3 At, Vector3 Wall) First(string owner, Vector3 from, Vector3 step, float thick)
+        private (IGunTarget Target, Vector3 At, Vector3 Wall, float Share) First(string owner, Vector3 from, Vector3 step, float thick)
         {
             var (share, wall) = _world.Cover(from, step);
             if (share >= 1) wall = Vector3.Zero;
@@ -165,7 +170,7 @@ namespace FootRace
                 share = at;
                 hit = target;
             }
-            return (hit, from + step * share, hit == null ? wall : Vector3.Zero);
+            return (hit, from + step * share, hit == null ? wall : Vector3.Zero, share);
         }
 
         /// <summary>How far along a step it enters someone's upright cylinder, 0 if it starts inside, or -1.</summary>
@@ -197,17 +202,20 @@ namespace FootRace
 
         // ---------- Shots that fly ----------
 
-        private void Launch(string owner, GunDef gun, float power, Vector3 eye, Vector3 aim, Vector3 barrel, bool yours)
+        private void Launch(string owner, GunDef gun, float power, Vector3 eye, Vector3 aim, Vector3 eyes, Vector3 barrel, bool yours)
         {
             var end = First(owner, eye, aim * gun.Range, gun.Thick).At;
-            bool close = Vector3.Distance(eye, end) <= Close;
+            bool straight = Same(eye, eyes) || Vector3.Distance(eye, end) <= Close; // or it would start past what it's meant to hit
             if (Flying.Count >= MostFlying) Drop(OldestStuck());
             var bolt = _spare.Count > 0 ? _spare.Pop() : new Bolt();
             bolt.Gun = gun;
             bolt.Owner = owner;
             bolt.Yours = yours;
-            bolt.At = close ? eye : barrel; // or it would start past what it's meant to hit
-            bolt.Way = (close ? aim : Unit(end - barrel, aim)) * gun.Speed;
+            var from = straight ? eye : eyes;
+            var way = straight ? aim : Unit(end - eyes, aim);
+            bolt.At = from + way * (First(owner, from, way * Reach, gun.Thick).Share * Reach * 0.98f); // on that line, but not past anything
+            bolt.Barrel = barrel;
+            bolt.Way = way * gun.Speed;
             bolt.Id = ++_ids;
             bolt.Over = bolt.Stuck = false;
             bolt.Age = 0;
@@ -254,7 +262,7 @@ namespace FootRace
 
             for (int turns = 0; turns < 4; turns++) // it can bounce more than once in a corner
             {
-                var (target, at, wall) = First(bolt.Owner, bolt.At, step, gun.Thick);
+                var (target, at, wall, _) = First(bolt.Owner, bolt.At, step, gun.Thick);
                 if (target != null) { bolt.At = at; Strike(bolt, target); return; }
                 if (wall == Vector3.Zero) { bolt.At += step; break; }
 
@@ -342,6 +350,9 @@ namespace FootRace
         {
             if (Marks.Count < MostMarks) Marks.Add(new GunMark { Kind = kind, Gun = gun, Owner = owner, Yours = yours, At = at, To = to });
         }
+
+        /// <summary>Seen through their eyes, rather than from behind. Loosely, as what comes over the network is rounded.</summary>
+        private static bool Same(Vector3 eye, Vector3 eyes) => Vector3.DistanceSquared(eye, eyes) < 0.1f * 0.1f;
 
         private static Vector3 Unit(Vector3 v, Vector3 fallback) => v.LengthSquared() < 1e-9f ? fallback : Vector3.Normalize(v);
 

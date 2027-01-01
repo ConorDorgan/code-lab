@@ -397,7 +397,7 @@ namespace FootRace.Online.Tests
         public void Pellets_go_the_same_way_on_every_computer()
         {
             var gang = Duel("teams");
-            var shot = new GunShot { Gun = GunCatalog.All.First(g => g.Kind == GunKind.Shotgun), Power = 1, Spread = 6, Eye = new Vector3(0, 30, 0), Way = Vector3.UnitZ, Barrel = new Vector3(0, 30, 0.5f), Seed = 77 };
+            var shot = new GunShot { Gun = GunCatalog.All.First(g => g.Kind == GunKind.Shotgun), Power = 1, Spread = 6, Eye = new Vector3(0, 30, 0), Way = Vector3.UnitZ, Eyes = new Vector3(0, 30, 0), Seed = 77 };
             string Ends(Arena arena, string id)
             {
                 arena.Bullets.Marks.Clear();

@@ -65,12 +65,12 @@ namespace GunTests
             return (share, normal);
         }
 
-        /// <summary>One shot with no spread, from someone standing at the middle, looking along +z from `eye`.</summary>
-        public HeldGun Shoot(string gun, Vector3 eye, Vector3 way, Vector3? barrel = null)
+        /// <summary>One shot with no spread, aimed from `eye`. Their own eyes are there too, unless they're seen from behind.</summary>
+        public HeldGun Shoot(string gun, Vector3 eye, Vector3 way, Vector3? eyes = null)
         {
             var held = new HeldGun(GunCatalog.Get(gun));
             held.Step(new Trigger { Aimed = true }, Time);
-            Bullets.Fire("me", held, eye, way, barrel ?? eye + Vector3.Normalize(way) * 0.5f, true);
+            Bullets.Fire("me", held, eye, way, eyes ?? eye, true);
             return held;
         }
 

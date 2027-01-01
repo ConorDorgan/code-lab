@@ -64,6 +64,15 @@ namespace FootRace
             _carryArm = Arm("arm_bare", false); // joins at the wrist, so the hand can turn without taking the arm with it
         }
 
+        /// <summary>The arms only the courses use, which would otherwise still be out in the arena after one.</summary>
+        private void PutArmsAway()
+        {
+            if (!_swingerRight) return;
+            Show(_swingerRight, false);
+            Show(_carry, false);
+            Show(_carryArm, false);
+        }
+
         /// <summary>For the courses, where there are arms in view instead of a gun. Call it instead of Draw.</summary>
         public void DrawArms(ArmsPose pose, float dt)
         {

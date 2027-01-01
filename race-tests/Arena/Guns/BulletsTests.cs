@@ -59,20 +59,38 @@ namespace GunTests
         }
 
         [Fact]
-        public void Cover_stops_shots_even_when_only_the_barrel_is_behind_it()
+        public void Cover_stops_shots_even_when_only_the_camera_sees_past_it()
         {
             var wall = new GunRange().Box(new Vector3(-5, 0, 5), new Vector3(5, 3, 6));
             wall.Stand("them", new Vector3(0, 0, 8));
             wall.Shoot("woodpecker", Eye, Ahead);
             Assert.Empty(wall.Hits);
 
-            // The eye sees past the post, and the barrel, to the right of it, doesn't.
+            // The camera over their shoulder sees past the post, and they, to the right of it, don't.
             var post = new GunRange().Box(new Vector3(0.15f, 0, 1.5f), new Vector3(0.6f, 3, 2));
             post.Stand("them", new Vector3(0, 0, 10));
-            post.Shoot("woodpecker", Eye, Ahead, new Vector3(0.3f, 0.7f, 0.5f));
+            post.Shoot("woodpecker", Eye, Ahead, new Vector3(0.5f, 0.9f, 0.5f));
             Assert.Empty(post.Hits);
-            post.Shoot("woodpecker", Eye, Ahead, new Vector3(-0.3f, 0.7f, 0.5f));
+            post.Shoot("woodpecker", Eye, Ahead, new Vector3(-0.3f, 0.9f, 0.5f));
             Assert.Single(post.Hits);
+        }
+
+        /// <summary>The barrel is under the sights and to the right of them, but that's only for show.</summary>
+        [Theory]
+        [InlineData("woodpecker")]
+        [InlineData("stapler")]
+        [InlineData("special_delivery")]
+        public void Shots_go_exactly_where_the_sights_say_past_cover_that_hides_the_barrel(string gun)
+        {
+            foreach (var (from, to) in new[] { (new Vector3(-5, 0, 0.6f), new Vector3(5, Eye.Y - 0.02f, 1.2f)), (new Vector3(0.02f, 0, 0.6f), new Vector3(5, 3, 1.2f)) })
+            {
+                var range = new GunRange().Box(from, to); // a low wall, then the edge of a tall one
+                range.Stand("them", new Vector3(-0.3f, 0, 8));
+                range.Shoot(gun, Eye, Ahead);
+                if (range.Bullets.Flying.Count > 0) Assert.Equal(Ahead, Vector3.Normalize(range.Bullets.Flying[0].Way));
+                range.Run(1);
+                Assert.Contains(range.Hits, h => h.Target == "them" && h.Damage > 0);
+            }
         }
 
         [Fact]
@@ -81,7 +99,7 @@ namespace GunTests
             var range = new GunRange().Box(new Vector3(-5, 0, 0.3f), new Vector3(5, 3, 0.5f));
             range.Stand("them", new Vector3(0, 0, 3));
             foreach (var gun in new[] { "woodpecker", "stapler", "disc_jockey" })
-                range.Shoot(gun, Eye, Ahead, Eye + new Vector3(0.2f, -0.1f, 0.8f));
+                range.Shoot(gun, Eye, Ahead, Eye);
             range.Run(0.5);
             Assert.Empty(range.Hits);
         }
@@ -252,10 +270,10 @@ namespace GunTests
             range.Bullets.Clear();
             Assert.Empty(range.Bullets.Flying);
             var held = new HeldGun(GunCatalog.Get("bubble_trouble"));
-            for (int i = 0; i < 200; i++) { range.Bullets.Fire("me", held, Eye, Ahead, Eye + Ahead, true); range.Run(0.05); range.Bullets.Marks.Clear(); }
+            for (int i = 0; i < 200; i++) { range.Bullets.Fire("me", held, Eye, Ahead, Eye, true); range.Run(0.05); range.Bullets.Marks.Clear(); }
             range.Heard.Capacity = 4000;
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 200; i++) { range.Bullets.Fire("me", held, Eye, Ahead, Eye + Ahead, true); for (int k = 0; k < 3; k++) { range.Ticks++; range.Bullets.Step(); } range.Bullets.Marks.Clear(); }
+            for (int i = 0; i < 200; i++) { range.Bullets.Fire("me", held, Eye, Ahead, Eye, true); for (int k = 0; k < 3; k++) { range.Ticks++; range.Bullets.Step(); } range.Bullets.Marks.Clear(); }
             Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 2000);
         }
     }

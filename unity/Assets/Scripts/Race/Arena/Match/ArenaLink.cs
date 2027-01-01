@@ -26,7 +26,8 @@ namespace FootRace
         public uint Tick;
         public GunDef Gun;
         public float Power, Spread;
-        public Vector3 Eye, Way, Barrel;
+        public Vector3 Eye, Way; // where it was aimed from, which is behind them in third person
+        public Vector3 Eyes;     // and the shooter's own
         /// <summary>Where each pellet goes comes from this.</summary>
         public ushort Seed;
     }

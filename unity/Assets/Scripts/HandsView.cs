@@ -169,9 +169,9 @@ namespace FootRace
             float lean = -Mathf.Asin(Mathf.Clamp(way.Y, -1, 1)) * Mathf.Rad2Deg * LeanShare * _race.Aim.Blend;
             if (lean != 0 && !_race.You.IsLimp) _chest.rotation = Quaternion.AngleAxis(lean, Animator.transform.right) * _chest.rotation;
             _bow.Draw(_race.Hands.Drawn > 0 ? _right.position + _right.up * Palm : (Vector3?)null, _race.Hands.Drawn, _race.Hands.IsLoaded, Time.deltaTime);
-            _club.Late(Time.deltaTime);
             var state = _race.You.Motor.State;
             _item.Late((state == RunnerState.Normal || state == RunnerState.WallRunning) && !_race.You.IsLimp, Time.deltaTime);
+            _club.Late(Time.deltaTime); // after the item has let go of that hand
         }
     }
 }

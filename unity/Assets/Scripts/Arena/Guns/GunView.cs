@@ -66,6 +66,7 @@ namespace FootRace
         private readonly Case[] _cases = new Case[Cases];
         private readonly List<Material> _sleeves = new List<Material>(), _skins = new List<Material>();
         private Transform _lens, _rig, _right, _left;
+        private readonly Dictionary<string, Transform> _hands = new Dictionary<string, Transform>(); // closed round each gun
         private Transform _swinger, _holdLeft, _holdRight; // whole arms: the left one swinging in a run, and two flat on a ledge
         private Transform _clubArm, _clubAt;               // the one that swings the chicken, up to the wrist, and the hand that holds it
         private GunModel _club;
@@ -112,8 +113,6 @@ namespace FootRace
             _lens.SetParent(transform, false);
             _rig = new GameObject("Rig").transform;
             _rig.SetParent(_lens, false);
-            _right = Hand("mitten_grip");
-            _left = Hand("mitten_under");
             _swinger = Arm("arm_fist", false);
             _holdLeft = Arm("arm_open", false);
             _holdRight = Arm("arm_open", true);
@@ -177,7 +176,21 @@ namespace FootRace
         private GunModel Model(GunDef gun)
         {
             if (!_models.TryGetValue(gun.Id, out var model)) _models[gun.Id] = model = new GunModel(Library, gun, _rig, true);
+            Closed(RightOn(gun));
+            Closed(LeftOn(gun));
             return model;
+        }
+
+        private static string RightOn(GunDef gun) => gun.Kind == GunKind.Melee ? "mitten_kipper" : "mitten_grip";
+        /// <summary>A gun for one hand only has the other for reloading, closed as if round a tube.</summary>
+        private static string LeftOn(GunDef gun) => gun.TwoHanded ? "mitten_" + gun.Model : "mitten_pipe_dream";
+
+        private Transform Closed(string model)
+        {
+            if (_hands.TryGetValue(model, out var hand)) return hand;
+            _hands[model] = hand = Hand(model);
+            hand.gameObject.SetActive(false);
+            return hand;
         }
 
         public void Hide()
@@ -195,6 +208,7 @@ namespace FootRace
             if (pose.Held == null) { Hide(); return; }
             if (!_lens) Build();
             if (pose.Held != _held) TakeOut(pose.Held);
+            PutArmsAway();
             var gun = _held.Gun;
             bool melee = gun.Kind == GunKind.Melee;
             float aim = melee ? 0 : Mathf.SmoothStep(0, 1, pose.Aimed), hip = 1 - aim;
@@ -241,6 +255,9 @@ namespace FootRace
             // The kick. With the sights up it goes straight back, so they stay on what's being aimed at.
             at.z -= _back.At;
             turn *= Quaternion.Euler(-_up.At * Mathf.Lerp(0.22f, 1, hip), _yaw.At * Mathf.Lerp(0.15f, 1, hip), _roll.At * Mathf.Lerp(0.3f, 1, hip));
+            // Whatever else moves it, the tip of the front sight stays in the middle of the view, which is where shots go.
+            var tip = at + turn * new Vector3(_model.Sight.x, _model.Sight.y, _model.MuzzleAt.z * 0.85f);
+            at -= new Vector3(tip.x, tip.y, 0) * aim;
             if (gun.ChargeTime > 0) at += Hum(53) * (0.003f * _held.Charge * _held.Charge) + Vector3.back * (0.03f * _held.Charge);
             if (gun.SpinUp > 0) at += Hum(71) * (0.0011f * _held.Spin);
 
@@ -360,7 +377,7 @@ namespace FootRace
             new Swing3 { When = SwatEnds, Hand = new Vector3(0.0f, -0.185f, 0.52f), Turn = new Vector3(26, 10, -38) },
             new Swing3 { When = SmackTime, Hand = new Vector3(-0.14f, -0.74f, 0.42f), Turn = new Vector3(50, 0, -20) },
         };
-        private static readonly Vector3 Wrist = new Vector3(-0.066f, -0.031f, -0.037f); // from the middle of the grip, as guns.py prints it
+        private static readonly Vector3 Wrist = new Vector3(-0.100f, -0.024f, -0.041f); // from the middle of the grip, as guns.py prints it
 
         /// <summary>The hand and the chicken move as one, so the grip never slips, and the arm follows at the wrist.</summary>
         private void Swat(float dt)
@@ -412,6 +429,11 @@ namespace FootRace
             _held = held;
             _model = Model(held.Gun);
             _model.Show(held);
+            if (_right) Show(_right, false);
+            if (_left) Show(_left, false);
+            _right = Closed(RightOn(held.Gun));
+            _left = Closed(LeftOn(held.Gun));
+            Show(_right, true);
             _drawn = 0;
             _back = _up = _roll = _yaw = _slap = default;
             _reloadAt = _reloadTurn = Vector3.zero;
@@ -558,6 +580,7 @@ namespace FootRace
                     case ReloadStyle.Shells: to = new Vector3(-0.02f, -0.02f - 0.13f * Mathf.Sin(far * Mathf.PI), gun.Kind == GunKind.Shotgun ? 0.08f : _model.MuzzleAt.z + 0.05f); break;
                     case ReloadStyle.Break: to = new Vector3(-0.05f, 0.10f - 0.22f * Mathf.Sin(far * Mathf.PI * 2), 0.02f); break;
                     case ReloadStyle.Cylinder: to = new Vector3(-0.12f, 0.06f - 0.10f * Mathf.Sin(far * Mathf.PI), 0.05f); break;
+                    case ReloadStyle.Hopper when OnHandle(gun): break; // it's heavy, so it keeps hold
                     case ReloadStyle.Hopper: to = new Vector3(-0.13f, 0.16f + 0.05f * Mathf.Sin(far * 30), 0); break;
                     default: to = _model.Hold; break;
                 }
@@ -566,6 +589,8 @@ namespace FootRace
             _leftAt = busy > 0 ? Vector3.Lerp(_leftAt, to, 1 - Mathf.Exp(-28 * dt)) : to;
             _left.localPosition = _leftAt + new Vector3(-0.10f, -0.34f, -0.10f) * lets;
         }
+
+        private static bool OnHandle(GunDef gun) => gun.Id == "coffee_grinder";
 
         private Vector3 RestLeft(GunDef gun) => gun.TwoHanded ? _model.Hold : new Vector3(-0.10f, -0.42f, -0.10f);
 

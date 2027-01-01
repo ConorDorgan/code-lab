@@ -139,6 +139,9 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
 - `Race/Lasso.cs` is the lasso: its numbers (`LassoRules`), who it'd catch (`Lassos.Target`, who's outlined) and each throw. It's tested by `race-tests/LassoTests.cs`. `LassoView.cs` draws the coil on
   the hip, the whirl, the flight and the catch, with ropes from `RopeMesh.cs`. After using something up, a click does nothing for 0.8 s, so nobody throws the lasso by mistake.
 - `Arena/Guns/GunView.Courses.cs` is both arms in first person: they pump, reach, brace and carry what's held. They're drawn small and close, so they never go into walls.
+- Each gun's hands are made closed round that very gun by `art/scripts/guns.py`: `mitten_grip` and `mitten_<gun>` with arms for first person, and `hand_grip` and `hand_<gun>` for
+  `WrappedHand`, which puts them in place of a runner's own hands outside and bends the arms to meet them. After changing a gun's front, run `guns.py <gun> mitten_<gun> hand_<gun>`. Its `Hold` is
+  where the left hand goes, palm up, or over the top for the guns in `OVER`. All these hands are `BIG` times life size.
 - `Grips.cs` says how each item is held: which hand model, how big the item is, and which point of it sits in the hand. The hands are made already closed round a can, ball or bar by
   `art/scripts/guns.py` (`hold_can`, `hold_ball`, `hold_bar`). The runner's own fingers only make a fist, so in third person that hand is shrunk away and one of these replaces it.
 - Every hand comes from `art/scripts/hands.py`: one jointed hand that's posed or wrapped round a shape, then skinned in one piece. `guns.py` prints where each wrist ends up, for `Grips.cs`

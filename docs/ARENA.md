@@ -18,7 +18,9 @@ First person by default; `V` switches to third person and back, unless the setup
   move by the same rules as the player.
 - The rules in `core/` and `WeaponCatalog` stay as they are. Arena guns are in `GunCatalog`.
 - Recoil is a pattern to learn, added to the view and settling by itself. It's never written into where the player looks.
-- Shots go from the eye to what's under the crosshair, then from the barrel, so cover in front of the gun still blocks.
+- Shots leave from the shooter's eyes, so in first person they go exactly where the sights say, over any cover the sights can see over. The barrel is only where they're drawn coming from.
+  In third person they go from the runner's eyes to what's under the crosshair, so cover the camera sees round still blocks. Once raised, the tip of the front sight is held in the
+  middle of the view whatever else moves the gun (`GunView.Draw`).
 - Maps are boxes along the axes. No slopes: steps up to 0.3 m are walked, ledges up to 2.2 m or so are grabbed (`LedgeRules`).
 - The slide key also crouches: held when too slow to slide, or after a slide has worn off. Crouching is 0.45 of the running speed, lowers the eyes and makes a smaller target.
 - **Hip fire lands anywhere in a circle, as wide as the gap in the crosshair.** It widens with speed and in the air, and shrinks when standing still, more when crouched. Aiming down

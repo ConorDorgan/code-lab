@@ -296,7 +296,7 @@ namespace FootRace
         private void Fire(Fighter f, GunShot shot)
         {
             (shot.Eye, shot.Way) = f == You ? Aim.Ray() : (f.Eye, f.Way);
-            shot.Barrel = Barrel(f);
+            shot.Eyes = f.Eye;
             f.FiredAt = Time;
             f.SafeUntil = 0;
             if (_link == null) { Bullets.Fire(f.Id, shot, f == You, Rng); return; }
@@ -327,13 +327,6 @@ namespace FootRace
             f.FiredAt = Time;
             if (shot.Gun == GunCatalog.Smacker) f.ShowSmack();
             Bullets.Fire(f.Id, shot, false, new Rng(shot.Seed));
-        }
-
-        /// <summary>A little ahead of the eyes, down and to the right.</summary>
-        private static Vector3 Barrel(Fighter f)
-        {
-            Vector3 way = f.Way, right = new Vector3(f.Ahead.Y, 0, -f.Ahead.X);
-            return f.Eye + way * 0.45f + right * 0.18f - Vector3.UnitY * 0.16f; // Bullets keeps it out of walls
         }
 
         private void Heal(Fighter f)
