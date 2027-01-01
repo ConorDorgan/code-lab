@@ -28,7 +28,7 @@ First person by default; `V` switches to third person and back, unless the setup
   `Fighter.AimedAt`, and `ArenaAim.Aimed` and `Zoom`. Shots use the tick's own values (`ArenaAim.Ray`). `SmoothTests` checks it.
 - The gun in view (`GunView`) moves on springs, never on random places each frame. It's left behind by how far the view has turned, not how fast, because a mouse's speed jumps about
   from frame to frame. Camera thumps from shots only zoom and roll about the middle, so the crosshair stays true.
-- **Everyone can smack** with `F` (right stick on a gamepad) whatever they hold: `GunCatalog.Smacker`, a purple rubber chicken. It lands 0.12 s in, takes 0.7 s, does 55 and knocks people back.
+- **Everyone can smack** with `F` (right stick on a gamepad) whatever they hold: `GunCatalog.Smacker`, a purple rubber chicken unless they've picked something else in the wardrobe (`Club`). It lands 0.12 s in, takes 0.7 s, does 55 and knocks people back.
   It goes through `Bullets` as a shot of its own, so scores, claims and other computers treat it like any gun, but it isn't in `GunCatalog.All`, so no mode hands it out. The gun can't fire,
   aim or reload meanwhile, and a smack in Gun Game costs whoever is hit a gun. `Fighter.StepSmack` has the rules and `SmackTests` checks them.
 - The gun can't fire with both hands on a ledge (`Fighter.HandsFull`). Hopping over a low one only takes the left hand, so that still can.

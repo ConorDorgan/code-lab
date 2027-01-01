@@ -4,13 +4,13 @@ using System.Linq;
 
 namespace FootRace
 {
-    public enum StylePart { Outfit, Main, Second, Face, Skin, Eyes, Hair, HairColour, Hat, Extra }
+    public enum StylePart { Outfit, Main, Second, Face, Skin, Eyes, Hair, HairColour, Hat, Extra, Melee }
 
     /// <summary>One thing to pick: a piece of the runner's model, or a colour.</summary>
     public sealed class StyleOption
     {
         public readonly string Name;
-        /// <summary>The piece in runner.fbx, as art/scripts/clothes.py names it, or null for none or a colour.</summary>
+        /// <summary>The piece in runner.fbx, as art/scripts/clothes.py names it, or what's in their hand, which Club has, or null for none or a colour.</summary>
         public readonly string Piece;
         /// <summary>A colour like #ff0000, or null for a piece.</summary>
         public readonly string Colour;
@@ -24,7 +24,7 @@ namespace FootRace
     /// </summary>
     public readonly struct Style : IEquatable<Style>
     {
-        private const int Bits = 5, Parts = 10; // so at most 32 of anything
+        private const int Bits = 5, Parts = 11; // so at most 32 of anything
 
         private static readonly IReadOnlyList<StyleOption>[] Options =
         {
@@ -38,6 +38,7 @@ namespace FootRace
             Colours("Brown #5b3a29", "Black #24202c", "Chestnut #8a4b2a", "Ginger #d8662c", "Blonde #e8b04a", "Platinum #f3e6c4", "Grey #a9afba", "Red #d2342f", "Pink #ff7fb4", "Purple #8f55e6", "Blue #3fa7f5", "Mint #54d6a5", "Lime #8fe04c"),
             Pieces("Hat", "-None", "Cap", "Beanie", "Cowboy", "Topper", "Wizard", "Crown", "Viking", "Propeller", "Chicken", "Melon", "Cone", "Durag"),
             Pieces("Extra", "-None", "Glasses", "Shades", "Moustache", "Beard", "Eyepatch", "Nose", "Freckles"),
+            Pieces("Melee", "Chicken", "Sword", "Bat", "Roller", "Pan", "Plunger", "Baguette", "Guitar", "Hammer", "Lollipop"), // as in Club
         };
 
         private const int Natural = 8, NaturalHair = 7; // the first few skins and hair colours are ones people have
@@ -64,8 +65,8 @@ namespace FootRace
             return new Style(_picked & ~((1ul << Bits) - 1 << at) | (ulong)which << at);
         }
 
-        /// <summary>Nothing has been picked, so with friends they wear their colour in the room.</summary>
-        public bool IsUsual => _picked == 0;
+        /// <summary>Nothing they wear has been picked, so with friends they wear their colour in the room.</summary>
+        public bool IsUsual => With(StylePart.Melee, 0)._picked == 0;
 
         public ulong Number => _picked;
 
@@ -100,7 +101,7 @@ namespace FootRace
         public static Style Random(Func<int, int> roll)
         {
             var style = default(Style);
-            for (int i = 0; i < Parts; i++)
+            for (int i = 0; i < (int)StylePart.Melee; i++)
             {
                 var part = (StylePart)i;
                 int count = All(part).Count;
@@ -112,7 +113,7 @@ namespace FootRace
             if (style.Get(StylePart.Main).Name == "Brown" && style[StylePart.Skin] >= 4 && style[StylePart.Skin] < Natural) style = style.With(StylePart.Main, roll(5)); // or it looks like no shirt at all
             if (style.Get(StylePart.Second).Name == style.Get(StylePart.Main).Name)
                 style = style.With(StylePart.Second, (style[StylePart.Second] + 5) % All(StylePart.Second).Count); // or the two run together
-            return style;
+            return style.With(StylePart.Melee, roll(All(StylePart.Melee).Count));
         }
 
         /// <summary>What a bot wears. The same bot always looks the same, on every computer.</summary>

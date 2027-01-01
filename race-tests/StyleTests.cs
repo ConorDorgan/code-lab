@@ -30,8 +30,17 @@ namespace FootRace.Tests
             Assert.True(Style.TryRead(0, out var usual) && usual.IsUsual);
             Assert.False(Style.TryRead(ulong.MaxValue, out _));
             Assert.False(Style.TryRead(31, out _));      // the 32nd outfit
-            Assert.False(Style.TryRead(1ul << 50, out _)); // past the last part
+            Assert.False(Style.TryRead(1ul << 55, out _)); // past the last part
             Assert.Throws<ArgumentOutOfRangeException>(() => usual.With(StylePart.Hat, 99));
+        }
+
+        [Fact]
+        public void WhatTheyHitWithIsNotSomethingTheyWear()
+        {
+            var armed = default(Style).With(StylePart.Melee, 3);
+            Assert.True(armed.IsUsual);
+            Assert.NotEqual(default, armed);
+            Assert.False(armed.With(StylePart.Main, 2).IsUsual);
         }
 
         [Fact]

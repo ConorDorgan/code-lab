@@ -28,6 +28,8 @@ namespace FootRace
         public readonly Show Show;
         public readonly Rng Rng;
         public readonly RaceRules Rules;
+        /// <summary>What the player swings, for how it sounds.</summary>
+        public Club Club = Club.All[0];
 
         /// <summary>Everyone else's runners in an online race.</summary>
         public readonly List<Ghost> Ghosts;

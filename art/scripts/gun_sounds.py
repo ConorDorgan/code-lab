@@ -88,6 +88,17 @@ SOUNDS = {
     "smack_whoosh": lambda: env(band(.20, 350, 2300), .035, 4.5),
     "smack_squeak": lambda: mix(env(noise(.09, 2600), .0005, 9) * .9, thump(260, 90, .10, 7) * .9, after(.018, env(voice(620, 1180, .13, ((1300, 380, 1), (2700, 600, .7)), .05), .006, 2.5)) * .9,
                                 after(.16, env(voice(1120, 520, .30, ((1200, 380, 1), (2500, 600, .6)), .10), .02, 3.2)) * .65),
+    # And what it can be swapped for
+    "smack_sword": lambda: mix(crack(.03, 6500, 9) * .6, ding(1480, .55, 5) * .55, ding(2210, .40, 6) * .35, thump(240, 90, .10, 7) * .8, env(band(.20, 3000, 8000), .004, 7) * .25),
+    "smack_bat": lambda: mix(crack(.05, 4200, 11), env(sweep(920, 760, .07, "sine"), .0005, 8) * .9, env(sweep(470, 400, .11, "sine"), .0005, 7) * .7, thump(210, 70, .14, 6)),
+    "smack_roller": lambda: mix(env(band(.13, 250, 1900), .002, 6), thump(190, 70, .12, 6) * .8, after(.05, chirps([.022 * i for i in range(6)], lambda i: env(sweep(380 + 110 * (i * 3 % 5), 900 + 120 * (i * 2 % 5), .035, "sine"), .003, 5) * (.5 - .06 * i))),
+                                after(.03, env(band(.24, 700, 3400), .02, 5)) * .35),
+    "smack_pan": lambda: mix(crack(.03, 5200, 10) * .7, sum(a * env(np.sin(2 * np.pi * f * t(.85)), .0006, d) for f, a, d in ((412, .8, 5), (688, .6, 5), (1115, .55, 6), (1690, .35, 7), (2480, .2, 8))), thump(230, 85, .10, 7) * .8),
+    "smack_plunger": lambda: mix(thump(260, 80, .11, 7), env(band(.08, 250, 1400), .001, 7) * .6, after(.11, mix(env(sweep(170, 760, .09, "sine", 1.7), .008, 3) * .9, after(.085, crack(.03, 2600, 10)) * .6))),
+    "smack_baguette": lambda: mix(thump(200, 80, .11, 6), chirps((0, .012, .021, .038, .052, .075, .10, .135), lambda i: env(band(.035, 900 + 260 * (i * 3 % 5), 6500), .0004, 9) * (.9 - .08 * i))),
+    "smack_guitar": lambda: mix(crack(.05, 3400, 10) * .8, thump(200, 75, .12, 6) * .9, *[after(.006 * i, env(sweep(f * 1.02, f, .75, "triangle"), .001, 4 + .5 * i)) * .32 for i, f in enumerate((110, 165, 196, 277, 311))]),
+    "smack_hammer": lambda: mix(env(noise(.05, 2400), .0005, 9) * .5, thump(280, 110, .08, 7) * .7, after(.010, env(sweep(1500, 2350, .07, "triangle"), .004, 3)) * .6, after(.085, env(sweep(2150, 1250, .11, "triangle"), .006, 3)) * .5),
+    "smack_lollipop": lambda: mix(tick(1750, .05, .9), thump(240, 90, .10, 7) * .9, after(.018, chirps((0, .02, .034, .06, .09), lambda i: tick(2300 + 330 * (i * 2 % 5), .022, .45 - .06 * i)))),
     # The lasso: once round the head and away, then the rope zips tight and twangs
     "lasso_throw": lambda: mix(env(band(.15, 300, 1500), .06, 3.0) * .55, after(.13, env(band(.34, 500, 3000), .05, 4.0)), after(.15, env(sweep(300, 720, .22, "sine", .7), .05, 4)) * .10),
     "lasso_catch": lambda: mix(env(band(.10, 1400, 5200), .012, 5) * .8, chirps([.012 * i for i in range(7)], lambda i: tick(900 + 130 * i, .016, .35)), after(.085, mix(crack(.05, 3200, 9), thump(230, 85, .13, 7),

@@ -16,6 +16,7 @@ namespace FootRace
 
         public Animator Animator;
         public ModelLibrary Library;
+        public Style Style;
         /// <summary>Set while the arms are needed for something else, like a ledge. The gun then hangs in the hand.</summary>
         public bool Busy;
         public Vector3 Barrel => _model != null ? _model.Muzzle : transform.position + Vector3.up;
@@ -63,7 +64,7 @@ namespace FootRace
                 else if (clip.name == "SpearThrow") _swingTime = clip.length * (1 - SwingFrom);
             }
 
-            _club = new ClubInHand(Animator, Library); // ready for the first smack
+            _club = new ClubInHand(Animator, Library, Style); // ready for the first smack
         }
 
         private Hang See(string clip)

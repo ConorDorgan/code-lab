@@ -24,12 +24,13 @@ namespace FootRace.Editor
                 right -= wide + 14;
                 return tab;
             }
+            var melee = Tab("Melee", 160);
             var extras = Tab("Extras", 172);
             var hats = Tab("Hats", 150);
             var hair = Tab("Hair", 150);
             var face = Tab("Face", 150);
             var outfit = Tab("Outfit", 172);
-            menus.LookTabs = new[] { outfit, face, hair, hats, extras };
+            menus.LookTabs = new[] { outfit, face, hair, hats, extras, melee };
             Pin(Keys("Tab Keys", bar, 40, Cream, "#Q", "#E"), Right, new Vector2(right - 6, 0), new Vector2(100, 44));
 
             var board = Board("Board", screen);

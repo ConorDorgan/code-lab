@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 namespace FootRace
 {
     /// <summary>
-    /// The rubber chicken in the right hand of a runner seen from outside. It's swung wide, from out on the right, across and up on the left, so it shows
+    /// What a runner seen from outside hits people with, in their right hand. It's swung wide, from out on the right, across and up on the left, so it shows
     /// from behind too. This moves the arm itself, over whatever the animator does with it, so the legs do as they like. While IsOut, whoever draws
     /// the runner hides anything else in that hand.
     /// </summary>
@@ -13,6 +14,14 @@ namespace FootRace
         private const float Grip = 0.09f, Bigger = 1.45f; // it's small from behind otherwise
         private const float Tip = 62;                     // degrees: the chicken follows the line of the arm
         private const float Time = 0.6f;
+
+        private static readonly Vector3 KeptUpper = new Vector3(0.62f, -0.72f, 0.3f), KeptLower = new Vector3(0.35f, 0.62f, 0.7f), KeptTurn = new Vector3(8, 200, -10);
+
+        /// <summary>The hand closed round a handle, as in the runner's aiming clips.</summary>
+        private static readonly (string Bone, Vector3 Turn)[] Fist =
+        {
+            ("Fingers.R", new Vector3(332.83f, 325.43f, 69.74f)), ("Tips.R", new Vector3(2.89f, 332.59f, 103.93f)), ("Thumb.R", new Vector3(0.02f, 349.98f, 49.75f)),
+        };
 
         private struct Key
         {
@@ -32,20 +41,26 @@ namespace FootRace
         };
 
         private readonly Transform _body, _chest, _upper, _lower, _hand, _holder;
-        private readonly GunModel _club;
-        private readonly Renderer[] _parts;
-        private readonly HeldGun _held = new HeldGun(GunCatalog.Smacker);
+        private readonly Transform[] _fingers;
+        private readonly ModelLibrary _library;
+        private Club _wields;
+        private GunModel _club;
+        private Renderer[] _parts;
+        private HeldGun _held;
         private Key _now, _start; // where the arm is, and where this swing began: straight from the last one, if it was still out
         private float _at = Time;
-        private bool _cut, _onlyShadow;
+        private bool _cut, _onlyShadow, _kept;
 
+        public IReadOnlyList<Renderer> Parts => _parts;
         public bool IsOut => _at < Time;
 
-        public ClubInHand(Animator animator, ModelLibrary library)
+        public ClubInHand(Animator animator, ModelLibrary library, Style style)
         {
+            _library = library;
             _body = animator.transform;
             var bones = animator.GetComponentsInChildren<Transform>();
             _hand = bones.First(b => b.name == "Hand.R");
+            _fingers = Fist.Select(f => bones.First(b => b.name == f.Bone)).ToArray();
             _lower = _hand.parent;
             _upper = _lower.parent;
             _chest = bones.First(b => b.name == "Chest");
@@ -54,15 +69,41 @@ namespace FootRace
             _holder.position = _hand.position + _hand.up * Grip;
             var size = _hand.lossyScale;
             _holder.localScale = new Vector3(1 / size.x, 1 / size.y, 1 / size.z) * Bigger;
-            _club = new GunModel(library, GunCatalog.Smacker, _holder, false);
-            _parts = _holder.GetComponentsInChildren<Renderer>(true);
-            _club.Hide();
+            Take(style);
+        }
+
+        /// <summary>Swaps it for the one in this style.</summary>
+        public void Take(Style style)
+        {
+            var club = Club.Of(style);
+            if (club == _wields) return;
+            if (_club != null) Object.Destroy(_club.Root.gameObject);
+            _wields = club;
+            _held = new HeldGun(club.Gun);
+            _club = new GunModel(_library, club.Gun, _holder, false);
+            _parts = _club.Root.GetComponentsInChildren<Renderer>(true);
+            Shade();
+            _cut = true;
+            if (IsOut || _kept) _club.Show(_held);
+            else _club.Hide();
+        }
+
+        /// <summary>Held up to be looked at, when it isn't being swung.</summary>
+        public bool Kept
+        {
+            set
+            {
+                if (value == _kept) return;
+                _kept = _cut = value;
+                if (value) _club.Show(_held);
+                else if (!IsOut) _club.Hide();
+            }
         }
 
         public void Swing()
         {
             _start = IsOut ? _now : Keys[0];
-            _cut = !IsOut;
+            _cut = !IsOut && !_kept;
             _at = 0;
             _club.Show(_held);
         }
@@ -78,7 +119,7 @@ namespace FootRace
         public void End()
         {
             _at = Time;
-            _club.Hide();
+            if (!_kept) _club.Hide();
         }
 
         /// <summary>It hit someone, so its head whips round.</summary>
@@ -89,13 +130,32 @@ namespace FootRace
         {
             if (only == _onlyShadow) return;
             _onlyShadow = only;
-            foreach (var r in _parts) r.shadowCastingMode = only ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
+            Shade();
+        }
+
+        private void Shade()
+        {
+            foreach (var r in _parts) r.shadowCastingMode = _onlyShadow ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
         }
 
         /// <summary>Call after the animator has moved the arms.</summary>
         public void Late(float dt)
         {
-            if (!IsOut) return;
+            if (!IsOut && !_kept) return;
+            if (_kept)
+            {
+                Point(_upper, _lower.position, _body.TransformDirection(KeptUpper), 1);
+                Point(_lower, _hand.position, _body.TransformDirection(KeptLower), 1);
+                _holder.rotation = _body.rotation * Quaternion.Euler(KeptTurn) * Quaternion.Euler(0, _wields.Shown, 0);
+            }
+            if (IsOut) Swung();
+            for (int i = 0; i < Fist.Length; i++) _fingers[i].localRotation = Quaternion.Euler(Fist[i].Turn);
+            _club.Wobble(Mathf.Min(dt, 0.05f), _cut);
+            _cut = false;
+        }
+
+        private void Swung()
+        {
             int i = 0;
             while (i < Keys.Length - 2 && _at >= Keys[i + 1].When) i++;
             Key from = i == 0 ? _start : Keys[i], to = Keys[i + 1];
@@ -108,9 +168,8 @@ namespace FootRace
             _chest.rotation = Quaternion.AngleAxis(_now.Twist, _body.up) * _chest.rotation;
             Point(_upper, _lower.position, way, on);
             Point(_lower, _hand.position, way, on);
-            _holder.rotation = Quaternion.LookRotation(way, _body.up) * Quaternion.Euler(Tip, 0, 0);
-            _club.Wobble(Mathf.Min(dt, 0.05f), _cut);
-            _cut = false;
+            var turned = Quaternion.LookRotation(way, _body.up) * Quaternion.Euler(Tip, 0, 0);
+            _holder.rotation = _kept ? Quaternion.Slerp(_holder.rotation, turned, on) : turned;
         }
 
         /// <summary>Turns a bone so its far end points that way. on is how much, 0 to 1.</summary>

@@ -47,6 +47,26 @@ namespace GunTests
         }
 
         [Fact]
+        public void Everything_to_hit_people_with_has_a_model_a_sound_and_a_picture()
+        {
+            string table = File.ReadAllText(Path.Combine(Assets, "Scripts", "Arena", "Guns", "GunSounds.cs"));
+            var picks = Style.All(StylePart.Melee);
+            Assert.Equal(picks.Count, Club.All.Count);
+            Assert.Equal(picks.Count, Club.All.Select(c => c.Name).Distinct().Count());
+            for (int i = 0; i < picks.Count; i++)
+            {
+                var club = Club.Of(default(Style).With(StylePart.Melee, i));
+                Assert.Contains(picks[i].Name, club.Name);
+                Assert.True(File.Exists(Path.Combine(Assets, "models", "guns", club.Gun.Model + ".fbx")), $"No model for {club.Name}");
+                Assert.True(File.Exists(Path.Combine(Assets, "sounds", club.Hit + ".wav")), $"No sound for {club.Name}");
+                Assert.True(File.Exists(Path.Combine(Assets, "icons", "looks", picks[i].Piece + ".png")), $"No picture of {club.Name}");
+                Assert.Contains($"[\"{club.Hit}\"]", table);
+                Assert.Equal(GunCatalog.Smacker.Damage, club.Gun.Damage);
+            }
+            Assert.Equal("rubber_chicken", GunCatalog.Smacker.Model); // still the chicken's own
+        }
+
+        [Fact]
         public void The_ladder_ends_with_the_fish_and_has_no_repeats()
         {
             Assert.Equal("wet_kipper", GunCatalog.Ladder.Last());

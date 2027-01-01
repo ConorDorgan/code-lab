@@ -79,6 +79,14 @@ namespace FootRace
         public float Shove = 1;             // how far a shot throws the gun back in the hands
         public string ShotSound, ReloadSound = "gun_reload", ReadySound; // ReadySound follows a shot: a pump or bolt
 
+        /// <summary>The same thing looking like another model.</summary>
+        internal GunDef Drawn(string model)
+        {
+            var copy = (GunDef)MemberwiseClone();
+            copy.Model = model;
+            return copy;
+        }
+
         /// <summary>Each pellet's damage this far from the barrel.</summary>
         public float DamageAt(float metres)
         {

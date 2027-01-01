@@ -207,7 +207,7 @@ namespace FootRace
                     _race.Lassos.SeeCaught(from, target, m.P);
                     if (target == _race.You && _race.You.IsLimp) _race.Show.Note($"{from.Name} lassoed you!"); // unless a shield took it
                     break;
-                case Shown.Smack: _race.SoundAt("smack_squeak", m.P, 28); break;
+                case Shown.Smack: _race.SoundAt(Club.Of(from.Style).Hit, m.P, 28); break;
             }
         }
 

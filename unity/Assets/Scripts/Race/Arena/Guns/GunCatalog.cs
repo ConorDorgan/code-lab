@@ -247,7 +247,7 @@ namespace FootRace
             "hopscotch", "coffee_grinder", "disc_jockey", "kettle", "woodpecker", "grandad", "bank_shot", "captains_hook", "wet_kipper",
         };
 
-        /// <summary>What everyone can hit people with whatever gun they hold. It isn't a gun to be handed out, so it's not in All.</summary>
+        /// <summary>What everyone can hit people with whatever gun they hold. It isn't a gun to be handed out, so it's not in All. Club has what it can look like.</summary>
         public static readonly GunDef Smacker = new GunDef
         {
             Id = "rubber_chicken", Name = "Rubber Chicken", Blurb = "Purple, floppy and very loud. Two smacks and they're out.",

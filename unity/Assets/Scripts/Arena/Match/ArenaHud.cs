@@ -175,7 +175,7 @@ namespace FootRace
             var you = _arena.You;
             bool alone = kill.By == null || kill.By == kill.Who;
             string who = $"<color=#{Hex(kill.Who)}>{kill.Who.Name}</color>";
-            string how = kill.Lava ? _arena.Map.HasLava ? "into the lava" : "off the edge" : kill.Gun == null ? "" : kill.Head ? kill.Gun.Name + ", head shot" : kill.Gun.Name;
+            string how = kill.Lava ? _arena.Map.HasLava ? "into the lava" : "off the edge" : kill.Gun == null ? "" : kill.Gun == GunCatalog.Smacker && !alone ? Club.Of(FighterView.StyleOf(kill.By, kill.By == you)).Name : kill.Head ? kill.Gun.Name + ", head shot" : kill.Gun.Name;
             string between = $"  <size=80%><color=#b9c0ea>{(alone && kill.Lava ? "fell " : "")}{how}</color></size>  ";
             var row = Feed[0];
             foreach (var r in Feed) if (r.transform.GetSiblingIndex() > row.transform.GetSiblingIndex()) row = r; // the oldest

@@ -1,6 +1,7 @@
 """The arena's guns, what they shoot and the hands that hold them. They go straight into the Unity project.
 
 `python guns.py` builds everything and `python guns.py kettle grandad` just those. `python guns.py draw <folder>` then `paste <folder>` make previews/guns.png.
+`python guns.py icon Sword Bat` draws those for the wardrobe, and without names every one of them.
 
 The grip is the origin and the barrel points towards -Y, as in props.py, so the runner's right is -X. A gun is a Body, any moving parts with
 their origin where they turn, and three empties: Muzzle (the end of the barrel), Sight (the point the eye lines up with) and Hold (the left hand).
@@ -11,6 +12,7 @@ import re
 import sys
 
 import bpy  # noqa: F401  (must come before mathutils)
+import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -24,7 +26,7 @@ PALETTE.update({
     "Ink": "23274A", "Plate": "3A4290", "Cream": "FFF3DA", "HiVis": "FF7A1F", "Lime": "9BE34A", "Pea": "C4F56A", "Pod": "4FA83A", "Cyan": "35C8F0", "Teal": "1FA79A",
     "Steel": "B9C4D4", "Gold": "F2B632", "Copper": "DB7F47", "CopperDark": "A9552E", "Walnut": "8A4B2A", "Gum": "F0628C", "Tooth": "FFF9EC", "Violet": "7B4FD8",
     "Rose": "FF9CC2", "Sky": "8FE3FF", "Post": "E2352F", "Vinyl": "1B1D30", "Scale": "7FB2CC", "Belly": "E8F1F2", "Fin": "4C7F9E", "Coffee": "5A3524", "Bean": "3A2118",
-    "Sleeve": "FF5A4F", "Hen": "A03DF0", "HenDark": "7524C4", "HenPale": "C98BFF",
+    "Sleeve": "FF5A4F", "Hen": "A03DF0", "HenDark": "7524C4", "HenPale": "C98BFF", "Crust": "D9964A", "Crumb": "FBE0A8",
 })
 
 
@@ -580,6 +582,204 @@ def rubber_chicken():
     return gun("rubber_chicken", legs, at(-.50, .03), (0, 0, .45), Flop1=(body, at(-.095, 0)), Flop2=(neck, at(-.345, .012)), Flop3=(head, at(-.470, .030)))
 
 
+# ---------- What the chicken can be swapped for. Held like it: the handle is at the origin, as thick as hand_club closes, and up is away from the hand. ----------
+
+def lathe(name, profile, mat, at=(0, 0, 0), rot=(0, 0, 0), sides=32):
+    """Turned on its own z axis, from (radius, height) points. A radius of 0 closes an end."""
+    bm = bmesh.new()
+    loops = [[bm.verts.new((r * math.cos(a), r * math.sin(a), h)) for a in (math.tau * i / sides for i in range(sides))] if r > 1e-5 else [bm.verts.new((0, 0, h))] for r, h in profile]
+    for a, b in zip(loops, loops[1:]):
+        for i in range(sides):
+            j = (i + 1) % sides
+            corners = [a[i], a[j], b[j], b[i]] if len(a) > 1 and len(b) > 1 else [a[0], b[j], b[i]] if len(b) > 1 else [a[i], a[j], b[0]]
+            bm.faces.new(corners)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(at) @ kit.euler(rot), verts=bm.verts)
+    return kit.weighted_normals(kit.finish(bm, name, mat))
+
+
+def cushion(name, outline, deep, mat, y=0, soft=.012):
+    """A flat shape in the (x, z) plane like extrude's, with round edges that don't mind a curvy outline."""
+    points, n = [Vector((x, 0, z)) for x, z in outline], len(outline)
+    out = []
+    for i in range(n):
+        along = (points[(i + 1) % n] - points[i - 1]).normalized()
+        out.append(Vector((along.z, 0, -along.x)))
+    middle = sum(points, Vector()) / n
+    if sum((p - middle).dot(o) for p, o in zip(points, out)) < 0:
+        out = [-o for o in out]
+    bm = bmesh.new()
+    loops = []
+    turns = [math.radians(a) for a in (0, 30, 60, 90)]
+    for inset, at in [(soft * (1 - math.sin(a)), -deep / 2 + soft * (1 - math.cos(a))) for a in turns] + [(soft * (1 - math.sin(a)), deep / 2 - soft * (1 - math.cos(a))) for a in reversed(turns)]:
+        loops.append([bm.verts.new(p - o * inset + Vector((0, y + at, 0))) for p, o in zip(points, out)])
+    for a, b in zip(loops, loops[1:]):
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    bm.faces.new(loops[0])
+    bm.faces.new(loops[-1][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return kit.weighted_normals(kit.finish(bm, name, mat))
+
+
+def stick(mat, *rings, sides=24):
+    """A round handle straight up, from (height, radius) pairs, closed at both ends."""
+    return lathe("Stick", [(0, rings[0][0])] + [(r, z) for z, r in rings] + [(0, rings[-1][0])], mat, sides=sides)
+
+
+def rounded(half, tall, r=.010):
+    """A lathe profile for a disc or a drum with soft edges, half as wide as it is across."""
+    turn = [(half - r + r * math.cos(a), tall / 2 - r + r * math.sin(a)) for a in (math.radians(i * 22.5) for i in range(5))]
+    return [(0, -tall / 2)] + [(x, -z) for x, z in reversed(turn)] + turn + [(0, tall / 2)]
+
+
+def club(name, parts, top=.60):
+    return gun(name, parts, (0, 0, top), (0, 0, .45))
+
+
+def club_sword():
+    blade = [(-.046, .105), (.046, .105), (.049, .30), (.047, .54), (0, .655), (-.047, .54), (-.049, .30)]
+    parts = [side(blade, .026, "Steel", bevel=.0115), side([(-.013, .11), (.013, .11), (.012, .50), (0, .55), (-.012, .50)], .032, "Scale", bevel=.003)]
+    parts += [stick("Post", (-.072, .024), (-.060, .027), (.060, .027), (.075, .024))]
+    parts += [ring("Wrap", (0, 0, z), .0265, .0042, "Gold", (14, 0, 0), 24, 8) for z in (-.050, -.025, 0, .025, .050)]
+    parts += [lathe("Guard", [(0, -.125), (.021, -.124), (.026, -.110), (.021, -.085), (.019, 0), (.021, .085), (.026, .110), (.021, .124), (0, .125)], "Gold", (0, 0, .090), (90, 0, 0), 20),
+              ball("End", (0, -.128, .094), (.027, .027, .027), "Gold", 18, 12), ball("End", (0, .128, .094), (.027, .027, .027), "Gold", 18, 12),
+              ball("Middle", (0, 0, .094), (.034, .040, .030), "Gold", 20, 12), ball("Pommel", (0, 0, -.092), (.036, .036, .032), "Gold", 20, 14)]
+    parts += [ball("Gem", (s * .030, 0, .096), (.012, .019, .017), "Cyan", 16, 10) for s in (1, -1)]
+    return club("club_sword", parts, .65)
+
+
+def club_bat():
+    parts = [stick("Wood", (.10, .0270), (.18, .0295), (.26, .038), (.34, .050), (.42, .0585), (.52, .0620), (.60, .0610), (.632, .0560), (.648, .0440), (.655, .022), sides=32),
+             lathe("Knob", [(0, -.108), (.026, -.107), (.040, -.100), (.043, -.090), (.038, -.079), (.028, -.072), (0, -.070)], "Wood", sides=32), stick("Ink", (-.080, .0272), (.118, .0282), (.124, .0270))]
+    parts += [ring("Tape", (0, 0, -.066 + .023 * i), .0266, .0040, "Plate", (16, 0, 0), 24, 8) for i in range(8)]
+    parts += [lathe("Stripe", [(a - .003, z - .0005), (a + .0014, z), (b + .0014, z + w), (b - .003, z + w + .0005)], "Post", sides=32) for a, b, z, w in ((.0505, .0536, .343, .024), (.0549, .0562, .381, .012))]
+    return club("club_bat", parts, .65)
+
+
+def club_roller():
+    """It has paint on, and the paint runs."""
+    top, half = .455, .135
+    wire = [(0, 0, .11), (0, 0, .205), (.008, 0, .232), (.030, 0, .247), (.150, 0, .262), (.172, 0, .274), (.182, 0, .298), (.182, 0, top - .035), (.176, 0, top - .012), (.158, 0, top), (.10, 0, top)]
+    parts = [stick("HiVis", (-.098, .022), (-.090, .030), (-.060, .0325), (-.030, .0285), (.030, .0285), (.070, .0315), (.110, .027), (.128, .020), (.134, .012)),
+             ring("Collar", (0, 0, .100), .0275, .006, "Ink", (0, 0, 0), 24, 8), ring("Collar", (0, 0, -.080), .0300, .005, "Ink", (0, 0, 0), 24, 8),
+             tube("Wire", [(p, .0105, .0105) for p in wire], "Steel", 12)]
+    parts += [lathe("Roller", rounded(.066, half * 2, .020), "Cyan", (0, 0, top), (0, 90, 0), 36)]
+    parts += [lathe("Cap", rounded(.046, .016, .006), "Cream", (s * (half + .002), 0, top), (0, 90, 0), 28) for s in (1, -1)]
+    for x, y, long, r in ((-.098, -.030, .090, .015), (-.052, .036, .050, .013), (.000, -.034, .060, .014), (.040, -.028, .115, .016), (.082, .034, .075, .014), (-.010, .044, .105, .015)):
+        a = top - .045
+        parts.append(tube("Run", [((x, y * 1.35, a + .030), r * .9, r * .9), ((x, y * 1.25, a), r, r), ((x, y * 1.12, a - long * .6), r * .62, r * .62), ((x, y * 1.1, a - long * .85), r * .9, r * .9), ((x, y * 1.1, a - long), r * .8, r * .8), ((x, y * 1.1, a - long - r * .7), r * .2, r * .2)], "Cyan", 12))
+    return club("club_roller", parts, .52)
+
+
+def club_pan():
+    """Its bottom does the hitting, so its owner sees what's for breakfast."""
+    z, turn = .445, (-90, 0, 0)   # the profile's up is its owner's way
+    parts = [stick("Ink", (-.095, .020), (-.088, .028), (-.050, .0305), (.060, .0285), (.120, .024), (.150, .019)), ring("Hole", (0, 0, -.106), .016, .006, "Steel", (0, 90, 0), 20, 8),
+             tube("Arm", [((0, 0, .135), .017, .012), ((0, 0, .20), .017, .011), ((0, .004, .262), .024, .011), ((0, .012, .290), .034, .010)], "Steel", 14),
+             lathe("Pan", [(0, -.034), (.120, -.034), (.133, -.029), (.143, -.016), (.163, .027), (.167, .032), (.166, .037), (.159, .038), (.154, .032), (.136, -.008), (.126, -.018), (0, -.019)], "Vinyl", (0, 0, z), turn, 44),
+             lathe("Inside", [(0, -.0195), (.120, -.0185), (.128, -.012), (.120, -.0165), (0, -.0165)], "MetalDark", (0, 0, z), turn, 40)]
+    edge = [(.083 + .012 * math.sin(3 * a + .6) + .009 * math.sin(5 * a)) for a in (math.tau * i / 40 for i in range(40))]
+    white = extrude("White", [(edge[i] * math.cos(math.tau * i / 40) - .006, edge[i] * math.sin(math.tau * i / 40) + z - .004) for i in range(40)], .018, "Tooth", (0, -.006, 0), bevel=.006)
+    parts += [white, ball("Yolk", (.010, .004, z + .010), (.036, .022, .036), "Yellow", 24, 14), ball("Shine", (.022, .021, z + .024), (.008, .005, .007), "Tooth", 10, 8)]
+    return club("club_pan", parts, .60)
+
+
+def club_plunger():
+    parts = [stick("Wood", (-.105, .020), (-.098, .027), (-.085, .030), (.30, .0285), (.43, .0275)),
+             lathe("Cup", [(0, .400), (.034, .400), (.040, .407), (.041, .430), (.046, .445), (.075, .462), (.108, .490), (.127, .525), (.133, .560), (.141, .572), (.143, .582), (.137, .590), (.126, .588), (.118, .560), (.108, .525), (.080, .492), (0, .480)], "Post", sides=40),
+             ring("Lip", (0, 0, .417), .040, .008, "Post", (0, 0, 0), 32, 10), ring("Fold", (0, 0, .500), .115, .006, "Post", (0, 0, 0), 36, 8),
+             ring("Band", (0, 0, .250), .0275, .004, "Cream", (0, 0, 0), 24, 8), ring("Band", (0, 0, .268), .0275, .004, "Cream", (0, 0, 0), 24, 8)]
+    return club("club_plunger", parts, .58)
+
+
+def club_baguette():
+    def bend(z):
+        return .030 * ((z - .10) / .5) ** 2 if z > .10 else 0
+    rings = ((-.100, .008), (-.094, .020), (-.070, .028), (0, .0295), (.08, .036), (.16, .049), (.26, .058), (.38, .061), (.50, .056), (.58, .043), (.625, .027), (.645, .010))
+    parts = [tube("Bread", [((0, bend(z), z), r, r * .92) for z, r in rings], "Crust", 28)]
+    for i, z in enumerate((.185, .275, .365, .455, .540)):   # cut across on a slant, and they opened in the oven
+        r = .050 if z < .2 or z > .5 else .058
+        for front in (1, -1):
+            parts.append(ball("Cut", (0, bend(z) + front * r * .72, z), (.040 * r / .058, .020, .017), "Crumb", 18, 10, rot=(0, front * 32, 0)))
+    wrap = ((-.056, .0300), (0, .0318), (.075, .0385), (.120, .0455), (.150, .0520))
+    parts += [lathe("Paper", [(r - .004, z) for z, r in wrap[:1]] + [(r, z) for z, r in wrap] + [(wrap[-1][1] - .005, .149)], "Cream", sides=28)]
+    parts += [lathe("Stripe", [(a, z), (a + .0022, z + .002), (b + .0022, z + .012), (b, z + .014)], "Post", sides=28) for a, b, z in ((.0365, .0384, .060), (.0398, .0421, .088))]
+    return club("club_baguette", parts, .62)
+
+
+def club_guitar():
+    """By the neck, so it's upside down. The strings are on its owner's side."""
+    low, high = .285, .650
+    spots = ((0, .030), (.03, .070), (.09, .097), (.18, .106), (.28, .100), (.38, .084), (.46, .080), (.56, .100), (.68, .131), (.80, .139), (.90, .122), (.97, .078), (1, .030))
+    ts = np.linspace(0, 1, 25)
+    half = np.interp(ts, [a for a, _ in spots], [b for _, b in spots])
+    outline = [(float(w), low + (high - low) * float(t)) for t, w in zip(ts, half)]
+    outline += [(-x, z) for x, z in reversed(outline)]
+    inner = [(x * .90, .4675 + (z - .4675) * .93) for x, z in outline]
+    parts = [cushion("Body", outline, .070, "Post"), cushion("Top", inner, .008, "Crust", .034, .003),
+             cylinder("Hole", (0, .038, .405), .036, .036, .006, "Vinyl", 28, .002, (90, 0, 0)), ring("Rose", (0, .039, .405), .038, .005, "Cream", (90, 0, 0), 30, 8),
+             box("Bridge", (0, .042, .540), (.078, .014, .020), "Walnut", .005), box("Saddle", (0, .049, .538), (.056, .006, .006), "Tooth", .002)]
+    parts += [stick("Walnut", (-.075, .020), (-.068, .026), (0, .0275), (.20, .0285), (.30, .030)), box("Board", (0, .025, .145), (.046, .016, .440), "Vinyl", .005)]
+    parts += [box("Fret", (0, .0335, z), (.044, .003, .004), "Gold", .001) for z in (.085, .135, .182, .226, .266, .302, .334)]
+    parts += [extrude("Head", [(-.024, -.062), (.024, -.062), (.041, -.090), (.036, -.180), (.012, -.192), (-.012, -.192), (-.036, -.180), (-.041, -.090)], .026, "Walnut", (0, .004, 0), bevel=.007)]
+    for s in (1, -1):
+        for z in (-.098, -.130, -.162):
+            parts += [cylinder("Peg", (s * .046, .004, z), .005, .005, .022, "Steel", 10, .001, (0, 90, 0)), ball("Key", (s * .061, .004, z), (.009, .007, .012), "Cream", 12, 8)]
+    parts += [rod((x * .7, .036, -.075), (x, .051, .536), .0016, "Steel", sides=6) for x in (-.0165, -.0055, .0055, .0165)]
+    return club("club_guitar", parts, .62)
+
+
+def club_hammer():
+    """The toy sort that squeaks."""
+    z = .500
+    fold = lambda y, r: [(r - .012, y - .012), (r, y - .004), (r, y + .004), (r - .012, y + .012)]
+    bellows = [(0, .060)] + [p for i in range(3) for p in fold(.074 + .024 * i, .083)] + [(0, .134)]
+    parts = [stick("Yellow", (-.105, .020), (-.098, .030), (-.080, .033), (-.055, .0285), (.055, .0285), (.090, .0265), (.45, .0265)),
+             ring("Collar", (0, 0, .412), .030, .010, "Yellow", (0, 0, 0), 28, 10), lathe("Middle", rounded(.082, .136, .012), "Cyan", (0, 0, z), (90, 0, 0), 36)]
+    for turn in (90, -90):
+        parts += [lathe("Bellows", bellows, "Yellow", (0, 0, z), (turn, 0, 0), 36), lathe("Face", [(a, b + .156) for a, b in rounded(.098, .052, .018)], "Post", (0, 0, z), (turn, 0, 0), 40)]
+    parts += [extrude("Star", [((.052 if i % 2 == 0 else .024) * math.sin(math.pi * i / 5), (.052 if i % 2 == 0 else .024) * math.cos(math.pi * i / 5)) for i in range(10)], .010, "Yellow", (s * .081, 0, z), (0, 0, 90), .002) for s in (1, -1)]
+    return club("club_hammer", parts, .58)
+
+
+def club_lollipop():
+    z = .470
+    parts = [stick("Cream", (-.105, .018), (-.098, .0265), (-.085, .0285), (.36, .0280)), lathe("Sweet", rounded(.158, .062, .026), "Gum", (0, 0, z), (90, 0, 0), 48)]
+    for face in (1, -1):
+        swirl = []
+        for i in range(64):
+            t = i / 63
+            r, a = .006 + .136 * t, 2.6 * math.tau * t
+            fat = .0155 * min(1, .5 + t * 2, (1 - t) * 9 + .25)
+            swirl.append(((face * r * math.cos(a), face * .0265, z + r * math.sin(a)), fat, fat * .9))
+        parts.append(tube("Swirl", swirl, "Tooth", 12))
+    parts += [ball("Knot", (0, .034, .300), (.018, .014, .016), "Violet", 14, 10)]
+    for s in (1, -1):
+        parts += [ball("Bow", (s * .044, .034, .311), (.036, .012, .024), "Violet", 18, 10, rot=(0, s * -24, 0)), ball("Tail", (s * .020, .034, .268), (.010, .007, .034), "Violet", 12, 8, rot=(0, s * -22, 0))]
+    parts += [ring("Ribbon", (0, 0, .300), .028, .007, "Violet", (0, 0, 0), 24, 8)]
+    return club("club_lollipop", parts, .60)
+
+
+CLUBS = {"Chicken": (rubber_chicken, False), "Sword": (club_sword, False), "Bat": (club_bat, False), "Roller": (club_roller, False), "Pan": (club_pan, True), "Plunger": (club_plunger, False),
+         "Baguette": (club_baguette, True), "Guitar": (club_guitar, True), "Hammer": (club_hammer, False), "Lollipop": (club_lollipop, True)}   # as in Style.cs, and whether its best side is its owner's
+
+
+def club_icon(name):
+    """Its picture in the wardrobe, see-through round the edges: leaning over, with the handle at the bottom left."""
+    make, back = CLUBS[name]
+    reset()
+    objs = [o for o in make() if o.type == "MESH"]
+    lean = Matrix.Rotation(math.radians(-42 if back else 42), 4, "Y")
+    for o in objs:
+        o.data.transform(lean @ Matrix.Rotation(math.radians(0 if back else {"Sword": 72, "Hammer": 62, "Chicken": 50}.get(name, 0)), 4, "Z") @ Matrix.Translation(o.location))
+        o.location = (0, 0, 0)
+    spots = np.array([v.co for o in objs for v in o.data.vertices])
+    low, high = spots.min(0), spots.max(0)
+    far = max(high[0] - low[0], high[2] - low[2]) * 1.10
+    render(os.path.join(ROOT, "..", "unity", "Assets", "icons", "looks", f"Melee_{name}.png"), tuple((low + high) / 2), far * 100 / 36, (256, 256), yaw=180 if back else 0, pitch=8, lens=100, samples=48, transparent=True)
+
+
 # ---------- What they shoot, and the hands ----------
 
 def alone(name, parts):
@@ -682,6 +882,7 @@ OTHERS = {
     "shot_staple": lambda: alone("shot_staple", staple()), "shot_harpoon": lambda: alone("shot_harpoon", harpoon()), "mitten_grip": mitten_grip, "mitten_under": mitten_under,
     "arm_fist": arm_fist, "arm_open": arm_open, "hand_club": hand_club, "arm_bare": arm_bare,
     "hold_can": hold_can, "hold_ball": hold_ball, "hold_bar": hold_bar,
+    **{make.__name__: make for make, _ in CLUBS.values() if make is not rubber_chicken},
 }
 ONE_HANDED = {"peashooter", "grandad", "chatterbox", "bank_shot", "wet_kipper", "rubber_chicken"}
 CARRY, GUN_VIEW = (.15, -.20, .54), 50   # as in GunDef and GunView: the grip's place from the eye in metres (right, up, forwards), and the picture's height in degrees
@@ -774,6 +975,10 @@ if __name__ == "__main__":
         else:
             reset()
             paste(folder, os.path.join(PREVIEWS, "guns.png"))
+        sys.exit()
+    if said and said[0] == "icon":   # icon [Sword Bat]: what's in the wardrobe
+        for name in said[1:] or CLUBS:
+            club_icon(name)
         sys.exit()
     for name, make in [(g.__name__, g) for g in GUNS] + list(OTHERS.items()):
         if said and name not in said:

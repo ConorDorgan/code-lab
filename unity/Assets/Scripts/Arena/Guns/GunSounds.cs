@@ -33,9 +33,18 @@ namespace FootRace
             ["gun_captains_hook"]    = Shot(-5f, 0.10f, 79),
             ["gun_wet_kipper"]       = Shot(-3f, 0.10f, 78),
 
-            // The rubber chicken
+            // The rubber chicken, and what it can be swapped for
             ["smack_whoosh"]         = new AudioMix.Entry(AudioBus.Action, -9f, 0.10f, 0.08f, 1.2f, 66),
             ["smack_squeak"]         = new AudioMix.Entry(AudioBus.Impact, -4f, 0.10f, 0.09f, 1.5f, 80),
+            ["smack_sword"]          = new AudioMix.Entry(AudioBus.Impact, -3f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_bat"]            = new AudioMix.Entry(AudioBus.Impact, -3f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_roller"]         = new AudioMix.Entry(AudioBus.Impact, -5f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_pan"]            = new AudioMix.Entry(AudioBus.Impact, -5.5f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_plunger"]        = new AudioMix.Entry(AudioBus.Impact, -3f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_baguette"]       = new AudioMix.Entry(AudioBus.Impact, -3f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_guitar"]         = new AudioMix.Entry(AudioBus.Impact, -5.5f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_hammer"]         = new AudioMix.Entry(AudioBus.Impact, -5.5f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_lollipop"]       = new AudioMix.Entry(AudioBus.Impact, -1f, 0.10f, 0.07f, 1.5f, 80),
 
             // The lasso
             ["lasso_throw"]          = new AudioMix.Entry(AudioBus.Action, -9f, 0.12f, 0.06f, 1.2f, 66),

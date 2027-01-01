@@ -16,6 +16,7 @@ namespace FootRace
 
         public Camera Camera;
         public Animator Runner;
+        public ModelLibrary Library;
         public Transform Hammer;
         public Transform[] Spinning = new Transform[0];
         public Shot[] Shots = new Shot[0];
@@ -25,7 +26,8 @@ namespace FootRace
         private Shot _goal;
         private Vector3 _eye, _look;
         private float _view, _cheer = 1.5f;
-        private bool _cheering;
+        private bool _cheering, _armed;
+        private ClubInHand _club;
         private Transform _stand;
         private Quaternion _facing;
         private float _turn, _turned, _popped = 1;
@@ -42,8 +44,26 @@ namespace FootRace
         public void Wear(Style style, bool pop = false)
         {
             Dresser.Dress(Runner.transform, style);
+            _club?.Take(style);
             if (pop) _popped = 0;
         }
+
+        /// <summary>They hold up what they hit people with.</summary>
+        public bool Armed
+        {
+            set
+            {
+                if (value) _club ??= new ClubInHand(Runner, Library, Comfort.Style);
+                if (_club == null) return;
+                _club.End();
+                _club.Kept = value;
+                if (value) _cheering = false;
+                _armed = value;
+            }
+        }
+
+        /// <summary>They try it out.</summary>
+        public void Swing() => _club?.Swing();
 
         public bool IsOn => gameObject.activeSelf;
 
@@ -145,6 +165,8 @@ namespace FootRace
             Wear(Comfort.Style);
         }
 
+        private void LateUpdate() => _club?.Late(Time.unscaledDeltaTime);
+
         private void Update()
         {
             float dt = Time.unscaledDeltaTime, now = Time.unscaledTime, k = 1 - Mathf.Exp(-dt * Glide);
@@ -166,8 +188,9 @@ namespace FootRace
             _stand.localScale = new Vector3(1 + pop, 1 - pop, 1 + pop);
 
             if (_stand.gameObject.activeSelf) BodyMotion.On(Runner).Draw(_cheering ? "Victory" : "Idle", Vector3.zero, _stand.forward, true, Time.deltaTime);
+            _club?.Step(dt);
             _cheer -= dt;
-            if (_cheer > 0) return;
+            if (_cheer > 0 || _armed) return;
             _cheering = !_cheering;
             _cheer = _cheering ? CheerFor : CheerEvery;
         }

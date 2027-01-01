@@ -101,7 +101,7 @@ namespace FootRace
             owner.Body.ReadyAt = 0;
             var hits = ShoveRules.TryShove(owner.Body, _race.All.Where(r => !r.Gone).Select(r => r.Body), Now);
             if (hits == null) return;
-            foreach (var hit in hits) Land(owner.Body.PlayerId, "smack_squeak", _race.Find(hit.TargetId), hit);
+            foreach (var hit in hits) Land(owner.Body.PlayerId, _race.Club.Hit, _race.Find(hit.TargetId), hit);
             if (hits.Count == 0) return;
             _race.Net?.Smacked(_race.Find(hits[0].TargetId).Position);
             _race.Show.Smacked();

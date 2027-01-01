@@ -56,7 +56,7 @@ namespace FootRace
             _right = bones.First(b => b.name == "Hand.R");
             _leftHand = bones.First(b => b.name == "Hand.L");
 
-            _club = new ClubInHand(_animator, library);
+            _club = new ClubInHand(_animator, library, ghost.Style);
             _item = new ItemInHand(library, _animator, _right, parent, Dresser.Hands(ghost.Style, Dresser.Shirt(ghost.Style, ghost.Colour) ?? Dresser.Colour(ghost.Style, StylePart.Main)));
             _swings = ghost.Swings;
             _shots = ghost.Shots;

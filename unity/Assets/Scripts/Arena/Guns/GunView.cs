@@ -70,6 +70,7 @@ namespace FootRace
         private Transform _clubArm, _clubAt;               // the one that swings the chicken, up to the wrist, and the hand that holds it
         private GunModel _club;
         private HeldGun _clubHeld;
+        private Club _wields = FootRace.Club.All[0];
         private Camera _camera;
         private GunModel _model;
         private HeldGun _held;
@@ -94,9 +95,11 @@ namespace FootRace
         private bool _slapped;
         private int _nextCase, _side = 1;
 
-        /// <summary>The player's sleeves and skin.</summary>
-        public void Wear(Color sleeve, Color skin)
+        /// <summary>The player's sleeves and skin, and what they hit people with.</summary>
+        public void Wear(Color sleeve, Color skin, Club club)
         {
+            if (_lens && club != _wields) TakeClub(club);
+            _wields = club;
             (_sleeve, _skin) = (sleeve, skin);
             foreach (var m in _sleeves) m.color = sleeve;
             foreach (var m in _skins) m.color = skin;
@@ -114,12 +117,11 @@ namespace FootRace
             _swinger = Arm("arm_fist", false);
             _holdLeft = Arm("arm_open", false);
             _holdRight = Arm("arm_open", true);
-            _clubHeld = new HeldGun(GunCatalog.Smacker);
             _clubArm = Arm("arm_bare", false);
             _clubAt = new GameObject("Club").transform;
             _clubAt.SetParent(_lens, false);
             Hand("hand_club").SetParent(_clubAt, false);
-            _club = new GunModel(Library, GunCatalog.Smacker, _clubAt, true);
+            TakeClub(_wields);
             _clubAt.gameObject.SetActive(false);
             for (int i = 0; i < Cases; i++)
             {
@@ -128,6 +130,13 @@ namespace FootRace
                 body.gameObject.SetActive(false);
                 _cases[i].Body = body.transform;
             }
+        }
+
+        private void TakeClub(Club club)
+        {
+            if (_club != null) Destroy(_club.Root.gameObject);
+            _clubHeld = new HeldGun(club.Gun);
+            _club = new GunModel(Library, club.Gun, _clubAt, true);
         }
 
         /// <summary>A whole arm, held by the camera rather than the gun. They're made as left arms, and turned over for the right.</summary>

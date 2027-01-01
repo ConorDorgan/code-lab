@@ -59,11 +59,11 @@ namespace FootRace
             _arms = new WeaponArms(Animator);
             foreach (var w in WeaponCatalog.All) Hang(w, w.Id == "bow" ? Bone("Hand.L") : _right);
             _bow = new BowModel(_weapons["bow"].Model, Library);
-            _club = new ClubInHand(Animator, Library);
             Animator.Play("Idle", 0, 0);
             Animator.SetLayerWeight(Arms, 0);
             Animator.Update(0);
             _renderers = Animator.GetComponentsInChildren<Renderer>(true);
+            _club = new ClubInHand(Animator, Library, Comfort.Style); // not one of those, as it can be swapped
             _item = new ItemInHand(Library, Animator, _right, transform, Color.white);
             foreach (var item in ItemCatalog.All.Where(i => !_weapons.ContainsKey(i.Id))) _item.Prepare(item.Id);
         }
@@ -99,6 +99,7 @@ namespace FootRace
             _race = race;
             _swings = race.You.Swings;
             _club.End();
+            _club.Take(Comfort.Style);
             _weapon = null;
             _raised = _shooting = 0;
         }
@@ -111,7 +112,7 @@ namespace FootRace
             _shooting = _arms.Shoot(w);
         }
 
-        /// <summary>The chicken hit someone.</summary>
+        /// <summary>The swing hit someone.</summary>
         public void Smacked() => _club.Whip();
 
         public void Draw(float dt)
@@ -147,6 +148,7 @@ namespace FootRace
             string held = _race.Hands.InHand?.Item.Id;
             _item.Show(swings || you.Gone || held == null || _weapons.ContainsKey(held) ? null : held);
             foreach (var r in _renderers) r.enabled = !_race.Aim.Scoped;
+            foreach (var r in _club.Parts) r.enabled = !_race.Aim.Scoped;
         }
 
         /// <summary>For seeing through their eyes, where GunView holds everything instead.</summary>

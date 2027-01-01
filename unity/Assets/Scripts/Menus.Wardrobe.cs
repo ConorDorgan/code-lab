@@ -32,6 +32,7 @@ namespace FootRace
             (StylePart.Hair, new[] { ("Colour", StylePart.HairColour) }, "Look Close"),
             (StylePart.Hat, new (string, StylePart)[0], "Look Hat"),
             (StylePart.Extra, new[] { ("Beard", StylePart.HairColour) }, "Look Close"),
+            (StylePart.Melee, new (string, StylePart)[0], "Look Melee"),
         };
 
         private readonly List<LookTile> _tiles = new List<LookTile>();
@@ -88,6 +89,7 @@ namespace FootRace
             }
             LookGrid.anchoredPosition = new Vector2(LookGrid.anchoredPosition.x, 0);
             Stage.Show(shot);
+            Stage.Armed = pieces == StylePart.Melee;
             Stage.Wear(OnShow);
             WireWardrobe();
             ShowWorn();
@@ -99,7 +101,11 @@ namespace FootRace
             var tile = Instantiate(original, where);
             string piece = Style.All(part)[which].Piece;
             tile.Set(part, which, piece == null ? null : LookPictures.FirstOrDefault(p => p.name == piece));
-            tile.Button.onClick.AddListener(() => Wear(Comfort.Style.With(part, which)));
+            tile.Button.onClick.AddListener(() =>
+            {
+                Wear(Comfort.Style.With(part, which));
+                if (part == StylePart.Melee) Stage.Swing();
+            });
             return tile;
         }
 

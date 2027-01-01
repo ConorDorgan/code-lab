@@ -141,6 +141,7 @@ namespace FootRace
             if (left == WardrobeScreen)
             {
                 Stage.Turn = 0;
+                Stage.Armed = false;
                 Stage.Wear(Comfort.Style);
             }
             Shown();

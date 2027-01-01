@@ -129,7 +129,7 @@ namespace FootRace
             foreach (var item in Arena.Items) _items.Add((item, null, null, false));
             _hill = Arena.Mode is Hill ? Ring(Arena.Map) : null;
             var shirt = FighterView.ShirtOf(Arena.You, true);
-            Gun.Wear(shirt, Dresser.Hands(Comfort.Style, shirt));
+            Gun.Wear(shirt, Dresser.Hands(Comfort.Style, shirt), Club.Of(Comfort.Style));
             Arena.Killed += Fell;
             Arena.Wounded += Hurt;
             Arena.Ended += () => { _over = 0; Sounds.Play("finish"); };
@@ -244,7 +244,7 @@ namespace FootRace
         private void Hurt(GunHit hit, Fighter by, Fighter to, float health)
         {
             bool smack = hit.Gun == GunCatalog.Smacker;
-            if (smack) Sounds.PlayAt("smack_squeak", CourseView.ToUnity(hit.At), SqueakHeard);
+            if (smack) Sounds.PlayAt(Club.Of(FighterView.StyleOf(by, by == Arena.You)).Hit, CourseView.ToUnity(hit.At), SqueakHeard);
             if (by != Arena.You || to == by) return;
             if (!smack) { Sounds.Play("arrow_hit", hit.Head ? 0.8f : 0.45f); return; }
             Gun.Smacked();

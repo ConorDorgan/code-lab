@@ -198,6 +198,7 @@ namespace FootRace
             Sounds.ClearRaceAudio();
             Shake.Clear();
             Race = new Race(course, setup.Stats(upgrades), _show, seed, setup.Rules(), net);
+            Race.Club = Club.Of(Comfort.Style);
             _finished = false;
             _left = 0;
             View.Show(course, Race.Run, Race.Dogs);
@@ -207,7 +208,7 @@ namespace FootRace
             _things.Ready();
             Hands.Follow(Race, Runner.Hands);
             Arena.Gun.Hide();
-            Arena.Gun.Wear(Runner.Shirt, Runner.Hands);
+            Arena.Gun.Wear(Runner.Shirt, Runner.Hands, Race.Club);
             Hud.Begin(section, Match);
             Draw(1, 0);
         }

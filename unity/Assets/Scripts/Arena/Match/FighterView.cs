@@ -55,6 +55,7 @@ namespace FootRace
             Gun = _body.gameObject.AddComponent<GunInHand>();
             Gun.Animator = animator;
             Gun.Library = library;
+            Gun.Style = StyleOf(fighter, isYou);
 
             _bubble = library.Shape(PrimitiveType.Sphere, library.Faint, ModelLibrary.Colour("#7fe3ff", 0.2f), parent, Vector3.zero, new Vector3(1.35f, 1.95f, 1.35f));
             _bubble.gameObject.SetActive(false);
