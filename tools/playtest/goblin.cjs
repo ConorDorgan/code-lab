@@ -14,7 +14,7 @@ const fails = [], ok = (what, good, detail = '') => { console.log(good ? 'ok  ' 
       // Runs across a big empty island until he turns up.
       meet(seed = 1, side = null) {
         for (;; seed++) {
-          editor.run(['meadow_mile'], { storm: false, seed, race: 1 });
+          editor.run(['dog_park'], { storm: false, seed, race: 1 });
           editor.stage.renderer.setAnimationLoop(null);
           const g = T.g = editor.play, island = g.platforms.filter(q => R.isIsland(q)).sort((a, b) => b.l - a.l)[0];
           Object.assign(T, { island, sounds: {}, notes: [], hits: [] });

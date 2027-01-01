@@ -1,6 +1,6 @@
 // Checks the storm and every random event in the real playtest, and takes a picture of each. Writes them to OUT.
 const { open } = require('./lib.cjs');
-const OUT = (process.env.OUT || require('os').tmpdir()) + '/', IDS = ['meadow_mile', 'giant_steps', 'canyon_run', 'grand_finale'];
+const OUT = (process.env.OUT || require('os').tmpdir()) + '/', IDS = ['clockwork', 'skyscraper', 'crystal_cavern', 'grand_finale'];
 const fails = [], ok = (what, good, detail = '') => { console.log(good ? 'ok  ' : 'FAIL', what, detail); if (!good) fails.push(what); };
 
 (async () => {

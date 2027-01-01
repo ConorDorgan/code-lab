@@ -25,6 +25,9 @@ namespace FootRace.Tests
     public sealed class CourseBot
     {
         public static readonly List<SectionDef> Library = SectionText.Parse(File.ReadAllText("sections.txt"));
+        /// <summary>Somewhere gentle that isn't in the game.</summary>
+        public static readonly SectionDef Practice = SectionText.Parse(File.ReadAllText("practice.txt"))[0];
+        public static SectionDef Find(string course) => course == Practice.Id ? Practice : Library.First(s => s.Id == course);
         private static readonly Dictionary<string, List<Spot>> Routes = JsonSerializer.Deserialize<Dictionary<string, List<Spot>>>(File.ReadAllText("routes.json"));
 
         public readonly Race Race;
@@ -125,8 +128,10 @@ namespace FootRace.Tests
             {
                 double nx = you.X + m.Velocity.X * 0.05, nz = you.Z + m.Velocity.Z * 0.05;
                 bool step = !next.wall && next.y - on.Y > 0.3 && Math.Sqrt(Math.Pow(tx - you.X, 2) + Math.Pow(tz - you.Z, 2)) < 2.8;
-                jump |= Math.Abs(nx - on.X) > on.Width / 2 || Math.Abs(nz - on.Z) > on.Length / 2 || step;
-                if (SwingAhead(on))
+                // Where the next one is right up against this one, it walks on.
+                bool joined = !next.wall && next.z0 - now.z1 < 0.5 && next.y - on.Y < 0.25 && you.Z > now.z0 && Math.Abs(nx - on.X) < on.Width / 2;
+                jump |= !joined && (Math.Abs(nx - on.X) > on.Width / 2 || Math.Abs(nz - on.Z) > on.Length / 2) || step;
+                if (SwingAhead(on) || !next.wall && !joined && SwingAtLanding(on, to, now.z1))
                 {
                     stick = Vector2.Zero;
                     jump = false;
@@ -151,6 +156,26 @@ namespace FootRace.Tests
                 jump = false;
             }
             return new Orders { Move = stick, Jump = jump, JumpHeld = true, Dive = dive };
+        }
+
+        /// <summary>Whether to wait near the edge, because jumping now would mean being hit before there's time to stop on the other side.</summary>
+        private bool SwingAtLanding(Block on, Block to, double edge)
+        {
+            double left = edge - Race.You.Z;
+            if (to.Kind != PlatformKind.Hammer || on.Kind == PlatformKind.Crumbling || left < 0.5 || left > 2) return false;
+            double size = Hazards.HammerScale(to.Plan.Width), reach = size + 0.6, rise = to.Y - on.Y, up = Race.You.Motor.Stats.JumpVelocity;
+            double air = (up + Math.Sqrt(Math.Max(0, up * up - 2 * CharacterStats.Gravity * rise))) / CharacterStats.Gravity, speed = Race.You.Motor.Stats.MoveSpeed;
+            double lands = edge + air * speed;
+            if (lands < to.Z - reach - 1) return false; // room to stop and look
+            for (double t = 0, z = Race.You.Z; z < to.Z + reach; t += 0.03)
+            {
+                z += 0.03 * Math.Min(speed, Race.You.Motor.Velocity.Z + 60 * t);
+                double flying = Math.Max(0, t - left / speed), y = flying > air ? to.Y : on.Y + up * flying - CharacterStats.Gravity / 2 * flying * flying;
+                var head = Hazards.HammerHead(Race.Run.Time + t, to.Phase, to.Plan.Width);
+                double dx = head.X, dy = y + 0.75 - to.Y - head.Y, dz = z - to.Z;
+                if (Math.Sqrt(dx * dx + dy * dy + dz * dz) < reach) return true;
+            }
+            return false;
         }
 
         /// <summary>Whether to wait just short of this platform's hammer, because running on would mean being hit.</summary>

@@ -8,7 +8,7 @@ namespace FootRace.Online.Tests
 {
     public class MessageTests
     {
-        private static MatchSetup Setup() => new MatchSetup { Courses = { "a", "b" }, RandomOrder = true, Changes = { new MatchSetup.Change { Id = "speed", Value = 150 } } };
+        private static MatchSetup Setup() => new MatchSetup { Courses = { "a", "b" }, Changes = { new MatchSetup.Change { Id = "speed", Value = 150 } } };
 
         private static IEnumerable<Message> One()
         {

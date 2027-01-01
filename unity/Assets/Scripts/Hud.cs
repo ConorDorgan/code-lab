@@ -21,9 +21,6 @@ namespace FootRace
         public CanvasGroup Intro;
         public RectTransform IntroMove;
         public TMP_Text IntroName, IntroPlace;
-        public UnityEngine.UI.Image[] IntroStars = new UnityEngine.UI.Image[0];
-        public Color[] Difficulties = new Color[0];
-        public Color StarOff;
 
         [Header("Progress")]
         public RectTransform Track;
@@ -106,8 +103,6 @@ namespace FootRace
             Place.text = number == 0 ? "" : $"{number}/{count}";
             Place.transform.parent.gameObject.SetActive(number > 0);
             IntroPlace.text = number == 0 ? "Trying it out" : number == count && count > 1 ? "Last course" : $"Course {number} of {count}";
-            int hard = Mathf.Clamp(course.Difficulty, 1, 3);
-            for (int i = 0; i < IntroStars.Length; i++) IntroStars[i].color = i < hard ? Difficulties[hard - 1] : StarOff;
             _introAge = 0;
             Clear();
         }

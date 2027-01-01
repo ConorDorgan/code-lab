@@ -38,6 +38,8 @@ namespace FootRace.Core
         public string Id;
         public string Name;
         public int Difficulty = 1; // 1 easy, 2 medium, 3 hard
+        public float Rating = 1;   // how often a runner is knocked off it, as measured. Matches go from the lowest up, and nobody is shown it.
+        public bool Cave;          // rock and crystals rather than grass and trees
         public List<Piece> Pieces = new List<Piece>();
         public List<Decor> Decor = new List<Decor>();
         public Vector3 Exit;
@@ -52,6 +54,7 @@ namespace FootRace.Core
         public bool HasItem;
         public bool IsCheckpoint; // respawn here once touched, if it's further along than the last one
         public string SectionId;
+        public bool Cave; // looks only
     }
 
     public sealed class Course
@@ -254,7 +257,7 @@ namespace FootRace.Core
         private static void Layout(Course course)
         {
             var origin = Vector3.Zero;
-            AddCheckpoint(course, origin - new Vector3(0, 0, CheckpointLength), "start");
+            AddCheckpoint(course, origin - new Vector3(0, 0, CheckpointLength), "start", course.Sections.Count > 0 && course.Sections[0].Cave);
             foreach (var section in course.Sections)
             {
                 foreach (var p in section.Pieces)
@@ -267,21 +270,22 @@ namespace FootRace.Core
                         Kind = p.Kind,
                         HasItem = p.HasItem,
                         IsCheckpoint = p.Kind == PlatformKind.Solid && p.Width * p.Length >= IslandArea,
-                        SectionId = section.Id
+                        SectionId = section.Id,
+                        Cave = section.Cave
                     });
                 foreach (var d in section.Decor)
                     course.Decor.Add(new Decor { Model = d.Model, Position = origin + d.Position, Turn = d.Turn, Scale = d.Scale });
-                AddCheckpoint(course, origin + section.Exit, section.Id);
+                AddCheckpoint(course, origin + section.Exit, section.Id, section.Cave);
                 origin += section.Exit + new Vector3(0, 0, CheckpointLength);
             }
         }
 
-        private static void AddCheckpoint(Course course, Vector3 edge, string sectionId)
+        private static void AddCheckpoint(Course course, Vector3 edge, string sectionId, bool cave)
         {
             var c = CheckpointAt(edge);
             course.Platforms.Add(new PlacedPlatform
             {
-                Top = c.Top, Width = c.Width, Length = c.Length, IsCheckpoint = true, SectionId = sectionId
+                Top = c.Top, Width = c.Width, Length = c.Length, IsCheckpoint = true, SectionId = sectionId, Cave = cave
             });
         }
     }

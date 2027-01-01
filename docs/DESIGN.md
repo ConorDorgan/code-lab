@@ -55,7 +55,7 @@ The idea is a rigging crew's kit made of toy plastic: bolted signboards, hazard 
 ## Assumed, not yet confirmed
 
 - Upgrades stack during a match and reset for the next one.
-- Courses are 4 handmade sections shuffled together, harder as the match goes on. They're made in the [map editor](../editor/README.md).
+- Courses are 4 handmade sections shuffled together, harder as the match goes on. In Unity each course is one section, played from the lowest hidden rating to the highest. They're made in the [map editor](../editor/README.md).
 - Every section can be finished with no upgrades.
 - Every big grass island is a checkpoint. Falling respawns you at the last one you reached after about 2.5 seconds.
 - You can't be shoved for 1.5 seconds after a hit or 2 seconds after respawning.

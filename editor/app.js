@@ -15,7 +15,8 @@ import { Sounds } from './sound.js';
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const KIND_NAMES = { solid: 'Grass', crumbling: 'Crumbling', sliding: 'Sliding', hammer: 'Hammer', fan: 'Fan', wall: 'Wall run', dogs: 'Dogs' };
-const DECOR_NAMES = { tree_round: 'Round tree', tree_pine: 'Pine tree', rocks: 'Rocks', cloud: 'Cloud', checkpoint_flag: 'Flag' };
+const DECOR_NAMES = { tree_round: 'Round tree', tree_pine: 'Pine tree', rocks: 'Rocks', cloud: 'Cloud', checkpoint_flag: 'Flag',
+  crystals: 'Crystals', crystal_pink: 'Pink crystals', mushroom: 'Big mushroom', mushrooms: 'Mushrooms', stalagmite: 'Stalagmites', lantern: 'Lantern', mine_cart: 'Mine cart', bones: 'Bones' };
 const SIZES = { solid: [36, 30], crumbling: [8, 8], sliding: [12, 10], hammer: [20, 24], fan: [18, 34], wall: [1, 16], dogs: [30, 40] };
 const WALL_HEIGHT = 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -612,7 +613,7 @@ function backdrop(on) {
   backdropOn = on;
   if (on) {
     kept = map;
-    map = shipped.find(m => m.id === 'canyon_run') || shipped[0];
+    map = shipped.find(m => m.id === 'clockwork') || shipped[0];
     rebuild();
     const p = map.pieces.find(q => q.kind === 'solid') || map.pieces[0];
     orbit.target.set(p.x, p.y + 2, p.z);
@@ -752,7 +753,7 @@ async function start(kept) {
   stage.resize();
   stage.clouds();
   new ResizeObserver(() => stage.resize()).observe(canvas.parentElement);
-  open(maps.find(m => m.id === kept?.id) || maps.find(m => m.id === 'canyon_run') || maps[0]);
+  open(maps.find(m => m.id === kept?.id) || maps.find(m => m.id === 'clockwork') || maps[0]);
   $('loading').remove();
   document.body.classList.add('ready');
   lobby.loaded();

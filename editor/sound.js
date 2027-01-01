@@ -1,12 +1,12 @@
 // Plays the sounds. Everything is decoded once and played through one audio context, because on an iPhone starting an <audio>
 // element holds up drawing, and its volume can't be changed.
 export const SOUNDS = [
-  'air_horn', 'air_jump', 'arrow_hit', 'balloon_pop', 'balloon_up', 'banana_slip', 'belly_slide', 'bow_shoot', 'checkpoint',
+  'air_horn', 'air_jump', 'arrow_hit', 'balloon_pop', 'balloon_up', 'banana_slip', 'belly_slide', 'bow_draw', 'bow_shoot', 'checkpoint',
   'countdown', 'dive', 'dog_bark', 'dog_bite', 'drink', 'empty_click', 'fall', 'finish', 'footstep_1', 'footstep_2', 'freeze',
   'go', 'goblin_angry', 'goblin_appear', 'goblin_laugh', 'goblin_laugh_2', 'goblin_laugh_3', 'goblin_squeal', 'goblin_trip',
   'hammer_swing', 'heal', 'hurt', 'jump', 'land', 'ledge_grab', 'lightning_strike', 'meteor_fall', 'meteor_hit', 'pickup',
   'pistol_shot', 'platform_crumble', 'respawn', 'rope_pull', 'shield_break', 'shield_up', 'shove_hit', 'shove_whoosh', 'smoke',
-  'sniper_shot', 'spear_hit', 'spear_throw', 'stumble', 'swap', 'thunder', 'upgrade_hover', 'upgrade_pick', 'wind',
+  'sniper_shot', 'spear_hit', 'spear_throw', 'spear_wind', 'stumble', 'swap', 'thunder', 'upgrade_hover', 'upgrade_pick', 'wind',
 ];
 
 const LATE = 0.25; // seconds: a sound that wasn't ready in time is dropped

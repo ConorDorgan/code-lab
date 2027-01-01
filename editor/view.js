@@ -29,9 +29,10 @@ const NAMES = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', '
   'cloud', 'start_arch', 'finish_arch', 'runner'];
 // The game still works without these.
 const OPTIONAL = ['dog', 'kennel', 'banana', 'freeze_ray', 'swapper', 'energy_drink', 'giant_fist', 'first_aid_kit', 'shield_bubble', 'smoke_bomb', 'balloons',
-  'air_horn', 'pistol', 'sniper', 'rope_spear', 'storm_cloud', 'lightning_bolt', 'meteor', 'goblin'];
+  'air_horn', 'pistol', 'sniper', 'rope_spear', 'storm_cloud', 'lightning_bolt', 'meteor', 'goblin',
+  'crystals', 'crystal_pink', 'mushroom', 'mushrooms', 'stalagmite', 'lantern', 'mine_cart', 'bones'];
 // Drawn as one mesh each on phones, because nothing changes the colour of their parts or hides one.
-const JOINED = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks', 'cloud', 'start_arch', 'finish_arch', 'dog', 'goblin', 'storm_cloud'];
+const JOINED = ['hammer', 'hammer_frame', 'fan_body', 'fan_blades', 'item_box', 'checkpoint_flag', 'tree_round', 'tree_pine', 'rocks', 'cloud', 'start_arch', 'finish_arch', 'dog', 'goblin', 'storm_cloud', 'crystals', 'crystal_pink', 'mushroom', 'mushrooms', 'stalagmite', 'lantern', 'mine_cart', 'bones'];
 const CELLS = { cloud: 20, storm_cloud: 40 }; // how much detail phones keep, where it isn't the usual
 const models = {};
 

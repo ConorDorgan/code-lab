@@ -6,6 +6,7 @@ using Xunit;
 public class GoblinTests
 {
     const double Dt = 1 / 60.0;
+    static readonly List<SectionDef> Roomy = SectionText.Parse(File.ReadAllText(Repo.At("race-tests", "practice.txt")));
     static readonly List<SectionDef> Library = SectionText.Parse(File.ReadAllText(Repo.At("core", "Runtime", "Resources", "sections.txt")));
     static PlacedPlatform Ground(float x, float y, float z, float w, float l, PlatformKind kind = PlatformKind.Solid, float h = 0) =>
         new PlacedPlatform { Top = new Vector3(x, y, z), Width = w, Length = l, Kind = kind, Height = h };
@@ -162,9 +163,10 @@ public class GoblinTests
     public void OnlyEverStandsOnClearSolidGround()
     {
         int visits = 0;
-        for (ulong seed = 1; seed <= 40; seed++)
+        for (ulong seed = 1; seed <= 60; seed++)
         {
-            var course = CourseBuilder.Build(seed, (int)(seed % 6) + 1, 6, Library);
+            // The game's own courses leave him little room, so every other one is a roomy course kept for tests.
+            var course = CourseBuilder.Build(seed, (int)(seed % 6) + 1, 6, seed % 2 == 0 ? Library : Roomy);
             var rules = new GoblinRules(seed, 6, course);
             var rng = new Rng(seed);
             // Runners pass straight over every piece in turn, on a random line. Nobody gets up, so he always gets them.

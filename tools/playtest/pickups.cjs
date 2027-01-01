@@ -5,7 +5,7 @@ const OUT = (process.env.OUT || require('os').tmpdir()) + '/';
 (async () => {
   const { b, p } = await open();
   await p.selectOption('#stats', 'late'); // has Big Pockets
-  await p.click('.map >> text="Wall Street"');
+  await p.click('.map >> text="Dog Park"');
   await p.click('#play');
   await p.evaluate(() => {
     const g = window.g = editor.play;

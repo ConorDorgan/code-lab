@@ -13,7 +13,7 @@ namespace FootRace
     /// </summary>
     public sealed class Race
     {
-        private const double BoxReach = 1;
+        private const double BoxReach = 1.6;
 
         public readonly Course Course;
         public readonly CourseRun Run;

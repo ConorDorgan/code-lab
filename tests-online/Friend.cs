@@ -10,7 +10,7 @@ namespace FootRace.Online.Tests
     /// <summary>One player's whole game, without the pictures: the room, the match and the race on their own computer.</summary>
     public sealed class Friend
     {
-        public static readonly IReadOnlyList<SectionDef> Library = SectionText.Parse(File.ReadAllText(Find()));
+        public static readonly IReadOnlyList<SectionDef> Library = SectionText.Parse(File.ReadAllText(Find("core/Runtime/Resources/sections.txt")) + "\n" + File.ReadAllText(Find("race-tests/practice.txt")));
 
         public readonly PretendNet.Wire Wire;
         public readonly Room Room;
@@ -47,7 +47,7 @@ namespace FootRace.Online.Tests
         {
             _net = net;
             Wire = net.NewWire();
-            Setup = new MatchSetup { Courses = { "meadow_mile" } };
+            Setup = new MatchSetup { Courses = { "practice" } };
             Setup[MatchSetup.Dials.First(d => d.Id == "dogs")] = 0;
             Room = new Room(Wire, () => net.Now, () => Setup, build, new Random(GetHashCode()).Next);
             Room.Started += start =>
@@ -94,7 +94,7 @@ namespace FootRace.Online.Tests
             Match.FinishedHere(Race.Clock);
         }
 
-        private static string Find([CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here), "..", "core", "Runtime", "Resources", "sections.txt");
+        private static string Find(string file, [CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here), "..", file);
     }
 
     /// <summary>A room of friends sharing one pretend network.</summary>

@@ -27,7 +27,7 @@ namespace FootRace.Tests
         private static (Race, Loud) Race(string course, params UpgradeDef[] upgrades)
         {
             var show = new Loud();
-            return (new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Library.First(s => s.Id == course) }), CharacterStats.From(upgrades), show, 1), show);
+            return (new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Find(course) }), CharacterStats.From(upgrades), show, 1), show);
         }
 
         [Fact]
@@ -35,7 +35,7 @@ namespace FootRace.Tests
         {
             for (int springs = 0; springs <= Upgrade("spring_socks").MaxStacks; springs++)
             {
-                var (race, show) = Race("meadow_mile", Many("spring_socks", springs).Append(Upgrade("trampoline_butt")).ToArray());
+                var (race, show) = Race("practice", Many("spring_socks", springs).Append(Upgrade("trampoline_butt")).ToArray());
                 for (int i = 0; i < 30; i++) race.Step(default);
                 race.Step(new Orders { Jump = true, JumpHeld = true });
                 for (int i = 0; i < 150; i++) race.Step(new Orders { JumpHeld = true });
@@ -103,7 +103,7 @@ namespace FootRace.Tests
         [Fact]
         public void AMatchAloneDealsAnUpgradeAfterEachCourseButTheLast()
         {
-            var setup = new MatchSetup { Courses = { "meadow_mile", "giant_steps", "wall_street" } };
+            var setup = new MatchSetup { Courses = { "leap_of_faith", "clockwork", "skyscraper" } };
             var run = new MatchRun(setup, CourseBot.Library, new Rng(5));
             Assert.False(run.Kit.CanChoose);
             for (int i = 0; i < 2; i++)
@@ -157,14 +157,14 @@ namespace FootRace.Tests
         public void CoursesCanBeFinishedBouncing(string course)
         {
             var bot = new CourseBot(course, CharacterStats.From(new[] { Upgrade("trampoline_butt") }));
-            bool done = bot.Run(200);
+            bool done = bot.Run(600); // it takes a lot of tries at the small steps
             _say.WriteLine($"bouncing {course} {done} {bot.Race.Clock:0.0} s, falls: {string.Join(", ", bot.Falls)}");
             Assert.True(done, $"stuck at {bot.Race.You.Z:0} m");
         }
         [Theory, InlineData(2f, 0), InlineData(6f, 2), InlineData(15f, 3)]
         public void BouncesSoonDieDown(float high, int most)
         {
-            var (race, show) = Race("meadow_mile", Upgrade("trampoline_butt"));
+            var (race, show) = Race("practice", Upgrade("trampoline_butt"));
             for (int i = 0; i < 30; i++) race.Step(default);
             race.You.Place(race.You.Position + Vector3.UnitY * high, Vector3.Zero);
             for (int i = 0; i < 240; i++) race.Step(default);

@@ -20,15 +20,15 @@ namespace FootRace.Online.Tests
         public void AWholeMatchStaysInStep()
         {
             var party = new Party(8, n => { n.Lost = 0.1; n.Jitter = 0.1; });
-            party.Host.Setup.RandomOrder = true;
+            // whichever order they were picked in, everyone plays them from the easiest up
             party.Host.Setup[MatchSetup.Dials.First(d => d.Id == "speed")] = 150;
             party.Host.Setup[MatchSetup.Dials.First(d => d.Id == "view")] = (float)ViewRule.First;
-            party.Begin("meadow_mile", "giant_steps", "wall_street");
+            party.Begin("leap_of_faith", "practice", "skyscraper");
             Assert.All(party.Friends, f => Assert.Equal(ViewRule.First, f.Match.Setup.View)); // everyone looks the host's way
             for (int race = 0; race < 3; race++)
             {
                 Assert.True(party.Until(() => party.Friends.All(f => f.Goes == race + 1 && f.Match.Now == OnlineMatch.Phase.Racing && f.Race.StartsIn <= 0), 30));
-                Assert.Single(party.Friends.Select(f => f.Match.Course.Id).Distinct());
+                Assert.All(party.Friends, f => Assert.Equal(new[] { "practice", "skyscraper", "leap_of_faith" }[race], f.Match.Course.Id));
                 Assert.All(party.Friends, f => Assert.True(f.Race.You.Motor.Stats.MoveSpeed > CharacterStats.From(Array.Empty<UpgradeDef>()).MoveSpeed * 1.4f));
                 foreach (var f in party.Friends) { Finish(f); party.Run(0.4); }
                 Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now != OnlineMatch.Phase.Racing), 5));
@@ -41,7 +41,7 @@ namespace FootRace.Online.Tests
             Assert.All(party.Friends, f => Assert.Equal(LobbyStatus.Waiting, f.Room.Status)); // ready for another
 
             foreach (var f in party.Friends) f.Goes = 0;
-            party.Begin("meadow_mile");
+            party.Begin("practice");
             Assert.All(party.Friends, f => Assert.Equal((0, OnlineMatch.Phase.Racing), (f.Match.Race, f.Match.Now)));
         }
 
@@ -77,7 +77,7 @@ namespace FootRace.Online.Tests
         [Fact]
         public void StragglersAreStoppedAndGetNothing()
         {
-            var party = new Party(3).Begin("meadow_mile", "giant_steps").Racing();
+            var party = new Party(3).Begin("practice", "skyscraper").Racing();
             Finish(party.Friends[1]);
             party.Run(1);
             Assert.InRange(party.Host.Match.TimeLeft.Value, 43, 45);
@@ -98,7 +98,7 @@ namespace FootRace.Online.Tests
         {
             var party = new Party(6, n => { n.Lost = 0.15; n.Jitter = 0.15; });
             foreach (var f in party.Friends) f.Picks = _ => null;
-            party.Begin("meadow_mile", "giant_steps", "wall_street");
+            party.Begin("practice", "skyscraper", "leap_of_faith");
             for (int race = 0; race < 2; race++)
             {
                 party.Racing();
@@ -124,7 +124,7 @@ namespace FootRace.Online.Tests
         [Fact]
         public void WhoeverDoesNotPickGetsOneAtRandom()
         {
-            var party = new Party(3).Begin("meadow_mile", "giant_steps").Racing();
+            var party = new Party(3).Begin("practice", "skyscraper").Racing();
             party.Friends[1].Picks = _ => null;
             party.Friends[2].Picks = _ => 9; // no such upgrade
             foreach (var f in party.Friends) Finish(f);
@@ -139,7 +139,7 @@ namespace FootRace.Online.Tests
         [Fact]
         public void NobodyWaitsForSomeoneWhoLeftWithoutPicking()
         {
-            var party = new Party(3).Begin("meadow_mile", "giant_steps").Racing();
+            var party = new Party(3).Begin("practice", "skyscraper").Racing();
             var gone = party.Friends[2];
             gone.Picks = _ => null;
             foreach (var f in party.Friends) Finish(f);
@@ -156,7 +156,7 @@ namespace FootRace.Online.Tests
         {
             var party = new Party(2);
             party.Host.Setup[MatchSetup.Dials.First(d => d.Id == "upgrades")] = 0;
-            party.Begin("meadow_mile", "giant_steps").Racing();
+            party.Begin("practice", "skyscraper").Racing();
             foreach (var f in party.Friends) Finish(f);
             Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Results), 5));
             Assert.All(party.Friends, f => Assert.False(f.Match.Picking));
@@ -199,7 +199,7 @@ namespace FootRace.Online.Tests
             Assert.All(party.Friends, f => Assert.Equal(3, f.Match.Present.Count()));
 
             party.Run(1);
-            party.Host.Setup.Courses.Add("giant_steps");
+            party.Host.Setup.Courses.Add("skyscraper");
             foreach (var f in party.Friends) f.Goes = 0;
             party.Begin();
             foreach (var f in party.Friends) Finish(f);
@@ -217,7 +217,7 @@ namespace FootRace.Online.Tests
         [Fact]
         public void AnAnswerForTheLastCourseIsIgnored()
         {
-            var party = new Party(2).Begin("meadow_mile", "giant_steps");
+            var party = new Party(2).Begin("practice", "skyscraper");
             var f = party.Friends[1];
             foreach (var x in party.Friends) Finish(x);
             Assert.True(party.Until(() => party.Friends.All(x => x.Match.Race == 1 && x.Match.Now == OnlineMatch.Phase.Racing), 25));

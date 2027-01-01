@@ -25,7 +25,7 @@ const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(ok ? 'o
   }, [id, away, off]);
 
   const part = process.argv[2]; // guns, rope or mouse, or nothing for all three
-  await p.click('.map >> text="Wall Street"');
+  await p.click('.map >> text="Dog Park"');
   await p.click('#play');
   check('the mouse is captured', await until(() => document.pointerLockElement && !editor.play.paused));
   if (!part || part === 'guns') {

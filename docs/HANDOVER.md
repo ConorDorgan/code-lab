@@ -9,7 +9,7 @@ For the Claude session that carries on from the browser version. Read this, then
   It is the reference for how everything should look, feel and behave: when unsure, copy what `editor/` does.
 - The rules in `core/Runtime` are plain C# and tested with `dotnet test tests`. Use them as they are; don't rewrite them in Unity scripts.
 - The Unity project is in `unity/` (Unity 6000.7.1f1, URP), on branch `unity`. `core` compiles there without errors.
-- `Assets/Scenes/Courses.unity` plays all 15 courses from `sections.txt`, picked in Match Setup, with checkpoints, falling, health, hammers, fans,
+- `Assets/Scenes/Courses.unity` plays all 16 courses from `sections.txt`, picked in Match Setup, with checkpoints, falling, health, hammers, fans,
   sliding and crumbling platforms, wall running, dogs, pick-ups, weapons, sounds and a finish. A map changed or added in the editor shows up by itself, as long as every
   platform size has a model. Rebuild the scene with **Rigger Run > Rebuild Courses Scene** (`Assets/Scripts/Editor/CoursesScene.cs`,
   `HudBuilder.cs` and `MenuBuilder.cs`) rather than editing it by hand. Do that after adding models too, since it fills in `Assets/Settings/ModelLibrary.asset`.
@@ -17,14 +17,22 @@ For the Claude session that carries on from the browser version. Read this, then
   `Race` (`play.js`), `DogYard` (`dogs.js`), `Pickups`, `Shots` (`weapons.js`), `Aim` and `Dummy` (`opponents.js`). They use the
   browser's own box collisions, not a CharacterController. How runners move is new, though: see Movement below. The scripts
   outside that folder only draw and play sounds: `Race` tells them what happened through `Show`. Keep it that way: a host can then run the same code.
-- The owner wants game setup and menus to work like Super Battle Golf's. Host game opens **Match Setup**: a Courses tab (drag between two lists, order,
-  random order) and a Rules tab (sliders, and pick-up chances for first and last place). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
+- The owner wants game setup and menus to work like Super Battle Golf's. Host game opens **Match Setup**: a Courses tab (drag between two lists,
+  or a random pick) and a Rules tab (sliders, and pick-up chances for first and last place). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
   them, both without Unity so a host can send them to everyone. To add a rule, add a `Dial` there and use it in `Stats()` or `Rules()`.
 - The menus and HUD are uGUI, laid out by code when the scene is rebuilt: `Editor/UiKit.cs` has the pieces (boards, buttons, key caps, sliders, lists),
   `Editor/HudBuilder.cs` the race and `Editor/MenuBuilder.cs` the screens. `Menus*.cs` and `Hud.cs` make them work. Change the look in the first three only.
   The shapes and icons are drawn by `art/scripts/ui.py`, and the look is described in DESIGN.md.
 - `Editor/StageBuilder.cs` sets the 3D scene behind the title and other menus. It has its own camera, and the race's camera is off while it's showing.
 - The course pictures in Match Setup come from **Rigger Run > Take Course Pictures (While Playing)**. Take them again after changing a course, then rebuild the scene.
+- **Maps are meant to be hard, late upgrades or not** (the owner's wish): a decent runner should be knocked off several times in each. `tools/maps.py` draws them all. Eleven are cave maps
+  (`theme cave`: `rock_` and `den_` platforms, crystals, mushrooms and so on), and five older ones are on grass. What's hard whatever you can do is hammers close together, landing from a
+  wall run on something that moves or falls, and small crumbling steps. Long gaps, fans and dogs soon stop mattering. Each still has to be finishable with no upgrades.
+- **Every map has a hidden `rating`**, how often runners are knocked off it, measured by `tools/playtest/rate.mjs` and kept in `RATING` in `maps.py`. Matches always play the chosen maps from the
+  lowest up (`MatchSetup.InOrder`), alone and online. It's never shown, so the setup screen lists maps by name and has no stars. Measure again after changing a map.
+- **Pick-up boxes go where runners land anyway**: a small step in the middle of the way, not up on a hill. `tools/playtest/boxes.mjs` says how many a runner meets without trying. Zigzags get
+  cut short, so a box on one is missed. `Race.BoxReach` is 1.6 m.
+- `MatchSetup.MapsNow`: raise it when the maps change so much that saved setups should start from the usual ones again. The rules stay.
 - The friends screens only know `ILobby` (`Race/Lobby.cs`). With `Menus.Lobby` not set, Play online is greyed out. **Rigger Run > Pretend to Be Online**
   puts in a made-up room while playing, to look at them alone. It's in the Editor folder, so it never ships.
 - `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings (sound and controls in the Settings screen; kept on the computer, not
@@ -85,7 +93,7 @@ One of three after every course but the last, alone or with friends, and all 22 
 - The host can turn them off in House rules.
 - `RunnerBody` throws the hook (G) and `Race` launches whoever is near a bounce. `AbilityModels.cs` makes the umbrella, hook and marker, and `RaceView.Worn` draws them on anyone.
 - Falling is 1.28 times quicker in `Mover` than core expects, so `Mover` allows for that in bounces, or they'd hardly die down. Ordinary jumps never bounce, however high.
-- Trampoline Butt makes Leap of Faith and Downhill Dash clearly harder, because bounces come on small or crumbling platforms. Diving lands without one.
+- Trampoline Butt makes Leap of Faith, Bat Roost and Bottomless Shaft clearly harder, because bounces come on small or crumbling platforms. Diving lands without one.
 - The screen is `Menus.Draft.cs`, laid out by `Draft` in `MenuBuilder.cs`.
 
 ## Your runner
@@ -120,7 +128,7 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   Someone limp is still only a position, a velocity and `IsLimp`, so that's all online play has to send.
 - `Tumble/` draws it. `Jolt.cs` calls Jolt Physics, `LimpBody.cs` is a body of 11 jointed parts, and `Tumbles.cs` takes over the bones after the
   animator and blends them back. It changes nothing in the race. Windows only for now: another platform needs its own `joltc` library.
-- `dotnet test race-tests` tests all of this without Unity, with a bot that finishes all 15 courses. After changing a course, run
+- `dotnet test race-tests` tests all of this without Unity, with a bot that finishes all 16 courses. After changing a course, run
   `node race-tests/routes.mjs` first, which works out the bot's route.
 
 ## Lasso and hands in courses
@@ -164,7 +172,7 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   work down from 13 ms to 4. What's left is mostly the editor.
 - **Mouse smoothing** (`Race/MouseSteady.cs`, Settings > Controls). A Bluetooth mouse reports about 100 times a second at uneven moments, so some frames get two reports and some none, and the view stutters however
   fast the game runs. It hands the movement out evenly over the next few frames and never loses any. Auto measures how uneven the mouse is and waits up to 28 ms; a gaming mouse waits under 2 ms.
-- Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm, at Meadow Mile's start: Low 11, Medium 15, High 38, Ultra 44. The game took
+- Milliseconds a frame in the editor at 1920 x 1080 on an Intel UHD (i7-10510U), warm, at the start of Meadow Mile (since removed): Low 11, Medium 15, High 38, Ultra 44. The game took
   38 before any of this. Other courses take 27 to 37 with High. A real build is faster than the editor. What each change to High does alone:
 
   | Change to High | ms | Change to High | ms |

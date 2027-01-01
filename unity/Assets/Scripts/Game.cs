@@ -139,7 +139,7 @@ namespace FootRace
         {
             string saved = PlayerPrefs.GetString(SavedSetup, "");
             var setup = saved.Length > 0 ? JsonUtility.FromJson<MatchSetup>(saved) : MatchSetup.Usual(Courses);
-            setup.Tidy(Courses);
+            setup.CatchUp(Courses);
             return setup;
         }
 

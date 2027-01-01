@@ -27,6 +27,7 @@ namespace FootRace.Core
                     if (w[0] == "section")
                     {
                         current = new SectionDef { Id = w[1], Difficulty = int.Parse(w[2], CultureInfo.InvariantCulture), Name = string.Join(" ", w.Skip(3)) };
+                        current.Rating = current.Difficulty;
                         if (sections.Any(s => s.Id == current.Id)) throw new FormatException($"duplicate section '{current.Id}'");
                         sections.Add(current);
                         continue;
@@ -48,6 +49,13 @@ namespace FootRace.Core
                             break;
                         case "decor":
                             current.Decor.Add(new Decor { Model = w[1], Position = Vec(w, 2), Turn = Num(w[5]), Scale = Num(w[6]) });
+                            break;
+                        case "rating":
+                            current.Rating = Num(w[1]);
+                            break;
+                        case "theme":
+                            if (w[1] != "cave") throw new FormatException($"unknown theme '{w[1]}'");
+                            current.Cave = true;
                             break;
                         case "exit":
                             current.Exit = Vec(w, 1);

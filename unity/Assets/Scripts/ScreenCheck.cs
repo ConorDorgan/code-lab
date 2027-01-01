@@ -64,7 +64,7 @@ namespace FootRace
 
         private IEnumerator Choices()
         {
-            _game.PlayAgain("meadow_mile", 1);
+            _game.PlayAgain("crystal_cavern", 1);
             yield return new WaitForSecondsRealtime(2);
             foreach (Smoothing smoothing in Enum.GetValues(typeof(Smoothing)))
             {

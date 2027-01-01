@@ -53,7 +53,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 7, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 8, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
@@ -274,7 +274,6 @@ namespace FootRace
 
             public void Setup(ref MatchSetup v)
             {
-                _w.Write(v.RandomOrder);
                 _w.Write((byte)v.Courses.Count);
                 foreach (string c in v.Courses) _w.Write(c);
                 _w.Write((byte)v.Changes.Count);
@@ -404,7 +403,7 @@ namespace FootRace
 
             public void Setup(ref MatchSetup v)
             {
-                v = new MatchSetup { RandomOrder = _r.ReadBoolean() };
+                v = new MatchSetup();
                 int courses = _r.ReadByte();
                 if (courses > MostCourses) throw new FormatException();
                 for (int i = 0; i < courses; i++) v.Courses.Add(Words(40));

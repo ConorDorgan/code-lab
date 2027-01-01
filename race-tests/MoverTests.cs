@@ -323,9 +323,9 @@ namespace FootRace.Tests
         private static CharacterStats Usual => CharacterStats.From(Array.Empty<UpgradeDef>());
         private static readonly Vector3 Shove = new Vector3(11, 5, 0);
 
-        private static Race New(string course = "meadow_mile")
+        private static Race New(string course = "practice")
         {
-            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Library.First(s => s.Id == course) }), Usual, new Show(), 3);
+            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Find(course) }), Usual, new Show(), 3);
             Go(race, 130); // past the start's immunity
             return race;
         }

@@ -18,7 +18,6 @@ namespace FootRace.Editor
             menus.TabOff = Plate;
             menus.TabInkOn = Ink;
             menus.TabInkOff = Cream;
-            menus.Difficulties = Levels;
             var curtain = Fill("Curtain", root.transform);
             var dark = curtain.gameObject.AddComponent<Image>();
             dark.color = Ink.With(0.62f);
@@ -240,10 +239,7 @@ namespace FootRace.Editor
             Inset(row.Label.rectTransform, 14, 34, 62, 0);
             row.Label.rectTransform.anchorMax = BottomRight;
             row.Label.rectTransform.sizeDelta = new Vector2(-124, 40);
-            row.Label.rectTransform.anchoredPosition = new Vector2(-48, 54);
-            row.Stars = Stars(face, BottomLeft, new Vector2(12, 7), 28);
-            row.StarOff = Deep;
-            row.Hardness = TextAt("Hardness", face, "", 23, Cream, BottomLeft, new Vector2(100, 4), new Vector2(130, 34), _heavy, TextAlignmentOptions.Left);
+            row.Label.rectTransform.anchoredPosition = new Vector2(-48, 36);
             row.Try = Button("Try", face, "Try it", Cream, Ink, BottomRight, new Vector2(-6, 6), new Vector2(100, 58), 23, null, 0, 12);
             row.Move = body.gameObject.AddComponent<Button>();
             row.Move.transition = UnityEngine.UI.Selectable.Transition.None;
@@ -276,12 +272,8 @@ namespace FootRace.Editor
             var picture = Raw("Picture", body, "Rays", Color.white);
             Pin(picture.rectTransform, Left, new Vector2(72, 0), new Vector2(112, 72));
             row.Picture = picture;
-            row.Label = TextAt("Name", body, "", 29, Cream, Left, new Vector2(198, 15), new Vector2(176, 40), _heavy, TextAlignmentOptions.Left).Fit(18);
-            row.Stars = Stars(body, Left, new Vector2(196, -21), 26);
-            row.StarOff = Deep;
-            row.Try = Button("Try", body, "Try", Cream, Ink, Right, new Vector2(-124, 0), new Vector2(66, 60), 23, null, 0, 12);
-            row.Sooner = Button("Sooner", body, "", Cyan, Ink, Right, new Vector2(-66, 0), new Vector2(54, 60), 23, "back", 0, 12);
-            row.Sooner.transform.Find("Face/back").localRotation = Quaternion.Euler(0, 0, -90);
+            row.Label = TextAt("Name", body, "", 29, Cream, Left, new Vector2(198, 0), new Vector2(236, 50), _heavy, TextAlignmentOptions.Left).Fit(18);
+            row.Try = Button("Try", body, "Try", Cream, Ink, Right, new Vector2(-68, 0), new Vector2(66, 60), 23, null, 0, 12);
             row.Move = Button("Move", body, "", Red, Cream, Right, new Vector2(-8, 0), new Vector2(54, 60), 23, "cross", 0, 12);
             row.gameObject.SetActive(false);
             return row;
@@ -487,7 +479,7 @@ namespace FootRace.Editor
             var playing = Column("Running Order", page, 1112, 688, "", out var title);
             menus.PlayingTitle = title;
             title.rectTransform.sizeDelta = new Vector2(330, 60);
-            menus.RandomOrder = Button("Random Order", playing, "Shuffle", Plate, Cream, TopRight, new Vector2(-112, -14), new Vector2(178, 62), 25, "dice");
+            menus.Surprise = Button("Surprise Me", playing, "Surprise", Plate, Cream, TopRight, new Vector2(-112, -14), new Vector2(190, 62), 25, "dice");
             menus.RemoveAll = Button("Remove All", playing, "", Red, Cream, TopRight, new Vector2(-34, -14), new Vector2(66, 62), 25, "cross", 0);
             var tray = Inset(Tray("Tray", playing), 24, 26, 24, 88);
             menus.Playing = List(tray, 0, default, 8);

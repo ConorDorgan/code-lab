@@ -6,7 +6,7 @@ import sys
 
 import bpy  # noqa: F401  (must come before bmesh and mathutils)
 import bmesh
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 
 from kit import (MODELS, ROOT, ball, box, capsule_rings, cylinder, export, extrude, finish, join, render, reset, ring, triangles, tube)
 
@@ -15,11 +15,16 @@ MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
 
 def platform_sizes():
     """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 24 x 12."""
-    sizes = {"grass": {(24, 12)}, "dogs": set(), "crumbling": set(), "sliding": set(), "wall": set()}
+    sizes = {"grass": {(24, 12)}, "rock": {(24, 12)}, "dogs": set(), "den": set(), "crumbling": set(), "sliding": set(), "wall": set()}
+    cave = False
     for line in open(MAPS):
         w = line.split()
-        if w and w[0] == "piece":
-            kind = w[1] if w[1] in sizes else "grass"
+        if w and w[0] == "section":
+            cave = False
+        elif w and w[0] == "theme":
+            cave = True
+        elif w and w[0] == "piece":
+            kind = w[1] if w[1] in ("crumbling", "sliding") else {"dogs": "den"}.get(w[1], "rock") if cave else w[1] if w[1] == "dogs" else "grass"
             sizes[kind].add((int(w[5]), int(w[6])))
         elif w and w[0] == "wall":
             sizes["wall"].add((int(w[4]), int(w[5]), int(w[6])))
@@ -65,6 +70,84 @@ def grass_platform(w, l):
         parts.append(ball("Patch", (rnd.uniform(-1, 1) * (w / 2 - r - .2), rnd.uniform(-1, 1) * (l / 2 - r - .2), -.002),
                           (r, r * .8, .012), "GrassDark", 14, 6))
     return join(parts, f"grass_{w}x{l}")
+
+
+def rock_platform(w, l):
+    """For caves: cut slate with moss creeping over its edge, and a few crystals growing out underneath."""
+    rnd = random.Random(w * 100 + l + 3)
+    parts = [box("Top", (0, 0, -.18), (w, l, .36), "Slate", .09, 3),
+             box("Side", (0, 0, -.72), (w - .34, l - .34, .92), "SlateDark", .12, 2, taper=.84),
+             box("Base", (0, 0, -1.25), (w * .72, l * .78, .5), "SlateDeep", .14, 2, taper=.66)]
+    if w * l >= 140:
+        deep = min(w, l) * .22
+        parts.append(box("Root", (0, 0, -1.4 - deep / 2), (w * .58, l * .62, deep), "SlateDeep", .4, 2, taper=.5))
+    # Moss in clumps along the edge, with bare rock between.
+    for axis, span, edge in ((0, w, l / 2), (1, l, w / 2)):
+        for sign in (1, -1):
+            n = max(3, round(span / (.6 if span <= 10 else 1.0 if span <= 30 else 1.5)))
+            for i in range(n):
+                if rnd.random() < .3:
+                    continue
+                t, r, drop = (i + .5) / n * (span - .3) - (span - .3) / 2, span / n * rnd.uniform(.5, .68), rnd.uniform(.16, .34)
+                pos = (t, sign * (edge - .09), -drop - .015) if axis == 0 else (sign * (edge - .09), t, -drop - .015)
+                parts.append(ball("Moss", pos, (r, .10, drop) if axis == 0 else (.10, r, drop), rnd.choice(("Moss", "Moss", "MossDark")), 10, 7))
+    # Flagstones, lighter and darker, lying in the top.
+    grow, laid = max(1, math.sqrt(w * l / 60)), []
+    for _ in range(min(26, round(w * l / 4))):
+        r = rnd.uniform(.28, .5) * grow
+        if min(w, l) / 2 - r - .15 <= 0:
+            continue
+        x, y = (rnd.uniform(-1, 1) * (side / 2 - r - .15) for side in (w, l))
+        if any(math.hypot(x - a, y - b) < r + c + .05 for a, b, c in laid):
+            continue
+        laid.append((x, y, r))
+        parts.append(cylinder("Flag", (x, y, -.006), r, r, .02, rnd.choice(("SlateLight", "SlateDark")), rnd.choice((5, 6, 7)), .004, (0, 0, rnd.uniform(0, 90))))
+    for _ in range(min(10, max(3, round((w + l) * .25)))):   # crystals poking out of the sides, pointing down and away
+        s, size = rnd.choice((1, -1)), rnd.uniform(.28, .5)
+        if rnd.random() < w / (w + l):
+            pos, lean = (rnd.uniform(-w / 2 + .6, w / 2 - .6), s * (l / 2 - .68), -.6), (s * 118, 0, 0)
+        else:
+            pos, lean = (s * (w / 2 - .68), rnd.uniform(-l / 2 + .6, l / 2 - .6), -.6), (0, s * 118, 0)
+        parts.append(shard(pos, size * .26, size * 1.6, rnd.choice(("Crystal", "Crystal", "CrystalPink")), (-lean[0], lean[1], 0)))
+    return join(parts, f"rock_{w}x{l}")
+
+
+def den_platform(w, l):
+    """A cave floor the dogs have worn smooth, strewn with bones."""
+    rnd = random.Random(w * 100 + l + 9)
+    parts = [rock_platform(w, l)]
+    for _ in range(max(4, round(w * l / 40))):
+        r = rnd.uniform(.9, 1.5)
+        x, y = (rnd.uniform(-1, 1) * (side / 2 - r - .4) for side in (w, l))
+        for i in range(3):
+            a, k = rnd.uniform(0, 2 * math.pi), rnd.uniform(.55, .85)
+            parts.append(ball("Worn", (x + math.cos(a) * r * .4, y + math.sin(a) * r * .4, 0), (r * k, r * k * rnd.uniform(.65, .95), .018 + i * .001), "DirtDark", 14, 4))
+        if rnd.random() < .7:
+            for part in bone((x, y, 0), rnd.uniform(.6, .9), rnd.uniform(0, 180)):   # trodden flat, so nobody's feet go through them
+                part.data.transform(Matrix.Diagonal((1, 1, .25, 1)))
+                part.data.transform(Matrix.Translation((0, 0, .006)))
+                parts.append(part)
+    return join(parts, f"den_{w}x{l}")
+
+
+def shard(base, r, h, mat, rot=(0, 0, 0)):
+    """One six-sided crystal growing from base."""
+    o = cylinder("Shard", (0, 0, h * .36), r * .8, r, h * .72, mat, 6, 0)
+    tip = cylinder("Tip", (0, 0, h * .86), r, .012, h * .28, mat, 6, 0)
+    turn = Matrix.Translation(base) @ Euler([math.radians(a) for a in rot]).to_matrix().to_4x4()
+    for part in (o, tip):
+        part.data.transform(turn)
+        for p in part.data.polygons:
+            p.use_smooth = False
+    return join([o, tip], "Shard")
+
+
+def bone(at, long, turn):
+    a = math.radians(turn)
+    d, n = Vector((math.cos(a), math.sin(a), 0)) * long / 2, Vector((-math.sin(a), math.cos(a), 0)) * long * .12
+    at = Vector(at)
+    return [tube("Bone", capsule_rings(at - d, at + d, long * .09, long * .09, 1, 2), "Bone", 8)] + \
+        [ball("Knuckle", at + d * s + n * t, (long * .14,) * 3, "Bone", 8, 6) for s in (1, -1) for t in (1, -1)]
 
 
 def dogs_platform(w, l):
@@ -699,6 +782,79 @@ def rocks():
     return join(parts, "rocks")
 
 
+def crystal_cluster(name, mat, seed):
+    rnd = random.Random(seed)
+    parts = [shard((0, 0, -.1), .24, 1.75, mat, (4, -5, 0))]
+    for i in range(6):
+        a = math.radians(i * 60 + rnd.uniform(-18, 18))
+        lean = rnd.uniform(20, 42)
+        parts.append(shard((math.cos(a) * .26, math.sin(a) * .26, -.08), rnd.uniform(.10, .17), rnd.uniform(.65, 1.2), mat, (-math.sin(a) * lean, math.cos(a) * lean, 0)))
+    parts += [ball("Foot", (math.cos(a) * .36, math.sin(a) * .36, 0), (.3, .26, .16), "SlateDark", 8, 5) for a in (.4, 2.3, 4.2)]
+    return join(parts, name)
+
+
+def toadstool(x, y, h, r, lean=0):
+    """Glowing from under the cap."""
+    top = (x + lean, y, h)
+    parts = [tube("Stalk", [((x, y, 0), r * .34, r * .34), ((x + lean * .3, y, h * .4), r * .2, r * .2), (top, r * .24, r * .24)], "Stalk", 12),
+             tube("Cap", [((top[0], y, h - r * .10), r * .9, r * .9), ((top[0], y, h), r, r), ((top[0], y, h + r * .28), r * .86, r * .86),
+                          ((top[0], y, h + r * .52), r * .54, r * .54), ((top[0], y, h + r * .62), r * .12, r * .12)], "Cap", 20)]
+    for i in range(6):
+        a = i * 2.4
+        k = .62 if i % 2 else .3
+        parts.append(ball("Spot", (top[0] + math.cos(a) * r * k, y + math.sin(a) * r * k, h + r * (.40 if k > .5 else .57)), (r * .14, r * .14, r * .07), "CapLight", 8, 5))
+    return parts
+
+
+def mushroom():
+    return join(toadstool(0, 0, 1.5, .8, .12), "mushroom")
+
+
+def mushrooms():
+    return join(toadstool(0, 0, 1.0, .5, .08) + toadstool(.55, .2, .6, .34, .05) + toadstool(-.45, .25, .45, .28, -.05) + toadstool(.1, -.5, .34, .22, .02), "mushrooms")
+
+
+def stalagmite():
+    rnd = random.Random(11)
+    parts = []
+    for x, y, h, r in [(0, 0, 2.1, .46), (.52, .12, 1.15, .32), (-.42, -.22, .8, .28)]:
+        rings = [((x + rnd.uniform(-.03, .03), y, h * t), r * (1 - t) ** .75 * rnd.uniform(.88, 1.1) + .03, r * (1 - t) ** .75 * rnd.uniform(.88, 1.1) + .03) for t in (0, .12, .28, .45, .62, .8, 1)]
+        o = tube("Spike", rings, "SlateDark" if h < 2 else "Slate", 9)
+        for p in o.data.polygons:
+            p.use_smooth = False
+        parts.append(o)
+    return join(parts, "stalagmite")
+
+
+def lantern():
+    parts = [cylinder("Foot", (0, 0, .05), .22, .18, .1, "DirtDark", 12), tube("Post", capsule_rings((0, 0, .05), (0, 0, 1.6), .065, .055, 2), "Wood", 10),
+             tube("Arm", capsule_rings((0, 0, 1.52), (.5, 0, 1.62), .045, .04, 2), "Wood", 10),
+             cylinder("Lid", (.46, 0, 1.45), .17, .05, .10, "Dark", 12, .01), cylinder("Light", (.46, 0, 1.28), .11, .12, .24, "Lamp", 12, .02),
+             cylinder("Dish", (.46, 0, 1.14), .15, .15, .05, "Dark", 12, .01)]
+    return join(parts, "lantern")
+
+
+def mine_cart():
+    """Full of crystals, on a bit of track along Y."""
+    parts = [box("Tub", (0, 0, .62), (.86, 1.2, .56), "MetalDark", .05, 2, taper=.84), box("Rim", (0, 0, .90), (.94, 1.28, .09), "Metal", .03, 2), box("Load", (0, 0, .90), (.78, 1.1, .12), "SlateDark", .04, 2)]
+    for s in (1, -1):
+        parts.append(box("Rail", (s * .36, 0, .05), (.07, 1.9, .09), "Metal", .015, 2))
+        for e in (1, -1):
+            parts.append(cylinder("Wheel", (s * .38, e * .38, .24), .17, .17, .08, "Dark", 16, .015, (0, 90, 0)))
+    parts += [box("Tie", (0, y, .02), (1.0, .16, .06), "Wood", .015, 2) for y in (-.75, -.25, .25, .75)]
+    for x, y, h, m, a, b in [(0, .1, .7, "Crystal", 8, -10), (.2, -.25, .5, "CrystalPink", 20, 18), (-.2, -.1, .5, "Crystal", 5, -28), (.1, .38, .45, "CrystalPink", -24, 8)]:
+        parts.append(shard((x, y, .88), .11, h, m, (a, b, 0)))
+    return join(parts, "mine_cart")
+
+
+def bones():
+    """A skull and what's left of the rest."""
+    parts = [ball("Skull", (0, 0, .27), (.27, .30, .25), "Bone", 16, 10), box("Jaw", (0, -.22, .10), (.28, .26, .16), "Bone", .05, 2)]
+    parts += [ball("Socket", (s * .11, -.25, .29), (.075, .06, .085), "Eye", 10, 7) for s in (1, -1)]
+    parts += bone((.55, .1, .08), .75, 25) + bone((-.5, .15, .08), .7, 110) + bone((.1, .5, .08), .6, 170)
+    return join(parts, "bones")
+
+
 def cloud():
     return join([ball("Puff", (x, y, z), (r, r * .8, r * .72), "White", 20, 12) for x, y, z, r in
                  [(0, 0, 0, 1.2), (1.2, .1, -.18, .85), (-1.25, 0, -.2, .9), (.55, -.2, .55, .8), (-.55, .1, .45, .75), (2.0, 0, -.35, .5), (-2.05, 0, -.38, .5)]],
@@ -736,9 +892,10 @@ GROUPS = {
     "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb, balloons, air_horn],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
     "face": [lambda: glasses("glasses", None, "Dark"), lambda: glasses("sunglasses", "Dark", "Dark"), moustache],
-    "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel],
+    "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel,
+                lambda: crystal_cluster("crystals", "Crystal", 2), lambda: crystal_cluster("crystal_pink", "CrystalPink", 5), mushroom, mushrooms, stalagmite, lantern, mine_cart, bones],
     "platforms": [lambda s=s, make=make: make(*s) for kind, make in
-                  (("grass", grass_platform), ("dogs", dogs_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
+                  (("grass", grass_platform), ("rock", rock_platform), ("dogs", dogs_platform), ("den", den_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
                   for s in platform_sizes()[kind]],
 }
 
@@ -776,6 +933,7 @@ def previews(group):
                "platforms.png", target=(0, 0, -1.5), distance=112, size=(1400, 700), yaw=-20, pitch=24)
     elif group == "scenery":
         lineup([tree, pine, rocks, kennel, cloud], .6, "scenery.png", target=(0, 0, 1.4), distance=26, size=(1400, 600), yaw=-12, pitch=8)
+        lineup(GROUPS["scenery"][-8:] + [lambda: rock_platform(6, 6), lambda: den_platform(12, 10)], .5, "cave.png", target=(0, 0, .6), distance=72, size=(1800, 560), yaw=-14, pitch=16)
 
 
 if __name__ == "__main__":

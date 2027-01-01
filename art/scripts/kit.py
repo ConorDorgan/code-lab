@@ -21,6 +21,8 @@ PALETTE = {
     "Ice": "A8E8FF", "Rock": "9AA5B1", "Coat": "B5713C", "CoatDark": "7A4726",
     "Goblin": "4E9F4A", "GoblinDark": "39783A", "Tunic": "8A4FC7",
     "Bubble": "8FD8FF", "Smoke": "D9DEE6", "Storm": "59607A", "StormDark": "3D425A", "Lightning": "FFE66B", "LightningCore": "FFFFFF",
+    "Slate": "8F93B5", "SlateLight": "A6AAC9", "SlateDark": "666A90", "SlateDeep": "484B6C", "Moss": "35B59B", "MossDark": "268E7C",
+    "Crystal": "4FD8FF", "CrystalPink": "FF6FD0", "Cap": "3FE0B0", "CapLight": "C8FFE9", "Stalk": "E9E2F2", "Lamp": "FFD45E", "Bone": "EFE6D2",
     "Ember": "FF6A2B", "Flame": "FF8A3D", "FlameLight": "FFC93C",
 }
 
@@ -45,7 +47,7 @@ def material(name):
         shader.inputs["Alpha"].default_value = .22
         shader.inputs["Roughness"].default_value = .1
         mat.surface_render_method = "BLENDED"
-    if name in ("Lightning", "LightningCore", "Ember", "Flame", "FlameLight"):   # glows
+    if name in ("Lightning", "LightningCore", "Ember", "Flame", "FlameLight", "Crystal", "CrystalPink", "Cap", "CapLight", "Lamp"):   # glows
         shader.inputs["Emission Color"].default_value = (*rgb, 1)
         shader.inputs["Emission Strength"].default_value = .6
     mat.diffuse_color = (*rgb, 1)

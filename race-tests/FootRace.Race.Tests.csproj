@@ -13,6 +13,6 @@
     <ProjectReference Include="../build/FootRace.Core.csproj" />
     <Compile Include="../unity/Assets/Scripts/Race/**/*.cs" LinkBase="Race" />
     <Compile Include="../unity/Assets/Scripts/Tumble/Jolt.cs;../unity/Assets/Scripts/Tumble/LimpBody.cs" LinkBase="Tumble" />
-    <Content Include="../unity/Assets/Plugins/Jolt/joltc.dll;routes.json;../core/Runtime/Resources/sections.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../unity/Assets/Plugins/Jolt/joltc.dll;routes.json;practice.txt;../core/Runtime/Resources/sections.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

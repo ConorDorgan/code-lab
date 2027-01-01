@@ -30,8 +30,6 @@ namespace FootRace.Editor
             scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand; // never less room than this, whatever the screen's shape
             root.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             var hud = root.AddComponent<Hud>();
-            hud.Difficulties = Levels;
-            hud.StarOff = Ink.With(0.35f);
 
             Race(hud, root.transform);
             Menus(root);
@@ -52,7 +50,6 @@ namespace FootRace.Editor
             plate.gameObject.SetActive(false);
         }
 
-        private static Color[] Levels => new[] { Green, Yellow, Colour("#ff5a4d") };
 
         private static void Race(Hud hud, Transform root)
         {
@@ -322,7 +319,6 @@ namespace FootRace.Editor
             Pin(Tag("Place", intro, "", 34, Orange, Cream, out var place), TopLeft, new Vector2(80, -10), new Vector2(330, 62));
             hud.IntroPlace = place;
             hud.IntroName = TextAt("Name", intro, "", 78, Yellow, Left, new Vector2(80, 4), new Vector2(860, 110), _sign, TextAlignmentOptions.Left).Fit(40);
-            hud.IntroStars = Stars(intro, TopRight, new Vector2(-62, -52), 44);
 
             var call = Child("Callout", race);
             Pin(call, Top, new Vector2(0, -230), new Vector2(1000, 120));
@@ -330,19 +326,6 @@ namespace FootRace.Editor
             hud.Callout = call.gameObject.AddComponent<CanvasGroup>();
             hud.CalloutText = Text("Words", call, "", 72, Green, _sign, TextAlignmentOptions.Center, true);
             hud.Callout.alpha = hud.NotePanel.alpha = hud.Intro.alpha = 0;
-        }
-
-        /// <summary>Three stars for how hard a course is, from the right-hand end.</summary>
-        private static Image[] Stars(Transform parent, Vector2 corner, Vector2 at, float size)
-        {
-            var stars = new Image[3];
-            for (int i = 0; i < 3; i++)
-            {
-                float from = corner.x > 0.5f ? i - 2 : i;
-                Icon("star", parent, Ink, corner, at + new Vector2(from * size * 0.92f, 0), size);
-                stars[i] = Icon("star", parent, Color.white, corner, at + new Vector2(from * size * 0.92f + (corner.x > 0.5f ? -1 : 1) * size * 0.12f, -size * (corner.y > 0.75f ? 0.1f : corner.y < 0.25f ? -0.14f : -0.02f)), size * 0.76f);
-            }
-            return stars;
         }
 
         private static void Aiming(Hud hud, Transform race)

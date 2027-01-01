@@ -110,8 +110,8 @@ namespace FootRace
                 case PlatformKind.Wall: return $"wall_{size}x{p.Height.ToString(CultureInfo.InvariantCulture)}";
                 case PlatformKind.Crumbling: return "crumbling_" + size;
                 case PlatformKind.Sliding: return "sliding_" + size;
-                case PlatformKind.Dogs: return "dogs_" + size;
-                default: return "grass_" + size;
+                case PlatformKind.Dogs: return (p.Cave ? "den_" : "dogs_") + size;
+                default: return (p.Cave ? "rock_" : "grass_") + size;
             }
         }
 

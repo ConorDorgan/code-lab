@@ -23,9 +23,8 @@ namespace FootRace
         public CourseRow CourseCard, CourseRow;
         public TMP_Text PlayingTitle;
         public GameObject PlayingEmpty;
-        public Button AddAll, RemoveAll, RandomOrder;
+        public Button AddAll, RemoveAll, Surprise;
         public Texture2D[] Pictures = new Texture2D[0]; // of the courses, by id
-        public Color[] Difficulties = new Color[0];     // easy, medium, hard
 
         [Header("Rules tab")]
         public RectTransform RuleList;
@@ -48,7 +47,7 @@ namespace FootRace
             RulesTab.onClick.AddListener(() => Tab(true));
             AddAll.onClick.AddListener(() => Change(() => _setup.Courses.AddRange(_library.Select(s => s.Id).Except(_setup.Courses).ToList())));
             RemoveAll.onClick.AddListener(() => Change(() => _setup.Courses.Clear()));
-            RandomOrder.onClick.AddListener(() => Change(() => _setup.RandomOrder = !_setup.RandomOrder));
+            Surprise.onClick.AddListener(() => Change(() => _setup.Surprise(_library, new Rng((ulong)DateTime.Now.Ticks))));
             Reset.onClick.AddListener(() => Change(() => _setup.Changes.Clear(), false));
             FirstPlace.onClick.AddListener(() => { _last = false; Refresh(); });
             LastPlace.onClick.AddListener(() => { _last = true; Refresh(); });
@@ -101,11 +100,11 @@ namespace FootRace
                 Go(Begin, up: itemParts[itemParts.Count - 1], left: Leave);
                 return;
             }
-            Go(CoursesTab, right: Any(RulesTab), down: Any(AddAll, RandomOrder));
-            Go(RulesTab, left: Any(CoursesTab), down: Any(RandomOrder));
-            Go(AddAll, up: Any(CoursesTab), right: Any(RandomOrder), down: Any(card?.Move, Leave));
-            Go(RandomOrder, up: Any(CoursesTab), left: Any(AddAll, card?.Move), right: Any(RemoveAll), down: Any(first?.Try, first?.Move, Begin, Leave));
-            Go(RemoveAll, up: Any(RulesTab), left: Any(RandomOrder), down: Any(first?.Move, Leave));
+            Go(CoursesTab, right: Any(RulesTab), down: Any(AddAll, Surprise));
+            Go(RulesTab, left: Any(CoursesTab), down: Any(Surprise));
+            Go(AddAll, up: Any(CoursesTab), right: Any(Surprise), down: Any(card?.Move, Leave));
+            Go(Surprise, up: Any(CoursesTab), left: Any(AddAll, card?.Move), right: Any(RemoveAll), down: Any(first?.Try, first?.Move, Begin, Leave));
+            Go(RemoveAll, up: Any(RulesTab), left: Any(Surprise), down: Any(first?.Move, Leave));
             for (int i = 0; i < cards.Length; i++)
             {
                 Go(cards[i].Move, up: i < CardsAcross ? Any(AddAll, CoursesTab) : cards[i - CardsAcross].Move, down: i + CardsAcross < cards.Length ? cards[i + CardsAcross].Move : Leave,
@@ -113,16 +112,15 @@ namespace FootRace
                 Go(cards[i].Try, up: i < CardsAcross ? Any(AddAll, CoursesTab) : cards[i - CardsAcross].Try, down: i + CardsAcross < cards.Length ? cards[i + CardsAcross].Try : Leave,
                     left: cards[i].Move, right: Next(i));
             }
-            UnityEngine.UI.Selectable Next(int i) => (i + 1) % CardsAcross > 0 && i + 1 < cards.Length ? cards[i + 1].Move : Any(first?.Try, first?.Move, RandomOrder);
+            UnityEngine.UI.Selectable Next(int i) => (i + 1) % CardsAcross > 0 && i + 1 < cards.Length ? cards[i + 1].Move : Any(first?.Try, first?.Move, Surprise);
             for (int i = 0; i < playing.Length; i++)
             {
                 CourseRow row = playing[i], above = i > 0 ? playing[i - 1] : null, below = i + 1 < playing.Length ? playing[i + 1] : null;
-                Go(row.Try, up: Any(above?.Try, RandomOrder), down: Any(below?.Try, Begin), left: Any(card?.Move), right: Any(row.Sooner, row.Move));
-                Go(row.Sooner, up: Any(above?.Sooner, above?.Move, RandomOrder), down: Any(below?.Sooner, Begin), left: Any(row.Try, card?.Move), right: row.Move);
-                Go(row.Move, up: Any(above?.Move, RemoveAll), down: Any(below?.Move, Begin), left: Any(row.Sooner, row.Try, card?.Move));
+                Go(row.Try, up: Any(above?.Try, Surprise), down: Any(below?.Try, Begin), left: Any(card?.Move), right: row.Move);
+                Go(row.Move, up: Any(above?.Move, RemoveAll), down: Any(below?.Move, Begin), left: Any(row.Try, card?.Move));
             }
             Go(Leave, up: Any(cards.LastOrDefault()?.Move, first?.Move, CoursesTab), right: Any(Begin));
-            Go(Begin, up: Any(last?.Move, RandomOrder), left: Leave);
+            Go(Begin, up: Any(last?.Move, Surprise), left: Leave);
         }
 
         private const int CardsAcross = 3; // as MenuBuilder lays them out
@@ -179,6 +177,7 @@ namespace FootRace
         private void Change(Action change, bool courses = true)
         {
             change();
+            if (courses) _setup.Tidy(_library); // always from easiest to hardest
             if (courses) ListCourses();
             Refresh();
             _do.Changed();
@@ -194,8 +193,6 @@ namespace FootRace
             foreach (var (row, item) in _items) row.Show(_setup.Weight(item, _last), $"{_setup.Chance(item, _last) * 100:0.0}%", _setup.IsCustom(item, _last));
             Light(FirstPlace, !_last);
             Light(LastPlace, _last);
-            Light(RandomOrder, _setup.RandomOrder);
-            Words(RandomOrder, _setup.RandomOrder ? "Shuffled" : "Shuffle");
             Reset.interactable = _setup.HasCustomRules;
             int count = _setup.Courses.Count;
             PlayingTitle.text = count == 0 ? "Running order" : $"Running order <color=#ffd11f>{count}</color>";
@@ -203,7 +200,7 @@ namespace FootRace
             Begin.interactable = count > 0;
             RemoveAll.interactable = count > 0;
             AddAll.interactable = count < _library.Count;
-            Summary.text = count == 0 ? "Pick at least one course to race on." : $"{count} {(count == 1 ? "course" : "courses")}{(_setup.RandomOrder ? ", shuffled" : "")}  •  {(_setup.HasCustomRules ? "Your own rules" : "Usual rules")}";
+            Summary.text = count == 0 ? "Pick at least one course to race on." : $"{count} {(count == 1 ? "course" : "courses")}{(count == 1 ? "" : ", harder as you go")}  •  {(_setup.HasCustomRules ? "Your own rules" : "Usual rules")}";
             Wire();
         }
 
@@ -229,7 +226,7 @@ namespace FootRace
             }
             _rows.Clear();
             for (int i = 0; i < _setup.Courses.Count; i++) AddRow(_library.First(s => s.Id == _setup.Courses[i]), i + 1);
-            foreach (var course in _library)
+            foreach (var course in _library.OrderBy(s => s.Name, StringComparer.Ordinal)) // by name, as how hard they are is for finding out
                 if (!_setup.Courses.Contains(course.Id)) AddRow(course, 0);
 
             if (id == null || Top != Setup) return;
@@ -244,10 +241,9 @@ namespace FootRace
         {
             var row = place > 0 ? Instantiate(CourseRow, Playing) : Instantiate(CourseCard, Waiting);
             _rows.Add(row);
-            row.Show(course, place, Pictures.FirstOrDefault(p => p.name == course.Id), Difficulties, new CourseRow.Actions
+            row.Show(course, place, Pictures.FirstOrDefault(p => p.name == course.Id), new CourseRow.Actions
             {
                 Move = id => Change(() => { if (!_setup.Courses.Remove(id)) _setup.Courses.Add(id); }),
-                Sooner = id => Change(() => _setup.Put(id, _setup.Courses.IndexOf(id) - 1)),
                 Try = id => _do.Try(id),
                 Dragged = Dragged,
                 Dropped = Dropped
@@ -267,22 +263,18 @@ namespace FootRace
             body.position = at;
             var view = (RectTransform)Playing.parent;
             _overPlaying = RectTransformUtility.ScreenPointToLocalPointInRectangle(view, at, null, out var spot) && spot.x > view.rect.xMin && spot.x < view.rect.xMax;
-            // A gap opens where it would land. The other list is always in the usual order.
+            // A gap opens where it would land, which goes by how hard it is rather than where it's let go.
             Gap.SetParent(_overPlaying ? Playing : Waiting, false);
             Gap.SetAsLastSibling();
             if (!_overPlaying) return;
-            int place = Rows().Count(r => r.position.y > at.y);
-            Gap.SetSiblingIndex(place);
+            Gap.SetSiblingIndex(MatchSetup.InOrder(_library.Where(s => s.Id == row.Id || _setup.Courses.Contains(s.Id))).TakeWhile(s => s.Id != row.Id).Count());
         }
-
-        private IEnumerable<Transform> Rows() => Playing.Cast<Transform>().Where(r => r != Gap && r.gameObject.activeSelf);
 
         private void Dropped(CourseRow row)
         {
-            int place = _overPlaying ? Gap.GetSiblingIndex() : 0;
             string id = row.Id;
             MenuButton.Heard("menu_press");
-            Change(() => { if (_overPlaying) _setup.Put(id, place); else _setup.Courses.Remove(id); });
+            Change(() => { if (!_overPlaying) _setup.Courses.Remove(id); else if (!_setup.Courses.Contains(id)) _setup.Courses.Add(id); });
         }
     }
 }

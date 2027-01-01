@@ -1,0 +1,66 @@
+# A gentle course with a big flat start, only for tests that need somewhere quiet. It isn't in the game.
+section practice 1 Practice
+rating 0.1
+piece solid 0 0 23 44 40
+piece solid 11 1.2 29 12 8
+piece solid 11 2.4 29 6 6 item
+piece solid -13 1.2 13 8 12 item
+piece solid 13 1.2 13 8 12
+piece solid 13 2.4 13 6 6 item
+piece solid -18 0 55.5 10 16
+piece solid -18 0 76 10 16
+piece solid -18 0 96.5 10 16
+piece solid 18 1 51.2 8 8
+piece solid 18 2 63.4 8 8 item
+piece solid 18 1 76.4 8 8
+piece solid 18 0 89.4 8 8
+piece crumbling 0 0 50 6 6
+piece crumbling 0 0 60 6 6 item
+piece crumbling 0 0 70 6 6
+wall 2 7 82 1 16 10
+piece solid 0 0 94 6 6
+piece solid 0 0 130.5 56 44
+piece solid 18 1.2 120 10 10
+piece solid 18 2.4 120 6 6 item
+piece solid -19 1.2 120 8 12 item
+piece solid -18 1.2 138 10 10
+piece solid -18 2.4 138 6 6 item
+piece solid 17 1.2 138 12 8 item
+wall -14 7 161.5 1 16 10
+wall -18 9 173.5 1 16 12
+wall -14 11 185.5 1 16 14
+wall 14 7 161.5 1 16 10
+wall 18 9 173.5 1 16 12
+wall 14 11 185.5 1 16 14
+piece hammer 0 0 161.3 8 10
+piece hammer 0 0 175.1 8 10
+piece hammer 0 0 188.9 8 10
+piece solid 0 0 215.4 48 36
+piece solid 15 1.2 217 8 12
+piece solid 15 2.4 217 6 6 item
+piece solid -13 1.2 219 12 8 item
+piece solid -13 1.2 206 12 8
+piece solid -13 2.4 206 6 6 item
+piece crumbling -3 0 240.1 5 5
+piece crumbling 0 0 249.3 5 5
+piece crumbling 3 0 258.5 5 5
+piece crumbling 0 0 267.7 5 5
+decor tree_pine -20 0 31.5 135 2
+decor rocks -20 0 16.5 75 2
+decor tree_round -20 0 18.5 165 3.5
+decor tree_pine 20 0 8 150 3
+decor tree_pine 20 0 34.5 120 2.5
+decor tree_round 20 0 9.5 45 3.5
+decor tree_round -26 0 112 60 2.5
+decor rocks -26 0 147 105 2
+decor tree_round -26 0 125 75 2.5
+decor tree_round 26 0 142 45 3
+decor rocks 26 0 135 150 2
+decor rocks 26 0 130 105 3
+decor tree_round -22 0 201 -45 2.5
+decor tree_round -22 0 202 120 2
+decor tree_round -22 0 226 45 3.5
+decor tree_pine 22 0 220 105 2
+decor rocks 22 0 214 60 2
+decor rocks 22 0 230 -165 3
+exit 0 0 274.2

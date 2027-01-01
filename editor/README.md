@@ -32,7 +32,7 @@ Platform collisions in `play.js` are simple boxes. Unity's character controller 
 - `aim.js`: the camera, aiming down sights and what's under the crosshair. `aim-hud.js` draws the crosshair, scope and markers, and `mouse.js` captures the mouse.
 - `opponents.js`: everyone else on the course. Anything in `play.opponents` can be aimed at and hit.
 - `storm.js`: the storm and the random events. `editor.play.weather.trigger('Lightning')` in the console sets one off (names in
-  `EVENT_KINDS`), and `editor.run(['canyon_run'], { storm: true, seed: 1, race: 6 })` runs chosen sections with a chosen seed.
+  `EVENT_KINDS`), and `editor.run(['clockwork'], { storm: true, seed: 1, race: 6 })` runs chosen sections with a chosen seed.
 - `goblin.js` and `rules-goblin.js`: the goblin who trips people up. He comes when `seed` says, and `goblins: false` in the `editor.run` options keeps him away. `node tools/playtest/goblin-races.mjs` counts his visits.
 - `SYSTEMS` in `play.js`: things that run alongside the race and don't belong to a runner.
 - `rules.js`: copies of the C# rules. Big new ones go in their own `rules-*.js` file.

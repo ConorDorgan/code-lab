@@ -6,7 +6,7 @@ const f = Math.fround; // timers use 32-bit floats, as in C#, so both flip on th
 // ---------- Maps ----------
 
 export const KINDS = ['solid', 'crumbling', 'sliding', 'hammer', 'fan', 'wall', 'dogs'];
-export const DECOR = ['tree_round', 'tree_pine', 'rocks', 'cloud', 'checkpoint_flag'];
+export const DECOR = ['tree_round', 'tree_pine', 'rocks', 'cloud', 'checkpoint_flag', 'crystals', 'crystal_pink', 'mushroom', 'mushrooms', 'stalagmite', 'lantern', 'mine_cart', 'bones'];
 export const CHECKPOINT = { w: 24, l: 12 };
 
 export function parse(text) {
@@ -33,7 +33,9 @@ export function parse(text) {
     } else if (w[0] === 'decor') {
       if (!DECOR.includes(w[1])) bad(`unknown scenery "${w[1]}"`);
       map.decor.push({ model: w[1], x: num(2), y: num(3), z: num(4), turn: num(5), scale: num(6) });
-    } else if (w[0] === 'exit') map.exit = { x: num(1), y: num(2), z: num(3) };
+    } else if (w[0] === 'rating') map.rating = num(1);
+    else if (w[0] === 'theme') map.cave = w[1] === 'cave' || bad(`unknown theme "${w[1]}"`);
+    else if (w[0] === 'exit') map.exit = { x: num(1), y: num(2), z: num(3) };
     else bad(`unknown word "${w[0]}"`);
   });
   return maps;
@@ -44,6 +46,8 @@ const n = v => String(Math.round(v * 1000) / 1000 || 0);
 export function write(map) {
   return [
     `section ${map.id} ${map.difficulty} ${map.name.replace(/\s+/g, ' ').trim() || 'Untitled'}`,
+    ...map.rating === undefined ? [] : [`rating ${n(map.rating)}`],
+    ...map.cave ? ['theme cave'] : [],
     ...map.pieces.map(p => p.kind === 'wall' ? `wall ${n(p.x)} ${n(p.y)} ${n(p.z)} ${n(p.w)} ${n(p.l)} ${n(p.h)}` : `piece ${p.kind} ${n(p.x)} ${n(p.y)} ${n(p.z)} ${n(p.w)} ${n(p.l)}${p.item ? ' item' : ''}`),
     ...map.decor.map(d => `decor ${d.model} ${n(d.x)} ${n(d.y)} ${n(d.z)} ${n(d.turn)} ${n(d.scale)}`),
     `exit ${n(map.exit.x)} ${n(map.exit.y)} ${n(map.exit.z)}`,

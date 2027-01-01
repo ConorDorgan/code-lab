@@ -129,10 +129,10 @@ public class CourseTests
         Assert.False(SectionValidator.IsFinishable(Section(0, 0, 16, w)));
     }
 
-    // Around 2 to 3 minutes for a race at 8 m/s, plus climbs.
+    // Around 2 to 4 minutes for a race at 8 m/s, plus climbs.
     [Fact]
     public void RacesAreLongEnough() =>
-        Assert.All(Enumerable.Range(0, 50), s => Assert.InRange(CourseBuilder.Build((ulong)s, 1 + s % 6, 6, Repo.Sections).Finish.Z, 950, 1650));
+        Assert.All(Enumerable.Range(0, 50), s => Assert.InRange(CourseBuilder.Build((ulong)s, 1 + s % 6, 6, Repo.Sections).Finish.Z, 950, 1950));
 
     [Fact]
     public void MapFileMistakesNameTheLine()
@@ -155,15 +155,15 @@ public class CourseTests
     [Fact]
     public void EveryPlatformAndDecorHasAModel()
     {
-        var platforms = Repo.Sections.SelectMany(s => s.Pieces).Append(CourseBuilder.CheckpointAt(Vector3.Zero))
-            .Select(p => "platforms/" + (p.Kind switch
+        string Model(Piece p, bool cave) => "platforms/" + p.Kind switch
             {
                 PlatformKind.Crumbling => "crumbling",
                 PlatformKind.Sliding => "sliding",
                 PlatformKind.Wall => "wall",
-                PlatformKind.Dogs => "dogs",
-                _ => "grass"
-            }) + $"_{p.Width}x{p.Length}" + (p.Kind == PlatformKind.Wall ? $"x{p.Height}.fbx" : ".fbx"));
+                PlatformKind.Dogs => cave ? "den" : "dogs",
+                _ => cave ? "rock" : "grass"
+            } + $"_{p.Width}x{p.Length}" + (p.Kind == PlatformKind.Wall ? $"x{p.Height}.fbx" : ".fbx");
+        var platforms = Repo.Sections.SelectMany(s => s.Pieces.Append(CourseBuilder.CheckpointAt(Vector3.Zero)).Select(p => Model(p, s.Cave)));
         var decor = Repo.Sections.SelectMany(s => s.Decor).Select(d => $"scenery/{d.Model}.fbx");
         var missing = platforms.Concat(decor).Distinct().Where(f => !File.Exists(Repo.At("art", "models", f))).ToList();
         Assert.Empty(missing);

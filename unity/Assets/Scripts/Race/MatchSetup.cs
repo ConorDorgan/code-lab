@@ -38,7 +38,7 @@ namespace FootRace
     }
 
     /// <summary>
-    /// Everything the host chooses before a match: which courses in what order, the rules, and how often boxes give each pick-up.
+    /// Everything the host chooses before a match: which courses, the rules, and how often boxes give each pick-up.
     /// Only what differs from usual is kept, so changing a usual value later reaches old saves. Fields are public so it can be saved as JSON.
     /// </summary>
     [Serializable]
@@ -71,13 +71,28 @@ namespace FootRace
             Dial.Switch("dummies", "Practice dummies"),
         };
 
-        /// <summary>Course ids, in the order they're played.</summary>
+        /// <summary>Course ids, easiest first once tidied. That's always the order they're played in.</summary>
         public List<string> Courses = new List<string>();
-        public bool RandomOrder;
         public List<Change> Changes = new List<Change>();
+        /// <summary>Which set of maps the courses were picked from. Old saves don't say.</summary>
+        public int Maps;
+
+        private const int MapsNow = 1; // raise it when the maps change so much that everyone should see the new ones
 
         public static MatchSetup Usual(IEnumerable<SectionDef> library) =>
-            new MatchSetup { Courses = library.Where(s => s.Difficulty == 1).Select(s => s.Id).ToList() };
+            new MatchSetup { Courses = UsualCourses(library), Maps = MapsNow };
+
+        private const int UsualCount = 5;
+
+        /// <summary>From the easiest to the hardest in even steps.</summary>
+        private static List<string> UsualCourses(IEnumerable<SectionDef> library)
+        {
+            var all = InOrder(library).Select(s => s.Id).ToList();
+            return Enumerable.Range(0, UsualCount).Select(i => all[i * (all.Count - 1) / (UsualCount - 1)]).Distinct().ToList();
+        }
+
+        /// <summary>Courses by their hidden ratings, so a match gets harder as it goes on. The same on every computer.</summary>
+        public static IEnumerable<SectionDef> InOrder(IEnumerable<SectionDef> courses) => courses.OrderBy(s => s.Rating).ThenBy(s => s.Id, StringComparer.Ordinal);
 
         // ---------- Rules ----------
 
@@ -159,23 +174,36 @@ namespace FootRace
 
         // ---------- Courses ----------
 
-        /// <summary>Puts a course at a place in the running order, moving it if it's already there.</summary>
-        public void Put(string course, int place)
+        /// <summary>A few courses by luck, spread from easy to hard: one from each fifth of the list.</summary>
+        public void Surprise(IEnumerable<SectionDef> library, Rng rng)
         {
-            int was = Courses.IndexOf(course);
-            if (was >= 0) Courses.RemoveAt(was);
-            Courses.Insert(Math.Clamp(place, 0, Courses.Count), course);
+            var all = InOrder(library).Select(s => s.Id).ToList();
+            int count = Math.Min(UsualCount, all.Count);
+            Courses = Enumerable.Range(0, count).Select(i =>
+            {
+                int from = i * all.Count / count, to = (i + 1) * all.Count / count;
+                return all[from + rng.NextInt(to - from)];
+            }).ToList();
         }
 
-        /// <summary>Forgets courses that no longer exist, or are listed twice.</summary>
-        public void Tidy(IEnumerable<SectionDef> library)
+        /// <summary>For a setup from last time. If there have been new maps since, it starts from the usual courses again, but keeps the rules.</summary>
+        public void CatchUp(IReadOnlyList<SectionDef> library)
         {
-            var known = new HashSet<string>(library.Select(s => s.Id));
-            Courses = Courses.Where(known.Contains).Distinct().ToList();
+            if (Maps != MapsNow) Courses = UsualCourses(library);
+            Maps = MapsNow;
+            Tidy(library);
+        }
+
+        /// <summary>Forgets courses that no longer exist or are listed twice, and puts the rest in order. If none of them exist any more, it's back to the usual ones.</summary>
+        public void Tidy(IReadOnlyList<SectionDef> library)
+        {
+            bool any = Courses.Count > 0;
+            Courses = InOrder(library.Where(s => Courses.Contains(s.Id))).Select(s => s.Id).ToList();
+            if (any && Courses.Count == 0) Courses = UsualCourses(library);
         }
     }
 
-    /// <summary>A match being played alone: the courses in order, how long each took, and the upgrades picked between them.</summary>
+    /// <summary>A match being played alone: the courses from easiest to hardest, how long each took, and the upgrades picked between them.</summary>
     public sealed class MatchRun
     {
         // With nobody to finish behind, offers are as good as those of whoever comes in the middle.
@@ -190,14 +218,8 @@ namespace FootRace
 
         public MatchRun(MatchSetup setup, IReadOnlyList<SectionDef> library, Rng rng)
         {
-            var courses = setup.Courses.Select(id => library.First(s => s.Id == id)).ToList();
+            var courses = MatchSetup.InOrder(setup.Courses.Select(id => library.First(s => s.Id == id))).ToList();
             if (courses.Count == 0) throw new ArgumentException("A match needs at least one course.");
-            if (setup.RandomOrder)
-                for (int i = courses.Count - 1; i > 0; i--)
-                {
-                    int other = rng.NextInt(i + 1);
-                    (courses[i], courses[other]) = (courses[other], courses[i]);
-                }
             Courses = courses;
             _rng = rng;
             _pool = setup.HasUpgrades ? setup.Upgrades(true) : null;

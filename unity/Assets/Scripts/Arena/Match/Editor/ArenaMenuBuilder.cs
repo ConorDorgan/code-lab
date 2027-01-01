@@ -29,7 +29,7 @@ namespace FootRace.Editor
             var screen = Fill("What to Play", root);
             menus.PlayScreen = screen.gameObject;
             Banner(screen, "PICK A GAME", out _);
-            menus.PlayCourses = PlayCard(screen, "Courses", "Obstacle courses", "Run, leap and shove your way past\nhammers, dogs and lava.", "Courses/meadow_mile", Yellow, -1);
+            menus.PlayCourses = PlayCard(screen, "Courses", "Obstacle courses", "Run, leap and shove your way past\nhammers, dogs and lava.", "Courses/crystal_cavern", Yellow, -1);
             menus.PlayArena = PlayCard(screen, "Arena", "Arena", "Guns out. Ten party games\nagainst a crew of rivals.", "Arenas/toy_box", Orange, 1);
             var foot = Foot(screen);
             menus.PlayBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");

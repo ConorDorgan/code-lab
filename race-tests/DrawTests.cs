@@ -14,7 +14,7 @@ namespace FootRace.Tests
 
         public DrawTests()
         {
-            var section = CourseBot.Library.First(s => s.Id == "meadow_mile");
+            var section = CourseBot.Practice;
             _race = new Race(CourseBuilder.Build(1, 1, 1, new[] { section }), CharacterStats.From(Array.Empty<UpgradeDef>()), new Show(), 1, new RaceRules { Dogs = false });
             _dummy = _race.Dummies[0];
             Go(150);
