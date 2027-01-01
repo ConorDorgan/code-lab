@@ -650,6 +650,111 @@ def braids():
     return parts
 
 
+def skull(n, lift=0.0):
+    """The place on the head in a direction from its middle, or that far off it. It's the shape of HeadMesh in runner.py."""
+    n = n * (abs(n.x) ** 2.35 + abs(n.y) ** 2.35 + abs(n.z) ** 2.35) ** (-1 / 2.35)
+    cheek = 1 + .07 * math.exp(-((n.z + .35) / .4) ** 2)
+    p = Vector((n.x * .275 * cheek, n.y * .250 * cheek, n.z * .270))
+    return HEAD + p + p.normalized() * lift
+
+
+def steps(at, points):
+    """Goes smoothly from one (place, value) to the next."""
+    for (a, v), (b, w) in zip(points, points[1:]):
+        if at < b:
+            return v + (w - v) * smooth((at - a) / (b - a))
+    return points[-1][1]
+
+
+def fitted(name, mat, edge, lift, crown=(0, .30, .95), rays=96, rings=40):
+    """Something that fits the head closely, in rings out from the crown. edge(degrees round from the front) is how low it comes, from 1 at the top of
+    the head to -1. lift(how far out from the crown in degrees, degrees round the crown, degrees left to the edge) is how thick it is."""
+    import bmesh
+    from kit import finish
+    top = Vector(crown).normalized()
+    ahead = (Vector((0, -1, 0)) - top * -top.y).normalized()
+    left = ahead.cross(top)
+
+    def way(out, turn):
+        return top * math.cos(out) + (ahead * math.cos(turn) + left * math.sin(turn)) * math.sin(out)
+
+    def inside(n):
+        return n.z > edge(math.degrees(math.atan2(abs(n.x), -n.y)))
+    bm = bmesh.new()
+    middle = bm.verts.new(skull(top, lift(0, 0, 90)))
+    loops = [[] for _ in range(rings + 1)]
+    for i in range(rays):
+        turn = 2 * math.pi * i / rays
+        far = math.radians(10)
+        while far < 2.6 and inside(way(far + .002, turn)):
+            far += .002
+        for j in range(1, rings + 1):
+            out = far * j / rings
+            loops[j - 1].append(bm.verts.new(skull(way(out, turn), lift(math.degrees(out), math.degrees(turn), math.degrees(far - out)))))
+        loops[rings].append(bm.verts.new(skull(way(far + .01, turn), -.012)))   # tucked in
+    for i in range(rays):
+        k = (i + 1) % rays
+        bm.faces.new((middle, loops[0][i], loops[0][k]))
+        for a, b in zip(loops, loops[1:]):
+            bm.faces.new((a[i], b[i], b[k], a[k]))
+    return finish(bm, name, mat)
+
+
+def hairline(round_):
+    """A fresh line-up: straight across the front, square at the temples, and round the ears."""
+    return steps(round_, [(0, .50), (43, .50), (57, .03), (71, .02), (81, .19), (100, .19), (118, -.36), (180, -.42)])
+
+
+def waves():
+    """360 waves: cut close, and brushed out from the crown in ripples."""
+    def lift(out, turn, to_edge):
+        wobble = 2.4 * math.sin(math.radians(turn * 7)) + 1.2 * math.sin(math.radians(turn * 13 + 40))
+        ripple = math.sin(math.radians((out + wobble * smooth(out / 40)) * 360 / 11.5))
+        return .016 + .0065 * ripple * smooth(out / 8) * smooth(to_edge / 3) - .006 * smooth(1 - to_edge / 2)
+    return [fitted("Waves", "Hair", hairline, lift, rays=104, rings=72)]
+
+
+def cornrows():
+    """Plaits tight to the head from front to back, with the scalp between them, and short ends at the neck."""
+    import bmesh
+    from kit import euler, finish
+    parts = []
+    for row in range(-4, 5):
+        across = math.radians(row * 16.5)
+        start = steps(abs(row), [(0, 36), (2, 38), (3, 44), (4, 56)])
+        end = 207 - abs(row) * 3
+
+        def at(turn, lift=0.0):
+            a = across * (1 - .22 * smooth((turn - 110) / 90))   # they draw in towards the neck
+            e = math.radians(turn)
+            return skull(Vector((math.sin(a), -math.cos(e) * math.cos(a), math.sin(e) * math.cos(a))), lift)
+        turn, bm = start, bmesh.new()
+        while turn < end:
+            p = at(turn, .006)
+            along = (at(turn + 2) - at(turn - 2)).normalized()
+            up = (p - HEAD).normalized()
+            over = along.cross(up).normalized()
+            up = over.cross(along)
+            thin = .72 + .28 * smooth((turn - start) / 14)
+            for s in (1, -1):   # each link of a plait is a V
+                place = Matrix.Translation(p + over * s * .0135 * thin) @ Matrix((over, along, up)).transposed().to_4x4() @ euler((0, 0, -s * 32))
+                bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=1, matrix=place @ Matrix.Diagonal((.019 * thin, .031, .025 * thin, 1)))
+            turn += .037 / (at(turn + 1) - at(turn)).length
+        # What's inside the head is never seen.
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if all((v.co - HEAD).length < (skull((v.co - HEAD).normalized()) - HEAD).length for v in f.verts)], context="FACES")
+        parts.append(finish(bm, "Row", "Hair"))
+        if abs(row) > 3:
+            continue
+        p = at(end)
+        out = Vector((p.x * .25, .05, 0))
+        for i in range(4):
+            q = p + Vector((0, .014, -.010)) + out * (i / 3) ** .7 * .8 + Vector((0, 0, -.034 * i))
+            parts.append(ball("Hang", q, (.023 - .002 * i, .022 - .002 * i, .025), "Hair", 8, 6, (0, 24 if i % 2 else -24, 0)))
+        parts.append(tube("Hang", [(q + Vector((0, 0, -d)), r, r) for d, r in ((.014, .012), (.017, .021), (.034, .021), (.037, .012))], "Shirt", 10))
+        parts.append(ball("Hang", q + Vector((0, 0, -.045)), (.014, .014, .016), "Hair", 8, 6))
+    return parts
+
+
 def under():
     """What shows below a hat with short hair."""
     o = hair_cap(.42, -.42, 1.045)
@@ -666,7 +771,15 @@ def under_long():
     return under() + [shell("Hang", o, [[HEAD + (p - HEAD) @ Matrix.Diagonal((.84, .84, 1)) for p in row] for row in o], "Hair")]
 
 
-HAIR = {**runner.HAIR, "Short": short, "Quiff": quiff, "Long": long, "Curly": curly, "Braids": braids, "Under": under, "UnderLong": under_long}
+def under_tied():
+    """What shows below a durag with hair that hangs down: it comes out from under the back."""
+    n, o = 25, []
+    for z, k, deep in ((.02, .98, .245), (-.06, 1.0, .245), (-.12, 1.05, .232), (-.19, 1.08, .212), (-.26, 1.08, .202), (-.31, 1.03, .195)):
+        o.append([HEAD + Vector((math.cos(t) * .285 * k, math.sin(t) * deep + .010, z)) for t in (math.radians(4 + 172 * j / (n - 1)) for j in range(n))])
+    return under() + [shell("Hang", o, [[HEAD + (p - HEAD) @ Matrix.Diagonal((.84, .84, 1)) for p in row] for row in o], "Hair")]
+
+
+HAIR = {**runner.HAIR, "Short": short, "Quiff": quiff, "Long": long, "Curly": curly, "Braids": braids, "Cornrows": cornrows, "Waves": waves, "Under": under, "UnderLong": under_long, "UnderTied": under_tied}
 
 
 # ---------- Hats and bits for the face. Their origin is the neck, 0.98 m up. ----------
@@ -715,6 +828,48 @@ def cowboy_hat():
     return join(parts, "cowboy_hat")
 
 
+def durag():
+    """Tied at the back, with the flap down the neck and two long ends."""
+    def edge(round_):
+        return steps(round_, [(0, .47), (45, .45), (72, .32), (100, .22), (122, -.34), (180, -.44)])
+
+    def lift(out, turn, to_edge):
+        seam = .010 * math.exp(-(math.sin(math.radians(turn)) * math.sin(math.radians(out)) / .030) ** 2) * smooth(to_edge / 12)   # down the middle, front to back
+        return .030 + seam
+    parts = [fitted("Cap", "Shirt", edge, lift, rays=96, rings=36)]
+    # The band goes over the forehead and down behind the ears to the knot.
+    knot = Vector((0, .300, -.075))
+    for s in (1, -1):
+        path = []
+        for i in range(25):
+            t = i / 24
+            round_ = t * 178 - 2   # the two halves cross at the front
+            z = steps(round_, [(0, .48), (45, .46), (100, .26), (176, -.26)])
+            flat = math.sqrt(1 - z * z)
+            a = math.radians(round_)
+            path.append(Vector((s * math.sin(a) * flat, -math.cos(a) * flat, z)))
+        o, i_ = [], []
+        for w, k in ((-.115, .024), (-.100, .036), (0, .040), (.100, .036), (.115, .024)):
+            o.append([skull((n + UP * w).normalized(), k) for n in path])
+            i_.append([skull((n + UP * w).normalized(), .016) for n in path])
+        parts.append(shell("Band", o, i_, "Shorts"))
+    parts.append(ball("Knot", HEAD + knot, (.050, .034, .042), "Shorts", 16, 10))
+    # The flap, in soft folds.
+    n, o = 21, []
+    for z, half, y in ((-.050, .205, .272), (-.11, .205, .290), (-.17, .200, .300), (-.24, .192, .306), (-.31, .180, .308), (-.37, .160, .306)):
+        fold = .013 * smooth((-.08 - z) / .2)
+        o.append([HEAD + Vector(((j / (n - 1) * 2 - 1) * half, y - .115 * abs(j / (n - 1) * 2 - 1) ** 2.2 + fold * math.cos(j / (n - 1) * math.pi * 6), z)) for j in range(n)])
+    parts.append(shell("Flap", o, [[p + Vector((0, -.016, 0)) for p in row] for row in o], "Shirt"))
+    for s in (1, -1):
+        o = []
+        for d, x, y, w in ((0, .012, .022, .020), (.05, .036, .032, .030), (.14, .056, .036, .036), (.26, .072, .038, .040), (.38, .086, .036, .045), (.46, .092, .034, .048)):
+            o.append([HEAD + knot + Vector((s * x + e * w, y + .006 * math.cos(e * 2), -d - .020 * e * s * (d > .4))) for e in (-1, -.5, 0, .5, 1)])
+        parts.append(shell("End", o, [[p + Vector((0, -.012, 0)) for p in row] for row in o], "Shorts"))
+    o = join(parts, "durag")
+    o.data.transform(Matrix.Translation((0, 0, -.98)))
+    return o
+
+
 def beard():
     parts = []
     for a, z, r in [(d, z, r) for d, z, r in ((-72, -.075, .050), (-60, -.120, .062), (-46, -.165, .068), (-30, -.205, .072), (-14, -.228, .076), (0, -.236, .080), (14, -.228, .076), (30, -.205, .072), (46, -.165, .068), (60, -.120, .062), (72, -.075, .050))]:
@@ -747,7 +902,7 @@ def freckles():
 
 PALETTE["Vinyl"] = "1B1D30"
 HATS = {"Crown": props.crown, "Cone": props.traffic_cone, "Propeller": props.propeller_cap, "Chicken": props.chicken_hat, "Wizard": props.wizard_hat, "Viking": props.viking_helmet, "Topper": props.top_hat,
-        "Melon": props.watermelon_helmet, "Cap": cap, "Beanie": beanie, "Cowboy": cowboy_hat}
+        "Melon": props.watermelon_helmet, "Cap": cap, "Beanie": beanie, "Cowboy": cowboy_hat, "Durag": durag}
 EXTRAS = {"Glasses": lambda: props.glasses("glasses", None, "Dark"), "Shades": lambda: props.glasses("sunglasses", "Dark", "Dark"), "Moustache": props.moustache, "Beard": beard, "Eyepatch": eyepatch, "Nose": red_nose, "Freckles": freckles}
 
 
@@ -790,13 +945,21 @@ def hair(name):
     return join([weigh(p, flow(name, p)) for p in HAIR[name]()], f"Hair_{name}")
 
 
+def tied(co):
+    """A durag's flap and ends swing with any hair below them, and the rest keeps still."""
+    k = smooth((co.y - .17) / .05) * smooth((1.185 - co.z) / .06)
+    w = {b: v * k for b, v in hang("HairBack", .3)(co).items()}
+    w["Head"] = w.get("Head", 0) + 1 - k
+    return w
+
+
 def on_head(kind, name, make):
     o = make()
     o.data.transform(Matrix.Translation((0, 0, .98)))
     for i, m in enumerate(o.data.materials):   # its own eyes, not the runner's
         if m.name == "Eye":
             o.data.materials[i] = runner.material("Vinyl")
-    weigh(o, hang("HatTip", .3) if name == "Wizard" else rigid("Head"))
+    weigh(o, hang("HatTip", .3) if name == "Wizard" else tied if name == "Durag" else rigid("Head"))
     o.name = o.data.name = f"{kind}_{name}"
     return o
 
@@ -821,7 +984,7 @@ def dressed(outfit_="Racer", face_="Happy", hair_="Spiky", hat_=None, extra_=Non
     for slot, colour in (colours or {}).items():
         PALETTE[slot] = colour
     if hat_ and hat_ != "Crown" and hair_ not in (None, "Mohawk"):
-        hair_ = "UnderLong" if hair_ in LONG else "Under"
+        hair_ = ("UnderTied" if hat_ == "Durag" else "UnderLong") if hair_ in LONG else "Under"
     parts = [runner.build_body(), face(face_)] + ([outfit(outfit_)] if outfit_ else []) + ([hair(hair_)] if hair_ else []) + ([hat(hat_)] if hat_ else []) + ([extra(extra_)] if extra_ else [])
     if colours:   # each has its own, so they can stand together
         for o in parts:
@@ -851,7 +1014,7 @@ def pictures(which):
             "backs": [dict(outfit_=n, hair_="Short", turn=160) for n in OUTFITS],
             "faces": [dict(face_=n, hair_=h) for n, h in zip(FACES, ("Spiky", "Short", "Quiff", "Curly", "Mohawk", "Buns", "Short", "Long"))],
             "hairstyles": [dict(hair_=n) for n in HAIR if not n.startswith("Under")],
-            "wardrobe": [dict(hat_=n, hair_=h, extra_=e) for n, h, e in zip(HATS, ("Spiky", "Short", "Long", "Bob", "Afro", "Braids", "Short", "Long", "Ponytail", "Short", "Braids"), (None, "Glasses", "Shades", "Moustache", "Beard", "Eyepatch", "Nose", "Freckles", None, None, None))]}[which]
+            "wardrobe": [dict(hat_=n, hair_=h, extra_=e) for n, h, e in zip(HATS, ("Spiky", "Short", "Long", "Bob", "Afro", "Braids", "Short", "Long", "Ponytail", "Short", "Braids", "Waves"), (None, "Glasses", "Shades", "Moustache", "Beard", "Eyepatch", "Nose", "Freckles", None, None, None, None))]}[which]
     reset()
     step = {"faces": .75, "hairstyles": .85, "wardrobe": 1.05}.get(which, 1.0)
     for i, look in enumerate(rows):

@@ -34,9 +34,9 @@ namespace FootRace
             Pieces("Face", "Happy", "Smile", "Wink", "Cool", "Grumpy", "Shocked", "Sleepy", "Lashes"),
             Colours("Peach #f2b48c", "Porcelain #fad7bd", "Light #f6c9a6", "Honey #d99a6c", "Tan #b97a4e", "Brown #8d5a3b", "Deep #6b4229", "Ebony #4a2e20", "Goblin #6fbf5a", "Alien #6fc7e8", "Bubblegum #f59ac4", "Robot #aab6c6"),
             Colours("Dark #1e1b26", "Brown #6b3f1f", "Hazel #8c7a2e", "Green #2f8f4e", "Blue #2f74d0", "Violet #7b4fd8", "Red #d23b34", "Gold #d99a14"),
-            Pieces("Hair", "Spiky", "Short", "Quiff", "Curly", "Afro", "Mohawk", "Ponytail", "Long", "Bob", "Braids", "Buns", "-Bald"),
+            Pieces("Hair", "Spiky", "Short", "Quiff", "Curly", "Afro", "Mohawk", "Ponytail", "Long", "Bob", "Braids", "Buns", "-Bald", "Cornrows", "Waves"),
             Colours("Brown #5b3a29", "Black #24202c", "Chestnut #8a4b2a", "Ginger #d8662c", "Blonde #e8b04a", "Platinum #f3e6c4", "Grey #a9afba", "Red #d2342f", "Pink #ff7fb4", "Purple #8f55e6", "Blue #3fa7f5", "Mint #54d6a5", "Lime #8fe04c"),
-            Pieces("Hat", "-None", "Cap", "Beanie", "Cowboy", "Topper", "Wizard", "Crown", "Viking", "Propeller", "Chicken", "Melon", "Cone"),
+            Pieces("Hat", "-None", "Cap", "Beanie", "Cowboy", "Topper", "Wizard", "Crown", "Viking", "Propeller", "Chicken", "Melon", "Cone", "Durag"),
             Pieces("Extra", "-None", "Glasses", "Shades", "Moustache", "Beard", "Eyepatch", "Nose", "Freckles"),
         };
 
@@ -90,7 +90,7 @@ namespace FootRace
                 switch (hair)
                 {
                     case "Hair_Mohawk": return null;
-                    case "Hair_Long": case "Hair_Bob": case "Hair_Braids": case "Hair_Ponytail": return "Hair_UnderLong";
+                    case "Hair_Long": case "Hair_Bob": case "Hair_Braids": case "Hair_Ponytail": return hat == "Hat_Durag" ? "Hair_UnderTied" : "Hair_UnderLong";
                     default: return "Hair_Under";
                 }
             }

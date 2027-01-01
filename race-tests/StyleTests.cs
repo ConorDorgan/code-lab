@@ -42,6 +42,8 @@ namespace FootRace.Tests
             Assert.Equal("Hair_Afro", Wears("Afro", "Crown").HairPiece);
             Assert.Equal("Hair_Under", Wears("Afro", "Wizard").HairPiece);
             Assert.Equal("Hair_UnderLong", Wears("Long", "Cap").HairPiece);
+            Assert.Equal("Hair_UnderTied", Wears("Long", "Durag").HairPiece);
+            Assert.Equal("Hair_Under", Wears("Waves", "Durag").HairPiece);
             Assert.Null(Wears("Mohawk", "Cap").HairPiece);
             Assert.Null(Wears("Bald", "None").HairPiece);
         }

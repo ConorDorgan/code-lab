@@ -40,7 +40,7 @@ namespace FootRace.Editor
             board.offsetMax = new Vector2(48 + 1130, -164);
             board.Comes(new Vector2(-1200, 0), 0.03f);
             board.Find("Edge").GetComponent<Image>().raycastTarget = true; // so dragging on it doesn't turn the runner
-            menus.LookGrid = List(Inset(Tray("Tray", board), 24, 208, 24, 26), 6, new Vector2(162, 230), 10);
+            menus.LookGrid = List(Inset(Tray("Tray", board), 24, 208, 24, 26), 7, new Vector2(138, 208), 8);
 
             var rows = Inset(Child("Colours", board), 32, 24, 24, 0);
             rows.anchorMax = BottomRight;
@@ -77,7 +77,7 @@ namespace FootRace.Editor
         private static LookTile PieceTile(Transform store)
         {
             var body = Slab("Look Tile", store, Ink, 18);
-            Pin(body, Middle, Vector2.zero, new Vector2(162, 230));
+            Pin(body, Middle, Vector2.zero, new Vector2(138, 208));
             body.GetComponent<Image>().raycastTarget = true;
             var tile = body.gameObject.AddComponent<LookTile>();
             tile.On = Yellow;
@@ -86,7 +86,7 @@ namespace FootRace.Editor
             tile.Colour = face.GetComponent<Image>();
             var glow = Inset(Slab("Back", face, Colour("#4a55ad"), 11), 6, 46, 6, 6);
             var picture = Raw("Picture", glow, "Rays", Color.white);
-            Pin(picture.rectTransform, Middle, Vector2.zero, Vector2.one * 148);
+            Pin(picture.rectTransform, Middle, Vector2.zero, Vector2.one * 128);
             tile.Picture = picture;
             tile.None = Icon("cross", glow, Muted.With(0.6f), Middle, Vector2.zero, 64).gameObject;
             var strip = Slab("Strip", face, Ink, 9);

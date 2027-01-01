@@ -22,7 +22,7 @@ namespace FootRace
         public DragTurn LookTurn;
         public Texture2D[] LookPictures = new Texture2D[0];
 
-        private const int TilesAcross = 6; // as MenuBuilder lays them out
+        private const int TilesAcross = 7; // as MenuBuilder lays them out
         private const float DragSpeed = 420, StickSpeed = 200; // degrees for a screen's height, and in a second
 
         private static readonly (StylePart Pieces, (string Name, StylePart Part)[] Colours, string Shot)[] Racks =

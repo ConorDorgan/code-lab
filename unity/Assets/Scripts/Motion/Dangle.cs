@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FootRace
 {
     /// <summary>
-    /// Swings what hangs loose: long hair, ponytails, braids, a cape, a dinosaur's tail, the ends of a belt, the tip of a wizard's hat. The bones are
+    /// Swings what hangs loose: long hair, ponytails, braids, a durag's ends, a cape, a dinosaur's tail, the ends of a belt, the tip of a wizard's hat. The bones are
     /// DANGLES in art/scripts/runner.py. Each is a row of little weights on springs that the air drags at. Drawing only.
     /// </summary>
     [DefaultExecutionOrder(100)] // once everything else has moved the body
@@ -21,7 +21,7 @@ namespace FootRace
 
         private static readonly Kind[] Kinds =
         {
-            new Kind { Name = "HairBack", Worn = new[] { "Hair_Long", "Hair_Bob", "Hair_UnderLong" }, Spring = 16, Damp = 8, Air = 2.2f, Weight = 4, Forward = 0.01f, Most = 26 },
+            new Kind { Name = "HairBack", Worn = new[] { "Hair_Long", "Hair_Bob", "Hair_Cornrows", "Hair_UnderLong", "Hair_UnderTied", "Hat_Durag" }, Spring = 16, Damp = 8, Air = 2.2f, Weight = 4, Forward = 0.01f, Most = 26 },
             new Kind { Name = "Tail", Worn = new[] { "Hair_Ponytail" }, Spring = 16, Damp = 5, Air = 2f, Weight = 3, Forward = 0.05f, Most = 32 },
             new Kind { Name = "Plait", Side = ".L", Worn = new[] { "Hair_Braids" }, Spring = 9, Damp = 3, Air = 1.4f, Weight = 9, Forward = 0.12f, Most = 34 },
             new Kind { Name = "Plait", Side = ".R", Worn = new[] { "Hair_Braids" }, Spring = 9, Damp = 3, Air = 1.4f, Weight = 9, Forward = 0.12f, Most = 34 },

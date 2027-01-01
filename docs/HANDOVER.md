@@ -99,6 +99,7 @@ Players dress their runner from the title or a room: outfit, two colours, face, 
 - `OwnHat` leaves only the shadow of the player's own hat when the camera's right behind it, or it'd cover the crosshair.
 - The screen is `Menus.Wardrobe.cs`, laid out by `Editor/WardrobeBuilder.cs`. The runner on it is the one from the title, `TitleStage`.
 - To add something: make it in `art/scripts/clothes.py`, run `runner.py` and `clothes.py icon Hat_Name`, copy `runner.fbx` over Unity's, add the name to `Style.cs`, and rebuild the scene.
+  Hair that sits close to the head can use `skull` and `fitted` in `clothes.py`. The screen shows 14 tiles without scrolling.
 
 ## Movement and tumbling
 
