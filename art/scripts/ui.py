@@ -174,6 +174,13 @@ def sound(s):
     s.arc(50, 50, 33, -48, 48, 8)
 
 
+def mic(s):
+    s.box(36, 8, 64, 58, 14)
+    s.arc(50, 44, 27, 0, 180, 8)
+    s.box(46, 70, 54, 86)
+    s.box(32, 84, 68, 92, 4)
+
+
 def shake(s):
     s.box(30, 22, 70, 78, 9)
     s.box(39, 32, 61, 60, 3, False)
@@ -292,7 +299,7 @@ def pad(s):
 
 
 ICONS = {"play": play, "friends": friends, "shirt": shirt, "gear": gear, "leave": leave, "back": back, "forward": forward, "heart": heart, "clock": clock, "flag": flag,
-         "dice": dice, "plus": plus, "cross": cross, "tick": tick, "star": star_icon, "crown": crown, "copy": copy, "lock": lock, "sound": sound,
+         "dice": dice, "plus": plus, "cross": cross, "tick": tick, "star": star_icon, "crown": crown, "copy": copy, "lock": lock, "sound": sound, "mic": mic,
          "shake": shake, "flash": flash, "screen": screen, "pointer": pointer, "gun": gun, "bullet": bullet, "scope": scope, "warning": warning, "signal": signal, "box": box_icon, "sliders": sliders,
          "shade": shade, "corner": corner, "grip": grip, "pad": pad, "mouse_left": lambda s: mouse(s, left=True), "mouse_right": lambda s: mouse(s, right=True)}
 

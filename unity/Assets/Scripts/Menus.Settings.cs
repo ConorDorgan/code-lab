@@ -168,9 +168,19 @@ namespace FootRace
 
         private void SoundPage()
         {
-            Slide(2, "Volume", "sound", 0, 10, 1, () => Comfort.Volume * 10, () => $"{Comfort.Volume * 100:0}%", v => Sounds.SetVolume(Comfort.Volume = v / 10), "How loud everything is.");
-            Turn(2, "Play when away", "sound", () => Comfort.SoundAway, on => Comfort.SoundAway = on, "Keeps the sound on while you're using another program.");
+            Slide(2, "Volume", "sound", 0, 10, 1, () => Comfort.Volume * 10, () => $"{Comfort.Volume * 100:0}%", v => Sounds.SetVolume(Comfort.Volume = v / 10), "How loud the game is. Your friends' voices have their own.");
+            Turn(2, "Play when away", "sound", () => Comfort.SoundAway, on => Comfort.SoundAway = on, "Keeps the sound on while you're using another program. Friends are always heard.");
+            Turn(2, "Voice chat", "mic", () => Comfort.VoiceOn, on => Comfort.VoiceOn = on, "Talk to friends while you're in a room together. Off, you hear nobody and your microphone stays off.");
+            Choose(2, "Talk", "mic", () => new[] { false, true }, () => Comfort.VoiceOpen, open => open ? "Just speak" : "Hold B", open => Comfort.VoiceOpen = open, "Hold B while you talk, or left on a gamepad's cross. Or just speak, and it listens for your voice: wear headphones for that, or everyone hears themselves.", usable: () => Comfort.VoiceOn);
+            Choose(2, "Microphone", "mic", Microphones, () => Comfort.VoiceMic, m => m == "" ? "Usual one" : m, m => Comfort.VoiceMic = m, "Which microphone to use. Bluetooth headphones sound worse while theirs is on, so pick another if you have one.", usable: () => Comfort.VoiceOn);
+            Slide(2, "Voices", "friends", 0, 20, 1, () => Comfort.VoiceVolume * 10, () => $"{Comfort.VoiceVolume * 100:0}%", v => Comfort.VoiceVolume = v / 10, "How loud your friends are.", usable: () => Comfort.VoiceOn);
+            Choose(2, "Voice effects", "star", () => new[] { Voices.Effects.Off, Voices.Effects.JustTheCave, Voices.Effects.All }, () => Comfort.VoiceEffects, e => e == Voices.Effects.Off ? "Off" : e == Voices.Effects.All ? "Everything" : "Just the cave", e => Comfort.VoiceEffects = e, "Friends echo round the cave, and whatever happens to them changes their voice: balloons, ice, a storm, a rocket, falling and more. It only changes what you hear.", usable: () => Comfort.VoiceOn);
+            Choose(2, "Hear yourself", "play", () => TryMoods, () => Voices.Here ? Voices.Here.Trying : null, m => m == null ? "Off" : m.Name, m => Voices.Here.Trying = m, "Plays your own voice back to you with each effect, to try them out. Nobody else hears it. Wear headphones, or it goes round and round.");
         }
+
+        private static readonly VoiceMood[] TryMoods = new VoiceMood[] { null, VoiceMoods.Cave, VoiceMoods.Hall, VoiceMoods.Helmet }.Concat(VoiceMoods.All.Select(a => a.Mood)).ToArray();
+
+        private static IReadOnlyList<string> Microphones() => new[] { "" }.Concat(Microphone.devices).Distinct().ToArray();
 
         private void ControlsPage()
         {
@@ -240,7 +250,7 @@ namespace FootRace
                 ArenaPrefs.View = Eyes.UsualView;
             }
             else if (_page == 1) Picture.Change(p => p.Use(Preset.High));
-            else if (_page == 2) { Sounds.SetVolume(Comfort.Volume = Comfort.UsualVolume); Comfort.SoundAway = false; }
+            else if (_page == 2) { Sounds.SetVolume(Comfort.Volume = Comfort.UsualVolume); Comfort.SoundAway = false; (Comfort.VoiceOn, Comfort.VoiceOpen, Comfort.VoiceMic, Comfort.VoiceVolume, Comfort.VoiceEffects) = (true, false, "", 1, Voices.Effects.All); Voices.Here.Trying = null; }
             else (Comfort.MouseSpeed, Comfort.MouseSteady, Comfort.ShakeStep, Comfort.Flashes, ArenaPrefs.HeadBob, ArenaPrefs.Numbers) = (1, MouseSteady.How.Auto, 2, true, true, true);
             ShowSettings();
         }

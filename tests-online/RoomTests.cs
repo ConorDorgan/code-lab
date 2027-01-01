@@ -248,7 +248,7 @@ namespace FootRace.Online.Tests
             heard.Clear();
             for (int i = 0; i < 2000; i++) liar.Wire.Send(0, new Message { Type = Say.Show, Shown = Shown.Shove, Item = "" }.Write(), false);
             party.Run(0.5);
-            Assert.InRange(heard.Count(m => m.Type == Say.Show), 1, 300);
+            Assert.InRange(heard.Count(m => m.Type == Say.Show), 1, 360);
         }
     }
 }

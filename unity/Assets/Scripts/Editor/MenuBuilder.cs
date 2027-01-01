@@ -301,6 +301,8 @@ namespace FootRace.Editor
             slot.Name = TextAt("Name", taken, "", 34, Cream, Left, new Vector2(122, 22), new Vector2(290, 46), _heavy, TextAlignmentOptions.Left).Fit(20);
             var crown = Icon("crown", taken, Yellow, TopRight, new Vector2(-20, -14), 46);
             slot.Host = crown.gameObject;
+            slot.Mic = Icon("mic", taken, Yellow, BottomRight, new Vector2(-20, 20), 46).gameObject.AddComponent<CanvasGroup>();
+            slot.Mic.alpha = 0;
             var you = Tag("You", taken, "You", 22, Cyan, Ink, out _);
             Pin(you, Left, new Vector2(124, -22), new Vector2(86, 38));
             slot.You = you.gameObject;
@@ -370,7 +372,7 @@ namespace FootRace.Editor
             menus.AboutWords.textWrappingMode = TextWrappingModes.Normal;
             Inset(menus.AboutWords.rectTransform, 40, 24, 40, 78);
 
-            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "shade", "corner", "flag", "sound", "pointer", "shake", "box", "copy", "dice", "play" }.Select(n => Picture("Icons/" + n).texture).ToArray();
+            menus.SettingIcons = new[] { "screen", "clock", "sliders", "flash", "signal", "star", "shade", "corner", "flag", "sound", "mic", "friends", "pointer", "shake", "box", "copy", "dice", "play" }.Select(n => Picture("Icons/" + n).texture).ToArray();
             var foot = Foot(screen);
             menus.SettingsBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
             menus.SettingsReset = Button("Reset", foot, "Reset page", Cyan, Ink, Left, new Vector2(306, 0), new Vector2(240, 86), 32);

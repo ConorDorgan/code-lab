@@ -28,6 +28,8 @@ Up to 8 friends play together, on the courses or in the arena (what's different 
 | `Race/Net/OnlineRace.cs` | One race: says where you are, does what the others send |
 | `Race/Net/Ghost.cs` | Someone else's runner |
 | `PurrWire.cs` | The connection, straight to the host, or through PurrNet's relay. The only file that knows about PurrNet |
+| `Race/Voice/*.cs` | Voices, without Unity: the microphone made ready (`VoiceIn`), Opus (`VoiceCodec`), put back in order (`VoiceLine`), what's happening to someone (`VoiceMood`) and the sound of it (`VoiceFx`) |
+| `Voices.cs`, `VoiceList.cs` | The real microphone and speakers, the talk key, and who's talking |
 | `Online.cs` | Has `Game` load and run each course when the match says so |
 | `GhostView.cs` | Draws a friend: look, name, animation, health, what they hold. `Tumbles` makes them go limp, from one bit in their messages |
 
@@ -93,6 +95,17 @@ Direct connections take the trip to the relay out of that. In one editor, where 
 the time it takes to get from one to the other.
 
 On lines that are bad or freeze for up to 0.4 s, the biggest jump in a frame went from 0.47-1.45 m to about 0.33 m (0.15 m is a running step).
+
+## Voices
+
+- `Say.Voice` is 20 ms of Opus, about 60 bytes, 50 a second while someone talks. It can be lost and is never repeated. The host passes it to everyone else, in the waiting room and in matches, at most 75 a second from each. Message version 15.
+- Nothing is sent, and the microphone is off, unless there's someone else in the room (or they're trying their own voice in the settings). By default it's only heard while B is held.
+- `VoiceLine` waits 0.05 s before it plays someone, and up to 0.24 s for a connection that stutters. A lost piece is filled from the rough copy the next one carries.
+- **The effects are added by whoever is listening**, from what their own game knows about the speaker, so nothing about them is sent. `VoiceMoods.Of` says what's happening to someone, and the first match in `VoiceMoods.All` is what's heard. To add one: a flag in `Plight`, a line in `Of`, and a `VoiceMood` in `All`. The tests then check that it's loud enough, never clips and dies away.
+- Without anything happening it's the place: the cave on every course, a hall in most arenas, a helmet radio on the moon base. Further away means more echo, never silence.
+- `VoiceFx` and `VoiceLine.Read` run on the sound's own thread: no garbage, and nothing from Unity. One voice takes about 3% of a processor core.
+- [Concentus](https://github.com/lostromb/concentus) 2.2.2 is Opus in C#. At 24 kHz its widest setting comes out silent, so `VoiceCodec` stops at wideband (8 kHz), which is also what its loss repair works in.
+- Settings > Sound > Hear yourself plays every effect on your own voice. `Voices.Instead` takes a made-up voice in place of the microphone, for tests in the editor.
 
 ## Getting back in
 

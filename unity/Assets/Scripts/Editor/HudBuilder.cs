@@ -36,6 +36,7 @@ namespace FootRace.Editor
             Counter(root.transform);
             hud.Race.SetActive(false);
             ArenaHud(root.transform).gameObject.SetActive(false);
+            Talkers(root.transform);
             return hud;
         }
 
@@ -50,6 +51,36 @@ namespace FootRace.Editor
             plate.gameObject.SetActive(false);
         }
 
+
+        /// <summary>Who's talking. It's outside both HUDs, as they talk in courses and arenas alike.</summary>
+        private static void Talkers(Transform root)
+        {
+            const float wide = 260, tall = 40;
+            var all = Child("Talking", root);
+            Pin(all, Left, new Vector2(Side, 60), new Vector2(wide, 10));
+            var list = all.gameObject.AddComponent<VoiceList>();
+            int most = FootRace.Message.MostPlayers;
+            (list.Rows, list.Names, list.Marks, list.Yours) = (new CanvasGroup[most], new TMP_Text[most], new Image[most], Yellow);
+            for (int i = 0; i < most; i++)
+            {
+                var row = Pin(Child("Talker " + (i + 1), all), TopLeft, Vector2.zero, new Vector2(wide, tall));
+                list.Rows[i] = row.gameObject.AddComponent<CanvasGroup>();
+                list.Rows[i].blocksRaycasts = list.Rows[i].interactable = false;
+                Slab("Plate", row, Ink.With(0.85f), 12, Lean);
+                list.Marks[i] = Icon("mic", row, Cream, Left, new Vector2(12, 0), 28);
+                list.Names[i] = TextAt("Name", row, "", 24, Cream, Left, new Vector2(50, 0), new Vector2(wide - 62, tall), _heavy, TextAlignmentOptions.Left).Fit(14);
+            }
+            RectTransform Note(string name, params string[] parts)
+            {
+                var plate = Pin(Child(name, root), Bottom, new Vector2(0, 24), new Vector2(430, 62));
+                Slab("Plate", plate, Ink.With(0.85f), 16, Lean);
+                Pin(Keys("Words", plate, 42, Cream, parts), Middle, Vector2.zero, new Vector2(410, 46));
+                plate.gameObject.SetActive(false);
+                return plate;
+            }
+            list.Hint = Note("Talk Hint", "#B", "Hold to talk").gameObject;
+            list.NoMic = Note("No Microphone", "@warning", "No microphone found").gameObject;
+        }
 
         private static void Race(Hud hud, Transform root)
         {

@@ -76,6 +76,7 @@ namespace FootRace
             }
             Online = new Online(this, sections);
             Menus.Lobby = Online.Room;
+            gameObject.AddComponent<Voices>().Begin(this);
             Load(0); // something to look at behind the menu
             WarmUp();
             Menus.ShowFront();
