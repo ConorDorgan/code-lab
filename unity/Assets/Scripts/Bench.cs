@@ -344,6 +344,7 @@ namespace FootRace
                     long due = (long)((Now - f.Began) / CourseRun.Tick);
                     for (; f.Ran < due; f.Ran++) f.Race.Step(i == Holds ? new Orders { UseHeld = true } : new Orders { Move = new Flat(Mathf.Sin(f.Ran / 40f + i) * 0.6f, 0.4f), Jump = f.Ran % 90 == i * 7 });
                     f.Net.Flush(f.Race.You.Velocity.Length() > 1 ? "Run" : "Idle");
+                    f.Room.Flush();
                 }
             }
 
@@ -392,6 +393,7 @@ namespace FootRace
             }
 
             public void Kick(int peer) => Went?.Invoke(peer);
+            public void Flush() { }
             public void Close() => Failed = null;
 
             public void Step()

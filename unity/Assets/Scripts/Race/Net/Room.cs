@@ -11,9 +11,10 @@ namespace FootRace
     public sealed class Room : ILobby
     {
         public const ushort HostId = 1;
-        public const double PingGap = 2, Silence = 15, JoinWait = 15;
+        public const double PingGap = 1, Silence = 15, JoinWait = 15;
         private const double RefuseWait = 0.5, ByeWait = 0.5;
-        private const int MostEachSecond = 240, // twice what the quickest guns need
+        private const int MostEachSecond = 300, // twice what the quickest guns need
+             MostPackets = 600,
              Tries = 3, CodeLength = 5;
         private const string Letters = "BCDFGHJKLMNPQRSTVWXZ"; // no vowels, so no words, and nothing that looks like a number
         private const string Prefix = "rigger-run-";
@@ -40,8 +41,9 @@ namespace FootRace
         {
             public ushort Id; // 0 until they've said hello
             public double HeardAt, SecondAt, RefusedAt = -1;
-            public int InSecond;
+            public int InSecond, Packets;
             public ushort Ping;
+            public Link Link;
         }
 
         public Style Style
@@ -71,7 +73,7 @@ namespace FootRace
         {
             if (!IsOpen) return;
             if (IsHost) Wears(HostId, _style, _loadout);
-            else _wire.Send(0, new Message { Type = Say.Wear, Style = _style, Loadout = _loadout }.Write(), false);
+            else Give(0, new Message { Type = Say.Wear, Style = _style, Loadout = _loadout }.Write(), false);
         }
 
         private Style _style;
@@ -85,6 +87,7 @@ namespace FootRace
         private readonly List<LobbyPlayer> _players = new List<LobbyPlayer>();
         private readonly Dictionary<int, Peer> _peers = new Dictionary<int, Peer>(); // the host's
         private readonly List<double> _trips = new List<double>();
+        private Link _link; // a guest's, to the host
         private ushort _nextId;
         private string _name;
         private double _since, _heardAt, _pingAt, _closeAt = -1;
@@ -102,7 +105,7 @@ namespace FootRace
             _roll = roll ?? new Random().Next;
             wire.Opened += Opened;
             wire.Failed += Failed;
-            wire.Came += peer => { if (IsHost && IsOpen) _peers[peer] = new Peer { HeardAt = _now(), SecondAt = _now() }; };
+            wire.Came += peer => { if (IsHost && IsOpen) _peers[peer] = new Peer { HeardAt = _now(), SecondAt = _now(), Link = new Link((bytes, canBeLost) => _wire.Send(peer, bytes, canBeLost)) }; };
             wire.Went += Went;
             wire.Got += Got;
         }
@@ -155,7 +158,7 @@ namespace FootRace
             var start = new Message { Type = Say.Start, From = HostId, Seed = (ulong)_roll(int.MaxValue) << 20 ^ (ulong)_roll(int.MaxValue), Setup = setup, Arena = arena, Seats = Seats() };
             var bytes = start.Write();
             Message.TryRead(bytes, out start); // a copy, so changing the setup afterwards can't change the host's match only
-            foreach (var peer in Seated()) _wire.Send(peer, bytes, false);
+            foreach (var peer in Seated()) Give(peer, bytes, false);
             Tell(LobbyStatus.Racing);
             Started?.Invoke(start);
         }
@@ -207,16 +210,28 @@ namespace FootRace
                         _wire.Kick(id);
                         Went(id);
                     }
-                    else if (ping) _wire.Send(id, new Message { Type = Say.Ping, From = HostId, Stamp = now }.Write(), false);
+                    else if (ping) Give(id, new Message { Type = Say.Ping, From = HostId, Stamp = now }.Write(), true);
                 }
                 if (ping && Status == LobbyStatus.Waiting) TellRoom(); // carries everyone's ping
             }
             else
             {
-                if (ping) _wire.Send(0, new Message { Type = Say.Ping, Stamp = now }.Write(), false);
+                if (ping) Give(0, new Message { Type = Say.Ping, Stamp = now }.Write(), true);
                 if (now - _heardAt > Silence) Fail("Lost the connection to the host.");
             }
         }
+
+        /// <summary>The end of every frame: everything said during it goes now.</summary>
+        public void Flush()
+        {
+            double now = _now();
+            foreach (var peer in _peers.Values) peer.Link.Flush(now);
+            _link?.Flush(now);
+            _wire.Flush();
+        }
+
+        /// <summary>Sends to one computer, 0 being the host. Only a hello and its refusal go without this, so that other versions can read them.</summary>
+        private void Give(int to, byte[] bytes, bool canBeLost) => (IsHost ? _peers[to].Link : _link)?.Send(bytes, canBeLost, _now());
 
         // ---------- The match ----------
 
@@ -226,7 +241,7 @@ namespace FootRace
             if (Status != LobbyStatus.Racing) return;
             m.From = Me;
             if (IsHost) Pass(m, m.Write());
-            else _wire.Send(0, m.Write(), m.CanBeLost);
+            else Give(0, m.Write(), m.CanBeLost);
         }
 
         private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End || type == Say.Picked || type == Say.Poll || type == Say.Voted ||
@@ -242,7 +257,7 @@ namespace FootRace
             {
                 ushort id = pair.Value.Id;
                 if (id == 0 || id == m.From || IsForHost(m.Type) || IsForOne(m.Type) && id != m.To) continue;
-                _wire.Send(pair.Key, bytes, m.CanBeLost);
+                Give(pair.Key, bytes, m.CanBeLost);
             }
             bool mine = m.From == HostId;
             if (IsOrder(m.Type) && mine || IsForHost(m.Type) || IsForOne(m.Type) && m.To == HostId && !mine || IsForOthers(m.Type) && !mine) Heard?.Invoke(m);
@@ -254,6 +269,7 @@ namespace FootRace
         {
             if (Status != LobbyStatus.Connecting) return;
             _heardAt = _now();
+            _link = IsHost ? null : new Link((bytes, canBeLost) => _wire.Send(0, bytes, canBeLost));
             if (IsHost)
             {
                 Me = HostId;
@@ -299,20 +315,27 @@ namespace FootRace
 
         private void Got(int peer, byte[] bytes)
         {
-            if (!IsHost) { FromHost(bytes); return; }
+            if (!IsHost) { _link?.Hear(bytes, FromHost); return; }
             double now = _now();
             if (!IsOpen || !_peers.TryGetValue(peer, out var from)) return;
             from.HeardAt = now;
             if (now - from.SecondAt >= 1)
             {
                 from.SecondAt = now;
-                from.InSecond = 0;
+                from.InSecond = from.Packets = 0;
             }
+            if (++from.Packets <= MostPackets) from.Link.Hear(bytes, part => FromGuest(peer, from, part));
+        }
+
+        private void FromGuest(int peer, Peer from, byte[] bytes)
+        {
+            double now = _now();
+            if (!IsOpen) return;
             if (++from.InSecond > MostEachSecond || from.RefusedAt >= 0 || !Message.TryRead(bytes, out var m)) return;
             switch (m.Type)
             {
                 case Say.Ping:
-                    _wire.Send(peer, new Message { Type = Say.Pong, From = HostId, Stamp = m.Stamp }.Write(), false);
+                    Give(peer, new Message { Type = Say.Pong, From = HostId, Stamp = m.Stamp }.Write(), true);
                     return;
                 case Say.Pong:
                     if (now >= m.Stamp) from.Ping = (ushort)Math.Min(9999, (now - m.Stamp) * 1000);
@@ -361,7 +384,7 @@ namespace FootRace
             switch (m.Type)
             {
                 case Say.Ping:
-                    _wire.Send(0, new Message { Type = Say.Pong, Stamp = m.Stamp }.Write(), false);
+                    Give(0, new Message { Type = Say.Pong, Stamp = m.Stamp }.Write(), true);
                     break;
                 case Say.Pong:
                     if (_heardAt >= m.Stamp) {
@@ -420,7 +443,7 @@ namespace FootRace
         private void ToAll(Message m)
         {
             var bytes = m.Write();
-            foreach (int peer in Seated()) _wire.Send(peer, bytes, false);
+            foreach (int peer in Seated()) Give(peer, bytes, false);
         }
 
         private void TellRoom()
@@ -428,7 +451,7 @@ namespace FootRace
             foreach (var peer in _peers.Values)
                 if (_players.Find(p => p.Id == peer.Id.ToString()) is LobbyPlayer player) player.PingMs = peer.Ping;
             var seats = Seats();
-            foreach (int peer in Seated()) _wire.Send(peer, new Message { Type = Say.Room, From = HostId, Seats = seats, You = _peers[peer].Id }.Write(), false);
+            foreach (int peer in Seated()) Give(peer, new Message { Type = Say.Room, From = HostId, Seats = seats, You = _peers[peer].Id }.Write(), false);
             Changed?.Invoke();
         }
 
@@ -467,6 +490,7 @@ namespace FootRace
             _pingAt = 0;
             _players.Clear();
             _peers.Clear();
+            _link = null;
         }
 
         /// <summary>Spaces, dashes and small letters are fine. Null if it isn't a code.</summary>

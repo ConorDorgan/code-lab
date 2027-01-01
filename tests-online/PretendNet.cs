@@ -25,16 +25,34 @@ namespace FootRace.Online.Tests
 
             /// <summary>Cut off without a word, like a pulled cable.</summary>
             public bool Unplugged;
+            /// <summary>Seconds between freezes, which hold up everything to and from them for up to FreezeFor. 0 is never. And how much more they lose than everyone.</summary>
+            public double FreezeEach, FreezeFor = 0.4, Lost;
+            private double _frozenUntil, _freezeAt;
             public string Room;
 
             private readonly PretendNet _net;
             private readonly List<(double At, long Order, Action Do)> _due = new List<(double, long, Action)>();
             private readonly Dictionary<int, (Wire Wire, int TheirNumber)> _links = new Dictionary<int, (Wire, int)>();
+            private readonly List<Action> _out = new List<Action>(); // PurrNet keeps what's sent until it's next pumped
             private double _lastAt;
             private long _order;
             private int _next = 1, _life;
 
             public Wire(PretendNet net) => _net = net;
+
+            public void Freeze(double seconds) => _frozenUntil = _net.Now + seconds;
+
+            /// <summary>When something sent now gets past this end.</summary>
+            private double Past(double at)
+            {
+                if (FreezeEach <= 0) return Math.Max(at, _frozenUntil);
+                if (at >= _freezeAt)
+                {
+                    _frozenUntil = at + _net._random.NextDouble() * FreezeFor;
+                    _freezeAt = _frozenUntil + FreezeEach * (0.5 + _net._random.NextDouble());
+                }
+                return Math.Max(at, _frozenUntil);
+            }
 
             private void Later(double wait, Action act, bool inOrder = true)
             {
@@ -73,13 +91,22 @@ namespace FootRace.Online.Tests
             {
                 if (Unplugged || !_links.TryGetValue(to, out var link) || link.Wire.Unplugged) return;
                 _net.Bytes += bytes.Length;
-                if (canBeLost && _net._random.NextDouble() < _net.Lost) return;
+                double lost = Math.Max(_net.Lost, Math.Max(Lost, link.Wire.Lost)), again = 0;
+                if (canBeLost && _net._random.NextDouble() < lost) return;
+                while (!canBeLost && _net._random.NextDouble() < lost) again += 0.025 + 2.1 * (2 * _net.Delay + _net.Jitter); // LiteNetLib's wait before sending it again
                 var copy = bytes.ToArray();
-                link.Wire.Later(_net.Delay + _net._random.NextDouble() * _net.Jitter, () => link.Wire.Got?.Invoke(link.TheirNumber, copy), !canBeLost);
+                _out.Add(() => link.Wire.Later(link.Wire.Past(Past(_net.Now)) - _net.Now + again + _net.Delay + _net._random.NextDouble() * _net.Jitter, () => link.Wire.Got?.Invoke(link.TheirNumber, copy), !canBeLost));
+            }
+
+            public void Flush()
+            {
+                foreach (var send in _out) send();
+                _out.Clear();
             }
 
             public void Kick(int peer)
             {
+                Flush();
                 if (!_links.Remove(peer, out var link)) return;
                 link.Wire._links.Remove(0);
                 link.Wire.Later(_net.Delay, () => link.Wire.Failed?.Invoke(WireProblem.Lost));
@@ -87,6 +114,7 @@ namespace FootRace.Online.Tests
 
             public void Close()
             {
+                Flush();
                 _life++;
                 _due.Clear();
                 _lastAt = 0;
@@ -104,6 +132,7 @@ namespace FootRace.Online.Tests
 
             public void Step()
             {
+                Flush();
                 while (true)
                 {
                     var next = _due.Where(d => d.At <= _net.Now).OrderBy(d => d.At).ThenBy(d => d.Order).FirstOrDefault();

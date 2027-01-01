@@ -69,7 +69,7 @@ Same rooms and codes as the courses ([ONLINE_UNITY.md](ONLINE_UNITY.md)). The ho
 
 - **The host's `Arena` decides** health, knockouts, scores, bots, guns handed out, pick-ups and where people come back. A guest's `Arena` (`IsGuest`) only follows.
 - **Your own computer runs your runner and your shots.** It says what they hit (`Claim`), and the host checks it and caps the damage. Your own hit marks show at once.
-- Others are drawn 0.1 s behind (`Track`, `Puppet`). A life number on each message stops a late shot counting after someone has come back.
+- Others are drawn a moment behind, by how even their connection is (`Track`, `Puppet`). A life number on each message stops a late shot counting after someone has come back.
 - If a guest leaves, a bot takes over with their score. If the host leaves, the room closes.
 - Pausing doesn't stop the round for anyone.
 - After the last round everyone goes back to the room.

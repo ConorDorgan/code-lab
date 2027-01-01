@@ -81,6 +81,12 @@ namespace FootRace.Online.Tests
         public void Frame()
         {
             if (Asleep) return;
+            Play();
+            Room.Flush();
+        }
+
+        private void Play()
+        {
             Room.Step();
             Match?.Step();
             if (Match != null && Match.Now == OnlineMatch.Phase.Results && Match.You.Kit.CanChoose && Picks(this) is int pick) Match.PickHere(pick);
@@ -112,6 +118,7 @@ namespace FootRace.Online.Tests
             Run(0.5);
             foreach (var f in Friends.Skip(1)) f.Room.Join(Host.Room.Code, "Player");
             Run(1);
+            Until(() => Friends.All(f => f.Room.Players.Count == players), 30); // on a bad connection
         }
 
         public void Run(double seconds) => Until(() => false, seconds);
@@ -131,7 +138,7 @@ namespace FootRace.Online.Tests
         {
             if (courses.Length > 0) { Host.Setup.Courses.Clear(); Host.Setup.Courses.AddRange(courses); }
             Host.Room.Begin();
-            Until(() => Friends.All(f => f.Goes > 0), 10);
+            Until(() => Friends.All(f => f.Goes > 0), 30);
             return this;
         }
 

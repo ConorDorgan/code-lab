@@ -24,6 +24,8 @@ namespace FootRace
         public bool IsOn => Match != null;
 
         private readonly Game _game;
+        private readonly bool _isReal;
+        private bool _prepared;
         private OnlineRace _race;
         private double _started = -1, _roomAt = -1;
         private long _ran;
@@ -35,6 +37,7 @@ namespace FootRace
         public Online(Game game, string sections, IWire wire = null)
         {
             _game = game;
+            _isReal = wire == null;
             Room = new Room(wire ?? new PurrWire(), () => Now, () => game.Setup, Build(sections), null, () => game.Menus.ArenaForFriends) { Style = Comfort.Style, Loadout = ArenaPrefs.Loadout };
             Room.Started += start => { if (start.Arena != null) BeginArena(start); else Begin(start); };
             Room.Changed += () => { if (Room.Status == LobbyStatus.Failed || Room.Status == LobbyStatus.Offline) Stop(); };
@@ -143,11 +146,19 @@ namespace FootRace
         /// <summary>Every frame, whether or not anyone is racing.</summary>
         public void Step()
         {
+            if (_isReal && !_prepared && _game.Menus.FriendsScreen.activeInHierarchy)
+            {
+                _prepared = true;
+                PurrWire.Prepare();
+            }
             Room.Step();
             Match?.Step();
             Arena?.Step();
             if (_roomAt >= 0 && Now >= _roomAt) ToRoom();
         }
+
+        /// <summary>The end of every frame.</summary>
+        public void Flush() => Room.Flush();
 
         /// <summary>Once the match is over, before it happens by itself.</summary>
         public void ToRoom()

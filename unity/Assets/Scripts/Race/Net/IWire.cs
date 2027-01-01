@@ -26,7 +26,9 @@ namespace FootRace
         /// <summary>Host only.</summary>
         void Kick(int peer);
         void Close();
-        /// <summary>Call every frame.</summary>
+        /// <summary>Call at the start of every frame: tells what has come.</summary>
         void Step();
+        /// <summary>Call at the end of every frame: whatever was sent goes now, rather than waiting for the next one.</summary>
+        void Flush();
     }
 }

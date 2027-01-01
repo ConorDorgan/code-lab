@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using PurrNet;
 using PurrNet.Transports;
 using UnityEngine;
@@ -26,8 +27,58 @@ namespace FootRace
         public void Host(string room)
         {
             Make(room, true);
-            _link.Listen(0);
+            Listen(_link);
+        }
+
+        private const int Rounds = 3;
+        private const float MeasureWait = 4; // seconds, and then PurrNet may choose
+        private static readonly Dictionary<string, (float Ms, RelayServer Server)> Relays = new Dictionary<string, (float, RelayServer)>(); // the quickest each has answered since the game started
+
+        /// <summary>
+        /// Opens the room on the nearest relay. PurrNet takes the first to answer one quick try, so a hiccup just then could put a whole match on the other
+        /// side of an ocean. This tries each a few times and goes by its best.
+        /// </summary>
+        private async void Listen(PurrTransport link)
+        {
+            Prepare();
+            await Task.WhenAny(_measuring, Task.Delay(TimeSpan.FromSeconds(MeasureWait)));
+            if (link != _link) return; // they gave up
+            RelayServer? nearest = null;
+            float best = float.MaxValue;
+            foreach (var (ms, server) in Relays.Values)
+                if (ms < best) (best, nearest) = (ms, server);
+            if (nearest is RelayServer found) link.SetServer(found);
+            link.Listen(0);
             _tried = true;
+        }
+
+        private static Task _measuring;
+
+        /// <summary>Call when they look like going online: finding the nearest relay takes a few seconds, and then they don't have to wait for it.</summary>
+        public static void Prepare()
+        {
+            if (_measuring != null && !(_measuring.IsCompleted && Relays.Count == 0)) return;
+            var asked = new GameObject("Relay Settings");
+            asked.SetActive(false);
+            _measuring = Measure(asked.AddComponent<PurrTransport>().masterServer);
+            UnityEngine.Object.Destroy(asked);
+        }
+
+        private static async Task Measure(string master)
+        {
+            for (int i = 0; i < Rounds; i++)
+            {
+                try
+                {
+                    foreach (var m in await PurrTransportUtils.MeasureRelayServersAsync(master))
+                        if (m.error == null && (!Relays.TryGetValue(m.server.region, out var was) || m.milliseconds < was.Ms)) Relays[m.server.region] = (m.milliseconds, m.server);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("Couldn't measure the relays: " + e.Message); // PurrNet tries for itself, and says if there's no internet
+                    return;
+                }
+            }
         }
 
         public void Join(string room)
@@ -71,14 +122,18 @@ namespace FootRace
             _hosting = hosting;
             var thing = new GameObject("Online Room");
             UnityEngine.Object.DontDestroyOnLoad(thing);
+            thing.SetActive(false); // it reads its settings as it wakes
             var link = _link = thing.AddComponent<PurrTransport>();
+            // It hangs up after 5 s of silence, which a bad connection can have and come back from. Room decides who has gone. There's no other way to set this.
+            JsonUtility.FromJsonOverwrite(FormattableString.Invariant($"{{\"_timeoutInSeconds\":{Room.Silence}}}"), link);
+            thing.SetActive(true);
             link.roomName = room;
             link.attemptDirectConnection = false;
             link.onConnected += (peer, asServer) => { if (hosting && asServer) Tell(link, () => Came?.Invoke(peer.connectionId)); };
             link.onDisconnected += (peer, why, asServer) => { if (hosting && asServer) Tell(link, () => Went?.Invoke(peer.connectionId)); };
             link.onDataReceived += (peer, data, asServer) =>
             {
-                if (asServer != hosting || data.length > Message.MostBytes) return;
+                if (asServer != hosting || data.length > Message.MostBytes + Link.Extra) return;
                 var bytes = data.span.ToArray(); // PurrNet uses its own again
                 Tell(link, () => Got?.Invoke(hosting ? peer.connectionId : 0, bytes));
             };
@@ -111,6 +166,11 @@ namespace FootRace
             link.StopListening();
             link.Disconnect();
             UnityEngine.Object.Destroy(link.gameObject);
+        }
+
+        public void Flush()
+        {
+            if (_link) _link.SendMessages(0); // no more time has gone by since Step
         }
 
         public void Step()

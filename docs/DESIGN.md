@@ -85,7 +85,7 @@ Built in Unity, as described in [ONLINE_UNITY.md](ONLINE_UNITY.md).
 - Each player moves their own runner with `Mover`, so movement feels instant. This trusts players not to cheat,
   which is fine among friends.
 - Everyone builds the course locally from the seed, so the layout never needs sending.
-- Send positions about 20 times a second and smooth between them. This keeps relay traffic low.
+- Send positions 60 times a second, packed together, and smooth between them by as little as each player's connection allows.
 
 PurrNet replaced Unity's Relay on 29 December 2026, because its relay is free with no player cap under fair use, and Unity's allowance was unclear for a small group.
 Unity's was last listed as 50 average monthly players and 3 GiB of traffic per average player, up to 150 GiB.

@@ -6,12 +6,11 @@ using FootRace.Core;
 namespace FootRace
 {
     /// <summary>
-    /// Joins one round in an arena to the room. Every computer says where the people it runs are and what they fire, 20 times a second and at once.
+    /// Joins one round in an arena to the room. Every computer says where the people it runs are and what they fire, every tick and at once.
     /// Guests tell the host what they hit, and do what the host says comes of it. See ArenaLink.
     /// </summary>
     public sealed class ArenaNet : ArenaLink, IDisposable
     {
-        private const int TicksBetween = 3;    // 20 times a second
         private const int ScoresAnyway = 120;  // ticks, for the clock
 
         private readonly Room _room;
@@ -19,7 +18,7 @@ namespace FootRace
         private readonly ushort[] _runs; // the player whose computer runs each of them
         private readonly List<Tally> _tallies = new List<Tally>();
         private Arena _arena;
-        private uint _ticks, _healthsAt, _scoredAt;
+        private uint _ticks, _saidAt, _healthsAt, _scoredAt;
         private Arena.Stage _stage;
         private Fighter _star;
         private bool _fought, _begun;
@@ -83,12 +82,14 @@ namespace FootRace
         internal override void Step()
         {
             _ticks++;
-            if (_ticks % TicksBetween == 0) SayPoses();
             if (IsHost && _begun && (HasChanged() || _ticks - _scoredAt >= ScoresAnyway)) Score();
         }
 
-        private void SayPoses()
+        /// <summary>Says where they are, at most once a frame, so catching up after a stutter doesn't flood the others.</summary>
+        internal void Flush()
         {
+            if (_ticks == _saidAt) return;
+            _saidAt = _ticks;
             var m = new Message { Type = Say.Poses, Tick = _ticks, Poses = new List<Pose>() };
             foreach (var f in _arena.Fighters) if (!f.IsFar) m.Poses.Add(PoseOf(f));
             if (IsHost)

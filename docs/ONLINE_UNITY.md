@@ -6,7 +6,7 @@ Up to 8 friends play together, on the courses or in the arena (what's different 
 
 ## Who decides what
 
-- **Your own computer runs your runner.** Everyone builds the same course from the host's setup. The others are `Ghost`s, drawn 0.1 s behind from the positions they send.
+- **Your own computer runs your runner.** Everyone builds the same course from the host's setup. The others are `Ghost`s, drawn a moment behind from the positions they send (see *Delay* below).
 - **Whoever is hit decides if it counted**, with their own shield and the moment's safety after a hit. The attacker's computer only sends it. This was chosen by default, because
   it feels fair to the person being hit. The owner hasn't been asked. To let the host decide instead, change `Ghost`'s "What this player does to
   them" and `OnlineRace.Hear`: nothing else knows. It trusts friends not to cheat.
@@ -21,6 +21,8 @@ Up to 8 friends play together, on the courses or in the arena (what's different 
 |---|---|
 | `Race/Net/Message.cs` | Every message, in bytes. Reading never throws: anything malformed, too long or out of range is refused |
 | `Race/Net/IWire.cs` | What a connection has to be able to do |
+| `Race/Net/Link.cs` | One line between the host and someone: packs what can be lost into one packet a frame, and repeats what can't |
+| `Race/Net/Track.cs` | Where someone else is shown, from the positions that have come |
 | `Race/Net/Room.cs` | The room: codes, names, colours, looks and loadouts (`Say.Wear`), ping, who may say what, and every way it can go wrong (`ILobby`, which the menus use) |
 | `Race/Net/OnlineMatch.cs` | The match in step: loading, countdown, finish times, points, the next course |
 | `Race/Net/OnlineRace.cs` | One race: says where you are, does what the others send |
@@ -47,13 +49,43 @@ Sent by the computer of whoever did the thing. It hurts nobody: it's only someth
 ## Rules it keeps
 
 - The host writes who a message is from; what the sender says is ignored. Only the host can give orders, and hits only go to the player they're for.
-- At most 4 KB a message and 240 messages a second from anyone. The rest is dropped.
+- At most 4 KB a message and 300 messages a second from anyone. The rest is dropped.
 - Everyone needs the same version of the game, `sections.txt`, arena guns and arena maps, or they're told so when joining. **Raise the version in the player settings whenever rules or physics
   change**, because only those files are checked by themselves.
-- Positions go 20 times a second and may be lost. Everything else always arrives, in order.
+- Positions go every tick (60 times a second) and may be lost. Everything else always arrives, in order.
 - Race time is the real clock, so a slow computer catches up rather than falling behind. After 15 s of silence someone counts as gone, and after 25 s the race starts without
   whoever is still loading.
 - Names are cut to 16 letters with no markup. Nobody sees anyone's address, since everything goes through the relay: leave `attemptDirectConnection` off.
+
+## Delay, and bad connections
+
+This is made to hold up when someone's internet is very uneven.
+
+- **Everything goes at the end of the frame it happened in** (`Game.LateUpdate`, `Room.Flush`, `IWire.Flush`). PurrNet keeps what's sent until it's next pumped, so without this
+  each leg took a frame longer.
+- **`Track` decides how late to draw someone**, from 0.03 to 0.06 s on top of the time messages take, by how late and how far apart 96% of theirs came. It stops
+  at 0.06 on purpose: waiting out a Wi-Fi freeze of 0.2 s or more kept everyone far behind all the time, to hide something that happens now and then. It's worked out for each player
+  on each computer, so one bad connection doesn't hold up the others. Through a gap they carry on the way they were going for up to 0.25 s, and then ease to where they really are.
+- **`Link` repeats whatever has to arrive** (hits, orders) 0.02, 0.06 and 0.13 s later in the packs of positions. The first copy counts, once, in order. Waiting for the sure channel
+  to notice a loss takes over two round trips.
+- **Silence is allowed for 15 s** (`Room.Silence`). PurrNet hangs up after 5 by itself, so `PurrWire` raises that. The relay was seen to put up with 12. After that they're out of the match, and can't come back until the next one.
+- **The host opens the room on the nearest relay.** PurrNet takes the first to answer one try, and once picked one across an ocean. `PurrWire` tries each three times and goes by its best,
+  starting when Play online opens (`Prepare`), and waits at most 4 s.
+- **The best connection should host**, since everything passes through the host.
+- Velocities and angles take two bytes each, and the host sends each guest one packet a frame.
+
+`DelayTests` measures this over the pretend network, and keeps it from getting worse. How far behind others are seen, in ms:
+
+| | Before | After |
+|---|---|---|
+| Good connections, between guests | 184 | 81 |
+| Good connections, with the host | 134 | 47 |
+| Bad connection, between guests | 281 | 200 |
+| Bad connection, with the host | 175 | 114 |
+| Real relay, four players in one editor, between guests | 234 | 155 |
+| Real relay, with the host | 160 | 100 |
+
+On lines that are bad or freeze for up to 0.4 s, the biggest jump in a frame went from 0.47-1.45 m to about 0.33 m (0.15 m is a running step).
 
 ## Before sharing a build
 

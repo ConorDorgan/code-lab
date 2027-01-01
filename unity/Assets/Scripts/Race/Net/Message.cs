@@ -58,7 +58,7 @@ namespace FootRace
     /// </summary>
     public sealed class Message
     {
-        public const int Version = 12, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
+        public const int Version = 13, MostBytes = 4096, MostPlayers = 8, LongestName = 16, LongestBuild = 64;
         public const byte Nobody = 255;
         private const float Far = 20000, Fast = 500, Hard = 100;
 
@@ -153,8 +153,8 @@ namespace FootRace
                 case Say.Start: f.Long(ref Seed); f.Setup(ref Setup); f.Arena(ref Arena); f.Seats(ref Seats, false); break;
                 case Say.Next: case Say.Ready: case Say.Go: case Say.Poll: f.Byte(ref Race); break;
                 case Say.At:
-                    f.Byte(ref Race); f.Int(ref Tick); f.Place(ref P, Far); f.Place(ref V, Fast); f.Number(ref Facing, -10, 10); f.Text(ref Animation, 24);
-                    f.Number(ref Health, 0, 1); f.Looks(ref Looks); f.Text(ref Item, 24);
+                    f.Byte(ref Race); f.Int(ref Tick); f.Place(ref P, Far); f.Speed(ref V, Fast); f.Small(ref Facing, 10); f.Text(ref Animation, 24);
+                    f.Small(ref Health, 1); f.Looks(ref Looks); f.Text(ref Item, 24);
                     break;
                 case Say.Hit: f.Byte(ref Race); f.Short(ref To); f.Place(ref V, Hard); f.Number(ref Damage, 0, 200); f.Number(ref Stun, -1, 5); f.Number(ref Safe, 0, 5); break;
                 case Say.Pull: f.Byte(ref Race); f.Short(ref To); f.Place(ref V, Hard); break;
@@ -214,6 +214,9 @@ namespace FootRace
             void Double(ref double v);
             void Number(ref float v, float low, float high);
             void Place(ref Vector3 v, float most);
+            /// <summary>Sent sixty times a second, so in two bytes each: a part in 32767 of the most.</summary>
+            void Small(ref float v, float most);
+            void Speed(ref Vector3 v, float most);
             void Text(ref string v, int most);
             void Looks(ref Looks v);
             void Style(ref Style v);
@@ -266,6 +269,16 @@ namespace FootRace
                 _w.Write(safe.X);
                 _w.Write(safe.Y);
                 _w.Write(safe.Z);
+            }
+
+            public void Small(ref float v, float most) => _w.Write((short)Math.Round(Within(new Vector3(v, 0, 0), most).X / most * short.MaxValue));
+
+            public void Speed(ref Vector3 v, float most)
+            {
+                float x = v.X, y = v.Y, z = v.Z;
+                Small(ref x, most);
+                Small(ref y, most);
+                Small(ref z, most);
             }
 
             public void Text(ref string v, int most)
@@ -330,9 +343,10 @@ namespace FootRace
                     _w.Write(p.Who);
                     _w.Write(p.Life);
                     Place(ref at, far);
-                    Place(ref velocity, fast);
-                    _w.Write(float.IsNaN(p.Yaw) ? 0 : Math.Clamp(p.Yaw, -10, 10));
-                    _w.Write(float.IsNaN(p.Pitch) ? 0 : Math.Clamp(p.Pitch, -2, 2));
+                    float yaw = p.Yaw, pitch = p.Pitch;
+                    Speed(ref velocity, fast);
+                    Small(ref yaw, 10);
+                    Small(ref pitch, 2);
                     _w.Write(p.Facing);
                     _w.Write((byte)((int)p.State | (p.Grounded ? OnGround : 0) | (p.Slides ? Sliding : 0) | (p.Crouches ? Crouching : 0) | (p.Aims ? Aiming : 0) | (p.WallOnLeft ? WallLeft : 0)));
                     _w.Write(GunAt(p.Gun));
@@ -378,6 +392,20 @@ namespace FootRace
             {
                 v = _r.ReadDouble();
                 if (double.IsNaN(v) || double.IsInfinity(v)) throw new FormatException();
+            }
+
+            public void Small(ref float v, float most)
+            {
+                short raw = _r.ReadInt16();
+                if (raw == short.MinValue) throw new FormatException();
+                v = raw * most / short.MaxValue;
+            }
+
+            public void Speed(ref Vector3 v, float most)
+            {
+                Small(ref v.X, most);
+                Small(ref v.Y, most);
+                Small(ref v.Z, most);
             }
 
             public void Place(ref Vector3 v, float most) => v = new Vector3(One(-most, most), One(-most, most), One(-most, most));
@@ -473,9 +501,9 @@ namespace FootRace
                 {
                     var p = new Pose { Who = _r.ReadByte(), Life = _r.ReadByte() };
                     Place(ref p.At, far);
-                    Place(ref p.Velocity, fast);
-                    p.Yaw = One(-10, 10);
-                    p.Pitch = One(-2, 2);
+                    Speed(ref p.Velocity, fast);
+                    Small(ref p.Yaw, 10);
+                    Small(ref p.Pitch, 2);
                     p.Facing = _r.ReadByte();
                     int doing = _r.ReadByte();
                     p.State = (Core.RunnerState)(doing & StateBits);

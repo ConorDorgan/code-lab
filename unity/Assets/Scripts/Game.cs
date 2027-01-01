@@ -415,6 +415,7 @@ namespace FootRace
         /// <summary>The camera, once the runner has been drawn.</summary>
         private void LateUpdate()
         {
+            Online.Flush(); // before the drawing, which can take a while
             if (Arena.IsOn) { Arena.Look(); return; }
             var at = Runner.Shown;
             var runner = new System.Numerics.Vector3(at.x, at.y, at.z);

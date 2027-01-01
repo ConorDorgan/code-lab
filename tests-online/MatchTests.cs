@@ -54,7 +54,7 @@ namespace FootRace.Online.Tests
                 party.Run(3);
                 party.Begin().Racing();
                 foreach (var f in party.Friends) Finish(f);
-                Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Over), 6), $"match {n}");
+                Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Over), 20), $"match {n}"); // what's lost takes seconds to send again at worst, but it's far sooner than the 45 when stragglers are stopped
             }
         }
 
@@ -567,7 +567,7 @@ namespace FootRace.Online.Tests
             var party = new Party(8).Begin().Racing();
             long before = party.Net.Bytes;
             party.Run(10);
-            Assert.InRange((party.Net.Bytes - before) / 10, 1000, 90000); // bytes a second through the host for everyone together
+            Assert.InRange((party.Net.Bytes - before) / 10, 1000, 150000); // bytes a second through the host for everyone together: about a megabit for the host to send
         }
     }
 }

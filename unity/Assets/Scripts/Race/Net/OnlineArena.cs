@@ -104,6 +104,7 @@ namespace FootRace
             if (!(_began is double began)) return 1;
             double due = (_now() - began) / Arena.Tick;
             for (int n = 0; n < MostTicks && _ran + 1 <= due; n++, _ran++) tick();
+            _net.Flush();
             return (float)Math.Clamp(due - _ran, 0, 1);
         }
 

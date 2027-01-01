@@ -12,7 +12,6 @@ namespace FootRace
     /// </summary>
     public sealed class OnlineRace
     {
-        private const int TicksBetween = 3; // 20 times a second
         private const float Apart = 1.8f;
 
         private readonly Room _room;
@@ -21,7 +20,7 @@ namespace FootRace
         private readonly List<Entrant> _players;
         private Race _race;
         private List<Ghost> _ghosts;
-        private long _ticks, _sentAt = -TicksBetween;
+        private long _ticks, _sentAt = -1;
         private ushort _peels;
 
         public OnlineRace(Room room, OnlineMatch match)
@@ -84,7 +83,7 @@ namespace FootRace
         /// <summary>Says where this player is, at most once a frame, so catching up after a stutter doesn't flood the others. animation is what's playing.</summary>
         public void Flush(string animation)
         {
-            if (_ticks - _sentAt < TicksBetween) return;
+            if (_ticks == _sentAt) return;
             _sentAt = _ticks;
             var you = _race.You;
             var e = you.Effects;

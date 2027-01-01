@@ -58,6 +58,12 @@ namespace FootRace.Online.Tests
 
             public void Frame()
             {
+                Play();
+                Room.Flush();
+            }
+
+            private void Play()
+            {
                 Room.Step();
                 if (Match == null) return;
                 Match.Step();
