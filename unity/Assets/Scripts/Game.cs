@@ -40,7 +40,7 @@ namespace FootRace
         /// <summary>Racing friends.</summary>
         public Online Online { get; private set; }
 
-        private readonly List<(Color Colour, double Z)> _others = new List<(Color, double)>();
+        private readonly List<Standing> _racers = new List<Standing>();
         private RaceShow _show;
         private RaceView _things;
         private bool _finished;
@@ -276,10 +276,6 @@ namespace FootRace
             Runner.Animator.speed = Race.You.Effects.Frozen <= 0 ? 1 : 0;
             Draw(Online.Run(() => Driver != null ? Driver() : Controls.Playing ? ReadControls() : default), Time.deltaTime);
             if (Online.IsOn) Menus.WaitingFor(Online.Match, Online.Waiting);
-            _others.Clear();
-            foreach (var g in Race.Ghosts)
-                if (!g.HasLeft) _others.Add((RunnerColours.Get(g.Colour), g.Position.Z));
-            Hud.ShowOthers(_others);
         }
 
         private void Update()
@@ -310,6 +306,17 @@ namespace FootRace
             Controls.Capture(false);
             Match?.Finish(Race.Clock);
             Menus.ShowFinish(Race.Clock, Match);
+        }
+
+        /// <summary>Tells the HUD where everyone in the race is.</summary>
+        private void ShowRacers()
+        {
+            _racers.Clear();
+            _racers.Add(new Standing { Id = ushort.MaxValue, IsYou = true, Z = Race.You.Z, Time = Race.You.Done ? Race.Clock : (float?)null, Out = Race.You.Gone });
+            if (Online.IsOn && Online.Match != null)
+                foreach (var g in Race.Ghosts)
+                    if (!g.HasLeft) _racers.Add(new Standing { Id = g.Id, Name = g.Name, Colour = g.Colour, Z = g.Position.Z, Time = Online.Match.TimeOf(g.Id), Out = g.Gone });
+            Hud.ShowRacers(Race, _racers, Time.deltaTime);
         }
 
         private Orders ReadControls()
@@ -442,6 +449,7 @@ namespace FootRace
             LookBack(at);
             Runner.KeepClear(Camera.transform.position);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
+            ShowRacers();
             _things.Late();
             _things.Powers.Draw(Time.deltaTime, Camera);
             Outlines.Look(Camera);

@@ -20,6 +20,7 @@ For the Claude session that carries on. Read this, then `DESIGN.md` and `UNITY_S
   them, both without Unity so a host can send them to everyone. To add a rule, add a `Dial` there and use it in `Stats()` or `Rules()`.
 - The menus and HUD are uGUI, laid out by code when the scene is rebuilt: `Editor/UiKit.cs` has the pieces (boards, buttons, key caps, sliders, lists),
   `Editor/HudBuilder.cs` the race and `Editor/MenuBuilder.cs` the screens. `Menus*.cs` and `Hud.cs` make them work. Change the look in the first three only.
+  Who is where in a race is worked out in `Race/Standings.cs` (order and spacing, tested by `StandingsTests`) and drawn by `RacerMark.cs` and `StandingRow.cs`.
   The shapes and icons are drawn by `art/scripts/ui.py`, and the look is described in DESIGN.md.
 - `Editor/StageBuilder.cs` sets the 3D scene behind the title and other menus. It has its own camera, and the race's camera is off while it's showing.
 - The course pictures in Match Setup come from **Rigger Run > Take Course Pictures (While Playing)**. Take them again after changing a course, then rebuild the scene.

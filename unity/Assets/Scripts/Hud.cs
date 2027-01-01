@@ -24,7 +24,10 @@ namespace FootRace
 
         [Header("Progress")]
         public RectTransform Track;
-        public RectTransform TrackDone, You, Other, Flag;
+        public RectTransform TrackDone, Flag;
+        public RacerMark Racer; // one is made from this for everyone
+        public CanvasGroup Order; // who's in front of whom, online
+        public StandingRow[] Rows = new StandingRow[0];
         public Color FlagWaiting, FlagPassed;
 
         [Header("Health")]
@@ -85,7 +88,10 @@ namespace FootRace
         /// <summary>Is the view through a scope?</summary>
         public bool Scoped { get; private set; }
 
-        private readonly List<RectTransform> _flags = new List<RectTransform>(), _others = new List<RectTransform>();
+        private readonly List<RectTransform> _flags = new List<RectTransform>();
+        private readonly List<RacerMark> _marks = new List<RacerMark>();
+        private readonly Standings _standings = new Standings();
+        private float[] _places = new float[8];
         private readonly Dictionary<CanvasGroup, float> _tips = new Dictionary<CanvasGroup, float>();
         private Dictionary<string, Texture2D> _icons;
         private readonly HashSet<CanvasGroup> _tipped = new HashSet<CanvasGroup>();
@@ -231,7 +237,8 @@ namespace FootRace
                 flag.SetSiblingIndex(Flag.GetSiblingIndex());
                 _flags.Add(flag);
             }
-            foreach (var o in _others) o.gameObject.SetActive(false);
+            _standings.Forget();
+            foreach (var m in _marks) m.Forget();
         }
 
         /// <summary>How much of the course is behind this place, 0 to 1.</summary>
@@ -250,9 +257,6 @@ namespace FootRace
 
         private void DrawProgress(FootRace.Race race)
         {
-            float share = race.You.Done ? 1 : Share(race, race.You.Z);
-            Along(You, share);
-            TrackDone.anchorMax = new Vector2(share, 1);
             for (int i = 0; i < _flags.Count; i++) _flags[i].GetComponent<UnityEngine.UI.Image>().color = _flags[i].anchorMin.x <= Share(race, race.You.Checkpoint.Z) + 0.001f ? FlagPassed : FlagWaiting;
             bool sent = _seenRespawns != race.You.Respawns;
             _seenRespawns = race.You.Respawns;
@@ -262,21 +266,52 @@ namespace FootRace
             _checkpoint = race.You.Checkpoint;
         }
 
-        /// <summary>Friends' marks on the progress bar. z is how far along the course each one is.</summary>
-        public void ShowOthers(IReadOnlyList<(Color Colour, double Z)> others)
+        /// <summary>Puts everyone on the progress bar, and in order down the side if there's anyone to race. Call every frame.</summary>
+        public void ShowRacers(FootRace.Race race, IReadOnlyList<Standing> racers, float dt)
         {
-            if (_race == null) return;
-            while (_others.Count < others.Count) _others.Add(Instantiate(Other, Other.parent));
-            for (int i = 0; i < _others.Count; i++)
+            if (_race != race) Meet(race);
+            _standings.Update(racers);
+            var order = _standings.Order;
+            int count = order.Count;
+            while (_marks.Count < count) _marks.Add(Instantiate(Racer, Racer.transform.parent));
+            if (_places.Length < count) _places = new float[count];
+
+            // Last place is the lowest on the bar.
+            float length = Track.rect.width;
+            for (int i = 0; i < count; i++) _places[i] = (order[count - 1 - i].Time != null ? 1 : Share(race, order[count - 1 - i].Z)) * length;
+            Standings.Spread(_places, count, MarkGap, length);
+            RacerMark you = null;
+            for (int i = 0; i < _marks.Count; i++)
             {
-                bool shown = i < others.Count;
-                _others[i].gameObject.SetActive(shown);
-                if (!shown) continue;
-                Along(_others[i], Share(_race, others[i].Z));
-                _others[i].GetChild(0).GetComponent<UnityEngine.UI.Image>().color = others[i].Colour;
+                var mark = _marks[i];
+                bool shown = i < racers.Count;
+                if (mark.gameObject.activeSelf != shown) mark.gameObject.SetActive(shown);
+                if (!shown) { mark.Forget(); continue; }
+                var who = racers[i]; // in an order that only changes when someone leaves, so each keeps their own mark
+                int at = count - 1;
+                while (at > 0 && order[at].Id != who.Id) at--;
+                float to = _places[count - 1 - at];
+                bool isNew = mark.Id != who.Id;
+                mark.Show(who);
+                mark.At = isNew ? to : Mathf.Lerp(mark.At, to, 1 - Mathf.Exp(-MarkSpeed * dt));
+                Along((RectTransform)mark.transform, mark.At / Mathf.Max(1, length));
+                if (who.IsYou) you = mark;
             }
-            You.SetAsLastSibling();
+            if (you != null && you.transform.GetSiblingIndex() != you.transform.parent.childCount - 1) you.transform.SetAsLastSibling();
+            TrackDone.anchorMax = new Vector2(race.You.Done ? 1 : Share(race, race.You.Z), 1); // really this far, even if their mark had to move over
+
+            Order.alpha = 1 - Intro.alpha; // the course's name comes in over it
+            double yours = 0;
+            for (int i = 0; i < count; i++) if (order[i].IsYou) yours = order[i].Z;
+            for (int i = 0; i < Rows.Length; i++)
+            {
+                bool shown = count > 1 && i < count;
+                if (Rows[i].gameObject.activeSelf != shown) Rows[i].gameObject.SetActive(shown);
+                if (shown) Rows[i].Show(order[i], yours);
+            }
         }
+
+        private const float MarkGap = 25, MarkSpeed = 14;
 
         // ---------- Tips ----------
 

@@ -61,6 +61,7 @@ namespace FootRace.Editor
 
             Heading(hud, panels);
             Progress(hud, panels);
+            Order(hud, panels);
             hud.Health = Vitals(panels);
             InHand(hud, panels);
             Abilities(hud, panels);
@@ -75,7 +76,7 @@ namespace FootRace.Editor
             Pin(name, TopLeft, new Vector2(Side + 6, -34), new Vector2(500, 60));
             var place = Pin(Tag("Place", name, "1/5", 32, Yellow, Ink, out var number), Left, Vector2.zero, new Vector2(104, 58));
             hud.Place = number;
-            hud.Course = TextAt("Name", name, "", 38, Cream, Left, new Vector2(122, 0), new Vector2(480, 60), _heavy, TextAlignmentOptions.Left, true);
+            hud.Course = TextAt("Name", name, "", 38, Cream, Left, new Vector2(122, 0), new Vector2(415, 60), _heavy, TextAlignmentOptions.Left, true).Fit(26);
             place.SetAsLastSibling();
 
             var clock = Child("Clock", race);
@@ -91,8 +92,8 @@ namespace FootRace.Editor
         private static void Progress(Hud hud, Transform race)
         {
             var bar = Child("Progress", race);
-            Pin(bar, Top, new Vector2(0, -52), new Vector2(640, 26));
-            Slab("Edge", bar, Ink, 13);
+            Pin(bar, Top, new Vector2(0, -50), new Vector2(720, 32));
+            Slab("Edge", bar, Ink, 16);
             var track = Fill("Track", bar, 5);
             hud.Track = track;
             Slab("Groove", track, Plate, 8);
@@ -113,22 +114,52 @@ namespace FootRace.Editor
             Inset(Slab("Face", finish, Orange, 10), 4, 4, 4, 4);
             Icon("crown", finish, Cream, Middle, Vector2.zero, 28);
 
-            RectTransform Mark(string called, float size, Color colour)
+            hud.Racer = Mark("Racer", track, 38);
+            Pin((RectTransform)hud.Racer.transform, Left, Vector2.zero, Vector2.one * 38).pivot = Middle;
+            hud.Racer.gameObject.SetActive(false);
+        }
+
+        private static RacerMark Mark(string called, Transform parent, float size)
+        {
+            var rect = Child(called, parent);
+            var mark = rect.gameObject.AddComponent<RacerMark>();
+            mark.Group = rect.gameObject.AddComponent<CanvasGroup>();
+            (mark.Yours, mark.Dark, mark.Light) = (Cream, Ink, Cream);
+            var disc = Fill("Colour", rect).gameObject.AddComponent<Image>();
+            disc.sprite = Picture("Disc");
+            disc.raycastTarget = false;
+            Outline(disc);
+            mark.Disc = disc;
+            mark.Letter = Text("Letter", rect, "", size * 0.62f, Ink, _heavy);
+            mark.Arrow = Icon("play", rect, Red, Middle, new Vector2(1, 0), size * 0.58f).gameObject;
+            return mark;
+        }
+
+        /// <summary>Everyone in order, with how far in front or behind they are. Only when there's someone to race.</summary>
+        private static void Order(Hud hud, Transform race)
+        {
+            const float tall = 38, step = 42;
+            var order = Child("Order", race);
+            Pin(order, TopLeft, new Vector2(Side + 6, -108), new Vector2(350, step * FootRace.Message.MostPlayers));
+            hud.Order = order.gameObject.AddComponent<CanvasGroup>();
+            hud.Rows = new StandingRow[FootRace.Message.MostPlayers];
+            for (int i = 0; i < hud.Rows.Length; i++)
             {
-                var mark = Child(called, track);
-                Pin(mark, Left, Vector2.zero, Vector2.one * size);
-                mark.pivot = Middle;
-                var disc = Fill("Colour", mark).gameObject.AddComponent<Image>(); // ShowOthers colours this
-                disc.sprite = Picture("Disc");
-                disc.color = colour;
-                disc.raycastTarget = false;
-                Outline(disc);
-                return mark;
+                var line = Child("Place " + (i + 1), order);
+                Pin(line, TopLeft, new Vector2(0, -i * step), new Vector2(350, tall));
+                var row = hud.Rows[i] = line.gameObject.AddComponent<StandingRow>();
+                Slab("Edge", line, Ink, 11, Lean);
+                row.Face = Inset(Slab("Face", line, Plate, 8, Lean), 4, 4, 4, 4).GetComponent<Image>();
+                (row.Usual, row.Yours, row.Ink, row.InkYours, row.Ahead, row.Behind) = (Plate, Yellow, Cream, Ink, Yellow, Green);
+                row.Place = TextAt("Place", line, (i + 1).ToString(), 25, Cream, Left, new Vector2(12, 0), new Vector2(26, tall), _heavy);
+                row.Mark = Mark("Who", line, 28);
+                Pin((RectTransform)row.Mark.transform, Left, new Vector2(44, 0), Vector2.one * 28);
+                row.Name = TextAt("Name", line, "", 23, Cream, Left, new Vector2(82, 0), new Vector2(166, tall), _heavy, TextAlignmentOptions.Left).Fit(14);
+                row.Name.overflowMode = TextOverflowModes.Ellipsis;
+                row.Name.textWrappingMode = TextWrappingModes.NoWrap;
+                row.Gap = TextAt("Gap", line, "", 23, Cream, Right, new Vector2(-16, 0), new Vector2(84, tall), _heavy, TextAlignmentOptions.Right).Fit(15);
+                line.gameObject.SetActive(false);
             }
-            hud.Other = Mark("Friend", 24, Cyan);
-            hud.Other.gameObject.SetActive(false);
-            hud.You = Mark("You", 34, Cream);
-            Icon("play", hud.You, Red, Middle, new Vector2(1, 0), 20);
         }
 
         private static void Outline(Image image)
@@ -316,7 +347,7 @@ namespace FootRace.Editor
             hud.DangerIcon.raycastTarget = false;
 
             var gap = Child("Gap", race);
-            Pin(gap, Top, new Vector2(490, -44), new Vector2(220, 44));
+            Pin(gap, Top, new Vector2(530, -44), new Vector2(220, 44));
             hud.Gap = gap.gameObject;
             Slab("Edge", gap, Ink, 12, Lean);
             hud.GapFace = Inset(Slab("Face", gap, Plate, 9, Lean), 4, 4, 4, 4).GetComponent<Image>();
