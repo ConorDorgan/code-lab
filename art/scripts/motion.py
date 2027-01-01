@@ -48,10 +48,11 @@ class Gait:
     """speed in metres a second, time for both steps in seconds, down is the share of it each foot is on the ground.
     swing is where the ball of the foot goes in the air: (share of the swing, metres ahead, metres up, degrees the toes point down)."""
 
-    def __init__(self, speed, time, down, hips, bounce, swing, lean=0, twist=6, roll=3, arms=30, elbow=60, elbow_swing=15, carry=0, land=-12, push=45, ahead=.02, wide=.105, walks=False, sway=0.0, out=12, chest=0):
+    def __init__(self, speed, time, down, hips, bounce, swing, lean=0, twist=6, roll=3, arms=30, elbow=60, elbow_swing=15, carry=0, land=-12, push=45, ahead=.02, wide=.105, walks=False, sway=0.0, out=12, chest=0, fist=.45, across=0):
         self.speed, self.time, self.down, self.hips, self.bounce, self.swing = speed, time, down, hips, bounce, swing
         self.lean, self.twist, self.roll, self.arms, self.elbow, self.elbow_swing, self.carry = lean, twist, roll, arms, elbow, elbow_swing, carry
         self.land, self.push, self.ahead, self.wide, self.walks, self.sway, self.out, self.chest = land, push, ahead, wide, walks, sway, out, chest
+        self.fist, self.across = fist, across
         self.frames = round(time * 30)
         self.step = speed * self.frames / 30 * down   # how far a foot goes back while it's down
 
@@ -97,14 +98,17 @@ class Gait:
                 continue
             back = math.cos(TAU * (t + o - .05))              # each arm goes against its own leg
             loose = math.cos(TAU * (t + o - .13))             # and the forearm follows the upper arm
-            p.arm(s, self.carry - self.arms * back, self.out + 4 * late + 4 * abs(back), self.elbow - self.elbow_swing * loose, 10 - 14 * loose)
+            front = max(0, -loose)
+            p.arm(s, self.carry - self.arms * back, self.out + 3 * late + 5 * max(0, back), self.elbow - self.elbow_swing * loose, 6 - 12 * loose, self.across * (.35 + .65 * front))
+            p.fingers(s, self.fist - .08 * loose)
             p.shoulder(s, lift=2 + 3 * late, ahead=-7 * back * self.arms / 50)
 
 
 WALK = Gait(1.6, .50, .56, .483, .012, ((.30, -.13, .075, 48), (.65, .10, .070, 6)), lean=3, twist=7, roll=4, arms=26, elbow=30, elbow_swing=12, sway=.016, walks=True, out=14, land=-16, ahead=.04)
-JOG = Gait(4.0, .533, .236, .470, .029, ((.28, -.24, .150, 66), (.60, .08, .150, 22), (.84, .30, .070, -8)), lean=9, twist=9, roll=4, arms=42, elbow=74, elbow_swing=16, sway=.010, push=52)
-RUN = Gait(8.0, .533, .131, .462, .047, ((.16, -.36, .130, 78), (.36, -.24, .285, 88), (.60, .12, .225, 30), (.82, .38, .110, -6)), lean=17, twist=12, roll=4, arms=58, elbow=88, elbow_swing=22, carry=4, push=60, land=-6, ahead=.0)
-SPRINT = Gait(12.5, .433, .106, .450, .040, ((.16, -.42, .160, 84), (.36, -.27, .345, 96), (.60, .17, .260, 30), (.82, .43, .120, -6)), lean=27, twist=14, roll=3, arms=72, elbow=96, elbow_swing=26, carry=8, push=64, land=0, ahead=-.02, out=10)
+# Running is bounding along: long in the air, a knee driven up in front and a heel kicked up behind, and loose fists that go from the hip to the chest.
+JOG = Gait(4.0, .567, .225, .468, .036, ((.24, -.27, .150, 66), (.52, .05, .215, 32), (.80, .29, .095, -6)), lean=11, twist=9, roll=4, arms=36, elbow=72, elbow_swing=16, carry=-6, sway=.012, push=54, wide=.085, fist=.60, across=14)
+RUN = Gait(8.0, .600, .117, .458, .058, ((.15, -.40, .150, 80), (.34, -.27, .300, 86), (.56, .13, .345, 34), (.80, .41, .190, -6)), lean=21, twist=15, roll=6, arms=46, elbow=80, elbow_swing=20, carry=-8, push=62, land=-6, ahead=.0, wide=.070, fist=.78, across=20, out=14)
+SPRINT = Gait(12.5, .500, .092, .448, .052, ((.15, -.45, .175, 84), (.34, -.30, .350, 94), (.56, .18, .390, 32), (.80, .46, .215, -6)), lean=31, twist=17, roll=5, arms=58, elbow=86, elbow_swing=24, carry=-4, push=66, land=0, ahead=-.02, wide=.060, out=13, fist=.85, across=18)
 WALK_BACK = Gait(-1.6, .50, .56, .478, .010, ((.35, .13, .060, 14), (.70, -.10, .060, 30)), lean=-1, twist=-5, roll=3, arms=-18, elbow=34, elbow_swing=-8, sway=.014, walks=True, land=20, ahead=.10, push=-6, out=16)
 RUN_BACK = Gait(-7.5, .40, .155, .455, .030, ((.20, .33, .090, -6), (.45, .17, .185, 20), (.75, -.26, .130, 46)), lean=7, twist=-8, roll=4, arms=-34, elbow=80, elbow_swing=-14, land=34, push=-10, ahead=.09, out=24, chest=-4)
 CREEP = Gait(3.6, .433, .30, .345, .014, ((.30, -.20, .110, 58), (.65, .14, .100, 12)), lean=38, twist=9, roll=5, arms=26, elbow=88, elbow_swing=14, carry=22, push=46, land=-4, wide=.130, out=20, chest=-4)
@@ -121,6 +125,7 @@ def idle(p, t):
         p.foot(s, .122, .035 if m > 0 else .012, 0, 0, out=8)
         p.arm(s, 5 + 3 * b2 + 2 * m * sway, 17 + 2.4 * b2, 27 + 3 * wave(t * 2, -.14), 9 + 3 * wave(t * 2, -.2))
         p.shoulder(s, lift=2.4 * b2)
+        p.fingers(s, .30 + .03 * b2)
 
 
 def look_about(p, t):
@@ -165,6 +170,7 @@ def jump(p, t, m=1):
     p.arm(far, 128 * stretch_ + 34 * tuck + 8 * open_, 24 + 62 * smooth(t / .8), 40 + 14 * tuck, -8)
     for s in "LR":
         p.shoulder(s, lift=10 * stretch_ + 6 * open_)
+        p.fingers(s, .7 - .5 * open_)
 
 
 def jump_right(p, t):
@@ -180,6 +186,7 @@ def fall(p, t):
         p.leg(s, 24 + 20 * w, 46 - 18 * w2, 4 + 14 * w2, 7)
         p.arm(s, 16 * wave(t, o + .25), 112 + 18 * w, 26 + 14 * w2, -10 + 16 * wave(t, o - .2))
         p.shoulder(s, lift=9 + 4 * w)
+        p.fingers(s, .10 + .06 * w2)
 
 
 def land(p, t):
@@ -204,6 +211,7 @@ def skid(p, t):
     p.arm("L", 46 + 8 * shake, 46, 38, -16); p.arm("R", 24 - 8 * shake, 66, 34, -16)
     for s in "LR":
         p.shoulder(s, lift=6, ahead=8)
+        p.fingers(s, .08)
 
 
 # ---------- Low down ----------
@@ -217,6 +225,7 @@ def slide(p, t):
     p.foot("R", .150, .100, .0, 2, out=30)
     p.arm("L", 44 + 5 * k, 92 + 5 * j, 34, -12); p.arm("R", -58 + 2 * j, 30, 14, -34)
     p.shoulder("L", lift=8); p.shoulder("R", lift=10, ahead=-8)
+    p.fingers("L", .25); p.fingers("R", 0)
 
 
 def crouch(p, t):
@@ -242,6 +251,7 @@ def stumble(p, t):
         turn = TAU * (t * 2.2 + o)
         p.arm(s, (20 + 60 * math.sin(turn)) * k + 5 * (1 - k), 17 + (78 + 34 * math.cos(turn)) * k, 28 - 8 * k, 8)
         p.shoulder(s, lift=10 * k)
+        p.fingers(s, .30 - .25 * k)
 
 
 def victory(p, t):
@@ -264,6 +274,7 @@ def victory(p, t):
             p.foot(s, .125 + .02 * low, .02, 0, 0, out=10 + 12 * low)
         p.arm(s, 6 - 22 * low + (14 if lead else 6) * pump, 24 + (146 if lead else 112) * max(0, pump) - 6 * low, 40 + 40 * low - (20 if lead else -14) * pump, 6)
         p.shoulder(s, lift=(14 if lead else 7) * pump)
+        p.fingers(s, 1 if lead else .8)
 
 
 def wall_run(p, t, side):
@@ -278,6 +289,7 @@ def wall_run(p, t, side):
     near, away = ("L", "R") if side > 0 else ("R", "L")
     p.arm(near, 14 + 14 * wave(t, .05), 84 + 5 * beat, 20 + 6 * wave(t), -24)
     p.arm(away, 24 * wave(t, .05), 64 + 7 * beat, 44 + 8 * wave(t, -.1), 8)
+    p.fingers(near, .05); p.fingers(away, .35)
     p.ground = None
 
 
@@ -290,6 +302,7 @@ def ledge_hang(p, t):
         p.leg(s, 8 + 9 * f2 * o + 3 * f, 20 - 9 * f3 * o, 24 + 6 * f3 * o, 3 + 3 * f2 * o)
         p.arm(s, 152, 12, 8, -40)
         p.shoulder(s, lift=16)
+        p.fingers(s, .62, .2)
 
 
 def ledge_climb(p, t):
@@ -304,6 +317,7 @@ def ledge_climb(p, t):
     for s in "LR":
         p.arm(s, 152 * (1 - up) + 24 * tuck + 5 * over, 14 + 14 * tuck, 8 + 20 * over + 14 * tuck, -40 * (1 - over) - 25 * tuck)
         p.shoulder(s, lift=16 * (1 - up) + 10 * tuck)
+        p.fingers(s, .62 * (1 - up) + .30 * over + .05 * tuck, .2)
 
 
 def bow(p, draw, loose=0.0):
@@ -312,6 +326,7 @@ def bow(p, draw, loose=0.0):
     p.body("Spine", 3, -24 - 4 * draw); p.body("Chest", -2, -30 - 8 * draw + 5 * loose); p.body("Head", -2, 50 + 12 * draw - 4 * loose, 5 * draw)
     for s in "LR":
         p.leg(s, 7, 13, -6, 3)
+    p.fingers("L", 1); p.fingers("R", .9 - .8 * loose)
     p.reach("L", (-.30, -.54, 1.04), (.7, -.1, -.7))
     p.reach("R", (-.33 - .05 * draw - .16 * loose, -.27 + .36 * draw + .12 * loose, 1.05 + .02 * draw + .05 * loose), (-.8, .5, .25))
 
@@ -332,6 +347,7 @@ def spear_draw(p, t):
     p.body("Spine", 2 - 12 * t, -8 - 16 * t); p.body("Chest", -2 - 10 * t, -10 - 26 * t); p.body("Head", 16 * t, 16 + 40 * t)
     for s in "LR":
         p.leg(s, 7, 13, -6, 3)
+    p.fingers("L", .15); p.fingers("R", 1)
     p.arm("L", 30 + 62 * t, 30 + 8 * t, 44 - 38 * t)
     p.reach("R", (-.43 - .02 * t, .08 + .34 * t, 1.18 + .03 * t), (-.9, .5, -.6), ((0, .15, 1), (1, 0, 0)))
 

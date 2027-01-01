@@ -17,12 +17,12 @@ namespace FootRace
         /// <summary>Where the arm joins, from the middle of the hand.</summary>
         public readonly Vector3 Wrist;
 
-        // From Blender, where forwards is -y and the runner's left is +x.
-        private static readonly Vector3 BarWrist = new Vector3(0.026f, -0.030f, -0.064f), CanWrist = new Vector3(0.064f, -0.046f, -0.058f), BallWrist = new Vector3(0.072f, -0.046f, -0.065f);
+        // guns.py prints these when it makes the hands.
+        private static readonly Vector3 BarWrist = new Vector3(0.071f, 0, -0.045f), CanWrist = new Vector3(0.087f, 0, -0.056f), BallWrist = new Vector3(0.112f, 0, -0.061f);
 
-        private Grip(string hand, float size, Vector3 at, float roll = 0)
+        private Grip(string hand, float size, Vector3 at, Vector3 turn = default)
         {
-            (Hand, Size, At, HandTurn) = (hand, size, at, new Vector3(0, 0, roll));
+            (Hand, Size, At, HandTurn) = (hand, size, at, turn);
             Wrist = Quaternion.Euler(HandTurn) * (hand == "hold_bar" ? BarWrist : hand == "hold_can" ? CanWrist : hand == "hold_ball" ? BallWrist : Vector3.zero);
         }
 
@@ -34,13 +34,13 @@ namespace FootRace
             "shield_bubble" => new Grip("hold_ball", 0.186f, new Vector3(0, 0.43f, 0)),
             "first_aid_kit" => new Grip("hold_can", 0.28f, new Vector3(0.215f, 0.32f, 0)), // by one end, like a book
             // Round a handle, a stem or a string.
-            "swap" => new Grip("hold_bar", 0.26f, new Vector3(0, 0.085f, 0), -90), // the lower arrow, from underneath
+            "swap" => new Grip("hold_bar", 0.26f, new Vector3(0, 0.085f, 0), new Vector3(0, 0, -90)), // the lower arrow, from underneath
             "banana" => new Grip("hold_bar", 0.30f, new Vector3(-0.02f, 0.37f, 0)),
             "balloons" => new Grip("hold_bar", 0.34f, new Vector3(0, -0.02f, 0)),
             "freeze_ray" => new Grip("hold_bar", 0.27f, new Vector3(0, 0.20f, -0.165f)),
             "air_horn" => new Grip("hold_bar", 0.60f, new Vector3(0, -0.02f, 0)),
             "pistol" => new Grip("hold_bar", 0.68f, Vector3.zero),
-            "rope_spear" => new Grip("hold_bar", 0.72f, Vector3.zero),
+            "rope_spear" => new Grip("hold_bar", 0.72f, Vector3.zero, new Vector3(-90, 0, 0)), // overhand, from underneath, with the thumb towards its tail
             "sniper" => new Grip("hold_bar", 0.62f, Vector3.zero),
             "bow" => new Grip("hand_club", 0.55f, Vector3.zero),
             "giant_fist" => new Grip(null, 0.26f, new Vector3(0, 0.44f, -0.31f)),
@@ -64,12 +64,12 @@ namespace FootRace
     }
 
     /// <summary>
-    /// A pick-up in the right hand of a runner seen from outside. The runner's own mitten can't close, so while they hold something it's shrunk to nothing
-    /// and one that's closed round the item takes its place.
+    /// A pick-up in the right hand of a runner seen from outside. The runner's own fingers only make a fist, so while they hold something that hand is
+    /// shrunk to nothing and one that's closed round the item takes its place.
     /// </summary>
     public sealed class ItemInHand
     {
-        private const float Bigger = 1.75f; // these hands are life size, and a runner's are a cartoon's
+        private const float Bigger = 1.6f; // these hands are life size, and a runner's are a cartoon's. It's HAND_SIZE in runner.py
         private const float Hidden = 0.001f;
 
         private sealed class Made

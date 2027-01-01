@@ -14,6 +14,7 @@ import bpy  # noqa: F401  (must come before mathutils)
 import numpy as np
 from mathutils import Matrix, Vector
 
+import hands
 import kit
 from kit import PALETTE, PREVIEWS, ROOT, ball, box, capsule_rings, cylinder, export, extrude, join, render, reset, ring, triangles, tube
 
@@ -590,113 +591,88 @@ def staple(size=1):
     return [rod((-.05 * k, 0, 0), (.05 * k, 0, 0), .011 * k, "Steel", sides=8)] + [tube("Leg", [((s * .05 * k, 0, 0), .011 * k, .011 * k), ((s * .05 * k, -.075 * k, 0), .011 * k, .011 * k), ((s * .05 * k, -.10 * k, 0), .002, .002)], "Steel", 8) for s in (1, -1)]
 
 
-def arm(toward, sleeve_at):
-    """A forearm from the wrist at the origin, with a rolled sleeve."""
-    d = Vector(toward).normalized()
-    at = [d * x for x in (0, .05, .12, .20, sleeve_at)]
-    skin = tube("Forearm", [(p, r, r) for p, r in zip(at, (.036, .038, .042, .046, .048))], "Skin", 18)
-    cuff = [d * (sleeve_at + x) for x in (-.012, -.008, .0, .10, .30, .55)]
-    return [skin, tube("Sleeve", [(p, r, r) for p, r in zip(cuff, (.050, .066, .070, .072, .076, .080))], "Sleeve", 20), tube("Band", [(d * x, r, r) for x, r in ((.030, .038), (.034, .048), (.062, .050), (.066, .040))], "Yellow", 18),
-            tube("Trim", [(d * (sleeve_at + x), r, r) for x, r in ((-.016, .062), (-.012, .073), (.012, .075), (.016, .066))], "Cream", 20)]
+def sleeve(hand, toward, sleeve_at=.20):
+    """A wristband and a rolled sleeve for a hand's forearm, which starts at its wrist."""
+    d, o = Vector(toward).normalized(), Vector(hand.out((0, 0, 0)))
+    cuff = [(-.016, .049), (-.019, .056), (-.012, .063), (0, .066), (.016, .067), (.030, .066), (.10, .068), (.30, .074), (.55, .080)]
+    return [tube("Sleeve", [(o + d * (sleeve_at + x), r, r) for x, r in cuff], "Sleeve", 28),
+            tube("Trim", [(o + d * (sleeve_at + x), r, r) for x, r in ((-.024, .050), (-.027, .058), (-.022, .066), (-.008, .070), (.010, .070), (.022, .068), (.024, .060))], "Cream", 28),
+            tube("Band", [(o + d * x, r, r) for x, r in ((.046, .030), (.045, .037), (.049, .0415), (.058, .043), (.070, .0435), (.079, .0425), (.083, .038), (.082, .030))], "Yellow", 28)]
 
 
-def shift(objs, by):
-    for o in objs:
-        o.data.transform(Matrix.Translation(by))
-    return objs
+def grip_hand(thing, turn, at, left=False, lean=0, knuckle=.055, rise=.004, tip=0):
+    """A hand closed round something upright at the origin. turn is how far round it the knuckles have gone from straight ahead, in degrees, and the thumb
+    goes round the back of it, where its owner sees it. tip points the knuckles up, so the wrist comes in from below."""
+    a, top, k, s = math.radians(turn), math.radians(lean), math.radians(tip), -1 if left else 1
+    up = Vector((0, -math.sin(top), math.cos(top)))
+    hand = hands.Hand((math.sin(a) * math.cos(k) * s, -math.cos(a) * math.cos(k), math.sin(k)), up, at=(at[0] * s, at[1], at[2]), middle=(0, knuckle, -.0165), left=left)
+    hand.hold(thing)
+    back = .2 - float(thing(np.array(((0, .2, .03),)))[0])   # how far towards its owner it reaches
+    return hand.thumb((-.018 * s, back + .020, .028 + rise), (.018 * s, back + .016, .040 + rise), (.060 * s, back - .030, .040 + rise), on=thing, world=True)
 
 
-def closed_hand():
-    """The right hand, closed round a grip at the origin. The runner's right is -X."""
-    hand = [ball("Palm", (-.028, .030, -.020), (.040, .056, .062), "Skin", 20, 14, rot=(-12, 0, 0))]
-    for i, z in enumerate((.022, -.012, -.046, -.078)):   # fingers round the front
-        y, r = -.034 + i * .010, .0205 - i * .0012
-        hand.append(tube("Finger", [((-.044, y + .030, z), r, r), ((-.038, y - .008, z), r, r), ((-.004, y - .024, z), r, r), ((.034, y - .008, z), r * .95, r * .95), ((.044, y + .016, z), r * .8, r * .8), ((.045, y + .024, z), r * .4, r * .4)], "Skin", 12))
-    hand.append(tube("Thumb", [((-.020, .064, .018), .024, .024), ((.024, .058, .040), .023, .023), ((.046, .020, .044), .021, .021), ((.048, -.016, .040), .017, .017), ((.047, -.026, .038), .008, .008)], "Skin", 12))
+def wrist(hand):
+    """Where arm_bare joins, for Grips.cs and GunView.cs."""
+    at = hand.out((0, 0, 0))
+    print(f"    wrist in Unity ({-at[0]:.3f}f, {at[2]:.3f}f, {-at[1]:.3f}f)")
     return hand
 
 
+GUN_GRIP = hands.slab((.034, .043, .11), (0, .010, -.050), .020, 12)
+
+
 def mitten_grip():
-    """That, with its arm running back and down."""
-    return alone("mitten_grip", closed_hand() + shift(arm((-.10, .80, -.46), .20), Vector((-.026, .064, -.040))))
+    """The right hand closed round a gun's grip, with its arm running back and down."""
+    way = (-.10, .80, -.46)
+    hand = grip_hand(GUN_GRIP, 22, (-.034, .016, -.026), lean=12).arm(way, .24)
+    return alone("mitten_grip", [hand.mesh()] + sleeve(hand, way))
 
 
 def hand_club():
     """The left hand closed round the chicken's legs. It turns with them, and arm_bare joins it at the wrist."""
-    hand = closed_hand() + [ball("Wrist", (-.026, .064, -.030), (.038, .038, .038), "Skin", 16, 10)]
-    for o in hand:
-        o.data.transform(Matrix.Diagonal((-1, 1, 1, 1)))
-        o.data.flip_normals()
-    return alone("hand_club", hand)
-
-
-def round_hand(name, radius):
-    """The right hand wrapped round something upright at the origin. radius(z) is how thick that is, this far up: the fingers go round
-    the front, the thumb round the back, where its owner sees it, and arm_bare joins it at the wrist."""
-    def at(degrees, z, out):
-        a, r = math.radians(degrees), radius(z) + out
-        return (math.cos(a) * r, math.sin(a) * r, z)
-    palm = at(163, -.004, .015)
-    hand = [ball("Palm", palm, (.026, .050, .056), "Skin", 20, 14, rot=(0, 0, -17)), ball("Heel", at(146, -.030, .016), (.030, .034, .034), "Skin", 16, 10),
-            ball("Wrist", at(138, -.046, .034), (.038, .038, .038), "Skin", 16, 10)]
-    for i, z in enumerate((.038, .012, -.014, -.039)):
-        r, long = .0185 - i * .0009, (.150, .160, .152, .130)[i]
-        turn = min(195, math.degrees(long / (radius(z) + r)))
-        steps = [178 + turn * k / 9 for k in range(10)]   # it leaves the knuckles a little proud, then lies on what it's holding
-        hand.append(tube("Finger", [(at(a, z, r * (1.15 if k < 2 else .82)), r, r) for k, a in enumerate(steps)] + [(at(steps[-1] + 7, z, r * .80), r * .62, r * .62)], "Skin", 12))
-    long, r = .118, .0215
-    turn = math.degrees(long / (radius(.03) + r))
-    hand.append(tube("Thumb", [(at(150 - turn * k / 7, -.012 + .050 * min(1, k / 4), r * (.9 if k else .5)), r * (1.1 - .035 * k), r * (1.1 - .035 * k)) for k in range(8)]
-                     + [(at(150 - turn - 7, .038, r * .8), r * .45, r * .45)], "Skin", 12))
-    return alone(name, hand)
-
-
-def hold_can():
-    return round_hand("hold_can", lambda z: .052)
-
-
-def hold_ball():
-    return round_hand("hold_ball", lambda z: math.sqrt(.078 ** 2 - z ** 2))
+    return alone("hand_club", [wrist(grip_hand(hands.bar(.030), 30, (-.029, .006, 0), True, tip=34)).mesh()])
 
 
 def hold_bar():
-    """Closed tight, round a handle or a string."""
-    return alone("hold_bar", closed_hand() + [ball("Wrist", (-.026, .064, -.030), (.038, .038, .038), "Skin", 16, 10)])
+    """The right one closed tight, round a handle or a string."""
+    return alone("hold_bar", [wrist(grip_hand(hands.bar(.030), 30, (-.029, .006, 0))).mesh()])
+
+
+def hold_can():
+    return alone("hold_can", [wrist(grip_hand(hands.bar(.052), 24, (-.050, .012, 0))).mesh()])
+
+
+def hold_ball():
+    return alone("hold_ball", [wrist(grip_hand(hands.globe(.078), 22, (-.076, .016, 0), rise=-.012)).mesh()])
 
 
 def arm_bare():
     """An arm from the wrist at the origin, straight back."""
-    return alone("arm_bare", [ball("Wrist", (0, 0, 0), (.037, .037, .037), "Skin", 16, 10)] + arm((0, 1, 0), .20))
+    hand = hands.Hand((0, -1, 0), (-1, 0, 0), left=True)
+    skin = tube("Forearm", [((0, y, 0), r, r) for y, r in ((-.0275, .006), (-.025, .0145), (-.018, .0215), (-.009, .026), (0, .0278), (.03, .0285), (.07, .0325), (.13, .039), (.20, .044), (.24, .046))], "Skin", 28)
+    return alone("arm_bare", [skin] + sleeve(hand, (0, 1, 0)))
 
 
 def mitten_under():
     """The left hand, palm up under whatever it's holding at the origin. The arm runs back, down and out to the left."""
-    hand = [ball("Palm", (.006, .012, -.030), (.052, .064, .030), "Skin", 20, 12, rot=(8, 0, 0))]
-    for i, y in enumerate((-.044, -.012, .020, .050)):
-        r = .0200 - (i == 3) * .002
-        hand.append(tube("Finger", [((.020, y, -.036), r, r), ((-.022, y, -.034), r, r), ((-.050, y, -.012), r, r), ((-.056, y, .016), r * .92, r * .92), ((-.053, y, .030), r * .6, r * .6)], "Skin", 12))
-    hand.append(tube("Thumb", [((.034, .036, -.030), .024, .024), ((.056, .008, -.008), .022, .022), ((.060, -.018, .016), .019, .019), ((.057, -.030, .030), .010, .010)], "Skin", 12))
-    return alone("mitten_under", hand + shift(arm((.42, .70, -.52), .20), Vector((.022, .050, -.044))))
+    thing, way = hands.slab((.034, .30, .030), (0, 0, .032), .016), (.42, .70, -.52)
+    hand = hands.Hand((-.86, -.50, 0), (.5, -.86, 0), at=(.004, .004, 0), middle=(0, .060, -.0165), left=True).hold(thing)
+    hand.thumb((.046, -.030, -.004), (.062, -.052, .022), (.056, -.070, .060), on=thing, world=True).arm(way, .24)
+    return alone("mitten_under", [hand.mesh()] + sleeve(hand, way))
 
 
 def arm_fist():
-    """The left hand closed, knuckles forwards, with its arm straight behind it. GunView turns both arms over to make the right one."""
-    hand = [ball("Palm", (0, .012, 0), (.044, .050, .046), "Skin", 20, 14)]
-    for i, z in enumerate((.034, .011, -.012, -.034)):
-        r = .0195 - (i == 3) * .002
-        hand.append(tube("Finger", [((-.016, .010, z), r, r), ((-.030, -.026, z), r, r), ((-.006, -.048, z), r, r), ((.024, -.036, z), r, r), ((.032, -.008, z), r * .9, r * .9), ((.026, .006, z), r * .5, r * .5)], "Skin", 12))
-    hand.append(tube("Thumb", [((.012, .040, .034), .022, .022), ((.034, .012, .044), .021, .021), ((.032, -.022, .042), .019, .019), ((.014, -.040, .040), .016, .016), ((.006, -.044, .039), .008, .008)], "Skin", 12))
-    return alone("arm_fist", hand + shift(arm((0, 1, 0), .20), Vector((0, .045, 0))))
+    """The left hand loosely closed, knuckles forwards and the thumb across them, with its arm straight behind it. GunView turns both arms over to make the right one."""
+    hand = hands.Hand((0, -1, 0), (-.34, 0, .94), middle=(0, .068, -.020), left=True).curl((78, 100, 62), (78, 100, 58), (78, 100, 56), (80, 98, 52))
+    hand.thumb((.040, .062, -.012), (.030, .096, -.018), (.006, .112, -.030), on=hand.fist).arm((0, 1, 0), .24)
+    return alone("arm_fist", [hand.mesh()] + sleeve(hand, (0, 1, 0)))
 
 
 def arm_open():
     """The left hand flat on something, its fingers just over the origin, with the arm straight behind it."""
-    hand = [ball("Palm", (0, .062, .004), (.050, .052, .024), "Skin", 20, 12)]
-    for i, x in enumerate((.036, .012, -.012, -.035)):
-        r, far = .0185 - (i == 3) * .002, (.010, 0, .004, .018)[i]
-        hand.append(tube("Finger", [((x * .9, .058, .004), r, r), ((x, .024, .012), r, r), ((x * 1.08, -.006 + far, .004), r * .95, r * .95), ((x * 1.12, -.022 + far, -.012), r * .8, r * .8), ((x * 1.12, -.026 + far, -.020), r * .4, r * .4)], "Skin", 12))
-    hand.append(tube("Thumb", [((.030, .082, 0), .022, .022), ((.062, .056, .002), .020, .020), ((.076, .030, .0), .017, .017), ((.080, .018, -.002), .008, .008)], "Skin", 12))
-    return alone("arm_open", hand + shift(arm((0, 1, 0), .20), Vector((0, .098, .002))))
+    hand = hands.Hand((0, -1, 0), (-1, 0, 0), middle=(0, .150, -.012), left=True).curl(6, 20, 20, splay=(7, 1, -5, -13))
+    hand.thumb((.052, .046, -.016), (.076, .070, -.020), (.090, .090, -.024)).arm((0, 1, 0), .24)
+    return alone("arm_open", [hand.mesh()] + sleeve(hand, (0, 1, 0)))
 
 
 GUNS = [peashooter, grandad, chatterbox, bank_shot, sewing_machine, stapler, foreman, hopscotch, jackhammer, pipe_dream, terrible_twins,

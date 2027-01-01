@@ -205,9 +205,9 @@ namespace FootRace
             Runner.Follow(Race.You, View.Library.HitRim, View.Library.Dissolve);
             _things.Add(Race.You, Runner.Animator);
             _things.Ready();
-            Hands.Follow(Race, Runner.Skin);
+            Hands.Follow(Race, Runner.Hands);
             Arena.Gun.Hide();
-            Arena.Gun.Wear(Runner.Shirt, Runner.Skin);
+            Arena.Gun.Wear(Runner.Shirt, Runner.Hands);
             Hud.Begin(section, Match);
             Draw(1, 0);
         }

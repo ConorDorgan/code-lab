@@ -14,7 +14,7 @@ namespace FootRace
     {
         /// <summary>What the gait clips are made for: metres a second, and seconds for both steps. They match art/scripts/motion.py.</summary>
         public static readonly (string Clip, float Speed, float Time)[]
-            Ahead = { ("Walk", 1.6f, 15 / 30f), ("Jog", 4, 16 / 30f), ("Run", 8, 16 / 30f), ("Sprint", 12.5f, 13 / 30f) },
+            Ahead = { ("Walk", 1.6f, 15 / 30f), ("Jog", 4, 17 / 30f), ("Run", 8, 18 / 30f), ("Sprint", 12.5f, 15 / 30f) },
             Behind = { ("WalkBack", 1.6f, 15 / 30f), ("RunBack", 7.5f, 12 / 30f) };
         public const string Pace = "RunSpeed", Speed = "Speed", Air = "Air";
 

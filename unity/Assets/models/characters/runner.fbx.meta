@@ -297,7 +297,7 @@ ModelImporter:
       takeName: RunnerRig|Jog
       internalID: 6246930708169385316
       firstFrame: 0
-      lastFrame: 16
+      lastFrame: 17
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -616,7 +616,7 @@ ModelImporter:
       takeName: RunnerRig|Run
       internalID: -8599798104531066604
       firstFrame: 0
-      lastFrame: 16
+      lastFrame: 18
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -848,7 +848,7 @@ ModelImporter:
       takeName: RunnerRig|Sprint
       internalID: 7019626288934421886
       firstFrame: 0
-      lastFrame: 13
+      lastFrame: 15
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -1022,7 +1022,7 @@ ModelImporter:
       takeName: RunnerRig|WallRunLeft
       internalID: 8695295905844961494
       firstFrame: 0
-      lastFrame: 16
+      lastFrame: 18
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -1051,7 +1051,7 @@ ModelImporter:
       takeName: RunnerRig|WallRunRight
       internalID: -3512124347190419135
       firstFrame: 0
-      lastFrame: 16
+      lastFrame: 18
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

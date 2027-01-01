@@ -1,9 +1,13 @@
 """The playable runner: mesh, skeleton and animations."""
+import functools
 import math
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
+
+import hands
 
 from kit import (ball, box, capsule_rings, export, join, material, render, reset, ring, triangles, tube)
 
@@ -28,6 +32,8 @@ DANGLES = {
     "DinoTail": ("Hips", [(0, .10, .55), (0, .31, .43), (0, .50, .355), (0, .68, .37)]),
     "Sash": ("Hips", [(.012, -.20, .60), (.045, -.215, .53), (.058, -.215, .46)]),
 }
+HAND_SIZE = 1.6   # a cartoon's hands, next to the life-size ones in hands.py. Grips.cs has it too.
+RELAXED = (16, 26, 16)   # how the fingers bend in the model itself
 GRIP = 0.09   # from the wrist to the middle of whatever the hand is holding
 
 
@@ -112,6 +118,58 @@ def torso(co):
     return {"Hips": 1 - a, "Spine": a * (1 - b), "Chest": a * b}
 
 
+def jointed_hand(side, thick=1.12, arm=False):
+    """One of the runner's hands from hands.py, before it's put on the arm: thumb forwards and its back outwards. Every finger bends at Fingers and Tips."""
+    s = 1 if side == "L" else -1
+    d = (WRIST - ELBOW).normalized()
+    hand = hands.Hand((d.x * s, d.y, d.z), (0, -1, 0), left=s > 0, thick=thick).curl(*RELAXED, splay=(5, 1, -3, -8))
+    hand.thumb((.044, .044, -.014), (.060, .072, -.022), (.066, .096, -.030))
+    return hand.arm((-d.x * s, -d.y, -d.z), .055, .0335) if arm else hand
+
+
+def hand_joints(side):
+    """Where its fingers, their tips and its thumb turn, and where each ends."""
+    hand, wr = jointed_hand(side), WRIST if side == "L" else flip(WRIST)
+    a, b, _, end = (np.mean([f[i] for f in hand.fingers], axis=0) for i in range(4))
+    return [wr + Vector(hand.out(p)) * HAND_SIZE for p in (a, b, end, hand.thumbs[1], hand.thumbs[3])]
+
+
+def build_hand(side, mat="Skin", thick=1.12, keep=2600, arm=False):
+    """The hand on its arm and what moves it, for weigh. With arm, it starts a little way up that, so there's no seam at the wrist."""
+    hand, wr = jointed_hand(side, thick, arm), WRIST if side == "L" else flip(WRIST)
+    obj = hand.mesh("Hand", mat, .0034, keep)
+    obj = join([obj], "Hand")
+    for v in obj.data.vertices:
+        v.co = wr + v.co * HAND_SIZE
+
+    def along(p, path):
+        """How far p is from a finger's middle, and how far along it."""
+        best, gone = (9, 0), 0
+        for i, (a, b) in enumerate(zip(path, path[1:])):
+            d = b - a
+            long = np.linalg.norm(d)
+            t = (p - a) @ d / long ** 2
+            far = np.linalg.norm(p - a - d * min(1, max(0, t)))
+            if far < best[0]:
+                best = far, gone + long * (min(1, t) if i == 0 else min(1, max(0, t)))
+            gone += long
+        return best
+
+    def fn(co):
+        p = hand.into((co - wr) / HAND_SIZE)
+        far, at, middle = min((*along(p, f), np.linalg.norm(f[1] - f[0])) for f in hand.fingers)
+        thumb, up = along(p, hand.thumbs[1:])
+        if thumb < far and up > -.006:
+            t = smooth((up + .006) / .016)
+            return {f"Hand.{side}": 1 - t, f"Thumb.{side}": t}
+        if p[1] < .012:
+            t = smooth((p[1] + .018) / .030)
+            return {f"LowerArm.{side}": 1 - t, f"Hand.{side}": t}
+        a, b = smooth((at + .010) / .022), smooth((at - middle + .009) / .018)
+        return {f"Hand.{side}": 1 - a, f"Fingers.{side}": a * (1 - b), f"Tips.{side}": a * b}
+    return obj, fn
+
+
 def build_body():
     """What's always there: arms, legs, neck and a head with ears and a nose. clothes.py makes everything that goes on it."""
     parts = []
@@ -133,21 +191,9 @@ def build_body():
                 return {f"LowerArm.{side}": 1 - t, f"Hand.{side}": t}
             return limb(sh, el, f"UpperArm.{side}", f"LowerArm.{side}", 0.11)(co)
 
-        add(tube("Arm", capsule_rings(sh, wr, .062, .054, middle=14), "Skin", 18), arm)
+        add(tube("Arm", capsule_rings(sh, wr, .062, .046, middle=14), "Skin", 18), arm)
 
-        # Mitten hands: palm, thumb and three soft finger bumps.
-        hand = f"Hand.{side}"
-        tilt = (0, s * 45, 0)
-        palm = wr + d_arm * 0.055
-        add(ball("Palm", palm, (.080, .062, .070), "Skin", 20, 12, tilt), rigid(hand))
-        for i, y in enumerate((-.036, 0, .036)):
-            base = palm + d_arm * 0.035 + Vector((0, y, 0))
-            add(tube("Finger", capsule_rings(base, base + d_arm * (0.052 if i == 1 else 0.044), .029, .025, 2, 3), "Skin", 12),
-                rigid(hand))
-        up = Vector((s * 0.7071, 0, 0.7071))
-        tb = palm + Vector((0, -.045, 0)) - d_arm * 0.005
-        add(tube("Thumb", capsule_rings(tb, tb + Vector((0, -.040, 0)) + d_arm * 0.022 + up * 0.012, .028, .025, 2, 3), "Skin", 12),
-            rigid(hand))
+        add(*build_hand(side, arm=True))
 
         # Legs.
         def leg(co, kn=kn, side=side):
@@ -304,6 +350,10 @@ def build_rig():
         bone(f"UpperArm.{side}", m(SHOULDER), m(ELBOW), f"Shoulder.{side}")
         bone(f"LowerArm.{side}", m(ELBOW), m(WRIST), f"UpperArm.{side}")
         bone(f"Hand.{side}", m(WRIST), m(WRIST) + d * .12, f"LowerArm.{side}")
+        knuckle, middle, end, thumb, thumb_end = hand_joints(side)
+        bone(f"Fingers.{side}", knuckle, middle, f"Hand.{side}")
+        bone(f"Tips.{side}", middle, end, f"Fingers.{side}")
+        bone(f"Thumb.{side}", thumb, thumb_end, f"Hand.{side}")
         bone(f"UpperLeg.{side}", m(THIGH), m(KNEE), "Hips")
         bone(f"LowerLeg.{side}", m(KNEE), m(ANKLE), f"UpperLeg.{side}")
         bone(f"Foot.{side}", m(ANKLE), m(BALL), f"LowerLeg.{side}")
@@ -326,6 +376,8 @@ class Pose:
         for p in rig.pose.bones:
             p.rotation_quaternion = (1, 0, 0, 0)
             p.location = (0, 0, 0)
+        for side in "LR":
+            self.fingers(side, .35)
 
     def turn(self, bone, matrix):
         rest = self.rig.data.bones[bone].matrix_local.to_3x3()
@@ -339,6 +391,18 @@ class Pose:
     def move(self, x=0, y=0, z=0):
         rest = self.rig.data.bones["Hips"].matrix_local.to_3x3()
         self.rig.pose.bones["Hips"].location = rest.inverted() @ Vector((x, y, z))
+
+    def fingers(self, side, close=0.0, thumb=None):
+        """0 is a hand held flat and 1 is a fist. thumb can be given by itself."""
+        hand = jointed_hand(side)
+        across = Vector(hand.axes[0] * (-1 if side == "L" else 1))
+        knuckle, tips = -6 + 78 * close - RELAXED[0], 2 + 95 * close - RELAXED[1]
+        self.turn(f"Fingers.{side}", Matrix.Rotation(math.radians(knuckle), 3, across))
+        self.turn(f"Tips.{side}", Matrix.Rotation(math.radians(tips), 3, across))
+        k = close if thumb is None else thumb
+        now = Vector(hands.unit(hand.thumbs[3] - hand.thumbs[1]) @ hand.axes)
+        out, over = (Vector(hands.unit(v) @ hand.axes) for v in ((.60, .78, -.10), (-.42, .62, -.60)))
+        self.turn(f"Thumb.{side}", now.rotation_difference(out.slerp(over, smooth(k))).to_matrix())
 
     def leg(self, side, swing=0, knee=0, foot=0, out=0):
         R = Matrix.Rotation
@@ -396,12 +460,12 @@ class Pose:
         self.turn(f"Foot.{side}", lower.inverted() @ foot)
         self.toes(side, -point * (1 - .75 * smooth(high / .10)) if point > 0 else 0)
 
-    def arm(self, side, swing=0, raise_=0, elbow=0, hand=0):
-        """raise_ lifts the arm sideways: 0 hangs straight down, 90 points outwards, 180 straight up."""
+    def arm(self, side, swing=0, raise_=0, elbow=0, hand=0, across=0):
+        """raise_ lifts the arm sideways: 0 hangs straight down, 90 points outwards, 180 straight up. across brings the forearm in over the chest."""
         R = Matrix.Rotation
         s = 1 if side == "L" else -1
-        self.turn(f"UpperArm.{side}", R(math.radians(-swing), 3, "X") @ R(math.radians(s * (45 - raise_)), 3, "Y"))
         d = (ELBOW - SHOULDER).normalized() if s > 0 else flip(ELBOW - SHOULDER).normalized()
+        self.turn(f"UpperArm.{side}", R(math.radians(-swing), 3, "X") @ R(math.radians(s * (45 - raise_)), 3, "Y") @ R(math.radians(s * across), 3, d))
         axis = d.cross(Vector((0, -1, 0)))
         self.turn(f"LowerArm.{side}", R(math.radians(elbow), 3, axis))
         self.turn(f"Hand.{side}", R(math.radians(hand), 3, axis))
@@ -523,6 +587,8 @@ def shove(p, t):
     hit = smooth((t - .25) / .15) * (1 - smooth((t - .60) / .40))
     p.body("Hips", 16 * hit - 6 * wind); p.move(y=-.10 * hit + .05 * wind, z=-.05 * hit - .03 * wind)
     p.body("Spine", 12 * hit - 12 * wind); p.body("Chest", 8 * hit - 10 * wind); p.body("Head", -24 * hit + 10 * wind)
+    for s in "LR":
+        p.fingers(s, .35 * (1 - hit))
     p.leg("L", 8 + 34 * hit, 14 + 26 * hit, -4); p.leg("R", 6 - 34 * hit - 6 * wind, 14 + 6 * hit + 18 * wind, 18 * hit)
     for s in "LR":
         p.arm(s, 8 + 112 * hit - 18 * wind, 18 + 6 * hit, 30 + 90 * wind - 22 * hit, 12 - 62 * hit)
@@ -552,6 +618,8 @@ def victory(p, t):
 def dive_pose(p, k, flutter=0.0, down=0.0):
     """Superman pose. k blends in from upright, down lowers the belly to the floor."""
     p.move(z=-.33 * down)
+    for s in "LR":
+        p.fingers(s, .35 - .30 * k)
     p.body("Hips", 84 * k); p.body("Spine", -8 * k); p.body("Chest", -8 * k); p.body("Head", -52 * k, 6 * flutter)
     for s, o in (("L", 1), ("R", -1)):
         p.leg(s, -4 * k + 9 * flutter * o, (14 + 9 * flutter * o) * k, 45 * k, 7 * k)
@@ -622,6 +690,7 @@ def pistol(p, breath=0.0, kick=0.0):
     p.body("Spine", 5 - 6 * kick, 12); p.body("Chest", 3 - 6 * kick, 18); p.body("Head", -5 + 4 * kick, -27)
     for s in "LR":
         p.leg(s, 7, 13, -6, 3)
+    p.fingers("L", .75); p.fingers("R", 1)
     p.arm("L", -14 - 10 * kick, 34 + 14 * kick, 74, 8)
     p.reach("R", (-.150, -.50 + .06 * kick, 1.010 + .006 * breath + .11 * kick), (-.5, .2, -1), pitch_up(34 * kick))
 
@@ -644,6 +713,7 @@ def rifle(p, breath=0.0, kick=0.0):
     p.body("Spine", 5 - 12 * kick, -14); p.body("Chest", 3 - 14 * kick, -24); p.body("Head", -1 + 16 * kick, 34, -9)
     for s in "LR":
         p.leg(s, 7, 13, -6, 3)
+    p.fingers("L", .85); p.fingers("R", 1)
     y, z = .10 * kick, .005 * breath + .06 * kick
     a = math.radians(18 * kick)
     p.reach("R", (-.215, -.235 + y, .895 + z), (-1, .1, -.45), pitch_up(18 * kick))
@@ -666,6 +736,7 @@ def spear(p, breath=0.0, back=0.0, throw=0.0, follow=0.0):
     p.body("Head", 8 * back - 20 * throw, 16 + 22 * back - 46 * throw)
     for s in "LR":
         p.leg(s, 7, 13, -6, 3)
+    p.fingers("L", .15); p.fingers("R", 1 - .8 * follow)
     p.arm("L", 30 + 52 * back - 60 * throw, 30 + 12 * back, 44 - 30 * back + 30 * throw)
     y, z = .08 + .17 * back - .50 * throw, 1.18 + .006 * breath - .02 * back - .06 * throw - .22 * follow
     p.reach("R", (-.43 + .05 * throw + .14 * follow, y, z), (-.9, .5, -.6), ((0, .15 - 1.6 * follow, 1), (1, 0, 0)))

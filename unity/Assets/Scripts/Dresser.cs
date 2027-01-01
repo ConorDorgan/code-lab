@@ -50,6 +50,16 @@ namespace FootRace
 
         public static Color Colour(Style style, StylePart part) => ModelLibrary.Colour(style.Get(part).Colour);
 
+        /// <summary>What their hands look like: their skin, or their gloves if the outfit has them, as clothes.py makes it.</summary>
+        public static Color Hands(Style style, Color shirt) => style.Get(StylePart.Outfit).Piece switch
+        {
+            "Outfit_Astronaut" => ModelLibrary.Colour("#fff4e0"),
+            "Outfit_Hero" => Colour(style, StylePart.Second),
+            "Outfit_Knight" => ModelLibrary.Colour("#c9d2dc"),
+            "Outfit_Dino" => shirt,
+            _ => Colour(style, StylePart.Skin)
+        };
+
         /// <summary>Someone's shirt with friends: the colour they picked, or the one the room gave them if they've picked nothing.</summary>
         public static Color? Shirt(Style style, int colour) => style.IsUsual ? RunnerColours.Get(colour) : (Color?)null;
 

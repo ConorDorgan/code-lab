@@ -108,11 +108,13 @@ namespace FootRace
 
         private Vector3 Trail() => Vector3.up * ((_lag.At + _dip.At) * 0.8f) + new Vector3(-Soft(_swayRight.At, MostRight) * 0.003f, Soft(_swayDown.At, MostDown) * 0.0026f, 0);
 
-        /// <summary>Forwards, up and in, then back, down and out, each arm against the other.</summary>
+        /// <summary>A loose fist goes from beside the hip, low and out, up and in to the chest, each arm against the other. It comes forwards lower than it goes
+        /// back, so it rolls round instead of sliding along a line, and the elbow opens as it drops. motion.py's runs do the same from outside.</summary>
         private Place Pumping(GunPose body, int side)
         {
-            float swing = -side * Mathf.Sin(body.Stride) * _walk, lift = swing > 0 ? swing * swing : 0;
-            return new Place(0.235f - 0.075f * swing, -0.185f + 0.060f * swing + 0.030f * lift, 0.40f + 0.115f * swing, 0.35f + 0.02f * swing, -0.40f - 0.05f * swing, 0.10f + 0.08f * swing);
+            float swing = -side * Mathf.Sin(body.Stride) * _walk, goes = -side * Mathf.Cos(body.Stride) * _walk, lift = swing > 0 ? swing * swing : 0;
+            return new Place(0.235f - 0.085f * swing, -0.205f + 0.080f * swing + 0.030f * lift - 0.020f * goes, 0.39f + 0.125f * swing,
+                0.36f + 0.015f * swing, -0.41f - 0.045f * swing - 0.010f * goes, 0.09f + 0.085f * swing);
         }
 
         private void PlaceArm(Transform arm, int side, GunPose body, bool wanted)

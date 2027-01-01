@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 
 import props
 from kit import (PALETTE, ROOT, ball, box, capsule_rings, cylinder, extrude, join, render, reset, ring, tube)
-from runner import (ANKLE, ELBOW, HEAD, KNEE, SHOULDER, THIGH, WRIST, Pose, attach, build_rig, flip, hair_cap, hang, heel_to_toe, idle, limb, rigid, smooth, surface_patch, sweatband, torso, weigh)
+from runner import (ANKLE, ELBOW, HEAD, KNEE, SHOULDER, THIGH, WRIST, Pose, attach, build_hand, build_rig, flip, hair_cap, hang, heel_to_toe, idle, limb, rigid, smooth, surface_patch, sweatband, torso, weigh)
 import runner
 
 PALETTE.update({"HiVis": "FF7A1F", "Silver": "DDE5EE", "Denim": "3C6EA8", "Leather": "7A4A2B", "Black": "23253A", "Sole": "F4EFE4", "Tongue": "F0628C", "Lip": "D9485F", "Freckle": "C9825C"})
@@ -119,19 +119,11 @@ class Kit:
         return self
 
     def gloves(self, mat, cuff=None):
-        """The same mittens as the hands, a little bigger."""
+        """The same as the hands, a little bigger."""
         for s, n in SIDES:
             sh, el, wr = side(s)[:3]
             d = (el - sh).normalized()
-            palm = wr + d * .055
-            up = Vector((s * .7071, 0, .7071))
-            hand = rigid(f"Hand.{n}")
-            self.add(ball("Palm", palm, (.088, .070, .078), mat, 20, 12, (0, s * 45, 0)), hand)
-            for i, y in enumerate((-.036, 0, .036)):
-                base = palm + d * .035 + Vector((0, y, 0))
-                self.add(tube("Finger", capsule_rings(base, base + d * (.054 if i == 1 else .046), .036, .032, 2, 3), mat, 12), hand)
-            tb = palm + Vector((0, -.045, 0)) - d * .005
-            self.add(tube("Thumb", capsule_rings(tb, tb + Vector((0, -.042, 0)) + d * .022 + up * .012, .035, .032, 2, 3), mat, 12), hand)
+            self.add(*build_hand(n, mat, 1.34))
             if cuff:
                 self.add(tube("GloveCuff", [(wr + d * x, r, r) for x, r in ((-.075, .066), (-.070, .082), (-.02, .076), (.0, .070), (.004, .055))], cuff, 20), rigid(f"LowerArm.{n}"))
         return self

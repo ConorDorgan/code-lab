@@ -128,7 +128,8 @@ namespace FootRace
             _tumbles.Ready();
             foreach (var item in Arena.Items) _items.Add((item, null, null, false));
             _hill = Arena.Mode is Hill ? Ring(Arena.Map) : null;
-            Gun.Wear(FighterView.ShirtOf(Arena.You, true), Dresser.Colour(Comfort.Style, StylePart.Skin));
+            var shirt = FighterView.ShirtOf(Arena.You, true);
+            Gun.Wear(shirt, Dresser.Hands(Comfort.Style, shirt));
             Arena.Killed += Fell;
             Arena.Wounded += Hurt;
             Arena.Ended += () => { _over = 0; Sounds.Play("finish"); };

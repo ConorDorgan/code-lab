@@ -329,13 +329,10 @@ namespace FootRace
             float shown = Mathf.SmoothStep(0, 1, (runs - 0.35f) / 0.65f) * (1 - _climbs) * (1 - _vaults);
             Show(_swinger, shown > 0.01f);
             if (shown <= 0.01f) return;
-            // Forwards, up and in, then back, down and out. The elbow goes the other way, as elbows do.
-            float swing = Mathf.Sin(pose.Stride) * _walk, lift = swing > 0 ? swing * swing : 0;
-            var hand = new Vector3(-0.225f + 0.055f * swing, -0.185f + 0.045f * swing + 0.035f * lift, 0.40f + 0.105f * swing);
-            var elbow = new Vector3(-0.34f - 0.02f * swing, -0.40f - 0.05f * swing, 0.10f + 0.07f * swing);
+            var (at, swing) = (Pumping(pose, -1).Side(-1), Mathf.Sin(pose.Stride) * _walk);
             var low = new Vector3(-0.05f, -0.30f, -0.08f) * (1 - shown) + Vector3.up * ((_lag.At + _dip.At) * 0.8f);
             low += new Vector3(-Soft(_swayRight.At, MostRight) * 0.003f, Soft(_swayDown.At, MostDown) * 0.0026f, 0);
-            Reach(_swinger, hand + low, elbow + low, Quaternion.Euler(0, 0, -12 - 10 * swing));
+            Reach(_swinger, at.Hand + low, at.Elbow + low, Quaternion.Euler(0, 0, -12 - 10 * swing));
         }
 
         private struct Swing3
@@ -354,7 +351,7 @@ namespace FootRace
             new Swing3 { When = SwatEnds, Hand = new Vector3(0.0f, -0.185f, 0.52f), Turn = new Vector3(26, 10, -38) },
             new Swing3 { When = SmackTime, Hand = new Vector3(-0.14f, -0.74f, 0.42f), Turn = new Vector3(50, 0, -20) },
         };
-        private static readonly Vector3 Wrist = new Vector3(-0.026f, -0.034f, -0.066f); // from the middle of the grip
+        private static readonly Vector3 Wrist = new Vector3(-0.066f, -0.031f, -0.037f); // from the middle of the grip, as guns.py prints it
 
         /// <summary>The hand and the chicken move as one, so the grip never slips, and the arm follows at the wrist.</summary>
         private void Swat(float dt)

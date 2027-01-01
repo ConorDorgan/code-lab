@@ -43,13 +43,15 @@ namespace FootRace
         }
 
         public Color Shirt { get; private set; }
-        public Color Skin { get; private set; }
+        /// <summary>Their skin, or their gloves.</summary>
+        public Color Hands { get; private set; }
 
         /// <summary>shirt is their colour in the room if they haven't picked one, or null.</summary>
         public void Wear(Style style, Color? shirt = null)
         {
             _flash?.Stop(); // it puts back the materials it knows
-            (Shirt, Skin) = (shirt ?? Dresser.Colour(style, StylePart.Main), Dresser.Colour(style, StylePart.Skin));
+            Shirt = shirt ?? Dresser.Colour(style, StylePart.Main);
+            Hands = Dresser.Hands(style, Shirt);
             Dresser.Dress(Animator.transform, style, shirt);
             (_hat ??= new OwnHat(Animator.transform)).Wear(style);
         }

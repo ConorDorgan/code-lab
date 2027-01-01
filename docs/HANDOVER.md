@@ -126,7 +126,10 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   the hip, the whirl, the flight and the catch, with ropes from `RopeMesh.cs`. After using something up, a click does nothing for 0.8 s, so nobody throws the lasso by mistake.
 - `Arena/Guns/GunView.Courses.cs` is both arms in first person: they pump, reach, brace and carry what's held. They're drawn small and close, so they never go into walls.
 - `Grips.cs` says how each item is held: which hand model, how big the item is, and which point of it sits in the hand. The hands are made already closed round a can, ball or bar by
-  `art/scripts/guns.py` (`hold_can`, `hold_ball`, `hold_bar`). The runner's own hand is a mitten that can't bend, so in third person it's shrunk away and one of these replaces it.
+  `art/scripts/guns.py` (`hold_can`, `hold_ball`, `hold_bar`). The runner's own fingers only make a fist, so in third person that hand is shrunk away and one of these replaces it.
+- Every hand comes from `art/scripts/hands.py`: one jointed hand that's posed or wrapped round a shape, then skinned in one piece. `guns.py` prints where each wrist ends up, for `Grips.cs`
+  and `GunView.Wrist`. The runner's hands and gloves are the same one, 1.6 times bigger (`HAND_SIZE`, and `Bigger` in `Grips.cs`), with bones `Fingers`, `Tips` and `Thumb`. A clip closes them
+  with `p.fingers(side, 0 to 1)`. An outfit with gloves needs its colour in `Dresser.Hands`, for the hands in first person and round items.
   To add an item, add its line to `Grip.Of` and look at it in both views.
 
 ## Models the owner puts in
