@@ -27,7 +27,7 @@ Up to 8 friends play together, on the courses or in the arena (what's different 
 | `Race/Net/OnlineMatch.cs` | The match in step: loading, countdown, finish times, points, the next course |
 | `Race/Net/OnlineRace.cs` | One race: says where you are, does what the others send |
 | `Race/Net/Ghost.cs` | Someone else's runner |
-| `PurrWire.cs` | The connection, through PurrNet's relay. The only file that knows about PurrNet |
+| `PurrWire.cs` | The connection, straight to the host, or through PurrNet's relay. The only file that knows about PurrNet |
 | `Online.cs` | Has `Game` load and run each course when the match says so |
 | `GhostView.cs` | Draws a friend: look, name, animation, health, what they hold. `Tumbles` makes them go limp, from one bit in their messages |
 
@@ -55,7 +55,8 @@ Sent by the computer of whoever did the thing. It hurts nobody: it's only someth
 - Positions go every tick (60 times a second) and may be lost. Everything else always arrives, in order.
 - Race time is the real clock, so a slow computer catches up rather than falling behind. After 15 s of silence someone counts as gone, and after 25 s the race starts without
   whoever is still loading.
-- Names are cut to 16 letters with no markup. Nobody sees anyone's address, since everything goes through the relay: leave `attemptDirectConnection` off.
+- Names are cut to 16 letters with no markup. The host and each guest can see each other's internet address, since they connect directly. The owner
+  chose that on 1 January 2027, for games between friends. To hide addresses again, set `attemptDirectConnection` to false in `PurrWire`.
 
 ## Delay, and bad connections
 
@@ -69,6 +70,9 @@ This is made to hold up when someone's internet is very uneven.
 - **`Link` repeats whatever has to arrive** (hits, orders) 0.02, 0.06 and 0.13 s later in the packs of positions. The first copy counts, once, in order. Waiting for the sure channel
   to notice a loss takes over two round trips.
 - **Silence is allowed for 15 s** (`Room.Silence`). PurrNet hangs up after 5 by itself, so `PurrWire` raises that. The relay was seen to put up with 12. After that they're out of the match, and can't come back until the next one.
+- **Guests connect straight to the host** (`attemptDirectConnection`). The relay introduces them, which takes about 0.1 s, and then only carries the room's comings and goings. Some
+  routers don't allow it: after 5 s (`DirectWait`) that guest goes through the relay instead, and the others stay direct. The game's log says which
+  (`Online: connected straight to the host`). Guests still reach each other through the host.
 - **The host opens the room on the nearest relay.** PurrNet takes the first to answer one try, and once picked one across an ocean. `PurrWire` tries each three times and goes by its best,
   starting when Play online opens (`Prepare`), and waits at most 4 s.
 - **The best connection should host**, since everything passes through the host.
@@ -84,6 +88,9 @@ This is made to hold up when someone's internet is very uneven.
 | Bad connection, with the host | 175 | 114 |
 | Real relay, four players in one editor, between guests | 234 | 155 |
 | Real relay, with the host | 160 | 100 |
+
+Direct connections take the trip to the relay out of that. In one editor, where there's no distance left, that leaves about 30 ms with the host and 40 ms between guests. Between two homes, add
+the time it takes to get from one to the other.
 
 On lines that are bad or freeze for up to 0.4 s, the biggest jump in a frame went from 0.47-1.45 m to about 0.33 m (0.15 m is a running step).
 

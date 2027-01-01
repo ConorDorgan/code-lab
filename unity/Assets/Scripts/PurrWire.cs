@@ -9,8 +9,9 @@ using UnityEngine.Networking;
 namespace FootRace
 {
     /// <summary>
-    /// The room's link through PurrNet's relay. Everything goes through the relay, never straight between players, so nobody's address is shown to the
-    /// others. Each room gets a new transport, which goes when the room closes.
+    /// The room's link, by PurrNet. Its relay introduces each guest to the host and they then talk straight to each other, which is quicker. That shows the
+    /// host and that guest each other's internet address. Where it can't be done, that guest goes through the relay. Each room gets a new transport, which
+    /// goes when the room closes.
     /// </summary>
     public sealed class PurrWire : IWire
     {
@@ -30,6 +31,7 @@ namespace FootRace
             Listen(_link);
         }
 
+        private const float DirectWait = 5; // seconds a guest tries to reach the host directly before settling for the relay. Well inside Room.JoinWait
         private const int Rounds = 3;
         private const float MeasureWait = 4; // seconds, and then PurrNet may choose
         private static readonly Dictionary<string, (float Ms, RelayServer Server)> Relays = new Dictionary<string, (float, RelayServer)>(); // the quickest each has answered since the game started
@@ -124,11 +126,11 @@ namespace FootRace
             UnityEngine.Object.DontDestroyOnLoad(thing);
             thing.SetActive(false); // it reads its settings as it wakes
             var link = _link = thing.AddComponent<PurrTransport>();
-            // It hangs up after 5 s of silence, which a bad connection can have and come back from. Room decides who has gone. There's no other way to set this.
-            JsonUtility.FromJsonOverwrite(FormattableString.Invariant($"{{\"_timeoutInSeconds\":{Room.Silence}}}"), link);
+            // It hangs up after 5 s of silence, which a bad connection can have and come back from. Room decides who has gone. There's no other way to set these.
+            JsonUtility.FromJsonOverwrite(FormattableString.Invariant($"{{\"_timeoutInSeconds\":{Room.Silence},\"_natResolveTimeout\":{DirectWait}}}"), link);
             thing.SetActive(true);
             link.roomName = room;
-            link.attemptDirectConnection = false;
+            link.attemptDirectConnection = true;
             link.onConnected += (peer, asServer) => { if (hosting && asServer) Tell(link, () => Came?.Invoke(peer.connectionId)); };
             link.onDisconnected += (peer, why, asServer) => { if (hosting && asServer) Tell(link, () => Went?.Invoke(peer.connectionId)); };
             link.onDataReceived += (peer, data, asServer) =>
@@ -183,6 +185,7 @@ namespace FootRace
             if (!_open && state == ConnectionState.Connected)
             {
                 _open = true;
+                if (!_hosting) Debug.Log(_link.clientSessionLink == PurrTransport.SessionLink.P2P ? "Online: connected straight to the host" : "Online: connected through the relay");
                 Opened?.Invoke();
             }
             while (_news.Count > 0) _news.Dequeue()();
