@@ -59,7 +59,8 @@ namespace FootRace
 
         private void BuildArms()
         {
-            _swingerRight = Arm("arm_fist", true);
+            _swingerRight = Arm("arm_loose", true);
+            _looseRight = new LooseHand(_swingerRight, 7.7f);
             _carry = new GameObject("Carry").transform;
             _carry.SetParent(_lens, false);
             _carryArm = Arm("arm_bare", false); // joins at the wrist, so the hand can turn without taking the arm with it
@@ -107,8 +108,8 @@ namespace FootRace
             Show(_clubAt, swats);
             if (swats) Swat(dt);
             bool holds = _carries != null;
-            PlaceArm(_swinger, -1, body, !(holds && bow));
-            PlaceArm(_swingerRight, 1, body, !swats && (!(holds && !bow) || _throws > 0.02f || _pulls > 0.02f));
+            PlaceArm(_swinger, _loose, -1, body, !(holds && bow), dt);
+            PlaceArm(_swingerRight, _looseRight, 1, body, !swats && (!(holds && !bow) || _throws > 0.02f || _pulls > 0.02f), dt);
             PlaceHolds();
             PlaceOnWall();
         }
@@ -120,16 +121,45 @@ namespace FootRace
 
         private Vector3 Trail() => Vector3.up * ((_lag.At + _dip.At) * 0.8f) + new Vector3(-Soft(_swayRight.At, MostRight) * 0.003f, Soft(_swayDown.At, MostDown) * 0.0026f, 0);
 
-        /// <summary>A loose fist goes from beside the hip, low and out, up and in to the chest, each arm against the other. It comes forwards lower than it goes
-        /// back, so it rolls round instead of sliding along a line, and the elbow opens as it drops. motion.py's runs do the same from outside.</summary>
-        private Place Pumping(GunPose body, int side)
+        /// <summary>Slow wandering, from -1 to 1 each way and different for every arm, that never falls in step with the run.</summary>
+        private Vector3 Drift(int side)
         {
-            float swing = -side * Mathf.Sin(body.Stride) * _walk, goes = -side * Mathf.Cos(body.Stride) * _walk, lift = swing > 0 ? swing * swing : 0;
-            return new Place(0.235f - 0.085f * swing, -0.205f + 0.080f * swing + 0.030f * lift - 0.020f * goes, 0.39f + 0.125f * swing,
-                0.36f + 0.015f * swing, -0.41f - 0.045f * swing - 0.010f * goes, 0.09f + 0.085f * swing);
+            float t = _breath * 0.55f, row = side * 3.7f + 11;
+            return new Vector3(Mathf.PerlinNoise(t, row) - 0.5f, Mathf.PerlinNoise(t * 1.27f, row + 21) - 0.5f, Mathf.PerlinNoise(t * 0.83f, row + 43) - 0.5f) * 2;
         }
 
-        private void PlaceArm(Transform arm, int side, GunPose body, bool wanted)
+        /// <summary>
+        /// A relaxed hand goes from beside the hip, low and out, up and in to the chest, each arm against the other. The elbow leads and the hand follows. It comes
+        /// forwards low and close in and goes back higher and wider, so it goes round rather than along a line, quicker forwards than back. No two strides are
+        /// quite the same size or in quite the same place. motion.py's runs do much the same from outside.
+        /// </summary>
+        private Place Pumping(GunPose body, int side)
+        {
+            var drift = Drift(side);
+            float beat = body.Stride + (side > 0 ? Mathf.PI : 0) + 0.10f * drift.z, big = _walk * (1 + 0.16f * drift.y);
+            float Swing(float at) => Mathf.Sin(at + 0.24f * Mathf.Cos(at)) * big;
+            float hand = Swing(beat - 0.22f), goes = Mathf.Cos(beat - 0.22f) * big, elbow = Swing(beat + 0.18f), lift = hand > 0 ? hand * hand : 0;
+            float falls = Mathf.Cos(2 * beat - 0.9f) * _walk; // both arms drop a little as each foot takes the weight
+            var place = new Place(0.232f - 0.060f * hand - 0.027f * goes, -0.195f + 0.064f * hand + 0.024f * lift - 0.033f * goes - 0.009f * falls, 0.40f + 0.110f * hand,
+                0.365f + 0.020f * elbow, -0.41f - 0.040f * elbow - 0.006f * falls, 0.09f + 0.090f * elbow);
+            place.Hand += Vector3.Scale(drift, new Vector3(0.030f, 0.025f, 0.020f)) * (0.35f + 0.65f * Mathf.Min(1, _walk));
+            place.Elbow += Vector3.Scale(drift, new Vector3(0.012f, 0.008f, 0.010f));
+            return place;
+        }
+
+        /// <summary>The back of the hand is half up, and rolls over as it comes forwards and out again as it goes back.</summary>
+        private float Roll(GunPose body, int side) => 31 + 15 * Mathf.Sin(body.Stride + (side > 0 ? Mathf.PI : 0) - 0.5f) * _walk + 9 * Drift(side).x;
+
+        /// <summary>The wrist trails the way the hand has just come from, and the fingers close a little at the front of each swing and fall open behind.</summary>
+        private void Relax(LooseHand hand, GunPose body, int side, float close, float busy, float dt)
+        {
+            float beat = body.Stride + (side > 0 ? Mathf.PI : 0), pumps = _walk * (1 - busy);
+            var drift = Drift(side);
+            hand.Step(Mathf.Lerp(0.37f + 0.09f * Mathf.Sin(beat - 0.35f) * pumps, close, busy), (6 + 17 * Mathf.Cos(beat - 0.3f) * pumps + 6 * drift.y) * (1 - busy) - _dip.At * 220,
+                (-3 + 9 * Mathf.Sin(beat + 0.6f) * pumps + 6 * drift.x) * (1 - busy), 1 - 0.85f * busy, _breath, dt);
+        }
+
+        private void PlaceArm(Transform arm, LooseHand hand, int side, GunPose body, bool wanted, float dt)
         {
             float busy = side < 0 ? Mathf.Max(_climbs, _vaults) : _climbs;
             if (side == _wall) busy = Mathf.Max(busy, Mathf.InverseLerp(0.1f, 0.5f, _walls)); // the open hand is there instead
@@ -146,8 +176,11 @@ namespace FootRace
             at = Place.Mix(Place.Mix(Away, at, Mathf.SmoothStep(0, 1, shown)), _thrown, throws);
             at = Place.Mix(at, _pulled, pulls).Side(side);
             var trail = Trail() * (1 - pulls); // the string has it, which has moved already
-            float twist = side * (12 - 10 * side * Mathf.Sin(body.Stride) * _walk * (1 - _airs));
-            Reach(arm, at.Hand + trail, at.Elbow + trail, Quaternion.Euler(0, 0, twist));
+            float grabs = Mathf.Max(throws, pulls), slides = Mathf.Clamp01(_slides.At), other = Mathf.Max(Mathf.Max(_airs, slides), Mathf.Max(_dives, _bellies));
+            Reach(arm, at.Hand + trail, at.Elbow + trail, Quaternion.Euler(0, 0, side * Mathf.Lerp(Roll(body, side), 12, grabs)));
+            // Spread open in the air and flat to land on, or shut round a rope or a string.
+            float close = Mathf.Lerp(Mathf.Lerp(0.13f, 0.20f, slides), 0.04f, Mathf.Max(_dives, _bellies));
+            Relax(hand, body, side, Mathf.Lerp(close, 1, grabs), Mathf.Max(other, grabs), dt);
             if (side > 0) RopeFrom = arm.TransformPoint(0, 0.01f, 0.03f);
         }
 

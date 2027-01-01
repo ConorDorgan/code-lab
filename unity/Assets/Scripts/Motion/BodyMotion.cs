@@ -32,7 +32,7 @@ namespace FootRace
             "Hips", "Spine", "Chest", "Head", "Shoulder.L", "UpperArm.L", "LowerArm.L", "Hand.L", "Shoulder.R", "UpperArm.R", "LowerArm.R", "Hand.R",
             "UpperLeg.L", "LowerLeg.L", "Foot.L", "Toe.L", "UpperLeg.R", "LowerLeg.R", "Foot.R", "Toe.R"
         };
-        private const int Spine = 1, Chest = 2, Head = 3, Legs = 12, Upper = 0, Lower = 1, Foot = 2, PerLeg = 4;
+        private const int Spine = 1, Chest = 2, Head = 3, FirstArm = 5, PerArm = 4, Legs = 12, Upper = 0, Lower = 1, Foot = 2, PerLeg = 4;
         private static readonly int PaceId = Animator.StringToHash(Pace), SpeedId = Animator.StringToHash(Speed), AirId = Animator.StringToHash(Air);
 
         private sealed class Planted
@@ -57,6 +57,7 @@ namespace FootRace
         private int _state;
         private float _in, _since, _pace, _way, _hips, _hipGoal, _glance, _glanceGoal, _fidget = FidgetAfter;
         private bool _strides, _righty;
+        private float _wanders, _wandered, _seed;
         private Vector3 _was, _push;
         private float _fell, _rose, _lastUp;
         private Vector2 _lean, _leanSpeed;
@@ -70,6 +71,7 @@ namespace FootRace
             if (animator.TryGetComponent(out BodyMotion made)) return made;
             made = animator.gameObject.AddComponent<BodyMotion>();
             made._animator = animator;
+            made._seed = UnityEngine.Random.value * 90;
             made._root = animator.transform;
             var found = new Dictionary<string, Transform>();
             foreach (var t in animator.GetComponentsInChildren<Transform>(true)) found[t.name] = t;
@@ -291,6 +293,7 @@ namespace FootRace
 
             Sink();
             Glance(dt);
+            Wander(dt);
             for (int s = 0; s < 2; s++) _shown[s] = Bone(s, Foot).position - _root.position;
             // Never quite the same place twice, to be able to tell when the animator has moved them.
             _nudge = !_nudge;
@@ -423,6 +426,30 @@ namespace FootRace
         {
             _glance = Mathf.Lerp(_glance, _glanceGoal, 1 - Mathf.Exp(-GlanceEase * dt));
             if (Mathf.Abs(_glance) > 0.1f) _bones[Head].rotation = Quaternion.AngleAxis(_glance, _root.up) * _bones[Head].rotation;
+        }
+
+        /// <summary>
+        /// A clip is the same every time round, so the arms and chest wander a little as they go: slowly, each in its own way, and never in step with the run.
+        /// Arms that are holding something up keep still.
+        /// </summary>
+        private void Wander(float dt)
+        {
+            bool goes = Grounded && (State == "Walk" || State == "Jog" || State == "Run" || State == "Sprint" || State == "WalkBack" || State == "RunBack");
+            _wanders += ((goes ? 1 : 0) - _wanders) * (1 - Mathf.Exp(-6 * dt));
+            _wandered += dt;
+            if (_wanders < 0.01f) return;
+            float free = _wanders * (1 - _animator.GetLayerWeight(HandsView.Arms));
+            float Drift(int row, float quick) => (Mathf.PerlinNoise(_wandered * quick, _seed + row * 5.3f) - 0.5f) * 2;
+            _bones[Chest].rotation = Quaternion.AngleAxis(2.2f * Drift(0, 0.5f) * _wanders, _root.up) * Quaternion.AngleAxis(1.6f * Drift(1, 0.43f) * _wanders, _root.forward) * _bones[Chest].rotation;
+            if (free < 0.01f) return;
+            for (int s = 0; s < 2; s++)
+                for (int part = 0; part < 3; part++) // upper arm, forearm, hand
+                {
+                    var bone = _bones[FirstArm + s * PerArm + part];
+                    int row = 2 + s * 9 + part * 3;
+                    float most = free * (part == 0 ? 7 : part == 1 ? 8 : 12);
+                    bone.rotation = Quaternion.AngleAxis(most * Drift(row, 0.62f + part * 0.17f), _root.right) * Quaternion.AngleAxis(most * 0.7f * Drift(row + 1, 0.51f + part * 0.13f), _root.up) * bone.rotation;
+                }
         }
 
         /// <summary>Bends a leg to put its ankle somewhere, with the knee facing the way it did.</summary>

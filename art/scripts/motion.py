@@ -99,15 +99,15 @@ class Gait:
             loose = math.cos(TAU * (t + o - .13))             # and the forearm follows the upper arm
             front = max(0, -loose)
             p.arm(s, self.carry - self.arms * back, self.out + 3 * late + 5 * max(0, back), self.elbow - self.elbow_swing * loose, 6 - 12 * loose, self.across * (.35 + .65 * front))
-            p.fingers(s, self.fist - .08 * loose)
+            p.fingers(s, self.fist - .13 * math.cos(TAU * (t + o - .20)))   # closing a little at the front of the swing
             p.shoulder(s, lift=2 + 3 * late, ahead=-7 * back * self.arms / 50)
 
 
 WALK = Gait(1.6, .50, .56, .483, .012, ((.30, -.13, .075, 48), (.65, .10, .070, 6)), lean=3, twist=7, roll=4, arms=26, elbow=30, elbow_swing=12, sway=.016, walks=True, out=14, land=-16, ahead=.04)
-# Running is bounding along: long in the air, a knee driven up in front and a heel kicked up behind, and loose fists that go from the hip to the chest.
-JOG = Gait(4.0, .567, .225, .468, .036, ((.24, -.27, .150, 66), (.52, .05, .215, 32), (.80, .29, .095, -6)), lean=11, twist=9, roll=4, arms=36, elbow=72, elbow_swing=16, carry=-6, sway=.012, push=54, wide=.085, fist=.60, across=14)
-RUN = Gait(8.0, .600, .117, .458, .058, ((.15, -.40, .150, 80), (.34, -.27, .300, 86), (.56, .13, .345, 34), (.80, .41, .190, -6)), lean=21, twist=15, roll=6, arms=46, elbow=80, elbow_swing=20, carry=-8, push=62, land=-6, ahead=.0, wide=.070, fist=.78, across=20, out=14)
-SPRINT = Gait(12.5, .500, .092, .448, .052, ((.15, -.45, .175, 84), (.34, -.30, .350, 94), (.56, .18, .390, 32), (.80, .46, .215, -6)), lean=31, twist=17, roll=5, arms=58, elbow=86, elbow_swing=24, carry=-4, push=66, land=0, ahead=-.02, wide=.060, out=13, fist=.85, across=18)
+# Running is bounding along: long in the air, a knee driven up in front and a heel kicked up behind, and relaxed hands that go from the hip to the chest.
+JOG = Gait(4.0, .567, .225, .468, .036, ((.24, -.27, .150, 66), (.52, .05, .215, 32), (.80, .29, .095, -6)), lean=11, twist=9, roll=4, arms=36, elbow=72, elbow_swing=16, carry=-6, sway=.012, push=54, wide=.085, fist=.38, across=14)
+RUN = Gait(8.0, .600, .117, .458, .058, ((.15, -.40, .150, 80), (.34, -.27, .300, 86), (.56, .13, .345, 34), (.80, .41, .190, -6)), lean=21, twist=15, roll=6, arms=46, elbow=80, elbow_swing=20, carry=-8, push=62, land=-6, ahead=.0, wide=.070, fist=.40, across=20, out=14)
+SPRINT = Gait(12.5, .500, .092, .448, .052, ((.15, -.45, .175, 84), (.34, -.30, .350, 94), (.56, .18, .390, 32), (.80, .46, .215, -6)), lean=31, twist=17, roll=5, arms=58, elbow=86, elbow_swing=24, carry=-4, push=66, land=0, ahead=-.02, wide=.060, out=13, fist=.46, across=18)
 WALK_BACK = Gait(-1.6, .50, .56, .478, .010, ((.35, .13, .060, 14), (.70, -.10, .060, 30)), lean=-1, twist=-5, roll=3, arms=-18, elbow=34, elbow_swing=-8, sway=.014, walks=True, land=20, ahead=.10, push=-6, out=16)
 RUN_BACK = Gait(-7.5, .40, .155, .455, .030, ((.20, .33, .090, -6), (.45, .17, .185, 20), (.75, -.26, .130, 46)), lean=7, twist=-8, roll=4, arms=-34, elbow=80, elbow_swing=-14, land=34, push=-10, ahead=.09, out=24, chest=-4)
 CREEP = Gait(3.6, .433, .30, .345, .014, ((.30, -.20, .110, 58), (.65, .14, .100, 12)), lean=38, twist=9, roll=5, arms=26, elbow=88, elbow_swing=14, carry=22, push=46, land=-4, wide=.130, out=20, chest=-4)

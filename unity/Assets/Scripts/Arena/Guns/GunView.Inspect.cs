@@ -234,6 +234,7 @@ namespace FootRace
                 var at = Vector3.Lerp(new Vector3(-0.34f, -0.50f, 0.36f), held.At + held.Turn * spot, on);
                 var arm = touch.Fist ? _swinger : _holdLeft;
                 Show(arm, true);
+                if (touch.Fist) _loose.Step(1, 0, 0, 0, _breath, Time.deltaTime);
                 Reach(arm, at, at + new Vector3(-0.17f, -0.27f, -0.17f), Quaternion.identity);
             }
         }

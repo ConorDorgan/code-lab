@@ -69,6 +69,7 @@ namespace FootRace
         private Transform _lens, _rig, _right, _left;
         private readonly Dictionary<string, Transform> _hands = new Dictionary<string, Transform>(); // closed round each gun
         private Transform _swinger, _holdLeft, _holdRight; // whole arms: the left one swinging in a run, and two flat on a ledge
+        private LooseHand _loose, _looseRight;
         private Transform _clubArm, _clubAt, _clubFist;    // the right one that swings the chicken, up to the wrist, and what's beyond it
         private Vector3 _clubWrist;
         private Quaternion _clubFistWas;
@@ -115,7 +116,8 @@ namespace FootRace
             _lens.SetParent(transform, false);
             _rig = new GameObject("Rig").transform;
             _rig.SetParent(_lens, false);
-            _swinger = Arm("arm_fist", false);
+            _swinger = Arm("arm_loose", false);
+            _loose = new LooseHand(_swinger, 2.3f);
             _holdLeft = Arm("arm_open", false);
             _holdRight = Arm("arm_open", true);
             _clubArm = Arm("arm_bare", true);
@@ -157,7 +159,7 @@ namespace FootRace
         private Transform Hand(string model)
         {
             var hand = Library.Put(model, _rig, Vector3.zero);
-            foreach (var r in hand.GetComponentsInChildren<MeshRenderer>())
+            foreach (var r in hand.GetComponentsInChildren<Renderer>())
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 if (r.TryGetComponent<Insides>(out var insides)) Destroy(insides);
@@ -359,27 +361,29 @@ namespace FootRace
             if (swats)
             {
                 Swat(dt);
-                Balance();
+                Balance(pose, dt);
                 return;
             }
             // It comes in once the hand has let go of the gun.
             float shown = Mathf.SmoothStep(0, 1, (runs - 0.35f) / 0.65f) * (1 - _climbs) * (1 - _vaults);
             Show(_swinger, shown > 0.01f);
             if (shown <= 0.01f) return;
-            var (at, swing) = (Pumping(pose, -1).Side(-1), Mathf.Sin(pose.Stride) * _walk);
+            var at = Pumping(pose, -1).Side(-1);
             var low = new Vector3(-0.05f, -0.30f, -0.08f) * (1 - shown) + Vector3.up * ((_lag.At + _dip.At) * 0.8f);
             low += new Vector3(-Soft(_swayRight.At, MostRight) * 0.003f, Soft(_swayDown.At, MostDown) * 0.0026f, 0);
-            Reach(_swinger, at.Hand + low, at.Elbow + low, Quaternion.Euler(0, 0, -12 - 10 * swing));
+            Reach(_swinger, at.Hand + low, at.Elbow + low, Quaternion.Euler(0, 0, -Roll(pose, -1)));
+            Relax(_loose, pose, -1, 0.25f, 0, dt);
         }
 
         /// <summary>The other hand, out to the left while the club's swung: back as it goes over and forwards as it comes across.</summary>
-        private void Balance()
+        private void Balance(GunPose pose, float dt)
         {
             float on = Mathf.SmoothStep(0, 1, _smacked / 0.1f) * Mathf.SmoothStep(1, 0, (_smacked - SwatEnds) / (SmackTime - SwatEnds)), over = Mathf.SmoothStep(0, 1, _smacked / 0.2f);
             Show(_swinger, on > 0.01f);
             if (on <= 0.01f) return;
             var at = new Vector3(-0.30f - 0.03f * over, -0.24f - 0.02f * over, 0.47f - 0.06f * over) + new Vector3(-0.04f, -0.34f, -0.08f) * (1 - on);
-            Reach(_swinger, at, at + new Vector3(-0.13f, -0.22f, -0.32f), Quaternion.Euler(0, 0, -14));
+            Reach(_swinger, at, at + new Vector3(-0.13f, -0.22f, -0.32f), Quaternion.Euler(0, 0, -34));
+            Relax(_loose, pose, -1, 0.15f, 1, dt);
         }
 
         private struct Swing3

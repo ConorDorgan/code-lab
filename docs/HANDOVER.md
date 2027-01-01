@@ -153,6 +153,9 @@ The owner asked for movement to be redone without changing `core`, so core's `Ru
   where the left hand goes, palm up, or over the top for the guns in `OVER`. All these hands are `BIG` times life size.
 - `Grips.cs` says how each item is held: which hand model, how big the item is, and which point of it sits in the hand. The hands are made already closed round a can, ball or bar by
   `art/scripts/guns.py` (`hold_can`, `hold_ball`, `hold_bar`, and `hold_club` for what they hit people with: `ClubSwing.cs` keeps that wrist straight). The runner's own fingers only make a fist, so in third person that hand is shrunk away and one of these replaces it.
+- **Empty hands** in first person are `arm_loose`, the one arm with bones in its wrist and fingers. `LooseHand.cs` puts them on springs: relaxed in a run, spread in the air, and shut
+  round ropes, strings and gun parts. `GunView.Pumping` is the path the arms take: a loop, never twice the same (`Drift`). Its mesh isn't thinned, because that leaves nicks in the skin, and the
+  fingers are modelled spread and brought together by their bones. `LOOSE` in `guns.py` and `Model` in `LooseHand.cs` must match. In third person, `BodyMotion.Wander` adds the same slow drift.
 - Every hand comes from `art/scripts/hands.py`: one jointed hand that's posed or wrapped round a shape, then skinned in one piece. `guns.py` prints where each wrist ends up, for `Grips.cs`
   and `GunView.Wrist`. The runner's hands and gloves are the same one, 1.6 times bigger (`HAND_SIZE`, and `Bigger` in `Grips.cs`), with bones `Fingers`, `Tips` and `Thumb`. A clip closes them
   with `p.fingers(side, 0 to 1)`. An outfit with gloves needs its colour in `Dresser.Hands`, for the hands in first person and round items.

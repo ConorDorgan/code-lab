@@ -17,6 +17,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 import hands
+import runner
 import kit
 from kit import PALETTE, PREVIEWS, ROOT, ball, box, capsule_rings, cylinder, export, extrude, join, render, reset, ring, triangles, tube
 
@@ -961,6 +962,60 @@ def arm_fist():
     return alone("arm_fist", grown([hand.mesh()] + sleeve(hand, (0, 1, 0))))
 
 
+LOOSE = ((25, 34, 22), (28, 36, 23), (32, 40, 26), (38, 44, 28))   # how the fingers bend in the model itself: a hand nobody's thinking about, a little more closed towards the small finger
+
+
+def arm_loose():
+    """A relaxed left hand on its arm, with bones in the wrist and every finger. LooseHand.cs moves them: open, closed and everything in between. Each bone is
+    named after its finger from the forefinger, 0 to 3, and its joint from the knuckle, a to c. The fingers are spread so their skin doesn't touch, or it would
+    tear when they move; LooseHand brings them together."""
+    hand = hands.Hand((0, -1, 0), (-.34, 0, .94), middle=(0, .068, -.020), left=True).curl(*LOOSE, splay=(17, 5, -7, -20))
+    hand.thumb((.046, .050, -.018), (.056, .080, -.030), (.054, .104, -.042)).arm((0, 1, 0), .24)
+    rig = bpy.data.objects.new("LooseRig", bpy.data.armatures.new("LooseRig"))
+    bpy.context.scene.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+
+    def bone(name, head, tail, parent=None):
+        b = rig.data.edit_bones.new(name)
+        b.head, b.tail = (Vector(hand.out(p)) * BIG for p in (head, tail))
+        b.parent = rig.data.edit_bones[parent] if parent else None
+
+    bone("Arm", hand.fore[0], (0, 0, 0))
+    bone("Palm", (0, 0, 0), (0, .070, 0), "Arm")
+    paths = {f"Finger{i}": f for i, f in enumerate(hand.fingers)}
+    paths["Thumb"] = hand.thumbs
+    for name, path in paths.items():
+        for j, joint in enumerate("abc"):
+            bone(name + joint, path[j], path[j + 1], name + "abc"[j - 1] if j else "Palm")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    def along(p, path):
+        """How far p is from a finger's middle, and how far past each joint."""
+        d = [b - a for a, b in zip(path, path[1:])]
+        t = [(p - a) @ b / (b @ b) for a, b in zip(path, d)]
+        far = [np.linalg.norm(p - a - b * min(1, max(0, k))) for a, b, k in zip(path, d, t)]
+        i = int(np.argmin(far))
+        longs = [np.linalg.norm(b) for b in d]
+        gone = sum(longs[:i]) + longs[i] * (t[i] if i == 0 else min(1, max(0, t[i])))
+        return far[i], gone, longs
+
+    def weights(co):
+        p = hand.into(co)
+        name, (_, gone, longs) = min(((n, along(p, f)) for n, f in paths.items()), key=lambda found: found[1][0])
+        on = [runner.smooth((gone - at + soft) / (2 * soft)) for at, soft in ((0, .013 if name != "Thumb" else .016), (longs[0], .009), (longs[0] + longs[1], .008))]
+        bends = runner.smooth((p[1] + .030) / .050)   # the wrist
+        if p[1] < .020:
+            return {"Arm": 1 - bends, "Palm": bends}
+        return {"Palm": 1 - on[0], name + "a": on[0] * (1 - on[1]), name + "b": on[0] * on[1] * (1 - on[2]), name + "c": on[0] * on[1] * on[2]}
+
+    skin = runner.weigh(join([hand.mesh(fine=.0030, keep=60000)], "Hand"), weights)
+    parts = grown([skin] + [runner.weigh(o, lambda _: {"Arm": 1}) for o in sleeve(hand, (0, 1, 0))])
+    made = join(parts, "arm_loose")
+    runner.attach(made, rig)
+    return [made, rig]
+
+
 def arm_open():
     """The left hand flat on something, its fingers just over the origin, with the arm straight behind it."""
     hand = hands.Hand((0, -1, 0), (-1, 0, 0), middle=(0, .150, -.012), left=True).curl(6, 20, 20, splay=(7, 1, -5, -13))
@@ -977,7 +1032,7 @@ OTHERS = {
     **{kind + name: lambda kind=kind, name=name, pose=pose: (whole if kind == "mitten_" else only)(kind + name, *pose()) for kind in ("mitten_", "hand_") for name, pose in HELD.items()},
     "shot_rocket": lambda: alone("shot_rocket", rocket()), "shot_pinball": lambda: alone("shot_pinball", pinball_ball()), "shot_disc": lambda: alone("shot_disc", record(r=.16)),
     "shot_staple": lambda: alone("shot_staple", staple()), "shot_harpoon": lambda: alone("shot_harpoon", harpoon()), 
-    "arm_fist": arm_fist, "arm_open": arm_open, "hand_club": hand_club, "arm_bare": arm_bare,
+    "arm_fist": arm_fist, "arm_loose": arm_loose, "arm_open": arm_open, "hand_club": hand_club, "arm_bare": arm_bare,
     "hold_can": hold_can, "hold_ball": hold_ball, "hold_bar": hold_bar, "hold_club": hold_club,
     **{make.__name__: make for make, _ in CLUBS.values() if make is not rubber_chicken},
 }
@@ -1086,6 +1141,6 @@ if __name__ == "__main__":
             continue
         reset()
         objs = make()
-        export(objs, f"guns/{name}.fbx")
+        export(objs, f"guns/{name}.fbx", animated=any(o.type == "ARMATURE" for o in objs))
         meshes = [o for o in objs if o.type == "MESH"]
         print(f"guns/{name}: {sum(triangles(o) for o in meshes)} triangles, {len(meshes)} meshes, {sum(len(o.data.materials) for o in meshes)} colours")
