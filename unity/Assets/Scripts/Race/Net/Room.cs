@@ -51,13 +51,31 @@ namespace FootRace
             {
                 if (_style == value) return;
                 _style = value;
-                if (!IsOpen) return;
-                if (IsHost) Wears(HostId, value);
-                else _wire.Send(0, new Message { Type = Say.Wear, Style = value }.Write(), false);
+                TellWorn();
             }
         }
 
+        /// <summary>The guns they bring to an arena.</summary>
+        public Loadout Loadout
+        {
+            get => _loadout;
+            set
+            {
+                if (_loadout.Equals(value)) return;
+                _loadout = value;
+                TellWorn();
+            }
+        }
+
+        private void TellWorn()
+        {
+            if (!IsOpen) return;
+            if (IsHost) Wears(HostId, _style, _loadout);
+            else _wire.Send(0, new Message { Type = Say.Wear, Style = _style, Loadout = _loadout }.Write(), false);
+        }
+
         private Style _style;
+        private Loadout _loadout = Loadout.Usual[0];
         private readonly IWire _wire;
         private readonly Func<double> _now;
         private readonly Func<MatchSetup> _setup;
@@ -214,7 +232,7 @@ namespace FootRace
         private static bool IsOrder(Say type) => type == Say.Next || type == Say.Go || type == Say.Finish || type == Say.End || type == Say.Picked || type == Say.Poll || type == Say.Voted ||
             type == Say.Hurt || type == Say.Out || type == Say.Back || type == Say.Armed || type == Say.Given || type == Say.Item || type == Say.Scores || type == Say.Told;
         private static bool IsForOne(Say type) => type == Say.Hit || type == Say.Pull || type == Say.Place || type == Say.Effect;
-        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done || type == Say.Pick || type == Say.Vote || type == Say.Claim || type == Say.Fell;
+        private static bool IsForHost(Say type) => type == Say.Ready || type == Say.Done || type == Say.Pick || type == Say.Vote || type == Say.Claim || type == Say.Fell || type == Say.Swap;
         private static bool IsForOthers(Say type) => type == Say.At || type == Say.Show || type == Say.Poses || type == Say.Fired;
 
         /// <summary>The host: gives a message to whoever should have it.</summary>
@@ -239,10 +257,10 @@ namespace FootRace
             if (IsHost)
             {
                 Me = HostId;
-                _players.Add(new LobbyPlayer { Id = HostId.ToString(), Name = _name, Style = _style, IsHost = true, IsYou = true });
+                _players.Add(new LobbyPlayer { Id = HostId.ToString(), Name = _name, Style = _style, Loadout = _loadout, IsHost = true, IsYou = true });
                 Tell(LobbyStatus.Waiting);
             }
-            else _wire.Send(0, new Message { Type = Say.Hello, Number = Message.Version, Build = _build, Name = _name, Style = _style }.Write(), false);
+            else _wire.Send(0, new Message { Type = Say.Hello, Number = Message.Version, Build = _build, Name = _name, Style = _style, Loadout = _loadout }.Write(), false);
         }
 
         private void Failed(WireProblem problem)
@@ -303,7 +321,7 @@ namespace FootRace
                     Greet(peer, from, m);
                     return;
                 case Say.Wear when from.Id != 0:
-                    Wears(from.Id, m.Style);
+                    Wears(from.Id, m.Style, m.Loadout);
                     return;
             }
             if (from.Id == 0 || Status != LobbyStatus.Racing || !(IsForOne(m.Type) || IsForHost(m.Type) || IsForOthers(m.Type)) || IsForOne(m.Type) && m.To == from.Id) return;
@@ -324,15 +342,15 @@ namespace FootRace
             }
             from.Id = ++_nextId;
             int colour = Enumerable.Range(0, MostPlayers).First(c => _players.All(p => p.Colour != c));
-            _players.Add(new LobbyPlayer { Id = from.Id.ToString(), Name = Unique(CleanName(hello.Name)), Colour = colour, Style = hello.Style });
+            _players.Add(new LobbyPlayer { Id = from.Id.ToString(), Name = Unique(CleanName(hello.Name)), Colour = colour, Style = hello.Style, Loadout = hello.Loadout });
             TellRoom();
         }
 
         /// <summary>The host: someone has changed. A match that's on goes by what they wore when it started.</summary>
-        private void Wears(ushort id, Style style)
+        private void Wears(ushort id, Style style, Loadout loadout)
         {
             if (!(_players.Find(p => p.Id == id.ToString()) is LobbyPlayer player)) return;
-            player.Style = style;
+            (player.Style, player.Loadout) = (style, loadout);
             if (Status == LobbyStatus.Waiting) TellRoom();
         }
 
@@ -364,7 +382,8 @@ namespace FootRace
                     Me = m.You;
                     Seat(m.Seats);
                     // They changed while they were coming in.
-                    if (_players.Find(p => p.IsYou).Style != _style) _wire.Send(0, new Message { Type = Say.Wear, Style = _style }.Write(), false);
+                    var you = _players.Find(p => p.IsYou);
+                    if (you.Style != _style || !_loadout.Equals(you.Loadout)) TellWorn();
                     Tell(LobbyStatus.Waiting);
                     break;
                 case Say.Start when Status == LobbyStatus.Waiting && m.Seats.Any(s => s.Id == Me):
@@ -391,10 +410,10 @@ namespace FootRace
         {
             _players.Clear();
             foreach (var s in seats)
-                _players.Add(new LobbyPlayer { Id = s.Id.ToString(), Name = CleanName(s.Name), Colour = s.Colour, Style = s.Style, IsHost = s.Id == HostId, IsYou = s.Id == Me, PingMs = s.Ping });
+                _players.Add(new LobbyPlayer { Id = s.Id.ToString(), Name = CleanName(s.Name), Colour = s.Colour, Style = s.Style, Loadout = s.Loadout, IsHost = s.Id == HostId, IsYou = s.Id == Me, PingMs = s.Ping });
         }
 
-        private List<Seat> Seats() => _players.Select(p => new Seat { Id = ushort.Parse(p.Id), Name = p.Name, Colour = (byte)p.Colour, Style = p.Style, Ping = (ushort)p.PingMs }).ToList();
+        private List<Seat> Seats() => _players.Select(p => new Seat { Id = ushort.Parse(p.Id), Name = p.Name, Colour = (byte)p.Colour, Style = p.Style, Loadout = p.Loadout, Ping = (ushort)p.PingMs }).ToList();
 
         private IEnumerable<int> Seated() => _peers.Where(p => p.Value.Id != 0).Select(p => p.Key).ToList();
 

@@ -150,8 +150,9 @@ namespace FootRace.Editor
 
             var foot = Foot(screen);
             menus.ArenaBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
+            menus.ArenaLoadouts = Button("Loadouts", foot, "Loadouts", Cyan, Ink, Left, new Vector2(306, 0), new Vector2(290, 86), 34, "gun");
             menus.ArenaSummary = Text("Summary", foot, "", 30, Cream, _body).Fit(20);
-            Inset(menus.ArenaSummary.rectTransform, 320, 0, 470, 0);
+            Inset(menus.ArenaSummary.rectTransform, 630, 0, 470, 0);
             menus.ArenaBegin = Button("Begin", foot, "Start", Green, Ink, Right, new Vector2(-60, 0), new Vector2(380, 94), 42, "play");
         }
 

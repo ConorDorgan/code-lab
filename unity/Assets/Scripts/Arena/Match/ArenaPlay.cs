@@ -105,6 +105,7 @@ namespace FootRace
             TakeAway();
             if (!again && Game.IsOver) Game = new ArenaGame(Game.Setup, (ulong)DateTime.Now.Ticks);
             SetUp();
+            Game.Yours = ArenaPrefs.Loadout;
             Play(Game.Next(_show, again));
         }
 
@@ -281,12 +282,22 @@ namespace FootRace
             bool wheel = Controls.TakeWheel();
             bool fires = Controls.TakeUse();
             _watchNext |= fires && !Arena.You.IsAlive;
+            bool other = Controls.TakeSwitch();
+            if (other && !Arena.You.IsAlive && Arena.Rules.Brings) NextLoadout();
             return (new Orders
             {
                 Move = new Flat(ahead.Y, -ahead.X) * Controls.Stick.x + ahead * Controls.Stick.y,
                 Jump = Controls.TakeJump(), JumpHeld = Controls.JumpHeld, Dive = Controls.TakeDive(), Slide = Controls.SlideHeld,
-                Switch = Controls.TakeSwitch() || wheel, Aim = Controls.AimHeld
+                Switch = other || wheel, Aim = Controls.AimHeld
             }, new Trigger { Pressed = fires, Held = Controls.FireHeld, Reload = Controls.TakeReload(), Smack = Controls.TakeShove() });
+        }
+
+        /// <summary>While they're out: the next of the loadouts they keep, to come back with.</summary>
+        internal void NextLoadout()
+        {
+            Menus.UseLoadout((ArenaPrefs.InUse + 1) % Loadout.Kept);
+            Arena.Swap(ArenaPrefs.Loadout);
+            Sounds.Play("menu_press");
         }
 
         /// <summary>Three, two, one.</summary>

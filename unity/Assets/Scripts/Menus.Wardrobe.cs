@@ -41,34 +41,49 @@ namespace FootRace
 
         private void FillWardrobe()
         {
-            Wardrobe.onClick.AddListener(OpenWardrobe);
-            RoomWardrobe.onClick.AddListener(OpenWardrobe);
+            Wardrobe.onClick.AddListener(() => OpenWardrobe());
+            RoomWardrobe.onClick.AddListener(() => OpenWardrobe());
             LookBack.onClick.AddListener(GoBack);
             LookSurprise.onClick.AddListener(() =>
             {
+                if (OnGuns) { RandomLoadout(); return; }
                 Wear(Style.Random(most => UnityEngine.Random.Range(0, most)));
                 Stage.Cheer();
             });
-            LookUsual.onClick.AddListener(() => Wear(default));
-            LookTurn.Turned = by => Stage.Turn -= by * DragSpeed;
+            LookUsual.onClick.AddListener(() => { if (OnGuns) UsualLoadout(); else Wear(default); });
+            LookTurn.Turned = by => { if (OnGuns) Stage.TurnShown(-by * DragSpeed); else Stage.Turn -= by * DragSpeed; };
             for (int i = 0; i < LookTabs.Length; i++)
             {
                 int rack = i;
                 LookTabs[i].onClick.AddListener(() => ShowRack(rack));
             }
+            FillLoadouts();
         }
 
-        private void OpenWardrobe()
+        private void OpenWardrobe(int rack = 0)
         {
             Stage.Turn = 0;
             Open(WardrobeScreen);
-            ShowRack(0);
+            ShowRack(rack);
         }
 
         private void ShowRack(int rack)
         {
             _rack = rack;
-            var (pieces, colours, shot) = Racks[rack];
+            LookBoard.SetActive(!OnGuns);
+            LoadoutBoard.SetActive(OnGuns);
+            GunBoard.SetActive(OnGuns);
+            Stage.Show(LookShot);
+            if (OnGuns)
+            {
+                for (int i = 0; i < LookTabs.Length; i++) Light(LookTabs[i], i == rack);
+                Stage.Armed = false;
+                ShowGuns();
+                if (Top == WardrobeScreen && EventSystemReady) EventSystem.current.SetSelectedGameObject(FirstGun);
+                return;
+            }
+            PutGunAway();
+            var (pieces, colours, _) = Racks[rack];
             for (int i = 0; i < LookTabs.Length; i++) Light(LookTabs[i], i == rack);
             foreach (var tile in _tiles.Concat(_colours.SelectMany(c => c)))
             {
@@ -88,7 +103,6 @@ namespace FootRace
                 _colours.Add(Enumerable.Range(0, Style.All(part).Count).Select(c => Tile(ColourOriginal, row, part, c)).ToList());
             }
             LookGrid.anchoredPosition = new Vector2(LookGrid.anchoredPosition.x, 0);
-            Stage.Show(shot);
             Stage.Armed = pieces == StylePart.Melee;
             Stage.Wear(OnShow);
             WireWardrobe();
@@ -109,7 +123,8 @@ namespace FootRace
             return tile;
         }
 
-        private GameObject FirstLook => (_tiles.Find(t => t.Which == Comfort.Style[t.Part]) ?? _tiles[0]).gameObject;
+        private string LookShot => OnGuns ? "Look Guns" : Racks[_rack].Shot;
+        private GameObject FirstLook => OnGuns ? FirstGun : (_tiles.Find(t => t.Which == Comfort.Style[t.Part]) ?? _tiles[0]).gameObject;
 
         private void Wear(Style style)
         {
@@ -122,7 +137,7 @@ namespace FootRace
         }
 
         /// <summary>A hat would hide the hair they're choosing.</summary>
-        private Style OnShow => Racks[_rack].Pieces == StylePart.Hair ? Comfort.Style.With(StylePart.Hat, 0) : Comfort.Style;
+        private Style OnShow => !OnGuns && Racks[_rack].Pieces == StylePart.Hair ? Comfort.Style.With(StylePart.Hat, 0) : Comfort.Style;
 
         private void ShowWorn()
         {
@@ -139,7 +154,11 @@ namespace FootRace
                 MenuButton.Heard("menu_press");
                 ShowRack((_rack + way + LookTabs.Length) % LookTabs.Length);
             }
-            if (pad != null) Stage.Turn -= pad.rightStick.ReadValue().x * StickSpeed * dt;
+            if (OnGuns) UpdateLoadouts();
+            if (pad == null) return;
+            float turn = pad.rightStick.ReadValue().x * StickSpeed * dt;
+            if (OnGuns) Stage.TurnShown(-turn);
+            else Stage.Turn -= turn;
         }
 
         private void WireWardrobe()

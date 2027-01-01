@@ -12,14 +12,14 @@ namespace FootRace.Online.Tests
 
         private static IEnumerable<Message> One()
         {
-            var seats = new List<Seat> { new Seat { Id = 1, Name = "Player", Colour = 0, Ping = 40, Progress = 0.5f }, new Seat { Id = 7, Name = "Ænn 2", Colour = 7, Style = Style.Of("Ænn") } };
+            var seats = new List<Seat> { new Seat { Id = 1, Name = "Player", Colour = 0, Ping = 40, Progress = 0.5f }, new Seat { Id = 7, Name = "Ænn 2", Colour = 7, Style = Style.Of("Ænn"), Loadout = Loadout.Usual[2] } };
             foreach (Say type in Enum.GetValues(typeof(Say)))
                 yield return new Message
                 {
                     Type = type, From = 3, To = 2, You = 7, Number = 9, Owner = 1, Race = 4, Name = "Player", Build = "b", Item = "bow", Animation = "Run", Why = Refusal.Full, Touch = Touch.Drop,
                     Shown = Shown.Shot, Seats = seats, Seed = ulong.MaxValue, Setup = Setup(), P = new Vector3(1, 2, 3), V = new Vector3(-4, 5, 6), Facing = 1, Health = 0.5f, Damage = 5, Time = 60.5f,
-                    Safe = 1.5f, Looks = Looks.Grounded | Looks.Limp, Tick = 123456, Stamp = 1.25, Style = Style.Of("Player"),
-                    Arena = new ArenaSetup { Mode = "teams", Map = "toy_box", Fill = 4, Rounds = 3, Skill = 2, View = ViewRule.Third, Showdown = ShowdownKind.LastStanding }, By = 1, Who = 2, Life = 200, Stage = 1, Marks = Marks.Head | Marks.Call, Q = new Vector3(7, 8, 9),
+                    Safe = 1.5f, Looks = Looks.Grounded | Looks.Limp, Tick = 123456, Stamp = 1.25, Style = Style.Of("Player"), Loadout = Loadout.Usual[1],
+                    Arena = new ArenaSetup { Mode = "teams", Map = "toy_box", Fill = 4, Rounds = 3, Skill = 2, View = ViewRule.Third, Showdown = ShowdownKind.LastStanding, Loadouts = true }, By = 1, Who = 2, Life = 200, Stage = 1, Marks = Marks.Head | Marks.Call, Q = new Vector3(7, 8, 9),
                     Power = 0.5f, Spread = 3, Gun = GunCatalog.All[3], Healths = new List<float> { 100, 0.5f }, Tallies = new List<Tally> { new Tally { Score = 4, Kills = 3, Deaths = 2, Assists = 1, Rung = 5 } },
                     Poses = new List<Pose> { new Pose { Who = 1, Life = 2, At = new Vector3(1, 2, 3), Velocity = new Vector3(4, 5, 6), Yaw = 1, Pitch = -1, Facing = 90, State = Core.RunnerState.WallRunning, Grounded = true, Crouches = true, WallOnLeft = true, Gun = GunCatalog.All[2] } }
                 };

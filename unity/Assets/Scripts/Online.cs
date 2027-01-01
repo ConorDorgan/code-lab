@@ -35,7 +35,7 @@ namespace FootRace
         public Online(Game game, string sections, IWire wire = null)
         {
             _game = game;
-            Room = new Room(wire ?? new PurrWire(), () => Now, () => game.Setup, Build(sections), null, () => game.Menus.ArenaForFriends) { Style = Comfort.Style };
+            Room = new Room(wire ?? new PurrWire(), () => Now, () => game.Setup, Build(sections), null, () => game.Menus.ArenaForFriends) { Style = Comfort.Style, Loadout = ArenaPrefs.Loadout };
             Room.Started += start => { if (start.Arena != null) BeginArena(start); else Begin(start); };
             Room.Changed += () => { if (Room.Status == LobbyStatus.Failed || Room.Status == LobbyStatus.Offline) Stop(); };
         }

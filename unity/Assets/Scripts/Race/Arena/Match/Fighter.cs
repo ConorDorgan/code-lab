@@ -19,6 +19,8 @@ namespace FootRace
         public readonly int Colour;
         /// <summary>What their runner wears.</summary>
         public Style Style;
+        /// <summary>The guns they come back with next time, if the rules let them bring their own. Null for different ones each time.</summary>
+        public Loadout Loadout { get; internal set; }
         /// <summary>Their place in Arena.Fighters.</summary>
         public readonly int Index;
         /// <summary>1 or 2, or 0 without teams.</summary>

@@ -12,6 +12,7 @@ namespace FootRace
         public string Name;
         public int Colour;
         public Style Style;
+        public Loadout Loadout;
         public bool IsYou, HasLeft;
         public int Points, LastPoints, LastPlace;
         public readonly Kit Kit = new Kit();

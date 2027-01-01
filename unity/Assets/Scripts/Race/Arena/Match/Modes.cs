@@ -22,7 +22,19 @@ namespace FootRace
         public string Point = "points";
         /// <summary>What to aim for, if it isn't first to so many points.</summary>
         public string Goal;
+        /// <summary>Could people come with guns they've picked themselves? It's up to whoever sets the game up.</summary>
+        public bool MayBring;
+        /// <summary>They do.</summary>
+        public bool Brings { get; private set; }
         public Func<Mode> Make;
+
+        /// <summary>The same, and everyone brings their own guns.</summary>
+        internal ModeDef Bringing()
+        {
+            var copy = (ModeDef)MemberwiseClone();
+            copy.Brings = MayBring;
+            return copy;
+        }
     }
 
     public static class ArenaModes
@@ -32,13 +44,13 @@ namespace FootRace
             Showdown(ShowdownKind.TwoMinutes),
             new ModeDef { Id = "gun_game", Name = "Gun Game", Rule = "Every knockout gives you the next gun. Finish the rack to win.", Icon = "sliders", Minutes = 7, Point = "guns", Make = () => new GunGame() },
             new ModeDef { Id = "pistols", Name = "Pistols Only", Rule = "Small guns, quick hands. First to 25.", Icon = "gun", Point = "knockouts", Make = () => new Loadouts(25, GunKind.Pistol) },
-            new ModeDef { Id = "free_for_all", Name = "Free For All", Rule = "Everyone for themselves. Grab better guns off the floor.", Icon = "star", Point = "knockouts", Make = () => new FreeForAll() },
-            new ModeDef { Id = "teams", Name = "Team Deathmatch", Rule = "Orange against blue. First crew to 40.", Icon = "friends", Teams = true, Point = "knockouts", Make = () => new TeamFight() },
+            new ModeDef { Id = "free_for_all", Name = "Free For All", Rule = "Everyone for themselves. Grab better guns off the floor.", Icon = "star", Point = "knockouts", MayBring = true, Make = () => new FreeForAll() },
+            new ModeDef { Id = "teams", Name = "Team Deathmatch", Rule = "Orange against blue. First crew to 40.", Icon = "friends", Teams = true, Point = "knockouts", MayBring = true, Make = () => new TeamFight() },
             new ModeDef { Id = "one_bullet", Name = "One in the Chamber", Rule = "One bullet. One hit. A knockout earns you another.", Icon = "bullet", Kits = false, Point = "knockouts", Make = () => new OneBullet() },
             new ModeDef { Id = "snipers", Name = "Quickscope", Rule = "Snipers only. A head shot is worth two.", Icon = "scope", Point = "points", Make = () => new Snipers() },
             new ModeDef { Id = "rockets", Name = "Rocket Party", Rule = "Rockets for all. Jump on your own to fly.", Icon = "flash", Point = "knockouts", Make = () => new Rockets() },
             new ModeDef { Id = "roulette", Name = "Gun Roulette", Rule = "Everyone's gun changes every 15 seconds.", Icon = "dice", Point = "knockouts", Make = () => new Roulette() },
-            new ModeDef { Id = "hill", Name = "King of the Hill", Rule = "Hold the hill alone. A point for every second.", Icon = "crown", Point = "seconds", Make = () => new Hill() },
+            new ModeDef { Id = "hill", Name = "King of the Hill", Rule = "Hold the hill alone. A point for every second.", Icon = "crown", Point = "seconds", MayBring = true, Make = () => new Hill() },
             new ModeDef { Id = "juggernaut", Name = "Juggernaut", Rule = "One big brute against the lot of you. Take them down to be next.", Icon = "shake", Point = "points", Make = () => new Juggernaut() },
         };
 

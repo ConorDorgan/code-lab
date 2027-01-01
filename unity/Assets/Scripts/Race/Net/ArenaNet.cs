@@ -126,6 +126,7 @@ namespace FootRace
         };
 
         internal override void Claimed(GunHit hit, Fighter by, Fighter to) => Send(HitOf(Say.Claim, hit, by, to));
+        internal override void Swapped(Fighter who) => Send(new Message { Type = Say.Swap, Who = At(who), Loadout = who.Loadout });
         internal override void Fell(Fighter who) => Send(new Message { Type = Say.Fell, Who = At(who), Life = who.Life });
 
         internal override void Hurt(GunHit hit, Fighter by, Fighter to, float took, Vector3 push, bool lift)
@@ -218,6 +219,7 @@ namespace FootRace
                     _arena.TheyFired(_arena.Fighters[m.By], new GunShot { Tick = m.Tick, Gun = m.Gun, Power = m.Power, Spread = m.Spread, Eye = m.P, Way = m.V, Barrel = m.Q, Seed = m.Number });
                     break;
                 case Say.Claim when IsHost && Speaks(m, m.By) && m.Gun != null && Who(m.Who) != null: _arena.TheyHit(HitIn(m)); break;
+                case Say.Swap when IsHost && Speaks(m, m.Who): Who(m.Who).Loadout = m.Loadout; break;
                 case Say.Fell when IsHost && Speaks(m, m.Who) && Who(m.Who).Life == m.Life: _arena.TheyFell(Who(m.Who)); break;
             }
             if (!IsHost && m.From == Room.HostId) Obey(m);

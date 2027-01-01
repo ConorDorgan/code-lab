@@ -17,6 +17,7 @@ namespace FootRace.Online.Tests
             public OnlineArena Match;
             public Func<Arena, (Orders, Trigger)> Plays;
             public int Rounds, Outs, Backs, Overs;
+            public readonly int Number;
             /// <summary>Votes and picks cards at once, in a showdown.</summary>
             public bool Chooses = true;
             public readonly List<string> Told = new List<string>();
@@ -26,6 +27,7 @@ namespace FootRace.Online.Tests
 
             public Mate(PretendNet net, ArenaSetup setup, int number)
             {
+                Number = number;
                 Wire = net.NewWire();
                 Room = new Room(Wire, () => net.Now, () => new MatchSetup(), "test", new Random(number).Next, () => setup);
                 Room.Started += start =>
@@ -145,12 +147,18 @@ namespace FootRace.Online.Tests
             Assert.True(gang.Mates.Skip(1).Sum(m => m.You.Kills) > 0);
         }
 
-        [Fact]
-        public void Guns_health_and_lives_agree_all_the_way_through()
+        [Theory, InlineData(false), InlineData(true)]
+        public void Guns_health_and_lives_agree_all_the_way_through(bool loadouts)
         {
-            var gang = new Gang(4, new ArenaSetup { Mode = "free_for_all", Map = "topping_out", Fill = 7, Rounds = 1, Skill = 1 }).Playing();
-            // News takes a moment, so what a guest has must be what the host had, at most this many ticks ago.
-            const int late = 18;
+            var gang = new Gang(4, new ArenaSetup { Mode = "free_for_all", Map = "topping_out", Fill = 7, Rounds = 1, Skill = 1, Loadouts = loadouts }).Playing();
+            // News takes a moment, and some of it goes missing and comes again, so what a guest has must be what the host had at most this many ticks ago.
+            // A guest also knows of their own fall before the host does, so the host gets a few ticks more to hear of it.
+            const int late = 26, early = 12;
+            // Two hits, or a hit and a health kit, can come in one tick, and the guest is told of each.
+            var told = new List<(int Tick, int Who, float Health)>();
+            int at = 0;
+            gang.Host.Arena.Wounded += (hit, by, to, took) => told.Add((at, to.Index, to.Health));
+            var seen = new Queue<(int Tick, (byte Life, bool Alive, string Guns, float Health)[][] Here)>();
             var past = new List<(byte Life, bool Alive, string Guns, float Health)[]>();
             (byte Life, bool Alive, string Guns, float Health)[] Have(Mate m) =>
                 m.Arena.Fighters.Select(f => (f.Life, f.IsAlive, string.Join(",", f.Guns.Select(g => g.Gun.Id)), f.Health)).ToArray();
@@ -158,28 +166,60 @@ namespace FootRace.Online.Tests
             int behind = 0, checks = 0;
             for (int i = 0; i < 80 * 60; i++)
             {
+                at = i;
                 gang.Run(0.5 / 60); // one tick
                 past.Add(Have(gang.Host));
-                if (past.Count > late) past.RemoveAt(0);
-                if (i % 10 != 0 || past.Count < late) continue;
-                foreach (var m in gang.Mates.Skip(1))
+                if (past.Count > late + early) past.RemoveAt(0);
+                if (i % 10 == 0) seen.Enqueue((i, gang.Mates.Skip(1).Select(Have).ToArray()));
+                if (past.Count < late + early || seen.Peek().Tick + early > i) continue;
+                var (tick, guests) = seen.Dequeue();
+                if (tick + early < i) continue; // from before there was enough to go by
+                foreach (var here in guests)
                 {
-                    var here = Have(m);
                     for (int f = 0; f < 7; f++)
                     {
                         checks++;
                         var h = here[f];
-                        var now = past[past.Count - 1][f];
+                        var now = past[past.Count - 1 - early][f];
                         if (h.Life != now.Life || h.Alive != now.Alive || h.Guns != now.Guns || Math.Abs(h.Health - now.Health) >= 12) behind++;
-                        if (!past.Any(p => p[f].Life == h.Life && p[f].Alive == h.Alive) || !past.Any(p => p[f].Guns == h.Guns) || !past.Any(p => Math.Abs(p[f].Health - h.Health) < 12))
-                            wrong.Add($"tick {i}, fighter {f}: {h} but the host has {now}");
+                        if (!past.Any(p => p[f].Life == h.Life && p[f].Alive == h.Alive) || !past.Any(p => p[f].Guns == h.Guns) || !past.Any(p => Math.Abs(p[f].Health - h.Health) < 12) && !told.Any(t => t.Who == f && t.Tick > i - past.Count && Math.Abs(t.Health - h.Health) < 12))
+                            wrong.Add($"tick {tick}, fighter {f}: {h} but the host has {now}");
                     }
-                    Assert.Equal(gang.Host.Arena.Items.Count, m.Arena.Items.Count);
                 }
             }
+            Assert.True(checks > 9000);
+            Assert.All(gang.Mates, m => Assert.Equal(gang.Host.Arena.Items.Count, m.Arena.Items.Count));
             Assert.True(wrong.Count == 0, $"{wrong.Count} of {checks}, {behind} behind\n" + string.Join("\n", wrong.Take(12)));
             Assert.True(behind < checks * 0.2, $"{behind} of {checks} behind");
         }
+
+        [Fact]
+        public void Everyone_comes_with_their_own_guns_and_can_change_them()
+        {
+            var gang = new Gang(3, new ArenaSetup { Mode = "teams", Map = "toy_box", Fill = 5, Rounds = 2, Loadouts = true }, m => { m.Plays = a => default; m.Room.Loadout = LoadoutOf(m); }).Playing();
+            string Guns(Mate at, Mate of) => string.Join("+", at.Arena.Find(of.You.Id).Guns.Select(g => g.Gun.Id));
+            foreach (var at in gang.Mates) foreach (var of in gang.Mates) Assert.Equal(LoadoutOf(of).ToString(), Guns(at, of));
+            Assert.All(gang.Mates, m => Assert.True(m.Arena.Rules.Brings));
+
+            // A guest and the host each pick something else, and have it from their next life on, everywhere.
+            var other = Loadout.Of(GunCatalog.Get("jackhammer"), GunCatalog.Get("bank_shot"));
+            var some = new[] { gang.Host, gang.Mates[2] };
+            foreach (var m in some) m.Arena.Swap(other);
+            gang.Run(0.5);
+            var host = gang.Host.Arena;
+            foreach (var m in some)
+            {
+                Assert.NotEqual(other.ToString(), Guns(gang.Host, m));
+                var f = host.Find(m.You.Id);
+                f.SafeUntil = 0;
+                host.Hit(new GunHit { Shooter = host.Fighters[3].Id, Target = f.Id, Gun = GunCatalog.All[0], Damage = 999 }); // a bot on the other team
+                Assert.False(f.IsAlive);
+            }
+            gang.Run(Arena.OutTime + 1);
+            foreach (var at in gang.Mates) foreach (var m in some) Assert.Equal(other.ToString(), Guns(at, m));
+        }
+
+        private static Loadout LoadoutOf(Mate m) => Loadout.Of(Loadout.Mains[m.Number * 3], Loadout.Sides[m.Number]);
 
         [Fact]
         public void A_bot_plays_on_for_whoever_leaves()

@@ -55,8 +55,8 @@ namespace FootRace
         {
             _room = room;
             _now = now;
-            Players = start.Seats.Select(s => new Entrant { Id = s.Id, Name = Room.CleanName(s.Name), Colour = s.Colour, Style = s.Style, IsYou = s.Id == room.Me }).ToList();
-            Game = new ArenaGame(start.Arena, start.Seed, Players.Select(p => new Part { Id = IdOf(p), Name = p.Name, Colour = p.Colour, Style = p.Style, IsYou = p.IsYou }));
+            Players = start.Seats.Select(s => new Entrant { Id = s.Id, Name = Room.CleanName(s.Name), Colour = s.Colour, Style = s.Style, Loadout = s.Loadout, IsYou = s.Id == room.Me }).ToList();
+            Game = new ArenaGame(start.Arena, start.Seed, Players.Select(p => new Part { Id = IdOf(p), Name = p.Name, Colour = p.Colour, Style = p.Style, Loadout = p.Loadout, IsYou = p.IsYou }));
             room.Heard += Hear;
         }
 

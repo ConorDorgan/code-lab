@@ -24,6 +24,8 @@ namespace FootRace
         public ViewRule View;
         /// <summary>What takes a round of a showdown.</summary>
         public ShowdownKind Showdown = ShowdownKind.TwoMinutes;
+        /// <summary>Everyone comes with their own loadout, in the modes that suit it.</summary>
+        public bool Loadouts = true;
     }
 
     /// <summary>
@@ -58,6 +60,8 @@ namespace FootRace
         /// <summary>The one who's you.</summary>
         public Kit Kit => IsShowdown ? Kits[Arena.You.Index] : null;
         public IReadOnlyList<Part> People => _people;
+        /// <summary>The player's own guns when playing alone. Online, everyone's come with them.</summary>
+        public Loadout Yours = Loadout.Usual[0];
         /// <summary>Rounds finished.</summary>
         public int Played { get; private set; }
         /// <summary>The last round of a party has been played. A single mode never is.</summary>
@@ -165,7 +169,8 @@ namespace FootRace
         /// <summary>Starts the next round, or the same one again.</summary>
         public Arena Next(Show show, bool again = false, ArenaLink link = null)
         {
-            var mode = again && Arena != null ? Arena.Rules : IsMix ? Draw(_modes, ArenaModes.Mixed, Arena?.Rules) : IsShowdown ? ArenaModes.Showdown(Setup.Showdown) : ArenaModes.Get(Setup.Mode);
+            var mode = again && Arena != null ? Arena.Rules : IsMix ? Draw(_modes, ArenaModes.Mixed, ArenaModes.Mixed.FirstOrDefault(m => m.Id == Arena?.Rules.Id)) : IsShowdown ? ArenaModes.Showdown(Setup.Showdown) : ArenaModes.Get(Setup.Mode);
+            if (Setup.Loadouts && mode.MayBring) mode = mode.Bringing();
             var map = again && Arena != null ? Arena.Map : string.IsNullOrEmpty(Setup.Map) ? Draw(_maps, ArenaMaps.All, Arena?.Map) : ArenaMaps.All.FirstOrDefault(m => m.Id == Setup.Map) ?? ArenaMaps.All[0];
             ulong seed = _rng.NextULong();
             for (int i = 0; i < Kits.Count; i++)
@@ -175,7 +180,14 @@ namespace FootRace
                 part.Powers = Kits[i].Has.ToArray();
                 _people[i] = part;
             }
-            Arena = _people != null ? new Arena(map, mode, _people, Setup.Skill, show, seed, link) : new Arena(map, mode, Setup.Bots, Setup.Skill, show, seed, _player, _nameFrom);
+            var people = _people ?? Arena.Alone(Setup.Bots, _player, _nameFrom);
+            for (int i = 0; i < people.Count; i++)
+            {
+                var part = people[i];
+                part.Loadout = _people == null ? part.IsYou ? Yours : null : Arena?.Fighters[i].Loadout ?? part.Loadout; // they can change it during a round
+                people[i] = part;
+            }
+            Arena = new Arena(map, mode, people, Setup.Skill, show, seed, link);
             _counted = false;
             if (IsShowdown)
             {

@@ -108,6 +108,7 @@ Players dress their runner from the title or a room: outfit, two colours, face, 
 - What they hit people with is `Race/Arena/Guns/Club.cs`: a name, a model and a sound for each, in `Style.cs`'s order, with the rubber chicken first. The rules don't know which it is: they're all
   `GunCatalog.Smacker`. To add one, make a `club_` model in `art/scripts/guns.py` with its handle at the origin, as thick as `hand_club` closes, and put it in `CLUBS`; run `guns.py club_name` and
   `guns.py icon Name`; make a `smack_name` in `gun_sounds.py`, with its loudness in `GunSounds.cs`; then add it to `Club.cs` and `Style.cs`. A test checks they all have everything.
+- The last tab is the arena's loadouts: `Menus.Loadouts.cs`, laid out by `Editor/LoadoutBuilder.cs`. See Loadouts in ARENA.md.
 - The screen is `Menus.Wardrobe.cs`, laid out by `Editor/WardrobeBuilder.cs`. The runner on it is the one from the title, `TitleStage`.
 - To add something: make it in `art/scripts/clothes.py`, run `runner.py` and `clothes.py icon Hat_Name`, copy `runner.fbx` over Unity's, add the name to `Style.cs`, and rebuild the scene.
   Hair that sits close to the head can use `skull` and `fitted` in `clothes.py`. The screen shows 14 tiles without scrolling.

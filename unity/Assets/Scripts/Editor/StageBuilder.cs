@@ -57,6 +57,8 @@ namespace FootRace.Editor
                 new TitleStage.Shot { Name = "Look Close", Eye = new Vector3(-0.92f, 1.38f, -4.1f), LookAt = new Vector3(-0.92f, 1.3f, -0.4f), View = 26 },
                 new TitleStage.Shot { Name = "Look Hat", Eye = new Vector3(-1.1f, 1.5f, -4.8f), LookAt = new Vector3(-1.1f, 1.48f, -0.4f), View = 27 },
                 new TitleStage.Shot { Name = "Look Melee", Eye = new Vector3(-1.5f, 1.3f, -5.2f), LookAt = new Vector3(-1.5f, 1.12f, -0.4f), View = 30 },
+                // A gun on its own, over its numbers.
+                new TitleStage.Shot { Name = "Look Guns", Eye = new Vector3(-1.1f, 0.57f, -5.4f), LookAt = new Vector3(-1.1f, 0.57f, -0.4f), View = 23 },
                 // Level with the gap above the notes, and further back for seeing something beside the runner.
                 new TitleStage.Shot { Name = "Workshop", Eye = new Vector3(-0.98f, 0.62f, -5.4f), LookAt = new Vector3(-0.98f, 0.62f, -0.4f), View = 30 },
                 new TitleStage.Shot { Name = "Workshop Far", Eye = new Vector3(-1.75f, 0.42f, -9f), LookAt = new Vector3(-1.75f, 0.42f, -0.4f), View = 30 },

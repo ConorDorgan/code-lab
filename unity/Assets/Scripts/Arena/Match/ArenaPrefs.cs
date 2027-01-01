@@ -23,6 +23,12 @@ namespace FootRace
             set => PlayerPrefs.SetString("Arena Setup", JsonUtility.ToJson(value));
         }
 
+        /// <summary>Which of the kept loadouts they come with.</summary>
+        public static int InUse { get => Mathf.Clamp(PlayerPrefs.GetInt("Loadout In Use", 0), 0, FootRace.Loadout.Kept - 1); set => PlayerPrefs.SetInt("Loadout In Use", value); }
+        public static Loadout Loadout => LoadoutAt(InUse);
+        public static Loadout LoadoutAt(int at) => FootRace.Loadout.Read(PlayerPrefs.GetString("Loadout " + at, "")) ?? FootRace.Loadout.Usual[at];
+        public static void Keep(int at, Loadout loadout) => PlayerPrefs.SetString("Loadout " + at, loadout.ToString());
+
         private static bool On(string name, bool usual) => PlayerPrefs.GetInt(name, usual ? 1 : 0) > 0;
         private static void Keep(string name, bool on) => PlayerPrefs.SetInt(name, on ? 1 : 0);
     }

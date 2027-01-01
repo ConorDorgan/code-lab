@@ -44,7 +44,8 @@ namespace FootRace
 
         [Header("Being out")]
         public CanvasGroup Down;
-        public TMP_Text DownWho, DownGun, DownWait;
+        public TMP_Text DownWho, DownGun, DownWait, DownLoadout;
+        public GameObject DownGuns;
 
         [Header("Scoreboard")]
         public CanvasGroup Board;
@@ -92,6 +93,7 @@ namespace FootRace
         private float _dashPop = 9;
         private Dictionary<string, Texture2D> _cards;
         private Fighter _seen;
+        private Loadout _bringing;
 
         /// <summary>Who someone is watching, now they're out for the rest of a bout.</summary>
         internal Fighter Watched;
@@ -101,6 +103,7 @@ namespace FootRace
         {
             _cards ??= System.Linq.Enumerable.ToDictionary(cards, c => c.name);
             _arena = arena;
+            DownGuns.SetActive(arena.Rules.Brings);
             _blows = new Blow[From.Length];
             _numbers = new Number[Numbers.Length];
             for (int i = 0; i < _blows.Length; i++) { _blows[i].Age = 99; From[i].alpha = 0; }
@@ -432,6 +435,7 @@ namespace FootRace
                 DownGun.text = "Fire to watch someone else";
                 return;
             }
+            if (_arena.Rules.Brings && !you.Loadout.Equals(_bringing)) DownLoadout.text = $"Next: {(_bringing = you.Loadout).Main.Name}  +  {_bringing.Side.Name}";
             int wait = Mathf.Max(0, Mathf.CeilToInt((float)you.Body.BackIn));
             if (wait == _wait) return;
             _wait = wait;

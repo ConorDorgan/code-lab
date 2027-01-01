@@ -73,8 +73,9 @@ namespace FootRace
         private readonly System.Collections.Generic.List<Transform> _shown = new System.Collections.Generic.List<Transform>();
         private float _shownTurn = 200;
 
-        /// <summary>Puts models where the runner stands, all made the same number of times bigger, or at their real size next to them. Null takes them away.</summary>
-        public void ShowModels(System.Collections.Generic.List<(Transform Model, Bounds Box)> models, bool besideRunner = false)
+        /// <summary>Puts models where the runner stands, all made the same number of times bigger, or at their real size next to them. Null takes them away.
+        /// None is drawn taller than tallest, in metres, or 0 for any height.</summary>
+        public void ShowModels(System.Collections.Generic.List<(Transform Model, Bounds Box)> models, bool besideRunner = false, float tallest = 0)
         {
             foreach (var old in _shown) if (old) Destroy(old.gameObject);
             _shown.Clear();
@@ -84,6 +85,7 @@ namespace FootRace
             float most = 0.001f;
             foreach (var (_, box) in models) most = Mathf.Max(most, Workshop.Longest(box));
             float size = besideRunner ? 1 : (models.Count > 1 ? 0.95f : 1) * ShownSize / most;
+            if (tallest > 0) foreach (var (_, box) in models) size = Mathf.Min(size, tallest / Mathf.Max(0.001f, box.size.y));
             for (int i = 0; i < models.Count; i++)
             {
                 var (model, box) = models[i];

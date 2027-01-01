@@ -18,6 +18,7 @@ namespace FootRace.Editor
         public IReadOnlyList<LobbyPlayer> Players => _players;
         public event Action Changed;
         public Style Style { get; set; }
+        public Loadout Loadout { get; set; }
 
         private readonly List<LobbyPlayer> _players = new List<LobbyPlayer>();
         private string _name;

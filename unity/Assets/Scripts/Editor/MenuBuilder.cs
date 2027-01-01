@@ -177,6 +177,7 @@ namespace FootRace.Editor
             menus.ScoreRow = ScoreLine(store);
             menus.LookOriginal = PieceTile(store);
             menus.ColourOriginal = ColourTile(store);
+            menus.GunOriginal = GunTile(store);
             menus.Pictures = AssetDatabase.IsValidFolder("Assets/UI/Courses") ? AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/UI/Courses" })
                 .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p, System.StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<Texture2D>).ToArray() : new Texture2D[0];
         }

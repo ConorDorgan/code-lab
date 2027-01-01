@@ -12,6 +12,8 @@ namespace FootRace
         public int Colour;
         /// <summary>What their runner wears.</summary>
         public Style Style;
+        /// <summary>The guns they bring to an arena.</summary>
+        public Loadout Loadout;
         public bool IsHost, IsYou;
         public int PingMs;
     }
@@ -32,6 +34,8 @@ namespace FootRace
 
         /// <summary>What this player's runner wears. It can change at any time, and the others see it from the next match.</summary>
         Style Style { get; set; }
+        /// <summary>The guns you bring to an arena.</summary>
+        Loadout Loadout { get; set; }
 
         void Host(string name);
         void Join(string code, string name);

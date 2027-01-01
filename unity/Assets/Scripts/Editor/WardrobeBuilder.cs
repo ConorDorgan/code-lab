@@ -21,19 +21,21 @@ namespace FootRace.Editor
             Button Tab(string words, float wide)
             {
                 var tab = Button(words + " Tab", bar, words, Plate, Cream, Right, new Vector2(right, 0), new Vector2(wide, 82), 32);
-                right -= wide + 14;
+                right -= wide + 10;
                 return tab;
             }
-            var melee = Tab("Melee", 160);
-            var extras = Tab("Extras", 172);
-            var hats = Tab("Hats", 150);
-            var hair = Tab("Hair", 150);
-            var face = Tab("Face", 150);
-            var outfit = Tab("Outfit", 172);
-            menus.LookTabs = new[] { outfit, face, hair, hats, extras, melee };
+            var guns = Tab("Loadouts", 204);
+            var melee = Tab("Melee", 146);
+            var extras = Tab("Extras", 152);
+            var hats = Tab("Hats", 132);
+            var hair = Tab("Hair", 130);
+            var face = Tab("Face", 130);
+            var outfit = Tab("Outfit", 152);
+            menus.LookTabs = new[] { outfit, face, hair, hats, extras, melee, guns };
             Pin(Keys("Tab Keys", bar, 40, Cream, "#Q", "#E"), Right, new Vector2(right - 6, 0), new Vector2(100, 44));
 
             var board = Board("Board", screen);
+            menus.LookBoard = board.gameObject;
             board.anchorMin = Vector2.zero;
             board.anchorMax = TopLeft;
             board.pivot = Left;
@@ -64,6 +66,8 @@ namespace FootRace.Editor
                 line.childControlWidth = line.childControlHeight = line.childForceExpandWidth = line.childForceExpandHeight = false;
                 menus.ColourRows[i] = row.gameObject;
             }
+
+            Loadouts(menus, screen);
 
             var foot = Foot(screen);
             menus.LookBack = Button("Back", foot, "Back", Cream, Ink, Left, new Vector2(60, 0), new Vector2(220, 86), 36, "back");
@@ -97,14 +101,21 @@ namespace FootRace.Editor
             strip.offsetMax = new Vector2(-6, 42);
             tile.Label = Text("Name", strip, "", 24, Cream, _body).Fit(15);
             Inset(tile.Label.rectTransform, 6, 0, 6, 0);
+            tile.Worn = Tick(body);
+            tile.Button = Pressed(body, face, 1.04f, 24);
+            tile.gameObject.SetActive(false);
+            return tile;
+        }
+
+        /// <summary>On the corner of whatever's in use.</summary>
+        private static GameObject Tick(Transform body)
+        {
             var worn = Child("Worn", body);
             Pin(worn, TopRight, new Vector2(4, 4), Vector2.one * 48);
             Slab("Edge", worn, Ink, 16);
             Inset(Slab("Face", worn, Green, 12), 4, 4, 4, 4);
             Icon("tick", worn, Cream, Middle, Vector2.zero, 28);
-            tile.Worn = worn.gameObject;
-            Pressed(tile, body, face, 1.04f, 24);
-            return tile;
+            return worn.gameObject;
         }
 
         private static LookTile ColourTile(Transform store)
@@ -120,17 +131,18 @@ namespace FootRace.Editor
             Slab("Edge", worn, Ink, 13);
             Icon("tick", worn, Cream, Middle, Vector2.zero, 25);
             tile.Worn = worn.gameObject;
-            Pressed(tile, body, face, 1.08f, 20);
+            tile.Button = Pressed(body, face, 1.08f, 20);
+            tile.gameObject.SetActive(false);
             return tile;
         }
 
-        private static void Pressed(LookTile tile, RectTransform body, RectTransform face, float grow, float round)
+        private static Button Pressed(RectTransform body, RectTransform face, float grow, float round)
         {
-            tile.Button = body.gameObject.AddComponent<Button>();
-            tile.Button.transition = UnityEngine.UI.Selectable.Transition.None;
-            tile.Button.targetGraphic = body.GetComponent<Image>();
+            var button = body.gameObject.AddComponent<Button>();
+            button.transition = UnityEngine.UI.Selectable.Transition.None;
+            button.targetGraphic = body.GetComponent<Image>();
             Feel(body, face, Frame(body, round, 0, 5), grow).Depth = 5;
-            tile.gameObject.SetActive(false);
+            return button;
         }
     }
 }

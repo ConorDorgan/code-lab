@@ -128,6 +128,7 @@ namespace FootRace
             {
                 var f = Add(part, part.IsYou ? show : new Show());
                 f.Style = part.Style;
+                f.Loadout = part.Loadout;
                 if (part.IsYou) You = f;
                 else if (part.IsBot && !IsGuest) f.Bot = new Bot(this, f, skill, seed + (ulong)bots++ * 7919);
                 else f.Puppet = new Puppet();
@@ -621,6 +622,13 @@ namespace FootRace
             f.Bot = new Bot(this, f, _skill, Rng.NextULong());
         }
 
+        /// <summary>The player wants other guns when they next come back.</summary>
+        public void Swap(Loadout to)
+        {
+            You.Loadout = to;
+            if (IsGuest) _link.Swapped(You);
+        }
+
         // ---------- Coming back ----------
 
         private void Back(Fighter f)
@@ -635,7 +643,12 @@ namespace FootRace
             {
                 f.Life++;
                 _link?.Back(f);
-                Mode.Arm(f);
+                if (Rules.Brings)
+                {
+                    var guns = f.Loadout ?? Loadout.Any(Rng);
+                    f.Arm(guns.Main, guns.Side);
+                }
+                else Mode.Arm(f);
             }
             Returned?.Invoke(f);
         }

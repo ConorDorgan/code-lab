@@ -29,7 +29,7 @@ namespace FootRace.Editor
         }
 
         private static Sprite[] ArenaIcons() =>
-            ArenaModes.All.Select(m => m.Icon).Concat(new[] { "play", "flag", "friends", "star", "clock", "screen" }).Distinct().Select(n => Picture("Icons/" + n)).ToArray();
+            ArenaModes.All.Select(m => m.Icon).Concat(new[] { "play", "flag", "friends", "star", "clock", "screen", "gun" }).Distinct().Select(n => Picture("Icons/" + n)).ToArray();
 
         /// <summary>The time in the middle, with the player's score on its left and whoever they're up against on its right.</summary>
         private static void ArenaScores(ArenaHud hud, Transform panels)
@@ -193,6 +193,11 @@ namespace FootRace.Editor
             hud.DownWho = TextAt("Who", down, "", 50, Cream, Top, new Vector2(0, -18), new Vector2(700, 66), _heavy).Fit(28);
             hud.DownGun = TextAt("Gun", down, "", 29, Yellow, Top, new Vector2(0, -80), new Vector2(700, 42), _body).Fit(20);
             hud.DownWait = TextAt("Wait", down, "", 30, Cyan, Bottom, new Vector2(0, 16), new Vector2(700, 44), _heavy);
+            var guns = Pin(Child("Loadout", down), Top, new Vector2(0, 66), new Vector2(620, 58));
+            Slab("Edge", guns, Ink.With(0.92f), 16, Lean);
+            Pin(KeyCap(guns, "Q", 42), Left, new Vector2(24, 0), new Vector2(42, 42));
+            hud.DownLoadout = TextAt("Words", guns, "", 27, Cream, Left, new Vector2(82, 0), new Vector2(510, 44), _body, TMPro.TextAlignmentOptions.Left).Fit(17);
+            hud.DownGuns = guns.gameObject;
         }
 
         /// <summary>Held up with Tab, and again when it's over.</summary>

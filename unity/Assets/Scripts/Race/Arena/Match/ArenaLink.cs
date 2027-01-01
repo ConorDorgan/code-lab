@@ -15,6 +15,8 @@ namespace FootRace
         public bool IsYou, IsBot;
         /// <summary>The cards they've won, or null.</summary>
         public IReadOnlyList<UpgradeDef> Powers;
+        /// <summary>The guns they bring, or null for different ones each time.</summary>
+        public Loadout Loadout;
     }
 
     /// <summary>One shot, with everything another computer needs to show the same one.</summary>
@@ -57,6 +59,7 @@ namespace FootRace
         // From guests to the host.
         internal abstract void Claimed(GunHit hit, Fighter by, Fighter to);
         internal abstract void Fell(Fighter who);
+        internal abstract void Swapped(Fighter who);
         // From the host to everyone.
         internal abstract void Hurt(GunHit hit, Fighter by, Fighter to, float took, Vector3 push, bool lift);
         internal abstract void Out(Kill kill, Vector3 push);

@@ -52,6 +52,15 @@ One game is 3 to 10 rounds (1 to 10 online). Each goes: the map, a vote on the g
 - It isn't part of Party Mix, because it's a whole game by itself.
 - Online, a round waits up to 15 s for votes and 20 s for cards, then the host picks for whoever hasn't. Everyone works out the offers from the same seed. A card picked on a faster computer waits until the round has ended on this one (`ArenaGame.Take`).
 
+## Loadouts
+
+- On **Your runner**, the **Loadouts** tab keeps three (`Loadout.Kept`): a main gun, and a side gun (a pistol or the kipper). Every gun in the catalogue is there, with `GunStats` under it: bars against the gun it would replace (the white mark), its magazine, its reload, and the seconds to knock someone out up close. The Loadouts button on the arena screen leads there too.
+- **`ArenaSetup.Loadouts`** (the setup's "Loadouts", on to begin with) lets people bring them to the modes with `ModeDef.MayBring`: Free For All, Team Deathmatch and King of the Hill, alone or in a Party Mix. Off, those modes hand out guns as they always did. The other modes are about their own guns, so the setting isn't shown for them.
+- Bots get a different pair each life. Free For All still has guns on the floor, and they take the side gun's place.
+- **Q while out** goes to the next loadout, for the next life.
+- Online, everyone's goes with their looks (`Say.Hello`, `Say.Wear`, `Seat`), and a change during a round is `Say.Swap`. The host hands them out. A pair that doesn't go together is refused as it's read.
+- A new gun joins in by itself. It needs `guns.py vote <id>` for its picture.
+
 ## Online
 
 Same rooms and codes as the courses ([ONLINE_UNITY.md](ONLINE_UNITY.md)). The host picks **Change the game > Arena**, and bots fill the empty places.

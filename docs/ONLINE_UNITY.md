@@ -21,7 +21,7 @@ first: this page is about what's different.
 |---|---|
 | `Race/Net/Message.cs` | Every message, in bytes. Reading never throws: anything malformed, too long or out of range is refused |
 | `Race/Net/IWire.cs` | What a connection has to be able to do |
-| `Race/Net/Room.cs` | The room: codes, names, colours, looks (`Say.Wear`), ping, who may say what, and every way it can go wrong (`ILobby`, which the menus use) |
+| `Race/Net/Room.cs` | The room: codes, names, colours, looks and loadouts (`Say.Wear`), ping, who may say what, and every way it can go wrong (`ILobby`, which the menus use) |
 | `Race/Net/OnlineMatch.cs` | The match in step: loading, countdown, finish times, points, the next course |
 | `Race/Net/OnlineRace.cs` | One race: says where you are, does what the others send |
 | `Race/Net/Ghost.cs` | Someone else's runner |

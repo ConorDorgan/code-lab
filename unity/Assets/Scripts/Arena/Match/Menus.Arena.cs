@@ -39,7 +39,7 @@ namespace FootRace
         private readonly List<ArenaCard> _modes = new List<ArenaCard>();
         private readonly List<ScoreRow> _standings = new List<ScoreRow>();
         private ArenaSetup _arena;
-        private SettingRow _mapRow, _botsRow, _skillRow, _roundsRow, _winRow, _viewRow;
+        private SettingRow _mapRow, _botsRow, _skillRow, _roundsRow, _winRow, _viewRow, _gunsRow;
         private bool _lastArena;
         private string _went; // how a round went, in a line
 
@@ -89,6 +89,7 @@ namespace FootRace
             _roundsRow = Row("Rounds", "clock", way => _arena.Rounds = Around(_arena.Rounds + way, IsOnline ? 1 : LeastRounds, MostRounds));
             _winRow = Row("Win by", "crown", way => _arena.Showdown = (ShowdownKind)Around((int)_arena.Showdown + way, 0, ShowdownKinds.Names.Length - 1));
             _viewRow = Row("View", "screen", way => _arena.View = (ViewRule)Around((int)_arena.View + way, 0, ViewRules.Names.Length - 1));
+            _gunsRow = Row("Loadouts", "gun", way => _arena.Loadouts = !_arena.Loadouts);
             RefreshArena();
         }
 
@@ -127,6 +128,12 @@ namespace FootRace
             _winRow.ShowChoice(ShowdownKinds.Names[(int)_arena.Showdown], false);
             _viewRow.ShowChoice(ViewRules.Names[(int)_arena.View], false);
 
+            // A party has some games that allow them. Nobody brings their own to the rest.
+            bool mix = _arena.Mode == ArenaSetup.Party, suits = mix || ArenaModes.Get(_arena.Mode).MayBring;
+            _gunsRow.gameObject.SetActive(suits);
+            _gunsRow.ShowChoice(!_arena.Loadouts ? "Off" : mix ? "Where they fit" : "Allowed", false);
+            ArenaLoadouts.gameObject.SetActive(suits && _arena.Loadouts);
+
             var picture = map == null ? null : Array.Find(ArenaPictures, p => p.name == map.Id);
             ArenaPicture.gameObject.SetActive(picture);
             if (picture) ArenaPicture.texture = picture;
@@ -140,14 +147,16 @@ namespace FootRace
 
         private void WireArena()
         {
-            var rows = Parts(new[] { _mapRow, _botsRow, _skillRow, _roundsRow, _winRow, _viewRow }.Where(r => r.gameObject.activeSelf)).Where(r => r.interactable).ToList();
+            var rows = Parts(new[] { _mapRow, _botsRow, _skillRow, _roundsRow, _winRow, _viewRow, _gunsRow }.Where(r => r.gameObject.activeSelf)).Where(r => r.interactable).ToList();
             for (int i = 0; i < _modes.Count; i++)
                 Go(_modes[i].Button, up: i < ModesAcross ? null : _modes[i - ModesAcross].Button, down: i + ModesAcross < _modes.Count ? _modes[i + ModesAcross].Button : ArenaBack,
                     left: i % ModesAcross > 0 ? _modes[i - 1].Button : null, right: i % ModesAcross < ModesAcross - 1 && i + 1 < _modes.Count ? (UnityEngine.UI.Selectable)_modes[i + 1].Button : rows[Mathf.Min(i / ModesAcross, rows.Count - 1)]);
             // Left and right change a row, so up from the first one goes back to the cards.
             Column(rows, _modes[ModesAcross - 1].Button, ArenaBegin);
-            Go(ArenaBack, up: _modes[_modes.Count - 1].Button, right: ArenaBegin);
-            Go(ArenaBegin, up: rows[rows.Count - 1], left: ArenaBack);
+            bool guns = ArenaLoadouts.gameObject.activeSelf;
+            Go(ArenaBack, up: _modes[_modes.Count - 1].Button, right: guns ? ArenaLoadouts : ArenaBegin);
+            Go(ArenaLoadouts, up: _modes[_modes.Count - 1].Button, left: ArenaBack, right: ArenaBegin);
+            Go(ArenaBegin, up: rows[rows.Count - 1], left: guns ? ArenaLoadouts : ArenaBack);
         }
 
         /// <summary>Back from an arena, with the way there behind it.</summary>

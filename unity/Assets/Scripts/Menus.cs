@@ -155,9 +155,10 @@ namespace FootRace
             foreach (var screen in Screens) screen.SetActive(screen == top);
             _openedAt = Time.unscaledTime;
             Picture.InMenu = top;
+            if (top != WardrobeScreen) PutGunAway();
             bool racing = top == null || _open.Contains(Pause) || _open.Contains(Finish) || _open.Contains(ArenaFinish) || top == DraftScreen || top == VoteScreen;
             if (racing) Stage.Hide();
-            else if (top == WardrobeScreen) Stage.Show(Racks[_rack].Shot);
+            else if (top == WardrobeScreen) Stage.Show(LookShot);
             else if (top == WorkshopScreen) Stage.Show("Workshop");
             else Stage.Show(top == Front || top == SettingsScreen || top == KeepScreen || top == SuggestScreen ? "Title" : top == LobbyScreen || top == FriendsScreen ? "Friends" : "Aside");
             var events = EventSystem.current;
@@ -178,7 +179,7 @@ namespace FootRace
             if (screen == VoteScreen) return FirstInVote;
             if (screen == ArenaFinish) return FirstInArenaFinish.gameObject;
             if (screen == SettingsScreen) return FirstSetting;
-            if (screen == WardrobeScreen) return _tiles.Count > 0 ? FirstLook : LookBack.gameObject;
+            if (screen == WardrobeScreen) return OnGuns || _tiles.Count > 0 ? FirstLook : LookBack.gameObject;
             if (screen == WorkshopScreen) return ModelUpload.gameObject;
             if (screen == KeepScreen) return PutBack.gameObject; // so pressing the same button twice can't keep a screen that can't be read
             if (screen == SuggestScreen) return LeaveSuggested.gameObject;
