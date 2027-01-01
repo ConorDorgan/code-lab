@@ -22,7 +22,7 @@ namespace FootRace.Tests
 
         public LassoTests()
         {
-            var section = CourseBot.Practice;
+            var section = Maps.Practice;
             _race = new Race(CourseBuilder.Build(1, 1, 1, new[] { section }), CharacterStats.From(Array.Empty<UpgradeDef>()), _show, 1, new RaceRules { Dogs = false });
             _dummy = _race.Dummies[0];
             Go(150); // nobody is safe any more
@@ -129,7 +129,7 @@ namespace FootRace.Tests
         [Fact]
         public void DogsRunAwayFromIt()
         {
-            var race = CourseBot.Library.Select(s => new Race(CourseBuilder.Build(1, 1, 1, new[] { s }), CharacterStats.From(Array.Empty<UpgradeDef>()), _show, 1)).First(r => r.Dogs.Bodies.Count > 0);
+            var race = Maps.Library.Select(s => new Race(CourseBuilder.Build(1, 1, 1, new[] { s }), CharacterStats.From(Array.Empty<UpgradeDef>()), _show, 1)).First(r => r.Dogs.Bodies.Count > 0);
             var dog = race.Dogs.Bodies[0];
             for (int i = 0; i < 150; i++) race.Step(default);
             race.You.Place(dog.Position - Vector3.UnitZ * 6, Vector3.Zero);

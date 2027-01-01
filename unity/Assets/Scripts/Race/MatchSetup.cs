@@ -80,7 +80,7 @@ namespace FootRace
         /// <summary>Which set of maps the courses were picked from. Old saves don't say.</summary>
         public int Maps;
 
-        private const int MapsNow = 1; // raise it when the maps change so much that everyone should see the new ones
+        private const int MapsNow = 2; // raise it when the maps change so much that everyone should see the new ones
 
         public static MatchSetup Usual(IEnumerable<SectionDef> library) =>
             new MatchSetup { Courses = UsualCourses(library), Maps = MapsNow };

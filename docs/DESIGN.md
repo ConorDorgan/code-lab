@@ -6,10 +6,10 @@ A 3D, low-poly, silly foot race for 2–8 friends online. The name is **Rigger R
 
 - **Race:** everyone runs a parkour course at once. First to the finish wins the race.
 - **Upgrades:** after each race every player is offered 3 random upgrades and keeps 1. The further back you finished, the better your odds of a rare one.
-- **Match:** six races, courses harder and events busier each time, final worth double, then a podium. The upgrade choice picks for you after 20 seconds. In the playtest a match runs against up to 7 computer rivals.
-- **Computer rivals:** easy, normal or hard, up to 7 (5 by default in a race). They use the same movement, health, pick-ups and weapons as players, and skill changes their reactions, aim and how often they misjudge a jump. One that gets nowhere for 60 seconds moves to the next checkpoint. Their route finding is only in the browser so far and still has to be moved to C# for Unity.
+- **Match:** six races, courses harder and events busier each time, final worth double, then a podium. The upgrade choice picks for you after 20 seconds.
+- **Computer rivals:** easy, normal or hard, up to 7 (5 by default in a race). They use the same movement, health, pick-ups and weapons as players, and skill changes their reactions, aim and how often they misjudge a jump. One that gets nowhere for 60 seconds moves to the next checkpoint. They aren't in the game yet: their choices are in `Rivals.cs`, and `race-tests/Scout.cs` can find its way along any course.
 - **Not finishing:** the race ends 45 seconds after the winner finishes, and anyone still running scores nothing. How far they got still decides their place, and so their upgrade odds.
-- **Moves:** everyone can run, jump, shove, dive, grab ledges and run along walls. The dive gains distance but ends in a belly slide you can't steer, and diving repeatedly is slower than running. Ledge grabs rescue near misses, and a shove knocks you off. In the Unity version you can also slide feet first, cancel it or jump out of it, and chain well-timed hops, all keeping your momentum.
+- **Moves:** everyone can run, jump, shove, dive, grab ledges and run along walls. The dive gains distance but ends in a belly slide you can't steer, and diving repeatedly is slower than running. Ledge grabs rescue near misses, and a shove knocks you off. You can also slide feet first, cancel it or jump out of it, and chain well-timed hops, all keeping your momentum.
 - **Arena:** a second mode of short party shooters, alone with bots or online with friends. Shots from the hip land somewhere in a circle that grows as you move; aiming hits the middle. Its main game is **Power-Up Showdown**: rounds where everyone votes on the gun, and then picks one of three power cards, rarer the further back they came. See [ARENA.md](ARENA.md).
 - **Wall running:** jump at an orange wall while moving along it. You rise a little, then sink, for up to 1.8 seconds and about 16 metres. Jumping pushes you off, so you can swap between facing walls. You can't use a wall facing the same way twice without landing.
 - **Interference:** everyone has a short-range shove on a cooldown. In Unity it's a swing of the rubber chicken (`F`), or whatever they picked to look like it: a sword, a bat, a paint roller and six more, all the same in the rules. It lands 0.12 s after the button. The owner had its cooldown removed, in courses and arenas: another swing can start as soon as the last has landed, and Itchy Palms, which shortened it, isn't dealt. `ShoveRules` still decides who it hits and how hard. Unity runners also always carry a lasso: it aims itself at the nearest runner in front, up to 12 m away, trips them and pulls them over towards you. It rests for 8 seconds after a catch and 1.5 after a miss. A shield or a wall stops it. Single-use pick-ups on the course add bigger sabotage.
@@ -31,11 +31,11 @@ A 3D, low-poly, silly foot race for 2–8 friends online. The name is **Rigger R
 - **Difficulty:** hard. Even with nobody near you, a decent player should fall or run out of health three to five times a race.
 - **Controls:** mouse and keyboard on a PC, and touch controls on a phone in the web version. The mouse always aims, right click aims down sights and left click uses what you're holding. F shoves, E dives, Ctrl or C slides or crouches, Q switches items and G fires the grappling hook upgrade. In Unity, T throws the lasso, and so does left click with nothing in your hands.
 - **Weapons:** pick-ups like any other. Bow (3 arrows that knock you back), pistol (8 quick, weak shots), sniper (2 shots, 60 damage, a scope and a very slow walk while aiming) and rope spear (2 throws, up to 45 metres). Shots from the hip are less accurate, and walls and platforms stop them.
-- **Drawing back:** the bow and the rope spear are held back with left click and let go to shoot, and a click alone does nothing. The bow takes 0.75 s to draw all the way and the spear 0.55 s. Further back is faster and so further, and for arrows harder too: 18 to 52 m/s and 5 to 16 damage. The arms, the string and the bow's limbs follow how far it is, in both views, and friends see it. The crosshair closes in and turns gold at the most. Falling over, swinging the chicken, switching or a menu lets it down without using it. Drawing doesn't slow you down, but aiming does. (Unity only. `Race/Draws.cs` has the numbers, and the browser's are still core's.)
+- **Drawing back:** the bow and the rope spear are held back with left click and let go to shoot, and a click alone does nothing. The bow takes 0.75 s to draw all the way and the spear 0.55 s. Further back is faster and so further, and for arrows harder too: 18 to 52 m/s and 5 to 16 damage. The arms, the string and the bow's limbs follow how far it is, in both views, and friends see it. The crosshair closes in and turns gold at the most. Falling over, swinging the chicken, switching or a menu lets it down without using it. Drawing doesn't slow you down, but aiming does. (`Race/Draws.cs` has the numbers.)
 - **Rope spear:** it has to hit someone, as nothing locks on. Then it drags them to just in front of you. If it misses, the rope drops and that throw is gone. A shield pops it and a wall snaps the rope.
-- **Scale:** big. Grass islands are mostly 25 to 55 metres wide with hills on them, and a four-section race is 950 to 1,500 metres, about two and a half to three and a half minutes for a clean run.
+- **Scale:** big. Grass islands are mostly 25 to 55 metres wide with hills on them, and a course is 360 to 620 metres: about a minute for someone who never falls, and two to five for anyone else.
+- **Obstacles:** lots of kinds, 17 besides the hammers, fans, dogs, sliding and crumbling platforms (`core/Runtime/Traps.cs`). Every course has a brutal stretch past halfway, so hard that someone far ahead can be stuck there while the rest catch up. It can always be done, and starts from a checkpoint.
 - **Joining:** one player hosts and shares a join code, through PurrNet's free relay (it was going to be Unity's). If the host leaves, the match ends.
-- **Until Unity:** a free web version friends can open from a link and race each other in. See [ONLINE.md](ONLINE.md).
 - **Engine:** Unity, as a download.
 - **Look:** Super Battle Golf is the minimum standard, characters included. The current character style is approved.
 - **Budget:** free. Models are made with Blender scripts in this repo.
@@ -64,7 +64,7 @@ The idea is a rigging crew's kit made of toy plastic: bolted signboards, hazard 
 ## Assumed, not yet confirmed
 
 - Upgrades stack during a match and reset for the next one.
-- Courses are 4 handmade sections shuffled together, harder as the match goes on. In Unity each course is one section, played from the lowest hidden rating to the highest. They're made in the [map editor](../editor/README.md).
+- Each course is one handmade section of 360 to 620 metres, played from the lowest hidden rating to the highest. `tools/maps.py` makes them.
 - Every section can be finished with no upgrades.
 - Every big grass island is a checkpoint. Falling respawns you at the last one you reached after about 2.5 seconds.
 - You can't be shoved for 1.5 seconds after a hit or 2 seconds after respawning.
@@ -78,10 +78,10 @@ The idea is a rigging crew's kit made of toy plastic: bolted signboards, hazard 
 Built in Unity, as described in [ONLINE_UNITY.md](ONLINE_UNITY.md).
 
 - The host picks the setup and seed, starts each course, and decides finish times and points.
-- Whoever is hit decides if it counted, with their own shield. Chosen by default because the browser does it this way; the plan was for the host to
+- Whoever is hit decides if it counted, with their own shield. Chosen by default, as it feels fair to them; the plan was for the host to
   decide. The owner can still choose, and it's easy to change.
 - Pick-up boxes and dogs are each player's own for now.
-- Each player moves their own runner with `Mover` (Unity) or `RunnerMotor` (browser), so movement feels instant. This trusts players not to cheat,
+- Each player moves their own runner with `Mover`, so movement feels instant. This trusts players not to cheat,
   which is fine among friends.
 - Everyone builds the course locally from the seed, so the layout never needs sending.
 - Send positions about 20 times a second and smooth between them. This keeps relay traffic low.

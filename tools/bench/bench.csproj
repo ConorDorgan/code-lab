@@ -7,7 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../../build/FootRace.Core.csproj" />
     <Compile Include="../../unity/Assets/Scripts/Race/**/*.cs" LinkBase="Race" />
-    <Compile Include="../../race-tests/CourseBot.cs" />
-    <Content Include="../../race-tests/routes.json;../../core/Runtime/Resources/sections.txt;plan.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../race-tests/Scout.cs;../../race-tests/Maps.cs" />
+    <Content Include="../../race-tests/practice.txt;../../core/Runtime/Resources/sections.txt;plan.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

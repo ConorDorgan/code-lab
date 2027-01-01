@@ -12,7 +12,6 @@ namespace FootRace.Core
     /// head start in front of it instead, even if they never reached that one. It also stops short of the last checkpoint before the finish, so
     /// there's always one to go to. Each time adds to their finish time, or standing still and being carried along would
     /// be nearly as quick as running badly.
-    /// editor/rules-storm.js is a copy.
     /// </summary>
     public sealed class Storm
     {

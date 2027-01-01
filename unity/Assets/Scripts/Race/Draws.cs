@@ -6,8 +6,7 @@ using FootRace.Core;
 namespace FootRace
 {
     /// <summary>
-    /// The bow and the rope spear, which are held back and let go. The longer they're held the harder they go. This is only Unity's: the browser's fire at a
-    /// click, and its spear locks on to someone.
+    /// The bow and the rope spear, which are held back and let go. The longer they're held the harder they go.
     /// </summary>
     public static class DrawRules
     {

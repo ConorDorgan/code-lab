@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FootRace.Editor
 {
-    /// <summary>Takes the crumbling platforms apart along the cracks they're modelled with, so they can fall in pieces.</summary>
+    /// <summary>Takes the crumbling platforms and panes of glass apart along the cracks they're modelled with, so they can fall in pieces.</summary>
     public static class Slabs
     {
         private const string Path = "Assets/Settings/Slabs.asset";
@@ -14,7 +14,7 @@ namespace FootRace.Editor
 
         public static ModelLibrary.Broken[] Make(IEnumerable<GameObject> models)
         {
-            var broken = models.Where(m => m.name.StartsWith("crumbling_")).Select(Break).ToArray();
+            var broken = models.Where(m => m.name.StartsWith("crumbling_") || m.name.StartsWith("glass_")).Select(Break).ToArray();
             AssetDatabase.DeleteAsset(Path);
             var all = broken.SelectMany(b => b.Pieces).Select(p => p.Shape).ToList();
             if (all.Count == 0) return broken;

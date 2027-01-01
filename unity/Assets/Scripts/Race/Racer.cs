@@ -41,7 +41,7 @@ namespace FootRace
         public virtual void Drop() { }
     }
 
-    /// <summary>Someone to practise on: stands on an island, gets knocked away, then comes back. A port of editor/opponents.js.</summary>
+    /// <summary>Someone to practise on: stands on an island, gets knocked away, then comes back.</summary>
     public sealed class Dummy : Racer
     {
         private const float Tick = (float)CourseRun.Tick, AwayTime = 3, LyingTime = 1.5f, LastPush = 8;

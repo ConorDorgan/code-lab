@@ -4,11 +4,11 @@ using FootRace.Core;
 
 namespace FootRace
 {
-    /// <summary>Where the player is looking: turning, aiming down sights, the camera's place and the point under the crosshair. A port of editor/aim.js.</summary>
+    /// <summary>Where the player is looking: turning, aiming down sights, the camera's place and the point under the crosshair.</summary>
     public sealed class Aim
     {
         private const float Tick = (float)CourseRun.Tick, BlendTime = 0.16f; // seconds to raise or lower the sights
-        private const float Away = 4.2f;           // zoomed-in arcade distance (was 7; browser is 10)
+        private const float Away = 4.2f;           // zoomed-in arcade distance
         private const float Right = 0.62f;         // over-the-shoulder offset so the crosshair stays clear
         private const float Above = 1.55f;         // shoulder-height orbit pivot
         private const float Lift = 0.08f;          // subtle clearance above the runner so the horizon reads clearly

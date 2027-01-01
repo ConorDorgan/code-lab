@@ -182,7 +182,7 @@ namespace FootRace
             foreach (var b in _run.Blocks)
             {
                 uint id = _world.AddBox(Middle(b), new Point((float)b.Width, (float)(b.Y - b.Bottom), (float)b.Length));
-                if (b.Kind == PlatformKind.Sliding || b.Kind == PlatformKind.Crumbling) _moving.Add((b, id, false));
+                if (b.Kind == PlatformKind.Sliding || b.Kind == PlatformKind.Crumbling || b.Is != null) _moving.Add((b, id, false));
                 if (b.Kind == PlatformKind.Hammer) _hammers.Add((b, _world.AddBall(Head(b), Hazards.HammerRadius * Hazards.HammerScale(b.Plan.Width))));
             }
         }

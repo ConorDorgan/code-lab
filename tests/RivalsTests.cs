@@ -81,11 +81,10 @@ public class RivalsTests
         }
     }
 
-    // editor/rules-rivals.js is checked against the same file by editor/test.mjs.
     [Fact]
     public void RivalsMatchTheRecording()
     {
-        var path = Repo.At("editor", "rivals-recording.txt");
+        var path = Repo.At("tests", "recordings", "rivals-recording.txt");
         var lines = Record();
         if (Environment.GetEnvironmentVariable("UPDATE_RECORDING") == "1") File.WriteAllLines(path, lines);
         Assert.Equal(File.ReadAllLines(path), lines);

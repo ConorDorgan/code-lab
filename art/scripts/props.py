@@ -10,22 +10,38 @@ from mathutils import Euler, Matrix, Vector
 
 from kit import (MODELS, ROOT, ball, box, capsule_rings, cylinder, euler, export, extrude, finish, join, render, reset, ring, triangles, tube)
 
+import traps
+
 MAPS = os.path.join(ROOT, "..", "core", "Runtime", "Resources", "sections.txt")
 
 
 def platform_sizes():
     """Every (width, length) the maps use, by model kind. Walls add a height. Checkpoints are always 24 x 12."""
     sizes = {"grass": {(24, 12)}, "rock": {(24, 12)}, "dogs": set(), "den": set(), "crumbling": set(), "sliding": set(), "wall": set()}
-    cave = False
-    for line in open(MAPS):
+    sizes.update({kind: set() for kind in traps.PLATFORMS}, spikes=set())
+    cave, last = False, None
+
+    def done():
+        if last:
+            sizes[last[0]].add(last[1])
+
+    for line in list(open(MAPS)) + ["section"]:
         w = line.split()
+        if w and w[0] == "trap":   # it changes the piece above
+            if w[1] in traps.PLATFORMS:
+                last = (w[1], last[1])
+            elif w[1] == "spikes":
+                sizes["spikes"].add((float(w[5]), float(w[6])))
+            continue
+        done()
+        last = None
         if w and w[0] == "section":
             cave = False
         elif w and w[0] == "theme":
             cave = True
         elif w and w[0] == "piece":
             kind = w[1] if w[1] in ("crumbling", "sliding") else {"dogs": "den"}.get(w[1], "rock") if cave else w[1] if w[1] == "dogs" else "grass"
-            sizes[kind].add((int(w[5]), int(w[6])))
+            last = (kind, tuple(int(n) if float(n).is_integer() else float(n) for n in w[5:7]))
         elif w and w[0] == "wall":
             sizes["wall"].add((int(w[4]), int(w[5]), int(w[6])))
     return {k: sorted(v) for k, v in sizes.items()}
@@ -1017,7 +1033,8 @@ def kennel():
 
 
 GROUPS = {
-    "hazards": [hammer, hammer_frame, fan_body, fan_blades, storm_cloud, lightning_bolt, meteor],
+    "hazards": [hammer, hammer_frame, fan_body, fan_blades, storm_cloud, lightning_bolt, meteor, *traps.PARTS,
+                *(lambda s=s, make=make: make(*s) for s in platform_sizes()["spikes"] for make in (traps.spikes, traps.spike_plate))],
     "items": [item_box, banana, freeze_ray, swapper, energy_drink, giant_fist, bow, arrow, pistol, sniper, rope_spear, first_aid_kit, shield_bubble, smoke_bomb, balloons, air_horn,
               storm_curse, meteor_shower, homing_chicken, hot_potato, earthshaker, rocket_ride, trick_box, magic_mirror],
     "hats": [crown, traffic_cone, propeller_cap, chicken_hat, wizard_hat, viking_helmet, top_hat, watermelon_helmet],
@@ -1025,7 +1042,7 @@ GROUPS = {
     "scenery": [lambda: arch("start_arch", "Blue", False), lambda: arch("finish_arch", "Red", True), flag, tree, pine, rocks, cloud, kennel,
                 lambda: crystal_cluster("crystals", "Crystal", 2), lambda: crystal_cluster("crystal_pink", "CrystalPink", 5), mushroom, mushrooms, stalagmite, lantern, mine_cart, bones],
     "platforms": [lambda s=s, make=make: make(*s) for kind, make in
-                  (("grass", grass_platform), ("rock", rock_platform), ("dogs", dogs_platform), ("den", den_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall))
+                  (("grass", grass_platform), ("rock", rock_platform), ("dogs", dogs_platform), ("den", den_platform), ("crumbling", crumbling_platform), ("sliding", sliding_platform), ("wall", wall), *traps.PLATFORMS.items())
                   for s in platform_sizes()[kind]],
 }
 
@@ -1060,6 +1077,9 @@ def previews(group):
     elif group == "hazards":
         lineup([hammer_frame, fan_body, fan_blades, flag], .8, "hazards.png", target=(0, 0, 2.1), distance=26, size=(1400, 700), yaw=-18, pitch=10)
         lineup([storm_cloud, lightning_bolt, meteor], 1.5, "storm.png", target=(0, 0, 4), distance=50, size=(1200, 800), yaw=-18, pitch=4)
+        lineup([traps.sweeper_hub, traps.saw, traps.cannon, traps.cannon_ball, traps.boulder, traps.geyser, traps.flame_pipe, traps.flame_jet, traps.laser_post, traps.stomper, traps.ram, lambda: traps.spikes(5, 3.8), lambda: traps.spike_plate(5, 3.8)],
+               .5, "traps.png", turn=-35, target=(0, 0, .6), distance=78, size=(1900, 560), yaw=-10, pitch=16)
+        lineup([lambda make=make: make(5, 5) for make in traps.PLATFORMS.values()], .8, "trap_platforms.png", target=(0, 0, -.5), distance=108, size=(1900, 560), yaw=-14, pitch=30)
     elif group == "platforms":
         lineup([lambda: grass_platform(16, 10), lambda: dogs_platform(16, 10), lambda: crumbling_platform(6, 6), lambda: sliding_platform(8, 8), lambda: wall(16, 1, 7)], 2.0,
                "platforms.png", target=(0, 0, -1.5), distance=112, size=(1400, 700), yaw=-20, pitch=24)

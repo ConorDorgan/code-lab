@@ -221,7 +221,7 @@ def build_body():
 
 
 def build_mesh():
-    """The usual runner in one piece, as the browser version has it."""
+    """The usual runner in one piece."""
     import clothes
     return join([build_body(), clothes.outfit("Racer"), clothes.face("Happy")], "Body")
 

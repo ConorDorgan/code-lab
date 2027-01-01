@@ -30,6 +30,8 @@ namespace FootRace
         public virtual void Tracer(Vector3 from, Vector3 to, bool yours = true) { }
         public virtual void Flash(Vector3 at, bool yours = true) { }
         public virtual void Dust(Vector3 at) { }
+        /// <summary>The player bounced on this.</summary>
+        public virtual void Sprang(Block from) { }
         public virtual void Fist(Vector3 feet, Vector3 way) { }
         /// <summary>A bolt or a meteor landed.</summary>
         public virtual void Struck(Strike strike) { }

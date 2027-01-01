@@ -25,21 +25,22 @@ scenery, hazard and item models import correctly; the goblin hasn't been checked
 - **Wall runs:** each tick, look for a `Wall` piece beside the runner, check it with `WallRules.CanRun`, and pass it in through
   `RunnerInput`. Compare `RunnerMotor.WallNormal` with the way the runner faces to choose WallRunLeft or WallRunRight (the side the wall is on).
 - **Weapons:** the numbers are in `Weapons.cs`, and the host fires and resolves shots. Play the aim and shoot clips on an upper-body
-  layer so the legs keep running. `editor/weapons.js` shows how each one is held: the bow in the left hand, the rest in the right.
+  layer so the legs keep running. `HandsView.cs` has how each one is held: the bow in the left hand, the rest in the right.
 - **Dogs, storm and events:** the host ticks `DogPack`, `Storm` and the events, and the seed gives everyone the same ones.
 - **Clothes:** the runner file is a `Body` with every `Outfit_`, `Face_`, `Hair_`, `Hat_` and `Extra_` on the same skeleton. Show one of each. Under every hat but the crown,
-  hair is `Hair_Under` or `Hair_UnderLong`. The browser's hat models still go at the runner's root plus 0.98 m up, on the `Head` bone.
+  hair is `Hair_Under` or `Hair_UnderLong`. 
 - **Platforms:** named `kind_WIDTHxLENGTH`, with the origin at the centre of the walkable top. This matches
   `PlacedPlatform.Top`. `Hammer` and `Fan` platforms use the grass model plus the hazard.
 - **Walls:** named `wall_WIDTHxLENGTHxHEIGHT`, with the origin at the middle of the top.
+- **Obstacles:** a platform that does something is named after it (`lift_5x5`, `glass_4.5x4.5`). `TrapView.cs` draws everything on a platform that hurts.
 - **Hammer:** origin is the pivot. Scale the hammer and frame by `Hazards.HammerScale`, hang it 4 m (times that scale) above the frame's
   origin and swing it from side to side.
 - **Fan:** scale it by `Hazards.FanScale`. Before scaling, put `fan_blades` 1.25 m above the `fan_body` origin and spin it around Z.
 
 ## Build order
 
-1. One runner on one flat platform: hook up `RunnerMotor` until moving feels great. Done, with the browser's own collisions (`RunnerBody.cs`).
-2. Build a course: read `Resources/sections.txt` with `SectionText.Parse`, pass it to `CourseBuilder.Build`, then add falling, checkpoints and a finish. `editor/play.js` is a working example.
+1. One runner on one flat platform: hook up `RunnerMotor` until moving feels great. Done, with box collisions of its own (`RunnerBody.cs`).
+2. Build a course: read `Resources/sections.txt` with `SectionText.Parse`, pass it to `CourseBuilder.Build`, then add falling, checkpoints and a finish. Done (`CourseRun.cs`, `Race.cs`).
 3. Two players online with shoves. Do this early, because networking affects everything after it.
 4. The match loop: scores and the pick-1-of-3 screen, driven by `Match`.
 5. Hazards (timings in `Hazards.cs`), pick-ups and special upgrade abilities.

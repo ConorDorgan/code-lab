@@ -1,7 +1,6 @@
 """How the runner moves. Everything on the ground is made from where the feet are: while a foot is down it goes back at exactly the speed the
 clip is for, so it doesn't slide in the game. BodyMotion.cs blends these and adds what can't be drawn ahead of time: leaning, landing, turning.
 
-The browser version keeps its own copy of the older clips, in editor/models/runner.glb.
 """
 import math
 

@@ -195,8 +195,8 @@ namespace FootRace
             Current = index;
             _view = setup.View;
             var section = Courses[index];
-            var course = CourseBuilder.Build(1, 1, 1, new[] { section });
-            _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake, Arena.Gun);
+            var course = CourseBuilder.Build(net?.Seed ?? seed, 1, 1, new[] { section }); // which panes of glass hold depends on it, so online it's the same for everyone
+            _show = new RaceShow(Sounds, Hud, Hands, View.Library, () => View.Root, Runner, Shake, Arena.Gun) { Course = View };
             Sounds.ClearRaceAudio();
             Shake.Clear();
             Race = new Race(course, setup.Stats(upgrades), _show, seed, setup.Rules(), net);

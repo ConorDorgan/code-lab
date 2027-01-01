@@ -183,11 +183,10 @@ public class WeaponsTests
         Assert.InRange(now, 2.5, 3.2);
     }
 
-    // The playtest's copy, editor/rules-weapons.js, is checked against this in editor/test.mjs.
     [Fact]
     public void WeaponsMatchTheRecording()
     {
-        var path = Repo.At("editor", "weapons-recording.txt");
+        var path = Repo.At("tests", "recordings", "weapons-recording.txt");
         var lines = Record();
         if (Environment.GetEnvironmentVariable("UPDATE_RECORDING") == "1") File.WriteAllLines(path, lines);
         Assert.Equal(File.ReadAllLines(path), lines);

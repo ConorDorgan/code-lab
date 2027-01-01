@@ -53,7 +53,7 @@ namespace FootRace
     }
 
     /// <summary>
-    /// Anything one computer tells another. docs/ONLINE.md says who sends which. Each kind uses only some of the fields.
+    /// Anything one computer tells another. docs/ONLINE_UNITY.md says how it fits together. Each kind uses only some of the fields.
     /// TryRead never throws: whatever is malformed, too big or out of range is refused whole.
     /// </summary>
     public sealed class Message

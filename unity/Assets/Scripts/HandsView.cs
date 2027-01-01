@@ -7,7 +7,7 @@ namespace FootRace
 {
     /// <summary>
     /// What the runner is holding, and how their arms hold it. Aiming and shooting play on the animator's Arms layer, so the legs
-    /// keep running. How each one is held copies editor/weapons.js: the bow in the left hand, the rest in the right.
+    /// keep running. The bow in the left hand, the rest in the right.
     /// </summary>
     public sealed class HandsView : MonoBehaviour
     {

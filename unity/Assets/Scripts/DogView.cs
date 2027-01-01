@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FootRace
 {
-    /// <summary>Draws one dog, with the animations editor/dogs.js picks.</summary>
+    /// <summary>Draws one dog, with the animation that goes with what it's doing.</summary>
     public sealed class DogView
     {
         private static readonly int RunSpeed = Animator.StringToHash("RunSpeed");

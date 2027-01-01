@@ -34,6 +34,9 @@ namespace FootRace
             match.PlayerLeft += Left;
         }
 
+        /// <summary>The same for everyone in this race, for what has to be.</summary>
+        public ulong Seed => _match.Seed * 31 + _number;
+
         /// <summary>The course before the race starts is this long, in seconds, once everyone is ready.</summary>
         public double Countdown => OnlineMatch.Countdown;
 
@@ -170,7 +173,7 @@ namespace FootRace
             }
         }
 
-        /// <summary>Something to see and hear, as in ONLINE.md. Only bananas and smoke stay and matter.</summary>
+        /// <summary>Something to see and hear, as in ONLINE_UNITY.md. Only bananas and smoke stay and matter.</summary>
         private void See(Ghost from, Message m)
         {
             double now = _race.Run.Time;

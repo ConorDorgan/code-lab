@@ -129,10 +129,10 @@ public class CourseTests
         Assert.False(SectionValidator.IsFinishable(Section(0, 0, 16, w)));
     }
 
-    // Around 2 to 4 minutes for a race at 8 m/s, plus climbs.
+    // Each is a race of its own: most of a minute at 8 m/s for someone who never falls, which nobody is.
     [Fact]
     public void RacesAreLongEnough() =>
-        Assert.All(Enumerable.Range(0, 50), s => Assert.InRange(CourseBuilder.Build((ulong)s, 1 + s % 6, 6, Repo.Sections).Finish.Z, 950, 1950));
+        Assert.All(Repo.Sections, s => Assert.InRange(CourseBuilder.Build(1, 1, 1, new[] { s }).Finish.Z, 340, 650));
 
     [Fact]
     public void MapFileMistakesNameTheLine()
@@ -155,17 +155,18 @@ public class CourseTests
     [Fact]
     public void EveryPlatformAndDecorHasAModel()
     {
-        string Model(Piece p, bool cave) => "platforms/" + p.Kind switch
+        string Model(Piece p, bool cave) => "platforms/" + (p.Traps.FirstOrDefault(t => t.IsPlatform)?.Kind.ToString().ToLowerInvariant() ?? p.Kind switch
             {
                 PlatformKind.Crumbling => "crumbling",
                 PlatformKind.Sliding => "sliding",
                 PlatformKind.Wall => "wall",
                 PlatformKind.Dogs => cave ? "den" : "dogs",
                 _ => cave ? "rock" : "grass"
-            } + $"_{p.Width}x{p.Length}" + (p.Kind == PlatformKind.Wall ? $"x{p.Height}.fbx" : ".fbx");
+            }) + $"_{p.Width}x{p.Length}" + (p.Kind == PlatformKind.Wall ? $"x{p.Height}.fbx" : ".fbx");
         var platforms = Repo.Sections.SelectMany(s => s.Pieces.Append(CourseBuilder.CheckpointAt(Vector3.Zero)).Select(p => Model(p, s.Cave)));
         var decor = Repo.Sections.SelectMany(s => s.Decor).Select(d => $"scenery/{d.Model}.fbx");
-        var missing = platforms.Concat(decor).Distinct().Where(f => !File.Exists(Repo.At("art", "models", f))).ToList();
+        var spikes = Repo.Sections.SelectMany(s => s.Pieces).SelectMany(p => p.Traps).Where(t => t.Kind == TrapKind.Spikes).SelectMany(t => new[] { $"hazards/spikes_{t.A}x{t.B}.fbx", $"hazards/spike_plate_{t.A}x{t.B}.fbx" });
+        var missing = platforms.Concat(decor).Concat(spikes).Distinct().Where(f => !File.Exists(Repo.At("art", "models", f))).ToList();
         Assert.Empty(missing);
     }
 
@@ -197,16 +198,15 @@ public class CourseTests
 }
 
 /// <summary>
-/// The map editor's playtest has its own JavaScript copy of RunnerMotor. Both are checked against the
-/// same recording: here, and in editor/test.mjs. After changing movement on purpose, re-record with
-/// UPDATE_RECORDING=1 dotnet test tests, then update editor/rules.js until its test passes.
+/// RunnerMotor is checked against a recording, so nothing changes by accident. After changing movement on purpose,
+/// record it again with UPDATE_RECORDING=1 dotnet test tests.
 /// </summary>
-public class EditorParityTests
+public class RecordedMotorTests
 {
     [Fact]
     public void MovementMatchesTheRecording()
     {
-        var path = Repo.At("editor", "motor-recording.txt");
+        var path = Repo.At("tests", "recordings", "motor-recording.txt");
         var lines = Record();
         if (Environment.GetEnvironmentVariable("UPDATE_RECORDING") == "1") File.WriteAllLines(path, lines);
         Assert.Equal(File.ReadAllLines(path), lines);
@@ -216,7 +216,7 @@ public class EditorParityTests
     [Fact]
     public void FinishCheckMatchesTheRecording()
     {
-        var path = Repo.At("editor", "reach-recording.txt");
+        var path = Repo.At("tests", "recordings", "reach-recording.txt");
         var rng = new Rng(7);
         float At(int from, int steps) => from + rng.NextInt(steps * 2 + 1) * 0.5f;
         var lines = new List<string>();

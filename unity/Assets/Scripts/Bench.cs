@@ -136,7 +136,7 @@ namespace FootRace
         private static Orders Order(string line)
         {
             var w = line.Split(' ');
-            return new Orders { Move = new Flat(Number(w[0]), Number(w[1])), Jump = w[2] == "1", JumpHeld = w[3] == "1" };
+            return new Orders { Move = new Flat(Number(w[0]), Number(w[1])), Jump = w[2] == "1", JumpHeld = w[3] == "1", Slide = w[4] == "1" };
         }
 
         /// <summary>Plays instead of the player, once each tick.</summary>

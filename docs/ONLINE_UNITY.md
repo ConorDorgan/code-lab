@@ -1,7 +1,6 @@
 # Playing online in Unity
 
-Up to 8 friends play together, on the courses or in the arena (what's different there is in [ARENA.md](ARENA.md#online)). One hosts and gets a five-letter code, the others type it in. It follows the browser's way ([ONLINE.md](ONLINE.md)), so read that
-first: this page is about what's different.
+Up to 8 friends play together, on the courses or in the arena (what's different there is in [ARENA.md](ARENA.md#online)). One hosts and gets a five-letter code, the others type it in.
 
 **Two real computers have not been tried yet.** Everything below was tested with several players in one editor, over the real relay.
 
@@ -9,12 +8,12 @@ first: this page is about what's different.
 
 - **Your own computer runs your runner.** Everyone builds the same course from the host's setup. The others are `Ghost`s, drawn 0.1 s behind from the positions they send.
 - **Whoever is hit decides if it counted**, with their own shield and the moment's safety after a hit. The attacker's computer only sends it. This was chosen by default, because
-  it's what the browser does and it feels fair to the person being hit. The owner hasn't been asked. To let the host decide instead, change `Ghost`'s "What this player does to
+  it feels fair to the person being hit. The owner hasn't been asked. To let the host decide instead, change `Ghost`'s "What this player does to
   them" and `OnlineRace.Hear`: nothing else knows. It trusts friends not to cheat.
 - **The host moves the match on:** next course, go, finish times and the end. Those orders reach everyone in the same order. If the host leaves, the match ends.
 - **Nobody can pause the race.** Behind the pause menu your runner stands still and can be hit.
 - Big pick-ups: `Use` names the target and every computer starts the same curse. The target's own computer then picks each strike (`Strike`), says when one is sent back (`Reflected`), passed on (`Passed`), over (`Fizzled`) or has blown up (`Blew`), and tells the caster what it did (`Got`, `Finished`). `Looks` carries riding a rocket and holding a mirror. Message version 11.
-- Dogs and pick-up boxes are separate for each player, as in the browser. Crumbling platforms fall when anyone stands on them.
+- Dogs and pick-up boxes are separate for each player. Crumbling platforms fall when anyone stands on them, and a false pane of glass breaks for everyone when anyone treads on it. Which panes hold comes from `OnlineRace.Seed`. Every other obstacle only goes by the race's clock, so nothing is sent for it.
 
 ## Where it is
 
@@ -34,6 +33,16 @@ first: this page is about what's different.
 with `Picked`. There are 5 seconds to see the results and 20 to choose, then the host picks at random for whoever hasn't. The next course starts 3 seconds after the last pick.
 
 Everything in `Race/Net` is without Unity. `dotnet test tests-online` plays whole matches with it over a pretend network that delays, loses and reorders messages.
+
+## What a `Show` can be
+
+Sent by the computer of whoever did the thing. It hurts nobody: it's only something for others to see and hear (`OnlineRace.Seen`).
+
+- `Use`: any pick-up but a banana. Smoke makes a real cloud on every computer, which blocks aiming.
+- `Banana`, `Slip`: a real banana on every computer, numbered by its owner. Each computer trips only its own runner, then says it's gone.
+- `Shot`: a tracer, arrow or bullet. For the rope spear, without `To` is the throw, and with it is the catch. The rope is then to them until `RopeOver`. `Looks.Drawing` says they're holding a bow or spear back.
+- `Shove`, `Smack`: the swing of what they hit people with, and the sound when it lands.
+- `Lasso`, `Caught`: a lasso thrown, and the catch. The thrower's computer decides the catch and sends the hit like any other, so a shield still stops it.
 
 ## Rules it keeps
 

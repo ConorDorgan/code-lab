@@ -36,7 +36,7 @@ namespace FootRace.Core
 
     /// <summary>
     /// The dogs on one platform. The host ticks them and sends their positions. The same Rng seed and the
-    /// same targets always give the same result, and editor/rules-dogs.js matches this exactly, so
+    /// same targets always give the same result, so
     /// everything here is doubles, and only uses + - * / and square roots.
     /// </summary>
     public sealed class DogPack

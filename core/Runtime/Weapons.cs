@@ -34,7 +34,7 @@ namespace FootRace.Core
         public bool Rapid => Immunity < ShoveRules.ImmunityAfterHit;
     }
 
-    /// <summary>Every weapon. To add one, add an entry here, its copy in editor/rules-weapons.js, and an item in ItemCatalog.</summary>
+    /// <summary>Every weapon. To add one, add an entry here and an item in ItemCatalog.</summary>
     public static class WeaponCatalog
     {
         public static readonly IReadOnlyList<WeaponDef> All = new[]

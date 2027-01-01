@@ -201,9 +201,20 @@ SOUNDS = {
     "trick_spring": lambda: mix(env(sweep(180, 900, .34, "triangle") * (1 + .6 * np.sin(2 * np.pi * 27 * t(.34))), .003, 2.5), after(.05, env(np.tanh(2 * noise(.16, 1500)), .001, 8)) * .9, env(sweep(320, 70, .22, "square"), .001, 6) * .5),
     "mirror_up": lambda: mix(seq([1319, 1760, 2637], .55, .08, "sine", 5), glass(.70, 10, 2600, 6500) * .25),
     "mirror_back": lambda: mix(glass(.80, 14, 1800, 6000) * .6, env(sweep(2400, 500, .30, "triangle"), .002, 3) * .6, after(.16, env(sweep(500, 2400, .36, "triangle"), .005, 3)) * .6),
+    # The obstacles.
+    "boing": lambda: env(sweep(190, 620, .42, "triangle", .6) * (1 + .5 * np.sin(2 * np.pi * 19 * t(.42))), .004, 2.6),
+    "glass_break": lambda: mix(env(band(.10, 2000, 9000), .0005, 9), glass(.90, 24, 1800, 7500), env(noise(.12, 900), .001, 8) * .5),
+    "trap_burn": lambda: mix(env(band(.55, 900, 6500) * (.5 + .5 * np.abs(noise(.55, 30))), .004, 4), env(sweep(420, 120, .25, "triangle"), .002, 5) * .5),
+    "trap_stomp": lambda: mix(env(np.tanh(2.5 * noise(.45, 380)), .001, 9), env(sweep(130, 36, .40, "square", .5), .001, 6) * .8, env(band(.06, 1500, 6000), .0005, 10) * .35),
+    "trap_cannon": lambda: mix(env(np.tanh(2.2 * noise(.60, 650)), .001, 8), env(sweep(210, 45, .40, "triangle", .5), .001, 6) * .9),
+    "trap_ram": lambda: mix(env(band(.22, 300, 2200), .03, 6), env(sweep(90, 330, .20, "triangle"), .004, 4) * .6, after(.13, env(sweep(190, 60, .16, "square"), .001, 7)) * .6),
+    "trap_geyser": lambda: mix(swell(band(1.1, 120, 1300) * (.7 + .3 * np.abs(noise(1.1, 18))), .5), env(np.tanh(2 * noise(1.1, 220)), .02, 5) * .7),
+    "trap_flame": lambda: env(band(.90, 250, 2600) * (.7 + .3 * np.abs(noise(.90, 25))), .06, 3),
+    "trap_spikes": lambda: mix(env(band(.05, 2500, 9000), .0005, 9), env(sweep(1900, 2600, .16), .002, 6) * .4, env(sweep(2890, 3500, .12), .002, 7) * .25),
+    "trap_saw": lambda: swell(mix(band(.80, 1200, 5200) * .6, sweep(620, 700, .80, "square") * .25, sweep(1233, 1400, .80) * .2), .8),
 }
 
-UNITY_ONLY = {"storm_mark", "chicken_launch", "chicken_dive", "chicken_bat", "potato_stick", "potato_tick", "potato_fizzle", "wave_start", "power_boom", "rocket_launch", "trick_spring", "mirror_up", "mirror_back"}
+UNITY_ONLY = {"storm_mark", "chicken_launch", "chicken_dive", "chicken_bat", "potato_stick", "potato_tick", "potato_fizzle", "wave_start", "power_boom", "rocket_launch", "trick_spring", "mirror_up", "mirror_back", "boing", "glass_break", "trap_burn", "trap_stomp", "trap_cannon", "trap_ram", "trap_geyser", "trap_flame", "trap_spikes", "trap_saw"}
 QUIET = {"menu_move": .45, "menu_tally": .45, "menu_press": .8, "menu_back": .8, "menu_slam": .8}  # heard often, so softer than the rest
 
 if __name__ == "__main__":

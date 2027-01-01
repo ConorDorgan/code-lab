@@ -16,12 +16,13 @@ namespace FootRace
 
     /// <summary>
     /// Someone running the course: collisions, ledges, walls, hazards, health and checkpoints, around how they move, which is in Mover.
-    /// It began as a port of editor/runner.js. It has no Unity in it.
+    /// It has no Unity in it.
     /// </summary>
     public sealed class RunnerBody : Racer
     {
         private const double Tick = CourseRun.Tick;
         private const double Radius = 0.3, Height = 1.5;
+        public const float LowHeight = 0.8f;                 // sliding, crouching or on their belly, beams and arms pass over them
         private const double StepUp = 0.3, StepUpInAir = 0.05; // in the air there's no stepping up: a bit too low means the ledge
         private const double EdgeGrace = 0.1;                  // still standing this far past an edge
         private const double PlaytestRespawn = 0.32;           // quicker than the game's 2.5 seconds
@@ -70,7 +71,7 @@ namespace FootRace
         public override bool IsLimp => Motor.IsLimp;
         public override bool IsGliding => Motor.IsGliding && !Gone;
         /// <summary>It goes where the platform goes.</summary>
-        public override Vector3? HookedTo => _hooked == null ? (Vector3?)null : _hookAt + Vector3.UnitX * (float)(_hooked.X - _hookWas);
+        public override Vector3? HookedTo => _hooked == null ? (Vector3?)null : _hookAt + new Vector3((float)(_hooked.X - _hookWas.X), (float)(_hooked.Y - _hookWas.Y), 0);
         public bool HasHook => Motor.Stats.Has(Ability.GrapplingHook);
         /// <summary>Seconds until the grappling hook can be thrown again.</summary>
         public double HookBack { get; private set; }
@@ -114,7 +115,7 @@ namespace FootRace
         private float _limpFor;
         private Block _hooked;
         private Vector3 _hookAt;
-        private double _hookWas; // where that platform was then
+        private (double X, double Y) _hookWas; // where that platform was then
 
         public RunnerBody(CourseRun course, CharacterStats stats, Show show, string id = "you") : base(id, stats)
         {
@@ -151,7 +152,7 @@ namespace FootRace
             var plans = here.Select(b =>
             {
                 var plan = b.Plan;
-                plan.Top.X = (float)b.X; // sliding ones have moved
+                (plan.Top.X, plan.Top.Y) = ((float)b.X, (float)b.Y); // some have moved
                 return plan;
             }).ToList();
             return GrappleRules.FindLedge(Position, new Vector3(way.X, 0, way.Y), plans, _course.Clear) is var (index, at) ? (here[index], at) : ((Block, Vector3)?)null;
@@ -161,7 +162,7 @@ namespace FootRace
         public bool ThrowHook(Flat way)
         {
             if (!(FindHook(way) is var (block, at))) return false;
-            (_hooked, _hookAt, _hookWas) = (block, at, block.X);
+            (_hooked, _hookAt, _hookWas) = (block, at, (block.X, block.Y));
             HookBack = GrappleRules.Cooldown;
             Standing = _held = null;
             Motor.StartGrapple();
@@ -244,7 +245,7 @@ namespace FootRace
             Motor.SpeedFactor = (HurtSlows ? Health.SpeedFactor : 1) * Effects.SpeedFactor * AimSpeed;
             if (Effects.Frozen > 0)
             {
-                X += (Standing ?? _held)?.Moved ?? 0;
+                Ride(Standing ?? _held);
                 if (Standing != null && Standing.IsGone) Standing = null;
                 MeetHazards();
                 return;
@@ -254,11 +255,21 @@ namespace FootRace
             var carrier = Standing ?? _held;
             if (carrier != null)
             {
-                X += carrier.Moved;
+                Ride(carrier);
                 if (carrier.IsGone) Standing = null;
             }
             if (_held != null && _held.IsGone) LetGo();
 
+            if (Standing != null && !Standing.Isnt(TrapKind.Bounce))
+            {
+                // Springy: there's no standing on it.
+                if (Motor.IsLimp) Motor.SetVelocity(new Vector3(Motor.Velocity.X, Standing.Is.A * 0.7f, Motor.Velocity.Z));
+                else Motor.Spring(Standing.Is.A);
+                _show.Sound("boing");
+                _show.Sprang(Standing);
+                Standing = null;
+            }
+            Motor.Traction = Standing != null && !Standing.Isnt(TrapKind.Ice) ? Traps.IceGrip : 1;
             bool grounded = Standing != null;
             var input = new RunnerInput { Move = orders.Move, JumpPressed = orders.Jump, JumpHeld = orders.JumpHeld, DivePressed = orders.Dive, Grounded = grounded };
             Block ledge = null;
@@ -277,7 +288,7 @@ namespace FootRace
                 _limpFor += (float)Tick;
                 if (orders.Jump && grounded && _limpFor > LimpRules.StruggleAfter) Motor.Recover(LimpRules.Struggle);
             }
-            var moved = Motor.Step(input, (float)Tick, new Vector3((float)((Standing?.Moved ?? 0) / Tick), 0, 0));
+            var moved = Motor.Step(input, (float)Tick, new Vector3((float)((Standing?.Moved ?? 0) / Tick), 0, 0) + (Standing?.Carries ?? Vector3.Zero));
             bool airJump = Motor.TakeAirJump();
             if (Motor.State == RunnerState.WallRunning && moved.Y > 0 && Y + moved.Y > _wallTop)
             {
@@ -339,6 +350,18 @@ namespace FootRace
                 _show.Burned(new Vector3((float)X, (float)_course.Lava.Height(Z), (float)Z));
                 GoDown();
             }
+        }
+
+        /// <summary>Wherever it goes they go, and a belt moves them along it. Near its edge that's how people fall off.</summary>
+        private void Ride(Block on)
+        {
+            if (on == null) return;
+            X += on.Moved;
+            Y += on.Rose;
+            if (on != Standing) return;
+            var belt = on.Carries;
+            X += belt.X * Tick;
+            Z += belt.Z * Tick;
         }
 
         /// <summary>Takes health, and pushes the runner if there's a knockback. No health left means back to the checkpoint.</summary>
@@ -529,7 +552,7 @@ namespace FootRace
             foreach (var b in _course.Blocks)
             {
                 if (b.IsGone || !Over(b, EdgeGrace)) continue;
-                if (Motor.Velocity.Y <= 0 && from >= b.Y - Math.Max(snap, 0.05) && Y <= b.Y + snap && (floor == null || b.Y > floor.Y)) floor = b;
+                if (Motor.Velocity.Y <= 0 && from >= b.Y - Math.Max(snap, 0.05) - Math.Abs(b.Rose) && Y <= b.Y + snap && (floor == null || b.Y > floor.Y)) floor = b;
                 if (Motor.Velocity.Y > 0 && from + Height <= b.Bottom && Y + Height > b.Bottom)
                 {
                     Y = b.Bottom - Height;
@@ -610,6 +633,23 @@ namespace FootRace
             }
         }
 
+        /// <summary>How tall they are to what swings and shines past.</summary>
+        private float Tall => Motor.IsSliding || Motor.IsCrouching || Motor.IsLimp || Motor.State == RunnerState.Sliding || Motor.State == RunnerState.Diving ? LowHeight : (float)Height;
+
+        private bool MeetTraps(Block b)
+        {
+            var from = new Vector3((float)(X - b.X), (float)(Y - b.Y), (float)(Z - b.Z));
+            foreach (var t in b.Dangers)
+            {
+                if (!Traps.Touches(t, from, Tall, _course.Time, out var hit)) continue;
+                Hurt(hit.Damage, hit.Knockback);
+                _safe = HammerGap;
+                _show.Sound(t.Kind == TrapKind.Flame || t.Kind == TrapKind.Geyser || t.Kind == TrapKind.Laser ? "trap_burn" : "shove_hit");
+                return true;
+            }
+            return false;
+        }
+
         private void MeetHazards()
         {
             _safe = Math.Max(0, _safe - Tick);
@@ -617,7 +657,9 @@ namespace FootRace
             {
                 if (b.Kind == PlatformKind.Fan && Effects.Frozen <= 0 && Over(b, 0) && Y >= b.Y - 0.1 && Y < b.Y + Hazards.FanHeight * Hazards.FanScale(b.Plan.Length)
                     && Motor.State != RunnerState.Hanging) X += Hazards.FanSpeed * Tick;
-                if (b.Kind != PlatformKind.Hammer || _safe > 0) continue;
+                if (_safe > 0) continue;
+                if (b.Dangers.Count > 0 && MeetTraps(b)) continue;
+                if (b.Kind != PlatformKind.Hammer) continue;
                 var head = Hazards.HammerHead(_course.Time, b.Phase, b.Plan.Width);
                 double x = X - b.X - head.X, y = Y + Height / 2 - b.Y - head.Y, z = Z - b.Z, reach = Hazards.HammerRadius * Hazards.HammerScale(b.Plan.Width) + Radius;
                 if (x * x + y * y + z * z >= reach * reach) continue;

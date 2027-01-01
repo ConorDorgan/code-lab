@@ -6,15 +6,15 @@ using FootRace.Core;
 
 namespace FootRace
 {
-    /// <summary>A platform while the course is being run: where it has slid to, or how far it has crumbled.</summary>
+    /// <summary>A platform while the course is being run: where it has moved to, or how far it has crumbled.</summary>
     public sealed class Block
     {
         public readonly PlacedPlatform Plan;
         public readonly int Phase;
         public readonly bool Finish;
 
-        public double X;           // sliding platforms move
-        public double Moved;       // how far that was this tick
+        public double X, Y;        // some platforms move
+        public double Moved, Rose; // how far that was this tick
         public double Stood;       // seconds since someone first stood on a crumbling one
         public double Gone;        // seconds since it fell, or 0
         public double BoxBack;     // seconds until the pick-up box is back, or 0
@@ -25,10 +25,33 @@ namespace FootRace
             Phase = phase;
             Finish = finish;
             X = plan.Top.X;
+            Y = plan.Top.Y;
+            foreach (var t in plan.Traps ?? Array.Empty<TrapDef>())
+                if (t.IsPlatform) Is = t;
+                else Dangers.Add(t);
+            if (Is == null || !Is.Moves) return;
+            Go(0);
+            Moved = Rose = 0;
+        }
+
+        /// <summary>What kind of special platform it is, or null.</summary>
+        public readonly TrapDef Is;
+        /// <summary>The things on it that hurt.</summary>
+        public readonly List<TrapDef> Dangers = new List<TrapDef>();
+        public bool Isnt(TrapKind kind) => Is == null || Is.Kind != kind;
+        /// <summary>Somewhere that stays put and holds, with nothing on it that hurts.</summary>
+        public bool IsSafe => Kind == PlatformKind.Solid && Is == null && Dangers.Count == 0;
+        /// <summary>How fast a belt carries whoever is on it.</summary>
+        public Vector3 Carries => Is == null ? Vector3.Zero : Traps.Carries(Is);
+
+        internal void Go(double time)
+        {
+            var at = Plan.Top + Traps.Offset(Is, time);
+            (Moved, Rose) = (at.X - X, at.Y - Y);
+            (X, Y) = (at.X, at.Y);
         }
 
         public PlatformKind Kind => Plan.Kind;
-        public double Y => Plan.Top.Y;
         public double Z => Plan.Top.Z;
         public double Width => Plan.Width;
         public double Length => Plan.Length;
@@ -40,6 +63,7 @@ namespace FootRace
         {
             get
             {
+                if (Is != null) return Is.Kind == TrapKind.Glass ? 0.3 : 0.6;
                 switch (Kind)
                 {
                     case PlatformKind.Wall: return Plan.Height;
@@ -51,7 +75,7 @@ namespace FootRace
         }
     }
 
-    /// <summary>The course's clock and moving parts, as in editor/play.js. It has no Unity in it, so it can be checked against recordings.</summary>
+    /// <summary>The course's clock and moving parts, without any Unity in it.</summary>
     public sealed class CourseRun
     {
         public const double Tick = 1.0 / 60;
@@ -60,12 +84,28 @@ namespace FootRace
         public readonly Lava Lava;
         public double Time { get; private set; }
         public event Action<Block> Crumbled;
+        /// <summary>A false pane of glass gave way.</summary>
+        public event Action<Block> Shattered;
+        private readonly ulong _seed;
 
         /// <summary>An arena has level lava of its own.</summary>
         public CourseRun(Course course, Lava lava = null)
         {
             for (int i = 0; i < course.Platforms.Count; i++) Blocks.Add(new Block(course.Platforms[i], i, i == course.Platforms.Count - 1));
             Lava = lava ?? new Lava(Blocks);
+            _seed = course.Seed;
+        }
+
+        /// <summary>Call for everyone in the race. A false pane breaks as soon as anyone is on it, and stays broken.</summary>
+        public void Tread(Vector3 feet)
+        {
+            foreach (var b in Blocks)
+            {
+                if (b.Isnt(TrapKind.Glass) || b.IsGone || feet.Y > b.Y + 0.12 || feet.Y < b.Y - 1.5 || Math.Abs(feet.X - b.X) > b.Width / 2 + 0.1 || Math.Abs(feet.Z - b.Z) > b.Length / 2 + 0.1) continue;
+                if (Traps.Holds(b.Is, _seed)) continue;
+                b.Gone = Tick;
+                Shattered?.Invoke(b);
+            }
         }
 
         /// <summary>standing is what anyone is standing on.</summary>
@@ -79,6 +119,12 @@ namespace FootRace
                     double x = block.Plan.Top.X + Hazards.SlideOffset(Time, block.Phase, block.Plan.Width);
                     block.Moved = x - block.X;
                     block.X = x;
+                }
+                if (block.Is != null)
+                {
+                    if (block.Is.Moves) block.Go(Time);
+                    else if (block.Is.Kind == TrapKind.Blink) block.Gone = Traps.IsThere(block.Is, Time) ? 0 : block.Gone + Tick;
+                    else if (block.IsGone) block.Gone += Tick; // broken glass
                 }
                 if (block.Kind == PlatformKind.Crumbling) Crumble(block, block == standing || others != null && others.Contains(block));
                 block.BoxBack = Math.Max(0, block.BoxBack - Tick);

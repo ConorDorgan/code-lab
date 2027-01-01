@@ -23,12 +23,12 @@ namespace FootRace.Online.Tests
             // whichever order they were picked in, everyone plays them from the easiest up
             party.Host.Setup[MatchSetup.Dials.First(d => d.Id == "speed")] = 150;
             party.Host.Setup[MatchSetup.Dials.First(d => d.Id == "view")] = (float)ViewRule.First;
-            party.Begin("leap_of_faith", "practice", "skyscraper");
+            party.Begin("skyscraper", "practice", "leap_of_faith");
             Assert.All(party.Friends, f => Assert.Equal(ViewRule.First, f.Match.Setup.View)); // everyone looks the host's way
             for (int race = 0; race < 3; race++)
             {
                 Assert.True(party.Until(() => party.Friends.All(f => f.Goes == race + 1 && f.Match.Now == OnlineMatch.Phase.Racing && f.Race.StartsIn <= 0), 30));
-                Assert.All(party.Friends, f => Assert.Equal(new[] { "practice", "skyscraper", "leap_of_faith" }[race], f.Match.Course.Id));
+                Assert.All(party.Friends, f => Assert.Equal(new[] { "practice", "leap_of_faith", "skyscraper" }[race], f.Match.Course.Id));
                 Assert.All(party.Friends, f => Assert.True(f.Race.You.Motor.Stats.MoveSpeed > CharacterStats.From(Array.Empty<UpgradeDef>()).MoveSpeed * 1.4f));
                 foreach (var f in party.Friends) { Finish(f); party.Run(0.4); }
                 Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now != OnlineMatch.Phase.Racing), 5));
@@ -56,6 +56,18 @@ namespace FootRace.Online.Tests
                 foreach (var f in party.Friends) Finish(f);
                 Assert.True(party.Until(() => party.Friends.All(f => f.Match.Now == OnlineMatch.Phase.Over), 6), $"match {n}");
             }
+        }
+
+        [Fact]
+        public void GlassBreaksForEveryone()
+        {
+            var party = new Party(3).Begin("crystal_cavern").Racing();
+            Assert.Single(party.Friends.Select(f => f.Race.Course.Seed).Distinct()); // so the same panes hold
+            var breaker = party.Friends[1].Race;
+            var pane = breaker.Run.Blocks.First(b => !b.Isnt(TrapKind.Glass) && !Traps.Holds(b.Is, breaker.Course.Seed));
+            breaker.You.Place(pane.Plan.Top + System.Numerics.Vector3.UnitY * 0.5f, System.Numerics.Vector3.Zero);
+            party.Run(2);
+            Assert.All(party.Friends, f => Assert.Equal(pane.Phase, Assert.Single(f.Race.Run.Blocks.Where(b => !b.Isnt(TrapKind.Glass) && b.IsGone)).Phase));
         }
 
         [Fact]

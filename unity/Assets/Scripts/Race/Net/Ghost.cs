@@ -6,7 +6,7 @@ namespace FootRace
 {
     /// <summary>
     /// Another person's runner, on this computer. Their own computer runs it and says where it is. Whatever this player does to it is sent to them,
-    /// and they decide, so a shield or a jump they had just made still counts. A port of editor/ghost.js.
+    /// and they decide, so a shield or a jump they had just made still counts.
     /// </summary>
     public sealed class Ghost : Racer
     {

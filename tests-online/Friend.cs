@@ -72,7 +72,7 @@ namespace FootRace.Online.Tests
         {
             Races++;
             Net = new OnlineRace(Room, Match);
-            Race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Match.Course }), Match.Setup.Stats(Match.You.Kit.Has.Concat(Extra)), Show, Match.Seed + Room.Me, Match.Setup.Rules(), Net);
+            Race = new Race(CourseBuilder.Build(Net.Seed, 1, 1, new[] { Match.Course }), Match.Setup.Stats(Match.You.Kit.Has.Concat(Extra)), Show, Match.Seed + Room.Me, Match.Setup.Rules(), Net);
             _ran = 0;
             _finished = false;
             Match.Loaded();

@@ -45,7 +45,7 @@ namespace FootRace.Tests
         public void Down_the_sights_a_shot_leaves_from_the_eyes(string id)
         {
             var show = new Lines();
-            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Practice }), CharacterStats.From(Array.Empty<UpgradeDef>()), show, 1, new RaceRules { Dogs = false });
+            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Maps.Practice }), CharacterStats.From(Array.Empty<UpgradeDef>()), show, 1, new RaceRules { Dogs = false });
             for (int i = 0; i < 30; i++) race.Step(default);
             race.Aim.FirstPerson = true;
             race.Aim.Follow(race.You.Position, 1 / 60f, true);

@@ -43,7 +43,7 @@ namespace FootRace.Core
     /// <summary>
     /// The random events of one race. The host ticks it from when the race starts and sends out the marks and hits.
     /// What happens and when depends only on the seed and the race number. Where things land also depends on where
-    /// the runners are. editor/rules-storm.js matches this exactly, so everything here is doubles, and only uses
+    /// the runners are. It comes out the same on every computer, so everything here is doubles, and only uses
     /// + - * / and square roots.
     ///
     /// Every map can still be finished: each event is over in seconds and there's always a rest before the next, so

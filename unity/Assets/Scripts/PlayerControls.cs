@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace FootRace
 {
     /// <summary>
-    /// The player's mouse and keyboard, with the same keys and mouse speed as the browser version (editor/app.js and editor/mouse.js).
+    /// The player's mouse and keyboard.
     /// The game waits while the mouse is free: Esc frees it, and Game takes it back from a menu button.
     /// </summary>
     [DefaultExecutionOrder(-10)]

@@ -262,7 +262,7 @@ public class GoblinTests
     [Fact]
     public void GoblinMatchesTheRecording()
     {
-        var path = Repo.At("editor", "goblin-recording.txt");
+        var path = Repo.At("tests", "recordings", "goblin-recording.txt");
         var lines = Record();
         if (Environment.GetEnvironmentVariable("UPDATE_RECORDING") == "1") File.WriteAllLines(path, lines);
         Assert.Equal(File.ReadAllLines(path), lines);

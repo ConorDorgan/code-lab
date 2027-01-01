@@ -288,11 +288,10 @@ public class EventsTests
         Assert.True(Math.Sqrt(64 - RaceEvents.GustAir * RaceEvents.GustAir) / 8 > SectionValidator.SafetyMargin);
     }
 
-    // editor/rules-storm.js is checked against the same file by editor/test.mjs.
     [Fact]
     public void EventsMatchTheRecording()
     {
-        var path = Repo.At("editor", "events-recording.txt");
+        var path = Repo.At("tests", "recordings", "events-recording.txt");
         var lines = Record();
         if (Environment.GetEnvironmentVariable("UPDATE_RECORDING") == "1") File.WriteAllLines(path, lines);
         Assert.Equal(File.ReadAllLines(path), lines);

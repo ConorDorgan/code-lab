@@ -369,7 +369,7 @@ namespace FootRace
 
         private bool StepStrike(Strike s)
         {
-            if (s.On != null) s.At.X += (float)s.On.Moved;
+            if (s.On != null) s.At += new Vector3((float)s.On.Moved, (float)s.On.Rose, 0);
             if (Now < s.Lands) return false;
             _race.SoundAt(s.IsBolt ? "lightning_strike" : "meteor_hit", s.At, 80);
             Show.Struck(s);
@@ -554,7 +554,7 @@ namespace FootRace
             if (Front is Racer first && first.Position.Z > from + RideLeast) to = Math.Min(to, first.Position.Z - RideBehind);
             Block land = null;
             foreach (var b in _race.Run.Blocks)
-                if (!b.Finish && !b.IsGone && b.Kind == PlatformKind.Solid && b.Z > from + RideLeast && b.Z <= to && (land == null || b.Z > land.Z || b.Z == land.Z && b.Y > land.Y)) land = b;
+                if (!b.Finish && !b.IsGone && b.IsSafe && b.Z > from + RideLeast && b.Z <= to && (land == null || b.Z > land.Z || b.Z == land.Z && b.Y > land.Y)) land = b;
             if (land == null)
             {
                 Show.Note("Not enough room", "There’s nowhere ahead to land that’s behind the leader.");

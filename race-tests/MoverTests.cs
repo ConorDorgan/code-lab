@@ -325,7 +325,7 @@ namespace FootRace.Tests
 
         private static Race New(string course = "practice")
         {
-            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Find(course) }), Usual, new Show(), 3);
+            var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Maps.Find(course) }), Usual, new Show(), 3);
             Go(race, 130); // past the start's immunity
             return race;
         }

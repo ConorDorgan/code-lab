@@ -52,7 +52,7 @@ namespace FootRace.Core
         public double Held;         // seconds they've had it
     }
 
-    /// <summary>What computer rivals choose. The running itself is in editor/rivals.js for now. Run this on the host only.</summary>
+    /// <summary>What computer rivals choose. Run this on the host only.</summary>
     public static class RivalRules
     {
         /// <summary>Seconds without getting any further before a rival is put on the next checkpoint.</summary>

@@ -80,18 +80,21 @@ namespace FootRace.Editor
             foreach (Transform old in game.View.transform) old.gameObject.SetActive(false); // Destroy waits until the end of the frame
             game.Load(index);
             var blocks = game.Race.Run.Blocks;
-            // From behind and above a third of the way along, looking ahead, where a course is usually busiest.
-            float from = (float)blocks[0].Z, to = (float)blocks[blocks.Count - 1].Z;
-            Vector3 On(float share)
+            // From just behind and above the 45 metres with the most going on.
+            const float span = 45;
+            Block first = blocks[0];
+            int most = -1;
+            foreach (var b in blocks)
             {
-                Block near = blocks[0];
-                foreach (var b in blocks)
-                    if (Mathf.Abs((float)b.Z - Mathf.Lerp(from, to, share)) < Mathf.Abs((float)near.Z - Mathf.Lerp(from, to, share))) near = b;
-                return new Vector3((float)near.X, (float)near.Y, (float)near.Z);
+                int busy = 0;
+                foreach (var o in blocks) if (o.Z >= b.Z && o.Z < b.Z + span) busy += Mathf.Min(4, o.Dangers.Count) + (o.Is != null ? 1 : 0);
+                if (busy > most) (most, first) = (busy, b);
             }
-            Vector3 start = On(0.3f), end = On(0.55f);
-            var eye = start + new Vector3(17, 15, -24);
-            Take(game.Camera, eye, Quaternion.LookRotation(Vector3.Lerp(start, end, 0.45f) - eye), 42, $"{Folder}/{game.Courses[index].Id}.png");
+            Vector3 start = CourseView.ToUnity(first.Plan.Top) - Vector3.forward * (first.Plan.Length / 2);
+            var eye = start + new Vector3(8, 8.5f, -9);
+            for (int i = 0; i < 90; i++) game.Race.Step(default); // so there are balls in the air
+            game.View.Draw(1, 0.02f, eye);
+            Take(game.Camera, eye, Quaternion.LookRotation(start + new Vector3(0, 0, 14) - eye), 50, $"{Folder}/{game.Courses[index].Id}.png");
         }
 
         private static void Take(Camera camera, Vector3 eye, Quaternion way, float wide, string file)

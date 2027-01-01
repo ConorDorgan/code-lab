@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace FootRace
 {
-    /// <summary>Draws a course and its moving parts. Everything is where editor/view.js puts it, but three.js has +x on the other side.</summary>
+    /// <summary>Draws a course and its moving parts.</summary>
     public sealed class CourseView : MonoBehaviour
     {
         private const float ArchScale = CourseBuilder.CheckpointWidth / 10; // the arch model is made for a 10 m platform
@@ -17,6 +17,8 @@ namespace FootRace
         private const float FallTime = 1.2f, Fall = 12, LastSlab = 0.15f; // seconds, half of gravity, and how long some slabs hang on
         private const int SlabsEachFrame = 3; // made while it shakes, so there's no stutter when it falls
         private const float TooFar = 420;     // the camera sees 400 metres
+        private const float TrapsMove = 220;  // further off, nobody can tell
+        private const float Squash = 0.45f;   // seconds a toadstool wobbles
 
         public ModelLibrary Library;
 
@@ -29,6 +31,9 @@ namespace FootRace
             public int Made;
             public bool Falling;
             public bool Outlined;
+            public readonly List<TrapView> Traps = new List<TrapView>();
+            public Transform[] Arrows; // along a belt
+            public float Sprung = 9;   // seconds since someone bounced on it
         }
 
         private readonly List<Piece> _moving = new List<Piece>();
@@ -51,7 +56,7 @@ namespace FootRace
             foreach (var block in run.Blocks)
             {
                 Add(block);
-                if (block.Kind != PlatformKind.Wall && block.Kind != PlatformKind.Sliding && block.Kind != PlatformKind.Crumbling) bottoms[block] = Bottom(_root.GetChild(_root.childCount - 1).GetChild(0));
+                if ((block.Is == null || !block.Isnt(TrapKind.Belt) || !block.Isnt(TrapKind.Ice) || !block.Isnt(TrapKind.Bounce)) && block.Kind != PlatformKind.Wall && block.Kind != PlatformKind.Sliding && block.Kind != PlatformKind.Crumbling) bottoms[block] = Bottom(_root.GetChild(_root.childCount - 1).GetChild(0));
             }
             var cave = new GameObject("Cave").AddComponent<Cave>();
             cave.transform.SetParent(_root, false);
@@ -69,7 +74,7 @@ namespace FootRace
             var body = new GameObject(plan.Kind.ToString()).transform;
             body.SetParent(_root, false);
             body.localPosition = ToUnity(plan.Top);
-            var piece = new Piece { Block = block, Body = body, Whole = Library.Put(ModelName(plan), body, Vector3.zero) };
+            var piece = new Piece { Block = block, Body = body, Whole = Library.Put(ModelName(block), body, Vector3.zero) };
             switch (plan.Kind)
             {
                 case PlatformKind.Hammer:
@@ -92,7 +97,59 @@ namespace FootRace
             }
             if (plan.IsCheckpoint) Library.Put("checkpoint_flag", body, Vector3.left * (plan.Width / 2 - 1), 0, 2);
             if (plan.HasItem) piece.Box = Library.Put("item_box", body, Vector3.up * BoxUp);
-            if (piece.Box || piece.Hammer || piece.Blades || plan.Kind == PlatformKind.Sliding || plan.Kind == PlatformKind.Crumbling) _moving.Add(piece);
+            foreach (var t in block.Dangers) piece.Traps.Add(new TrapView(t, Library, body, t == block.Dangers[0]));
+            if (!block.Isnt(TrapKind.Belt)) Arrows(piece);
+            if (block.Is != null && block.Is.Moves || !block.Isnt(TrapKind.Blink)) Path(block);
+            if (piece.Traps.Count > 0 || block.Is != null || piece.Box || piece.Hammer || piece.Blades || plan.Kind == PlatformKind.Sliding || plan.Kind == PlatformKind.Crumbling) _moving.Add(piece);
+        }
+
+        private const float ArrowGap = 2.6f;
+
+        /// <summary>Chevrons that ride along a belt the way it goes, as fast as it goes.</summary>
+        private void Arrows(Piece piece)
+        {
+            var t = piece.Block.Is;
+            bool across = Mathf.Abs(t.A) > Mathf.Abs(t.B);
+            float wide = piece.Block.Plan.Width, longer = piece.Block.Plan.Length;
+            int along = Mathf.Max(1, Mathf.FloorToInt((across ? wide : longer) / ArrowGap)), rows = Mathf.Max(1, Mathf.FloorToInt((across ? longer : wide) / 4));
+            piece.Arrows = new Transform[along * rows];
+            for (int i = 0; i < piece.Arrows.Length; i++) piece.Arrows[i] = Library.Put("belt_arrow", piece.Body, Vector3.zero, Mathf.Atan2(t.A, t.B) * Mathf.Rad2Deg);
+        }
+
+        private static void Ride(Piece piece, double now)
+        {
+            var t = piece.Block.Is;
+            bool across = Mathf.Abs(t.A) > Mathf.Abs(t.B);
+            float span = (across ? piece.Block.Plan.Width : piece.Block.Plan.Length) - 0.9f, side = across ? piece.Block.Plan.Length : piece.Block.Plan.Width, speed = across ? t.A : t.B;
+            int rows = Mathf.Max(1, Mathf.FloorToInt(side / 4)), along = piece.Arrows.Length / rows;
+            for (int i = 0; i < piece.Arrows.Length; i++)
+            {
+                float at = (float)(((i / rows / (double)along * span + now * speed) % span + span) % span), off = ((i % rows + 0.5f) / rows - 0.5f) * side;
+                piece.Arrows[i].localPosition = across ? new Vector3(at - span / 2, 0, off) : new Vector3(off, 0, at - span / 2);
+                piece.Arrows[i].localScale = Vector3.one * Mathf.Clamp01(Mathf.Min(at, span - at) / 0.5f); // they come up from under one end and go down at the other
+            }
+        }
+
+        /// <summary>A faint line where a moving platform goes, or round where one comes and goes, so it can be read from afar.</summary>
+        private void Path(Block block)
+        {
+            var t = block.Is;
+            bool round = t.Kind == TrapKind.Wheel, blink = t.Kind == TrapKind.Blink;
+            if (round && t.B != 0) return; // they share one
+            var points = new List<Vector3>();
+            float w = block.Plan.Width / 2, l = block.Plan.Length / 2;
+            if (blink) points.AddRange(new[] { new Vector3(-w, 0, -l), new Vector3(-w, 0, l), new Vector3(w, 0, l), new Vector3(w, 0, -l) });
+            else if (round) for (int i = 0; i < 40; i++) points.Add(new Vector3(Mathf.Cos(i * Mathf.PI / 20), Mathf.Sin(i * Mathf.PI / 20)) * t.A);
+            else points.AddRange(new[] { new Vector3(w + 0.3f, -t.A / 2, 0), new Vector3(w + 0.3f, t.A / 2, 0), new Vector3(-w - 0.3f, t.A / 2, 0), new Vector3(-w - 0.3f, -t.A / 2, 0) });
+            var line = Library.Line(ModelLibrary.Colour(blink ? "#8ff0ff" : "#ffd98a", 0.4f), 0.07f, _root, points.Count, true);
+            line.transform.localPosition = ToUnity(block.Plan.Top) + Vector3.down * 0.15f;
+            line.SetPositions(points.ToArray());
+        }
+
+        /// <summary>Someone was sprung off this one.</summary>
+        public void Sprang(Block from)
+        {
+            foreach (var piece in _moving) if (piece.Block == from) piece.Sprung = 0;
         }
 
         private static float Bottom(Transform model)
@@ -102,9 +159,11 @@ namespace FootRace
             return low;
         }
 
-        private static string ModelName(PlacedPlatform p)
+        private static string ModelName(Block block)
         {
+            var p = block.Plan;
             string size = FormattableString.Invariant($"{p.Width}x{p.Length}");
+            if (block.Is != null) return block.Is.Kind.ToString().ToLowerInvariant() + "_" + size;
             switch (p.Kind)
             {
                 case PlatformKind.Wall: return $"wall_{size}x{p.Height.ToString(CultureInfo.InvariantCulture)}";
@@ -115,7 +174,7 @@ namespace FootRace
             }
         }
 
-        /// <summary>Kennels down both sides, with their doors facing in. Like the browser's, they don't block runners.</summary>
+        /// <summary>Kennels down both sides, with their doors facing in. They don't block runners.</summary>
         private void Kennels(Transform body, float width, float length)
         {
             if (width < 12 || length < 10) return;
@@ -146,6 +205,11 @@ namespace FootRace
                     bool near = Vector3.Distance(piece.Box.position, camera) < BoxOutlined;
                     if (near != piece.Outlined) Outlines.Set(piece.Box, (piece.Outlined = near) ? Outlines.Pickup : null);
                 }
+                if (Mathf.Abs(b.Plan.Top.Z - camera.z) < TrapsMove)
+                {
+                    foreach (var t in piece.Traps) t.Draw(now, dt);
+                    if (b.Is != null) Special(piece, now, part, dt);
+                }
                 switch (b.Kind)
                 {
                     case PlatformKind.Sliding:
@@ -170,11 +234,45 @@ namespace FootRace
             _startArch.gameObject.SetActive(Mathf.Abs(camera.z - _startArch.position.z) > HideArch);
         }
 
+        private void Special(Piece piece, double now, float part, float dt)
+        {
+            var b = piece.Block;
+            switch (b.Is.Kind)
+            {
+                case TrapKind.Lift: case TrapKind.Wheel:
+                    piece.Body.localPosition = ToUnity(b.Plan.Top + Traps.Offset(b.Is, now));
+                    break;
+                case TrapKind.Blink:
+                    bool there = Traps.IsThere(b.Is, now);
+                    float came = Traps.Phase(b.Is, now) * b.Is.Period, going = there ? Traps.Warns(b.Is, now) : 0;
+                    if (piece.Whole.gameObject.activeSelf != there) piece.Whole.gameObject.SetActive(there);
+                    // It pops in, and quivers and sinks a little before it goes.
+                    float size = Mathf.Lerp(0.6f, 1, came / 0.12f) * (1 - 0.1f * going);
+                    piece.Whole.localScale = new Vector3(size, 1, size);
+                    piece.Whole.localPosition = new Vector3(0, going > 0 ? Mathf.Sin((float)(now % 100) * 80) * 0.05f * going : 0, 0);
+                    break;
+                case TrapKind.Glass:
+                    piece.Whole.gameObject.SetActive(!b.IsGone);
+                    if (b.IsGone) MakeSlabs(piece, true);
+                    if (b.IsGone || piece.Falling) Crumble(piece, (float)(b.Gone - CourseRun.Tick * (1 - part)));
+                    break;
+                case TrapKind.Belt:
+                    Ride(piece, now);
+                    break;
+                case TrapKind.Bounce:
+                    if (piece.Sprung > Squash) break;
+                    piece.Sprung += dt;
+                    float press = piece.Sprung > Squash ? 0 : Mathf.Cos(piece.Sprung * 28) * Mathf.Exp(-7 * piece.Sprung) * 0.45f;
+                    piece.Whole.localScale = new Vector3(1 + press * 0.3f, 1 - press, 1 + press * 0.3f);
+                    break;
+            }
+        }
+
         private void MakeSlabs(Piece piece, bool all)
         {
             if (piece.Slabs == null)
             {
-                piece.Shapes = Library.Pieces(ModelName(piece.Block.Plan));
+                piece.Shapes = Library.Pieces(ModelName(piece.Block));
                 piece.Slabs = new Transform[piece.Shapes.Length];
             }
             for (int n = 0; piece.Made < piece.Slabs.Length && (all || n < SlabsEachFrame); n++, piece.Made++)

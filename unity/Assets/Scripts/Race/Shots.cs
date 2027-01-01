@@ -18,7 +18,7 @@ namespace FootRace
         internal bool Harmless; // someone else's: their computer says if it hit
     }
 
-    /// <summary>Everything in the air, whoever fired it. A port of editor/weapons.js, with the rules from WeaponRules.</summary>
+    /// <summary>Everything in the air, whoever fired it. The rules are from WeaponRules.</summary>
     public sealed class Shots
     {
         private const float Tick = (float)CourseRun.Tick;
@@ -129,6 +129,7 @@ namespace FootRace
             if (f.Stuck != null)
             {
                 f.At.X += (float)f.Stuck.Moved;
+                f.At.Y += (float)f.Stuck.Rose;
                 f.Over = f.Stuck.IsGone || Now > f.Until;
                 return;
             }

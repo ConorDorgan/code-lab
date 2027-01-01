@@ -18,6 +18,7 @@ namespace FootRace.Core
         public float Width, Length;
         public float Height; // walls only
         public bool HasItem;
+        public List<TrapDef> Traps = new List<TrapDef>();
     }
 
     /// <summary>Scenery with no collision. Model is a file name in art/models/scenery.</summary>
@@ -55,6 +56,7 @@ namespace FootRace.Core
         public bool IsCheckpoint; // respawn here once touched, if it's further along than the last one
         public string SectionId;
         public bool Cave; // looks only
+        public IReadOnlyList<TrapDef> Traps; // or null
     }
 
     public sealed class Course
@@ -89,16 +91,29 @@ namespace FootRace.Core
             public int Piece;
             public bool IsWall, RunsAlongZ;
             public int Side; // +1 or -1, the way the face points
+            public double Up = Base.JumpVelocity; // how fast they leave it
+            public Spot From;
 
             public double AlongMin(bool z) => z ? Z0 : X0;
             public double AlongMax(bool z) => z ? Z1 : X1;
         }
 
-        private static Spot Floor(Piece p, int index) => new Spot
+        /// <summary>A platform to land on, or to leave. Ones that move are got onto at their lowest and off at their highest, and springy ones throw runners up.</summary>
+        private static Spot Floor(Piece p, int index, bool leaving = false)
         {
-            Piece = index, Y = p.Top.Y,
-            X0 = p.Top.X - p.Width / 2, X1 = p.Top.X + p.Width / 2, Z0 = p.Top.Z - p.Length / 2, Z1 = p.Top.Z + p.Length / 2
-        };
+            double aside = 0, up = 0, spring = Base.JumpVelocity;
+            foreach (var t in p.Traps)
+            {
+                if (t.Kind == TrapKind.Lift) up = t.A / 2;
+                if (t.Kind == TrapKind.Wheel) aside = up = t.A;
+                if (t.Kind == TrapKind.Bounce && leaving) spring = t.A;
+            }
+            return new Spot
+            {
+                Piece = index, Y = p.Top.Y + (leaving ? up : -up), Up = spring,
+                X0 = p.Top.X - p.Width / 2 - aside, X1 = p.Top.X + p.Width / 2 + aside, Z0 = p.Top.Z - p.Length / 2, Z1 = p.Top.Z + p.Length / 2
+            };
+        }
 
         private static double Gap(double a0, double a1, double b0, double b1) => Math.Max(0, Math.Max(b0 - a1, a0 - b1));
 
@@ -118,6 +133,11 @@ namespace FootRace.Core
             {
                 double distance = Math.Sqrt(gapX * gapX + gapZ * gapZ);
                 if (distance < 0.01 && rise <= StepUpHeight) return true;
+                if (from.Up > Base.JumpVelocity)
+                {
+                    double inside = from.Up * from.Up - 2 * CharacterStats.Gravity * rise / SafetyMargin;
+                    return inside >= 0 && distance <= Base.MoveSpeed * (from.Up + Math.Sqrt(inside)) / CharacterStats.Gravity * SafetyMargin + Tiny;
+                }
                 if (rise > Base.JumpHeight * SafetyMargin + Tiny) return false;
                 return distance <= JumpMath.MaxGap(Base, (float)rise) * SafetyMargin + Tiny;
             }
@@ -174,8 +194,31 @@ namespace FootRace.Core
         }
 
         /// <summary>Indexes of the pieces that can be reached from the start. Includes Pieces.Count if the exit can.</summary>
-        public static HashSet<int> Reachable(SectionDef section)
+        public static HashSet<int> Reachable(SectionDef section) => Search(section, out _);
+
+        /// <summary>One stop on the way through: a platform, or a stretch of a wall to run along.</summary>
+        public struct Stop
         {
+            public int Piece;
+            public bool IsWall;
+            public int Side;
+            public double X0, X1, Z0, Z1, Y;
+        }
+
+        /// <summary>The way with the fewest jumps, from the first piece to the exit. Empty if there's none.</summary>
+        public static List<Stop> Route(SectionDef section)
+        {
+            Search(section, out var end);
+            var way = new List<Stop>();
+            for (; end != null && end.Piece >= 0; end = end.From)
+                way.Add(new Stop { Piece = end.Piece, IsWall = end.IsWall, Side = end.Side, X0 = end.X0, X1 = end.X1, Z0 = end.Z0, Z1 = end.Z1, Y = end.Y });
+            way.Reverse();
+            return way;
+        }
+
+        private static HashSet<int> Search(SectionDef section, out Spot end)
+        {
+            end = null;
             var pieces = section.Pieces.Concat(new[] { CourseBuilder.CheckpointAt(section.Exit) }).ToList();
             var reached = new HashSet<int>();
             var walls = new List<Spot>();
@@ -191,6 +234,9 @@ namespace FootRace.Core
                         var floor = Floor(pieces[i], i);
                         if (reached.Contains(i) || !CanLand(from, floor)) continue;
                         reached.Add(i);
+                        floor = Floor(pieces[i], i, true);
+                        floor.From = from;
+                        if (i == section.Pieces.Count) end = floor;
                         queue.Enqueue(floor);
                         continue;
                     }
@@ -201,6 +247,7 @@ namespace FootRace.Core
                         if (spot == null || walls.Any(w => w.Piece == i && w.Side == side && w.Y >= spot.Y - 0.25
                             && w.X0 <= spot.X0 + 0.5 && w.X1 >= spot.X1 - 0.5 && w.Z0 <= spot.Z0 + 0.5 && w.Z1 >= spot.Z1 - 0.5)) continue;
                         reached.Add(i);
+                        spot.From = from;
                         walls.Add(spot);
                         queue.Enqueue(spot);
                     }
@@ -269,9 +316,10 @@ namespace FootRace.Core
                         Height = p.Height,
                         Kind = p.Kind,
                         HasItem = p.HasItem,
-                        IsCheckpoint = p.Kind == PlatformKind.Solid && p.Width * p.Length >= IslandArea,
+                        IsCheckpoint = p.Kind == PlatformKind.Solid && p.Width * p.Length >= IslandArea && p.Traps.Count == 0, // nobody should come back under a stomper
                         SectionId = section.Id,
-                        Cave = section.Cave
+                        Cave = section.Cave,
+                        Traps = p.Traps
                     });
                 foreach (var d in section.Decor)
                     course.Decor.Add(new Decor { Model = d.Model, Position = origin + d.Position, Turn = d.Turn, Scale = d.Scale });

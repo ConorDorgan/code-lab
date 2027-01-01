@@ -5,7 +5,7 @@ using FootRace.Core;
 
 namespace FootRace
 {
-    /// <summary>Every pack of dogs on the course, as in editor/dogs.js.</summary>
+    /// <summary>Every pack of dogs on the course.</summary>
     public sealed class DogYard
     {
         private const double BarkGap = 0.5, BarkRange = 40;

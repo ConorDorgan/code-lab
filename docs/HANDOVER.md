@@ -1,21 +1,19 @@
-# Handover: moving to Unity
+# Handover
 
-For the Claude session that carries on from the browser version. Read this, then `DESIGN.md` and `UNITY_SETUP.md`.
+For the Claude session that carries on. Read this, then `DESIGN.md` and `UNITY_SETUP.md`.
 
 ## Where things are
 
-- Work is on branch `claude/blissful-galileo-lkqy53`. `master` is an old, unrelated project. `gh-pages` is the live website.
-- The browser version is finished and playable at https://conordorgan.github.io/code-lab/, on PCs and phones, with online play by join code.
-  It is the reference for how everything should look, feel and behave: when unsure, copy what `editor/` does.
+- Work is on branch `unity`. `master` is an old, unrelated project.
+- There was a browser version first. The owner had it removed on 31 December 2026 ("that is dead now, don't be restricted by what is possible with that"), so nothing has to match it. It's in the git history before that.
 - The rules in `core/Runtime` are plain C# and tested with `dotnet test tests`. Use them as they are; don't rewrite them in Unity scripts.
 - The Unity project is in `unity/` (Unity 6000.7.1f1, URP), on branch `unity`. `core` compiles there without errors.
 - `Assets/Scenes/Courses.unity` plays all 16 courses from `sections.txt`, picked in Match Setup, with checkpoints, falling, health, hammers, fans,
-  sliding and crumbling platforms, wall running, dogs, pick-ups, weapons, sounds and a finish. A map changed or added in the editor shows up by itself, as long as every
+  sliding and crumbling platforms, wall running, dogs, pick-ups, weapons, sounds and a finish. A map changed in `tools/maps.py` shows up by itself, as long as every
   platform size has a model. Rebuild the scene with **Rigger Run > Rebuild Courses Scene** (`Assets/Scripts/Editor/CoursesScene.cs`,
   `HudBuilder.cs` and `MenuBuilder.cs`) rather than editing it by hand. Do that after adding models too, since it fills in `Assets/Settings/ModelLibrary.asset`.
-- Everything in `Assets/Scripts/Race` is a port of the browser's game without any Unity in it: `RunnerBody` (`editor/runner.js`), `CourseRun` and
-  `Race` (`play.js`), `DogYard` (`dogs.js`), `Pickups`, `Shots` (`weapons.js`), `Aim` and `Dummy` (`opponents.js`). They use the
-  browser's own box collisions, not a CharacterController. How runners move is new, though: see Movement below. The scripts
+- Everything in `Assets/Scripts/Race` is the game without any Unity in it: `RunnerBody` (a runner), `CourseRun` (the course's clock and moving platforms),
+  `Race`, `DogYard`, `Pickups`, `Shots`, `Aim` and `Dummy`. They use box collisions of their own, not a CharacterController. How runners move is in Movement below. The scripts
   outside that folder only draw and play sounds: `Race` tells them what happened through `Show`. Keep it that way: a host can then run the same code.
 - The owner wants game setup and menus to work like Super Battle Golf's. Host game opens **Match Setup**: a Courses tab (drag between two lists,
   or a random pick) and a Rules tab (sliders, and pick-up chances for the lead and far behind). `Race/MatchSetup.cs` holds the choices and `MatchRun` plays
@@ -28,11 +26,11 @@ For the Claude session that carries on from the browser version. Read this, then
 - **Maps are meant to be hard, late upgrades or not** (the owner's wish): a decent runner should be knocked off several times in each. `tools/maps.py` draws them all. Eleven are cave maps
   (`theme cave`: `rock_` and `den_` platforms, crystals, mushrooms and so on), and five older ones are on grass. What's hard whatever you can do is hammers close together, landing from a
   wall run on something that moves or falls, and small crumbling steps. Long gaps, fans and dogs soon stop mattering. Each still has to be finishable with no upgrades.
-- **Every map has a hidden `rating`**, how often runners are knocked off it, measured by `tools/playtest/rate.mjs` and kept in `RATING` in `maps.py`. Matches always play the chosen maps from the
+- **Every map has a hidden `rating`**, how often runners are knocked off it, measured by `race-tests/rate.sh` and kept in `RATING` in `maps.py`. Matches always play the chosen maps from the
   lowest up (`MatchSetup.InOrder`), alone and online. It's never shown, so the setup screen lists maps by name and has no stars. Measure again after changing a map.
 - **Big pick-ups** aren't in `core`. `Race/Powers/Loot.cs` lists every pick-up (the core ones with new chances, and eight more) and picks what a box gives by metres behind: use `Loot.All`, not `ItemCatalog.All`. `Race/Powers/Powers.cs` is the rules and all their numbers,
   `PowersView.cs` draws them, and `Hud` shows `Powers.Danger` and the gap. Tests: `PowerTests` in `race-tests` and `tests-online`. Online, the victim's computer aims the strikes and decides what hits; see `ONLINE_UNITY.md`.
-- **Pick-up boxes go where runners land anyway**: a small step in the middle of the way, not up on a hill. `tools/playtest/boxes.mjs` says how many a runner meets without trying. Zigzags get
+- **Pick-up boxes go where runners land anyway**: a small step in the middle of the way, not up on a hill. Zigzags get
   cut short, so a box on one is missed. `Race.BoxReach` is 1.6 m.
 - `MatchSetup.MapsNow`: raise it when the maps change so much that saved setups should start from the usual ones again. The rules stay.
 - The friends screens only know `ILobby` (`Race/Lobby.cs`). With `Menus.Lobby` not set, Play online is greyed out. **Rigger Run > Pretend to Be Online**
@@ -47,10 +45,21 @@ For the Claude session that carries on from the browser version. Read this, then
   `Motion/Dangle.cs` swings hair, braids, capes, tails and belts last of all.
 - The clips are made in `art/scripts/motion.py` from where the feet are, so they don't slide. If a gait's speed or time changes there, change `BodyMotion.Ahead` or
   `Behind` too; rebuilding the scene checks the times. The owner hated an early run (short, scuttling steps), so keep the strides long: 0.53 s for both steps at 8 m/s.
-  The browser version still has the older clips, in `runner.py`.
 - Crumbling platforms fall in the slabs they're modelled with: `Editor/Slabs.cs` takes the models apart when the scene is rebuilt, and `CourseView.Crumble`
   drops the pieces. The Unity Mesh Fracture package was tried for this and left out, because it gives every piece one colour and cuts at random.
 - One thing was added to `core` for this: `RunnerMotor.Facing` can now be set, because aiming and shoving turn the runner.
+
+## Obstacles and changing a map
+
+- **Obstacles** are in `core/Runtime/Traps.cs`: where each one is and whom it touches, only from the race's time, so online everyone sees the same and nothing is sent. Seven kinds change the platform
+  (`Lift`, `Wheel`, `Blink`, `Glass`, `Belt`, `Ice`, `Bounce`) and ten hurt (`Sweeper`, `Stomper`, `Saw`, `Spikes`, `Flame`, `Cannon`, `Boulder`, `Geyser`, `Ram`, `Laser`). `RunnerBody` rides, slips on and is hit
+  by them, `CourseView` draws the platforms and `TrapView` the rest, `Race.TrapSounds` plays them, and `art/scripts/traps.py` makes the models. Anything that strikes shows it for `Traps.Warning` first: keep that true of new ones.
+- In `sections.txt` a `trap` line belongs to the `piece` above it. `tools/maps.py` has a function for each stretch (`spinner`, `stompers`, `saws`...), each with `hard` from 0 to 1. Low arms and beams
+  (0.4 m) are jumped and high ones (1.25 m) slid under.
+- **Every course has a brutal stretch** past halfway, which the owner asked for: a player who's far ahead should be stuck on it for a while. It starts from a checkpoint and aims for 5 to 20 falls by a decent runner. A piece with a
+  trap on it is never a checkpoint.
+- To change or add a map: edit `tools/maps.py`, run it, run `dotnet test tests` (it says which models are missing: `props.py platforms`, then copy them to `unity/Assets/models`), run
+  `race-tests/rate.sh 1 Perfect` (it must finish, with hardly a fall) and `race-tests/rate.sh 6 Decent` (falls for an ordinary player), put those in `RATING`, run `maps.py` again, take the course pictures, rebuild the scene.
 
 ## Connecting Claude Code to Unity
 
@@ -75,15 +84,14 @@ For the Claude session that carries on from the browser version. Read this, then
 
 ## Next goal
 
-Steps 1 and 2 of the build order in `UNITY_SETUP.md` are built, and so are step 5's hazards and pick-ups and step 6's sounds. Get the owner's verdict on the camera (7 m back, the
-browser's is 10) and how the courses and weapons feel.
+Steps 1 and 2 of the build order in `UNITY_SETUP.md` are built, and so are step 5's hazards and pick-ups and step 6's sounds. Get the owner's verdict on the camera and how the courses and weapons feel.
 
 The arena, a second mode of party shooters, is built for playing alone and online: read [ARENA.md](ARENA.md). Power-Up Showdown, with its vote and power cards, has a section of its own there. It has nine maps, three of them bigger ones for 5 to 8: see [ARENA_MAPS.md](ARENA_MAPS.md).
 
 Step 3, racing friends online, is built: read [ONLINE_UNITY.md](ONLINE_UNITY.md). It has been tested with 8 players in one editor over the relay, but **not yet between two real
 computers**, which is the next thing to try. The owner also has to link a PurrNet project before sharing a build, and may want to say who decides hits.
 
-Left out so far: rivals, the goblin and storms. The runners in blue at each checkpoint are dummies to practise on, as in the browser.
+Left out so far: rivals, the goblin and storms. The runners in blue at each checkpoint are dummies to practise on.
 
 ## Upgrades
 
@@ -117,7 +125,7 @@ Players dress their runner from the title or a room: outfit, two colours, face, 
 
 ## Movement and tumbling
 
-Unity runners no longer move like the browser's. The owner asked for it to be redone, without changing `core`.
+The owner asked for movement to be redone without changing `core`, so core's `RunnerMotor` isn't what moves runners.
 
 - `Race/Mover.cs` replaces core's `RunnerMotor`, with the same jump, dive, ledge and wall reach or a little more, since core's checker decides which gaps
   are allowed. It has speeding up, braking and skids, smooth turns, coyote time, early jump presses, short and long jumps, momentum from sliding
@@ -131,8 +139,7 @@ Unity runners no longer move like the browser's. The owner asked for it to be re
   Someone limp is still only a position, a velocity and `IsLimp`, so that's all online play has to send.
 - `Tumble/` draws it. `Jolt.cs` calls Jolt Physics, `LimpBody.cs` is a body of 11 jointed parts, and `Tumbles.cs` takes over the bones after the
   animator and blends them back. It changes nothing in the race. Windows only for now: another platform needs its own `joltc` library.
-- `dotnet test race-tests` tests all of this without Unity, with a bot that finishes all 16 courses. After changing a course, run
-  `node race-tests/routes.mjs` first, which works out the bot's route.
+- `dotnet test race-tests` tests all of this without Unity, with a bot that finishes all 16 courses (`Scout.cs`: it tries out ways of going on in a copy of the race, so it needs no help with a new course).
 
 ## Lasso and hands in courses
 
@@ -207,8 +214,3 @@ All are pinned in `unity/Packages/manifest.json`.
 
 Not a package, but also from GitHub: **Jolt Physics 5.7.0**, as `joltc.dll` in `Assets/Plugins/Jolt`, with its licences and where it came from.
 The ready-made Unity packages for it were unfinished or came from unknown authors, so the official C library is called directly.
-
-## Known gaps in the browser version
-
-- The iPhone speed fixes haven't been confirmed on a real iPhone, or online play between two homes.
-- Lightning, meteors, wind, dogs and the goblin are separate for each player online. In Unity the host should run them for everyone.

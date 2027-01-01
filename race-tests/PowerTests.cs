@@ -31,7 +31,7 @@ namespace FootRace.Tests
 
         private static Race Make(Show show, ulong seed, string course = null, bool fight = false)
         {
-            var section = course == null ? CourseBot.Practice : CourseBot.Find(course);
+            var section = course == null ? Maps.Practice : Maps.Find(course);
             var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { section }), CharacterStats.From(Array.Empty<UpgradeDef>()), show, seed, new RaceRules { Dogs = false, Boxes = false, FightBack = fight });
             for (int i = 0; i < 150; i++) race.Step(default); // nobody is safe any more
             return race;
@@ -314,7 +314,7 @@ namespace FootRace.Tests
 
         // ---------- The rocket ----------
 
-        public static IEnumerable<object[]> Courses => CourseBot.Library.Select(s => new object[] { s.Id });
+        public static IEnumerable<object[]> Courses => Maps.Library.Select(s => new object[] { s.Id });
 
         /// <summary>From every platform of every course: it lands on something solid, behind the leader, and they're still running afterwards.</summary>
         [Theory]

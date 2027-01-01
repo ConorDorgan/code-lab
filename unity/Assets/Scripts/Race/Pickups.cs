@@ -18,7 +18,7 @@ namespace FootRace
         internal ushort Owner, Number;
     }
 
-    /// <summary>What every pick-up except the weapons does. A port of editor/pickups.js, with the rules from PickupRules.</summary>
+    /// <summary>What every pick-up except the weapons does. The rules are from PickupRules.</summary>
     public sealed class Pickups
     {
         private const float Tick = (float)CourseRun.Tick, LongestFall = 25;
@@ -177,6 +177,7 @@ namespace FootRace
             if (peel.On != null)
             {
                 at.X += (float)peel.On.Moved;
+                at.Y += (float)peel.On.Rose;
                 if (peel.On.IsGone) peel.On = null;
             }
             if (peel.On == null)

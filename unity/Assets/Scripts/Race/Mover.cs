@@ -392,6 +392,16 @@ namespace FootRace
             return _bounced = true;
         }
 
+        /// <summary>Thrown up by something springy. They keep their speed along the ground, and can dive and steer again.</summary>
+        public void Spring(float up)
+        {
+            if (State != RunnerState.Normal) Enter(RunnerState.Normal);
+            Refresh();
+            Velocity = new Vector3(Velocity.X, up, Velocity.Z);
+            IsSliding = _rising = _wasGrounded = false;
+            _coyote = _buffer = _fell = 0;
+        }
+
         /// <summary>True once after a bounce. Launch whoever SpringRules.Launch says.</summary>
         public bool TakeBounce()
         {

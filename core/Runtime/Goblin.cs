@@ -68,7 +68,7 @@ namespace FootRace.Core
     /// <summary>
     /// A goblin who turns up now and then just ahead of someone, trips them and laughs at them. The host ticks it from
     /// when the race starts and sends out the goblins and events. Everything random comes from the seed.
-    /// editor/rules-goblin.js matches this exactly, so it's all doubles, + - * / and square roots.
+    /// It comes out the same on every computer, so it's all doubles, + - * / and square roots.
     ///
     /// He only stands on solid ground with room for the runner to tumble, so a trip costs time and never a fall. Anyone who
     /// jumps, swerves or stops within the warning gets away.

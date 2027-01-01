@@ -8,8 +8,8 @@ using Flat = System.Numerics.Vector2;
 namespace FootRace
 {
     /// <summary>
-    /// One run of a course: the player, the dogs, dummies to practise on, pick-ups and weapons. Ticks 60 times a second in the same
-    /// order as editor/play.js. Nothing in this folder uses Unity, so a host can run it and it can be checked against the browser.
+    /// One run of a course: the player, the dogs, dummies to practise on, pick-ups and weapons. Ticks 60 times a second.
+    /// Nothing in this folder uses Unity, so a host can run it and it can be tested without the editor.
     /// </summary>
     public sealed class Race
     {
@@ -54,6 +54,7 @@ namespace FootRace
             Rng = new Rng(seed);
             Run = new CourseRun(course);
             Run.Crumbled += b => SoundAt("platform_crumble", new Vector3((float)b.X, (float)b.Y, (float)b.Z), 32, 0.85f);
+            Run.Shattered += b => SoundAt("glass_break", new Vector3((float)b.X, (float)b.Y, (float)b.Z), 45, 1);
             if (!Rules.Boxes)
                 foreach (var b in Run.Blocks) b.BoxBack = double.PositiveInfinity;
             You = new RunnerBody(Run, stats, show);
@@ -93,6 +94,25 @@ namespace FootRace
             if (Apart(where, You.Position) < range) Show.SoundAt(name, where, (float)range, intensity);
         }
 
+        /// <summary>Each of the traps near the player is heard as it strikes.</summary>
+        private void TrapSounds()
+        {
+            foreach (var b in Run.Blocks)
+            {
+                if (b.Dangers.Count == 0 || Math.Abs(b.Z - You.Z) > b.Length / 2 + 24) continue;
+                foreach (var t in b.Dangers)
+                {
+                    string sound = t.Kind switch
+                    {
+                        TrapKind.Stomper => "trap_stomp", TrapKind.Spikes => "trap_spikes", TrapKind.Flame => "trap_flame", TrapKind.Cannon => "trap_cannon",
+                        TrapKind.Geyser => "trap_geyser", TrapKind.Ram => "trap_ram", TrapKind.Saw => "trap_saw", _ => null
+                    };
+                    double late = t.Kind == TrapKind.Stomper ? Traps.StompFalls : 0; // heard as it lands
+                    if (sound != null && Traps.Phase(t, Run.Time - late) < Traps.Phase(t, Run.Time - late - CourseRun.Tick)) SoundAt(sound, b.Plan.Top + t.At, 26);
+                }
+            }
+        }
+
         public void Step(Orders orders)
         {
             if (StartsIn > 0) orders = default;
@@ -104,6 +124,7 @@ namespace FootRace
             if (Started && !You.Done) Clock += (float)CourseRun.Tick;
             Net?.Before();
             Run.Step(You.Standing, Net == null ? null : Ghosts.Select(g => g.Standing).Where(b => b != null).ToList());
+            TrapSounds();
             Aim.Step(orders.Aim);
             Hands.Step(orders.UseHeld);
             foreach (var d in Dummies) d.Step();
@@ -132,6 +153,9 @@ namespace FootRace
             if (!You.Done && Net == null) Started |= orders.Move != Flat.Zero || You.HookedTo != null || You.IsRiding;
             You.Step(orders);
             if (You.Motor.TakeBounce()) Bounce();
+            if (!You.Gone && !You.IsRiding) Run.Tread(You.Position);
+            foreach (var g in Ghosts)
+                if (!g.Gone && !g.IsRiding) Run.Tread(g.Position);
             if (!You.Gone) OpenBoxes();
             Net?.After();
         }

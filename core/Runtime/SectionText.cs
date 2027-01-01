@@ -7,7 +7,7 @@ using System.Numerics;
 namespace FootRace.Core
 {
     /// <summary>
-    /// Reads the map file made by the editor (Resources/sections.txt). In Unity:
+    /// Reads the map file made by tools/maps.py (Resources/sections.txt). In Unity:
     /// SectionText.Parse(Resources.Load&lt;TextAsset&gt;("sections").text)
     /// </summary>
     public static class SectionText
@@ -46,6 +46,16 @@ namespace FootRace.Core
                             break;
                         case "wall":
                             current.Pieces.Add(new Piece { Kind = PlatformKind.Wall, Top = Vec(w, 1), Width = Num(w[4]), Length = Num(w[5]), Height = Num(w[6]) });
+                            break;
+                        case "trap":
+                            if (current.Pieces.Count == 0) throw new FormatException("a trap goes after the piece it's on");
+                            var trap = new TrapDef
+                            {
+                                Kind = (TrapKind)Enum.Parse(typeof(TrapKind), w[1], true), At = Vec(w, 2),
+                                A = Num(w[5]), B = Num(w[6]), C = Num(w[7]), D = Num(w[8]), Period = Num(w[9]), Shift = Num(w[10])
+                            };
+                            if (trap.Period == 0) throw new FormatException("a trap's period can't be 0");
+                            current.Pieces[current.Pieces.Count - 1].Traps.Add(trap);
                             break;
                         case "decor":
                             current.Decor.Add(new Decor { Model = w[1], Position = Vec(w, 2), Turn = Num(w[5]), Scale = Num(w[6]) });

@@ -239,12 +239,12 @@ public class AbilityTests
     }
 }
 
-/// <summary>editor/rules-match.js and the abilities in editor/rules.js are copies. Both are checked against the same recordings.</summary>
-public class MatchParityTests
+/// <summary>Checked against recordings, so nothing changes by accident.</summary>
+public class RecordedMatchTests
 {
     static void Check(string file, List<string> lines)
     {
-        var path = Repo.At("editor", file);
+        var path = Repo.At("tests", "recordings", file);
         if (Environment.GetEnvironmentVariable("UPDATE_RECORDING") == "1") File.WriteAllLines(path, lines);
         Assert.Equal(File.ReadAllLines(path), lines);
     }

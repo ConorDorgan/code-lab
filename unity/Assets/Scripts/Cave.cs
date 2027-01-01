@@ -270,7 +270,7 @@ namespace FootRace
         {
             foreach (var b in _blocks)
             {
-                float slides = b.Kind == PlatformKind.Sliding ? 12 : 0;
+                float slides = b.Kind == PlatformKind.Sliding ? 12 : b.Dangers.Count > 0 ? 9 : b.Is != null && b.Is.Moves ? 4 : 0;
                 if (Mathf.Abs(b.Plan.Top.X - x) < b.Width / 2 + gap + slides && Mathf.Abs((float)b.Z - z) < b.Length / 2 + gap) return false;
             }
             return true;

@@ -23,6 +23,10 @@ namespace FootRace
         private readonly List<Passing> _passing = new List<Passing>();
         private readonly Dictionary<string, Stack<Passing>> _spare = new Dictionary<string, Stack<Passing>>(); // finished with, to use again
 
+        /// <summary>Null in an arena.</summary>
+        public CourseView Course;
+        public override void Sprang(Block from) => Course.Sprang(from);
+
         /// <summary>Draws what the big pick-ups do. Null in an arena.</summary>
         public PowersView Powers;
 

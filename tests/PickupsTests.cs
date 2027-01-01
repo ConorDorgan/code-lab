@@ -226,7 +226,6 @@ public class PickupsTests
     public void NewItemsNeedNoWeights() =>
         Assert.Equal("x", ItemBox.Roll(new Rng(1), 3, 8, 100, new[] { new ItemDef("x", "X", "") }).Id);
 
-    /// <summary>editor/test.mjs checks the same rolls.</summary>
     [Fact]
     public void RollsMatchTheEditorsCopy()
     {

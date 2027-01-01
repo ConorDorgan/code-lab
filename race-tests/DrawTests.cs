@@ -14,7 +14,7 @@ namespace FootRace.Tests
 
         public DrawTests()
         {
-            var section = CourseBot.Practice;
+            var section = Maps.Practice;
             _race = new Race(CourseBuilder.Build(1, 1, 1, new[] { section }), CharacterStats.From(Array.Empty<UpgradeDef>()), new Show(), 1, new RaceRules { Dogs = false });
             _dummy = _race.Dummies[0];
             Go(150);
@@ -77,7 +77,7 @@ namespace FootRace.Tests
             Assert.InRange(full, 48, 54);
             var bow = DrawRules.Find("bow");
             Assert.True(DrawRules.At(bow, 0.3f).Damage < DrawRules.At(bow, 1).Damage);
-            Assert.Equal(38, WeaponCatalog.Get("bow").Speed); // the browser's is as it was
+            Assert.Equal(38, WeaponCatalog.Get("bow").Speed); // core's is as it was
         }
 
         [Fact]

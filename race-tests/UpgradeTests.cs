@@ -15,7 +15,7 @@ namespace FootRace.Tests
 
         private static UpgradeDef Upgrade(string id) => UpgradeCatalog.All.First(u => u.Id == id);
         private static IEnumerable<UpgradeDef> Many(string id, int times) => Enumerable.Repeat(Upgrade(id), times);
-        public static IEnumerable<object[]> Courses => CourseBot.Library.Select(s => new object[] { s.Id });
+        public static IEnumerable<object[]> Courses => Maps.Library.Select(s => new object[] { s.Id });
 
         private sealed class Loud : Show
         {
@@ -27,7 +27,7 @@ namespace FootRace.Tests
         private static (Race, Loud) Race(string course, params UpgradeDef[] upgrades)
         {
             var show = new Loud();
-            return (new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Find(course) }), CharacterStats.From(upgrades), show, 1), show);
+            return (new Race(CourseBuilder.Build(1, 1, 1, new[] { Maps.Find(course) }), CharacterStats.From(upgrades), show, 1), show);
         }
 
         [Fact]
@@ -52,7 +52,7 @@ namespace FootRace.Tests
         public void TheHookPullsToALedgeAndNeedsAWhile()
         {
             int threw = 0, there = 0;
-            foreach (var section in CourseBot.Library)
+            foreach (var section in Maps.Library)
             {
                 var (race, show) = Race(section.Id, Upgrade("grappling_hook"));
                 for (int i = 0; i < 20; i++) race.Step(default);
@@ -83,7 +83,7 @@ namespace FootRace.Tests
             int uses = 0;
             for (ulong seed = 1; seed <= 60; seed++)
             {
-                var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { CourseBot.Library[0] }), CharacterStats.From(Many("lucky_clover", 2)), new Show(), seed);
+                var race = new Race(CourseBuilder.Build(1, 1, 1, new[] { Maps.Library[0] }), CharacterStats.From(Many("lucky_clover", 2)), new Show(), seed);
                 for (int i = 0; i < 30; i++) race.Step(default);
                 race.Hands.Give(ItemCatalog.All.First(i => i.Id == "pistol"));
                 int most = race.Hands.InHand.Uses;
@@ -104,7 +104,7 @@ namespace FootRace.Tests
         public void AMatchAloneDealsAnUpgradeAfterEachCourseButTheLast()
         {
             var setup = new MatchSetup { Courses = { "leap_of_faith", "clockwork", "skyscraper" } };
-            var run = new MatchRun(setup, CourseBot.Library, new Rng(5));
+            var run = new MatchRun(setup, Maps.Library, new Rng(5));
             Assert.False(run.Kit.CanChoose);
             for (int i = 0; i < 2; i++)
             {
@@ -156,9 +156,9 @@ namespace FootRace.Tests
         [Theory, MemberData(nameof(Courses))]
         public void CoursesCanBeFinishedBouncing(string course)
         {
-            var bot = new CourseBot(course, CharacterStats.From(new[] { Upgrade("trampoline_butt") }));
+            var bot = new Scout(Maps.Find(course), CharacterStats.From(new[] { Upgrade("trampoline_butt") }), Skill.Perfect);
             bool done = bot.Run(600); // it takes a lot of tries at the small steps
-            _say.WriteLine($"bouncing {course} {done} {bot.Race.Clock:0.0} s, falls: {string.Join(", ", bot.Falls)}");
+            _say.WriteLine($"bouncing {course} {done} {bot.Race.Clock:0.0} s, falls: {string.Join(", ", bot.Falls.Select(f => f.Where))}");
             Assert.True(done, $"stuck at {bot.Race.You.Z:0} m");
         }
         [Theory, InlineData(2f, 0), InlineData(6f, 2), InlineData(15f, 3)]
