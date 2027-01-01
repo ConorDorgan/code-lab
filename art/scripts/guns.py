@@ -808,6 +808,40 @@ def staple(size=1):
     return [rod((-.05 * k, 0, 0), (.05 * k, 0, 0), .011 * k, "Steel", sides=8)] + [tube("Leg", [((s * .05 * k, 0, 0), .011 * k, .011 * k), ((s * .05 * k, -.075 * k, 0), .011 * k, .011 * k), ((s * .05 * k, -.10 * k, 0), .002, .002)], "Steel", 8) for s in (1, -1)]
 
 
+# What the left hand brings when it reloads, for Reload.cs. Rounds point towards -Y like the guns, and the rest stand up. The hand closes round the origin.
+
+def prop_round():
+    return [cylinder("Case", (0, .010, 0), .016, .016, .060, "Gold", 16, .003, (90, 0, 0)), cylinder("Rim", (0, .040, 0), .019, .019, .007, "Gold", 16, .002, (90, 0, 0)),
+            tube("Bullet", [((0, y, 0), r, r) for y, r in ((-.018, .0145), (-.034, .0140), (-.046, .009), (-.051, .002))], "Copper", 14)]
+
+
+def prop_shell(mat="Post"):
+    return [cylinder("Hull", (0, -.008, 0), .030, .030, .090, mat, 20, .005, (90, 0, 0)), cylinder("Brass", (0, .042, 0), .0315, .0315, .024, "Gold", 20, .003, (90, 0, 0)),
+            cylinder("Rim", (0, .055, 0), .035, .035, .006, "Gold", 20, .002, (90, 0, 0))]
+
+
+def prop_beans():
+    """A sack of coffee, open at the top."""
+    sack = tube("Sack", [((0, 0, z), a, b) for z, a, b in ((-.105, .030, .026), (-.100, .062, .050), (-.060, .076, .062), (.0, .070, .058), (.055, .060, .050), (.085, .046, .040), (.100, .056, .050), (.118, .066, .058))], "Cream", 22)
+    return [sack, ring("Tie", (0, 0, .084), .047, .007, "Post", (0, 0, 0), 20, 8), ball("Beans", (0, 0, .112), (.056, .049, .016), "Bean", 16, 8),
+            box("Label", (0, .060, -.020), (.070, .010, .070), "Copper", .004, 2), ball("Bean", (0, .068, -.020), (.016, .007, .024), "Bean", 12, 8)]
+
+
+def prop_jug():
+    """A measuring jug. Its spout is towards the runner's right."""
+    return [tube("Jug", [((0, 0, z), r, r) for z, r in ((-.090, .040), (-.086, .056), (-.02, .060), (.06, .066), (.088, .070), (.092, .066))], "Bubble", 24),
+            tube("Water", [((0, 0, z), r, r) for z, r in ((-.080, .040), (-.078, .050), (-.02, .054), (.045, .058), (.048, .050))], "Cyan", 22),
+            ring("Lip", (0, 0, .090), .068, .007, "Cream", (0, 0, 0), 24, 8), ball("Spout", (-.070, 0, .084), (.022, .020, .014), "Cream", 12, 8),
+            tube("Ear", [((.062, 0, .060), .010, .012), ((.105, 0, .050), .010, .012), ((.112, 0, .0), .010, .012), ((.095, 0, -.045), .010, .012), ((.056, 0, -.050), .010, .012)], "Cream", 10)]
+
+
+def prop_soap():
+    """Washing-up liquid with a squirty top."""
+    return [tube("Bottle", [((0, 0, z), a, b) for z, a, b in ((-.095, .030, .024), (-.090, .046, .034), (.0, .048, .036), (.040, .040, .032), (.062, .024, .022), (.066, .018, .018))], "Yellow", 20),
+            cylinder("Collar", (0, 0, .074), .022, .022, .018, "Violet", 16, .004), cylinder("Nozzle", (0, 0, .096), .013, .007, .030, "Violet", 12, .003),
+            box("Label", (0, .034, -.030), (.056, .010, .060), "Cream", .004, 2), ball("Bubble", (.008, .041, -.026), (.013, .005, .013), "Sky", 12, 8), ball("Bubble", (-.012, .041, -.040), (.008, .005, .008), "Sky", 10, 7)]
+
+
 def sleeve(hand, toward, sleeve_at=.20):
     """A wristband and a rolled sleeve for a hand's forearm, which starts at its wrist."""
     d, o = Vector(toward).normalized(), Vector(hand.out((0, 0, 0)))
@@ -1031,7 +1065,9 @@ HELD = {"grip": on_grip, "kipper": on_tail, **{make.__name__: lambda make=make: 
 OTHERS = {
     **{kind + name: lambda kind=kind, name=name, pose=pose: (whole if kind == "mitten_" else only)(kind + name, *pose()) for kind in ("mitten_", "hand_") for name, pose in HELD.items()},
     "shot_rocket": lambda: alone("shot_rocket", rocket()), "shot_pinball": lambda: alone("shot_pinball", pinball_ball()), "shot_disc": lambda: alone("shot_disc", record(r=.16)),
-    "shot_staple": lambda: alone("shot_staple", staple()), "shot_harpoon": lambda: alone("shot_harpoon", harpoon()), 
+    "shot_staple": lambda: alone("shot_staple", staple()), "shot_harpoon": lambda: alone("shot_harpoon", harpoon()),
+    **{make.__name__: lambda make=make: alone(make.__name__, make()) for make in (prop_round, prop_shell, prop_beans, prop_jug, prop_soap)},
+    "prop_shell_blue": lambda: alone("prop_shell_blue", prop_shell("Cyan")),
     "arm_fist": arm_fist, "arm_loose": arm_loose, "arm_open": arm_open, "hand_club": hand_club, "arm_bare": arm_bare,
     "hold_can": hold_can, "hold_ball": hold_ball, "hold_bar": hold_bar, "hold_club": hold_club,
     **{make.__name__: make for make, _ in CLUBS.values() if make is not rubber_chicken},

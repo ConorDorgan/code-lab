@@ -22,7 +22,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "grandad", Name = "Grandad", Blurb = "A huge old revolver. Two will do. He kicks like a mule.",
-                Kind = GunKind.Pistol, Mode = FireMode.Single, Rate = 1.75f, Magazine = 6, ReloadTime = 0.34f, ReloadEach = true, Reload = ReloadStyle.Cylinder,
+                Kind = GunKind.Pistol, Mode = FireMode.Single, Rate = 1.75f, Magazine = 6, ReloadTime = 0.34f, ReloadEach = true,
                 Damage = 52, HeadShare = 2, FallStart = 24, FallEnd = 50, FallShare = 0.55f, Push = 2.5f, Lift = 0.6f,
                 HipSpread = 2.4f, MoveSpread = 2.2f, AirSpread = 4, Bloom = 3, MostBloom = 4, BloomSettle = 8,
                 Pattern = Path(6.5f, 1.2f), KickSettle = 8, AimKick = 0.85f, Zoom = 1.5f,
@@ -40,7 +40,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "bank_shot", Name = "Bank Shot", Blurb = "Rubber balls that hit harder after every bounce. Shoot the wall, not the man.",
-                Kind = GunKind.Pistol, Mode = FireMode.Single, Rate = 3.2f, Magazine = 8, ReloadTime = 1.4f, Reload = ReloadStyle.Hopper,
+                Kind = GunKind.Pistol, Mode = FireMode.Single, Rate = 3.2f, Magazine = 8, ReloadTime = 1.4f,
                 Damage = 30, HeadShare = 1.4f, FallStart = 100, FallEnd = 101, FallShare = 1, Push = 3,
                 Speed = 46, Gravity = 5, Thick = 0.09f, Life = 2.6f, Bounces = 5, BounceKeep = 0.92f, BounceGain = 0.35f,
                 HipSpread = 1.6f, MoveSpread = 1.6f, AirSpread = 2.6f, Bloom = 0.5f, MostBloom = 2,
@@ -107,7 +107,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "pipe_dream", Name = "Pipe Dream", Blurb = "Plumbing with a pump. Two good ones clear any blockage.",
-                Kind = GunKind.Shotgun, Mode = FireMode.Single, Rate = 1.3f, Magazine = 6, ReloadTime = 0.42f, ReloadEach = true, Reload = ReloadStyle.Shells,
+                Kind = GunKind.Shotgun, Mode = FireMode.Single, Rate = 1.3f, Magazine = 6, ReloadTime = 0.42f, ReloadEach = true,
                 Damage = 9, Pellets = 9, HeadShare = 1.25f, FallStart = 8, FallEnd = 22, FallShare = 0.25f, Range = 45, Push = 4, Lift = 0.8f,
                 HipSpread = 4.2f, AimSpread = 2.4f, MoveSpread = 0.8f, AirSpread = 1.4f, Bloom = 0, MostBloom = 0,
                 Pattern = Path(4.2f, -0.8f), KickSettle = 7, Zoom = 1.2f, Shove = 1.7f, Colour = "#ff8a3d",
@@ -117,7 +117,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "terrible_twins", Name = "Terrible Twins", Blurb = "Two barrels, two chances. Point down and pull to fly.",
-                Kind = GunKind.Shotgun, Mode = FireMode.Single, Rate = 4, Magazine = 2, ReloadTime = 1.7f, Reload = ReloadStyle.Break,
+                Kind = GunKind.Shotgun, Mode = FireMode.Single, Rate = 4, Magazine = 2, ReloadTime = 1.7f,
                 Damage = 8, Pellets = 14, HeadShare = 1, FallStart = 4.5f, FallEnd = 14, FallShare = 0.15f, Range = 30, Push = 4.9f, Lift = 1.5f, Kickback = 4.8f,
                 HipSpread = 6.5f, AimSpread = 5f, MoveSpread = 0.6f, AirSpread = 1, Bloom = 0, MostBloom = 0,
                 Pattern = Path(6, 2.2f, 10, -1.5f), KickSettle = 6, Zoom = 1.1f, MoveShare = 1.03f, Shove = 2.4f, Colour = "#ff5a3c",
@@ -150,7 +150,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "special_delivery", Name = "Special Delivery", Blurb = "First-class rockets. Sign for one at your own feet to jump the queue.",
-                Kind = GunKind.Launcher, Mode = FireMode.Single, Rate = 1.1f, Magazine = 3, ReloadTime = 0.85f, ReloadEach = true, Reload = ReloadStyle.Shells,
+                Kind = GunKind.Launcher, Mode = FireMode.Single, Rate = 1.1f, Magazine = 3, ReloadTime = 0.85f, ReloadEach = true,
                 Damage = 85, HeadShare = 1, FallStart = 40, FallEnd = 41, FallShare = 1, Push = 12, Lift = 3,
                 Speed = 30, Thick = 0.12f, Life = 4, BlastRadius = 4, SelfShare = 0.35f,
                 HipSpread = 1.2f, MoveSpread = 1.2f, AirSpread = 1.6f, Bloom = 0, MostBloom = 0,
@@ -161,7 +161,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "pinball", Name = "Pinball", Blurb = "Lobs bombs that boing round corners. They go off when they've had enough.",
-                Kind = GunKind.Launcher, Mode = FireMode.Single, Rate = 2.4f, Magazine = 6, ReloadTime = 2.4f, Reload = ReloadStyle.Cylinder,
+                Kind = GunKind.Launcher, Mode = FireMode.Single, Rate = 2.4f, Magazine = 6, ReloadTime = 2.4f,
                 Damage = 58, HeadShare = 1, FallStart = 30, FallEnd = 31, FallShare = 1, Push = 8, Lift = 2.5f,
                 Speed = 25, Gravity = 17, Thick = 0.14f, Life = 1.7f, Bounces = 3, BounceKeep = 0.62f, BlastRadius = 3.2f, SelfShare = 0.4f,
                 HipSpread = 1.4f, MoveSpread = 1.2f, AirSpread = 1.6f, Bloom = 0.4f, MostBloom = 1.5f,
@@ -174,7 +174,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "coffee_grinder", Name = "Coffee Grinder", Blurb = "Takes a moment to wake up. Then nobody sleeps. Aim to keep it turning.",
-                Kind = GunKind.Heavy, Mode = FireMode.Automatic, Rate = 20, SpinUp = 0.7f, Magazine = 120, ReloadTime = 3.4f, Reload = ReloadStyle.Hopper,
+                Kind = GunKind.Heavy, Mode = FireMode.Automatic, Rate = 20, SpinUp = 0.7f, Magazine = 120, ReloadTime = 3.4f,
                 Damage = 8, HeadShare = 1.25f, FallStart = 18, FallEnd = 45, FallShare = 0.5f, Push = 0.5f,
                 HipSpread = 3.4f, MoveSpread = 1.6f, AirSpread = 3, Bloom = -0.06f, MostBloom = 1.6f, BloomSettle = 2,
                 Pattern = Path(0.2f, 0.1f, 0.4f, -0.1f, 0.6f, 0.2f, 0.8f, -0.2f, 1, 0.3f, 0.9f, -0.3f), KickLoop = 2, KickSettle = 9,
@@ -186,7 +186,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "kettle", Name = "The Kettle", Blurb = "Hold to boil, let go to pour. Nobody shrugs off a full one.",
-                Kind = GunKind.Odd, Mode = FireMode.Charge, Rate = 2.5f, ChargeTime = 1, LeastCharge = 0.2f, Magazine = 8, ReloadTime = 1.6f, Reload = ReloadStyle.Hopper,
+                Kind = GunKind.Odd, Mode = FireMode.Charge, Rate = 2.5f, ChargeTime = 1, LeastCharge = 0.2f, Magazine = 8, ReloadTime = 1.6f,
                 Damage = 100, HeadShare = 1.3f, FallStart = 24, FallEnd = 55, FallShare = 0.7f, Push = 4.5f, Lift = 1, Thick = 0.08f,
                 HipSpread = 1.8f, MoveSpread = 1.8f, AirSpread = 2.8f, Bloom = 0.5f, MostBloom = 1,
                 Pattern = Path(4, 0), KickSettle = 7, Zoom = 1.6f, MoveShare = 0.95f, Shells = false, Shove = 1.5f, Colour = "#7df0ff",
@@ -207,7 +207,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "bubble_trouble", Name = "Bubble Trouble", Blurb = "Slow, wobbly and full of soap. Fill a doorway and wait.",
-                Kind = GunKind.Odd, Mode = FireMode.Automatic, Rate = 6, Magazine = 24, ReloadTime = 1.5f, Reload = ReloadStyle.Shake,
+                Kind = GunKind.Odd, Mode = FireMode.Automatic, Rate = 6, Magazine = 24, ReloadTime = 1.5f,
                 Damage = 24, HeadShare = 1, FallStart = 12, FallEnd = 13, FallShare = 1, Push = 1.8f, Lift = 1.8f,
                 Speed = 19, Gravity = -0.7f, Drag = 1.5f, Thick = 0.22f, Life = 3, Bounces = 20, BounceKeep = 0.5f, BlastRadius = 1.3f, SelfShare = 0.25f,
                 HipSpread = 3.2f, MoveSpread = 1, AirSpread = 1.4f, Bloom = 0.1f, MostBloom = 1,
@@ -218,7 +218,7 @@ namespace FootRace
             new GunDef
             {
                 Id = "captains_hook", Name = "Captain's Hook", Blurb = "A harpoon with a grudge. Reels them in for whatever comes next.",
-                Kind = GunKind.Odd, Mode = FireMode.Single, Rate = 1.2f, Magazine = 1, ReloadTime = 1, Reload = ReloadStyle.Shells,
+                Kind = GunKind.Odd, Mode = FireMode.Single, Rate = 1.2f, Magazine = 1, ReloadTime = 1,
                 Damage = 65, HeadShare = 1.6f, FallStart = 40, FallEnd = 41, FallShare = 1, Push = -11, Lift = 3.5f,
                 Speed = 58, Gravity = 8, Thick = 0.1f, Life = 2, StickTime = 3,
                 HipSpread = 1.4f, MoveSpread = 1.6f, AirSpread = 2.6f, Bloom = 0, MostBloom = 0,

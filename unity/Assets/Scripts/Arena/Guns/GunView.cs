@@ -94,9 +94,8 @@ namespace FootRace
         private Swing3 _swat, _swatFrom;
         private Vector3 _ledge, _along = Vector3.right;
         private Spring _back, _up, _roll, _yaw, _dip, _swayRight, _swayDown, _slides, _lag, _slap;
-        private float _drawn, _walk, _runs, _fell, _breath, _far;
-        private Vector3 _reloadAt, _reloadTurn, _leftAt;
-        private bool _slapped;
+        private float _drawn, _walk, _runs, _fell, _breath;
+        private Vector3 _reloadAt, _reloadTurn;
         private int _nextCase, _side = 1;
 
         /// <summary>The player's sleeves and skin, and what they hit people with.</summary>
@@ -177,7 +176,11 @@ namespace FootRace
         public void Prepare(IEnumerable<GunDef> guns)
         {
             if (!_lens) Build();
-            foreach (var gun in guns) if (Model(gun) != _model) Model(gun).Hide();
+            foreach (var gun in guns)
+            {
+                if (Model(gun) != _model) Model(gun).Hide();
+                PrepareReload(gun);
+            }
         }
 
         private GunModel Model(GunDef gun)
@@ -204,6 +207,10 @@ namespace FootRace
         {
             if (_lens && _lens.gameObject.activeSelf) _lens.gameObject.SetActive(false);
             _shown = false;
+            if (_held != null) _held.QuietReload = false;
+            _play.Stop();
+            if (_handsOut) PutHandsAway();
+            ClearBits();
             _held = null; // it's drawn again when it comes back
             _smacked = 99;
             _smacks = -1;
@@ -227,8 +234,10 @@ namespace FootRace
             FitLens();
 
             StepLook(pose.Aimed, dt);
+            StepReload(pose, dt);
             int fired = _model.Draw(dt);
             if (fired > 0 && _look != null) EndLook(); // a shot comes out of a gun that's pointing forwards
+            if (fired > 0) _play.Fired();
             for (int i = 0; i < fired; i++) Fired(gun);
             Settle(pose, dt);
             Busy(pose, dt);
@@ -271,7 +280,9 @@ namespace FootRace
             if (gun.ChargeTime > 0) at += Hum(53) * (0.003f * _held.Charge * _held.Charge) + Vector3.back * (0.03f * _held.Charge);
             if (gun.SpinUp > 0) at += Hum(71) * (0.0011f * _held.Spin);
 
-            Reload(gun, ref at, ref turn, dt);
+            var (gripAt, gripTurn) = Reloads(gun, aim, ref at, ref turn, dt);
+            Vector3 twirlAt = at - gripAt;
+            var twirl = Quaternion.Inverse(gripTurn) * turn;
             if (melee) Swing(ref at, ref turn);
 
             // Down out of the way for a ledge, or while a hand is busy.
@@ -290,13 +301,15 @@ namespace FootRace
             var held = _look != null ? Looked(_lookBox.center, ref at, ref turn) : default;
             _rig.localPosition = at;
             _rig.localRotation = turn;
-            PlaceLeft(gun, dt);
+            PlaceLeft(gun);
             bool gone = away > 0.98f;
             if (_rig.gameObject.activeSelf == gone) _rig.gameObject.SetActive(!gone);
             PlaceSwinger(pose, runs, dt);
             PlaceHolds();
             if (_look != null) PlaceLookHands(gun, held);
-            else Show(_right, true);
+            else Show(_right, !_play.Shows);
+            if (_look == null) PlaceReload(gun, (at - twirlAt, turn * Quaternion.Inverse(twirl)), dt);
+            DrawBits(dt);
             DrawCases(dt);
         }
 
@@ -365,6 +378,7 @@ namespace FootRace
                 return;
             }
             // It comes in once the hand has let go of the gun.
+            if (_play.Shows && _look == null) return; // it's reloading
             float shown = Mathf.SmoothStep(0, 1, (runs - 0.35f) / 0.65f) * (1 - _climbs) * (1 - _vaults);
             Show(_swinger, shown > 0.01f);
             if (shown <= 0.01f) return;
@@ -454,6 +468,7 @@ namespace FootRace
         private void TakeOut(HeldGun held)
         {
             EndLook();
+            if (_held != null) _held.QuietReload = false;
             _model?.Hide();
             _held = held;
             _model = Model(held.Gun);
@@ -466,9 +481,10 @@ namespace FootRace
             _drawn = 0;
             _back = _up = _roll = _yaw = _slap = default;
             _reloadAt = _reloadTurn = Vector3.zero;
-            _far = 0;
-            _slapped = false;
-            _leftAt = RestLeft(held.Gun);
+            _play.Stop();
+            if (_handsOut) PutHandsAway();
+            ClearBits();
+            held.QuietReload = true; // what's heard is what the hands do
         }
 
         /// <summary>
@@ -508,7 +524,7 @@ namespace FootRace
             _swayDown.At = Mathf.Clamp(_swayDown.At + pose.Turned.y * Behind, -3 * MostDown, 3 * MostDown);
             _walk += (pose.Running - _walk) * (1 - Mathf.Exp(-9 * dt));
             // A hop doesn't put the hand back on the gun, or it would never stop going to and fro.
-            bool free = _look == null && (_held == null || pose.Speed > 5.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _smacked >= SmackTime && _held.Reloading <= 0 && _held.Spin <= 0 && _held.Charge <= 0);
+            bool free = _look == null && (_held == null || pose.Speed > 5.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _smacked >= SmackTime && _held.Reloading <= 0 && !_play.Shows && _held.Spin <= 0 && _held.Charge <= 0);
             bool runs = free && (pose.Grounded ? !pose.Sliding : _ran) && pose.Speed > 2 && !pose.Climbs && !pose.Vaults;
             _ran = runs;
             _runs = Mathf.MoveTowards(_runs, runs ? 1 : 0, dt / (runs ? 0.26f : 0.09f));
@@ -540,47 +556,6 @@ namespace FootRace
         /// <summary>Trembling, in smooth waves: a new random place each frame would look like a fault.</summary>
         private Vector3 Hum(float speed) => new Vector3(Mathf.Sin(_breath * speed), Mathf.Sin(_breath * speed * 1.31f + 1), Mathf.Sin(_breath * speed * 0.77f + 2));
 
-        /// <summary>Each part of a reload says where it wants the gun, and the gun goes there smoothly.</summary>
-        private void Reload(GunDef gun, ref Vector3 at, ref Quaternion turn, float dt)
-        {
-            float busy = Mathf.SmoothStep(0, 1, _model.Busy), far = _model.Reloading;
-            Vector3 to = Vector3.zero, angle = Vector3.zero;
-            bool again = far < _far - 0.3f; // the next round is going in
-            if (busy > 0)
-                switch (gun.Reload)
-                {
-                    case ReloadStyle.Magazine:
-                        bool home = far > 0.70f;
-                        if (home && !_slapped) _slap.Speed += 1.2f; // it's knocked home
-                        _slapped = home;
-                        (to, angle) = (new Vector3(-0.045f, 0.035f, -0.02f), new Vector3(-13, 9, -24));
-                        break;
-                    case ReloadStyle.Shells:
-                        if (again) _slap.Speed += 0.5f;
-                        (to, angle) = (new Vector3(-0.04f, -0.02f, 0), new Vector3(-16, 10, 26));
-                        break;
-                    case ReloadStyle.Break:
-                        (to, angle) = (new Vector3(-0.05f, 0, 0), new Vector3(-26, 0, -12));
-                        break;
-                    case ReloadStyle.Cylinder:
-                        if (again) _slap.Speed += 0.35f;
-                        (to, angle) = (new Vector3(-0.05f, 0.03f, 0), new Vector3(-24, 12, 34));
-                        break;
-                    case ReloadStyle.Hopper:
-                        (to, angle) = (new Vector3(-0.03f, -0.07f + 0.008f * Mathf.Sin(far * 45), 0.03f), new Vector3(11, 0, -9 + 4 * Mathf.Sin(far * 45)));
-                        break;
-                    case ReloadStyle.Shake:
-                        (to, angle) = (new Vector3(-0.04f, 0.045f * Mathf.Sin(far * 44), 0), new Vector3(-20, 0, 20 + 9 * Mathf.Sin(far * 44)));
-                        break;
-                }
-            _far = far;
-            float soon = 1 - Mathf.Exp(-24 * dt);
-            _reloadAt += (to * busy - _reloadAt) * soon;
-            _reloadTurn += (angle * busy - _reloadTurn) * soon;
-            at += _reloadAt + Vector3.up * _slap.At;
-            turn *= Quaternion.Euler(_reloadTurn) * Quaternion.Euler(-200 * _slap.At, 0, 0);
-        }
-
         /// <summary>Back over the shoulder for an instant, then down across the view.</summary>
         private void Swing(ref Vector3 at, ref Quaternion turn)
         {
@@ -591,37 +566,15 @@ namespace FootRace
             turn *= Quaternion.Euler(68 * hit, -34 * _side * hit, 58 * _side * hit);
         }
 
-        /// <summary>The left hand holds the front, or helps with the reload.</summary>
-        private void PlaceLeft(GunDef gun, float dt)
+        /// <summary>The left hand holds the front.</summary>
+        private void PlaceLeft(GunDef gun)
         {
-            float busy = Mathf.SmoothStep(0, 1, _model.Busy), far = _model.Reloading;
-            Vector3 rest = RestLeft(gun), to = rest;
             // It lets go downwards, to run, climb or swing.
             float lets = gun.TwoHanded ? Mathf.Max(Mathf.SmoothStep(0, 1, _runs / 0.5f), Mathf.SmoothStep(0, 1, _vaults * 2), Mathf.Min(1, Lowered() * 2)) : 0;
-            bool shown = (gun.TwoHanded || busy > 0.02f) && lets < 0.99f;
+            bool shown = gun.TwoHanded && lets < 0.99f && !_play.Shows;
             if (_left.gameObject.activeSelf != shown) _left.gameObject.SetActive(shown);
-            if (!shown) return;
-            if (gun.TwoHanded) rest += _model.PartAt("Pump", Vector3.zero) - PumpRest();
-            if (busy > 0)
-                switch (gun.Reload)
-                {
-                    case ReloadStyle.Magazine: to = _model.PartAt("Magazine", new Vector3(0, -0.05f, 0.05f)) + new Vector3(0, -0.10f, 0); break;
-                    case ReloadStyle.Shells: to = new Vector3(-0.02f, -0.02f - 0.13f * Mathf.Sin(far * Mathf.PI), gun.Kind == GunKind.Shotgun ? 0.08f : _model.MuzzleAt.z + 0.05f); break;
-                    case ReloadStyle.Break: to = new Vector3(-0.05f, 0.10f - 0.22f * Mathf.Sin(far * Mathf.PI * 2), 0.02f); break;
-                    case ReloadStyle.Cylinder: to = new Vector3(-0.12f, 0.06f - 0.10f * Mathf.Sin(far * Mathf.PI), 0.05f); break;
-                    case ReloadStyle.Hopper when OnHandle(gun): break; // it's heavy, so it keeps hold
-                    case ReloadStyle.Hopper: to = new Vector3(-0.13f, 0.16f + 0.05f * Mathf.Sin(far * 30), 0); break;
-                    default: to = _model.Hold; break;
-                }
-            // Straight there when it's holding the gun, so it never slips.
-            to = Vector3.Lerp(rest, to, busy);
-            _leftAt = busy > 0 ? Vector3.Lerp(_leftAt, to, 1 - Mathf.Exp(-28 * dt)) : to;
-            _left.localPosition = _leftAt + new Vector3(-0.10f, -0.34f, -0.10f) * lets;
+            if (shown) _left.localPosition = _model.Hold + _model.PartAt("Pump", Vector3.zero) - PumpRest() + new Vector3(-0.10f, -0.34f, -0.10f) * lets;
         }
-
-        private static bool OnHandle(GunDef gun) => gun.Id == "coffee_grinder";
-
-        private Vector3 RestLeft(GunDef gun) => gun.TwoHanded ? _model.Hold : new Vector3(-0.10f, -0.42f, -0.10f);
 
         private string _pumpOf;
         private Vector3 _pumpRest;

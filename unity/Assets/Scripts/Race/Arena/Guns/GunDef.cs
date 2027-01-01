@@ -5,8 +5,6 @@ namespace FootRace
 {
     public enum GunKind { Pistol, Smg, Rifle, Shotgun, Sniper, Launcher, Heavy, Odd, Melee }
     public enum FireMode { Single, Burst, Automatic, Charge }
-    /// <summary>How a reload is drawn and heard.</summary>
-    public enum ReloadStyle { Magazine, Shells, Break, Cylinder, Hopper, Shake }
 
     /// <summary>One gun. Everything that makes it different is a number here.</summary>
     public sealed class GunDef
@@ -28,7 +26,6 @@ namespace FootRace
         public float ReloadTime = 1.5f;     // for all of it, or for each round if ReloadEach
         public bool ReloadEach;             // one at a time, and firing stops it
         public bool Endless;                // never uses rounds up
-        public ReloadStyle Reload;
 
         // Damage
         public float Damage = 20;           // each pellet. Everyone has 100 health.

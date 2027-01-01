@@ -192,6 +192,7 @@ namespace FootRace
             _turned += dt * (Gun.SpinUp > 0 ? _held.Spin * 1500 : Mathf.Clamp01(1 - _since * 2.5f) * 720);
             for (int i = 0; i < _parts.Count; i++) Move(_parts[i], rate);
             _plays.Clear();
+            _hidden.Clear();
 
             if (_flash)
             {
@@ -218,30 +219,30 @@ namespace FootRace
 
         private void Move(Part p, float rate)
         {
-            float gap = 1 / rate, quick = Mathf.Min(gap * 0.9f, 0.14f), reload = _reload;
+            float gap = 1 / rate, quick = Mathf.Min(gap * 0.9f, 0.14f);
             var by = Vector3.zero;
             var turn = Quaternion.identity;
             bool shown = true;
             switch (p.Name)
             {
                 case "Slide":
-                    if (Gun.Id == "stapler") turn = Quaternion.Euler(9 * Jerk(quick) - 32 * _busy, 0, 0);
+                    if (Gun.Id == "stapler") turn = Quaternion.Euler(9 * Jerk(quick), 0, 0);
                     else by.z = Gun.Id == "jackhammer" ? 0.075f * Jerk(gap * 0.8f) : -0.045f * Jerk(quick) - (_held.Rounds == 0 ? 0.035f : 0);
                     break;
                 case "Cylinder":
-                    turn = Quaternion.Euler(0, 0, 60 * (_shots - 1 + Mathf.SmoothStep(0, 1, _since / 0.14f)) + (Gun.ReloadEach ? 60 * reload : 720 * Mathf.SmoothStep(0, 1, reload)) * (reload > 0 ? 1 : 0));
+                    turn = Quaternion.Euler(0, 0, 60 * (_shots - 1 + Mathf.SmoothStep(0, 1, _since / 0.14f)));
                     break;
                 case "Hammer":
                     turn = Quaternion.Euler(-28 * Mathf.SmoothStep(0, 1, (_since - 0.12f) / 0.15f) + 8 * Jerk(0.12f), 0, 0);
                     break;
                 case "Jaw":
-                    turn = Quaternion.Euler(14 * Jerk(gap) + 9 * _busy * Mathf.Abs(Mathf.Sin(_clock * 26)), 0, 0);
+                    turn = Quaternion.Euler(14 * Jerk(gap), 0, 0);
                     break;
                 case "Key":
-                    turn = Quaternion.Euler(_turned + 900 * reload, 0, 0);
+                    turn = Quaternion.Euler(_turned, 0, 0);
                     break;
                 case "Wheel":
-                    turn = Quaternion.Euler(_turned + (Gun.Id == "captains_hook" ? -720 * Mathf.SmoothStep(0, 1, reload) : 0), 0, 0);
+                    turn = Quaternion.Euler(_turned, 0, 0);
                     break;
                 case "Spool":
                     turn = Quaternion.Euler(0, _turned, 0);
@@ -249,15 +250,8 @@ namespace FootRace
                 case "Needle":
                     by.y = -0.045f * Jerk(gap * 0.9f);
                     break;
-                case "Magazine":
-                    if (reload <= 0) break;
-                    float gone = Between(reload, 0.12f, 0.72f, 0.16f);
-                    by = new Vector3(0, -0.34f, -0.05f) * gone;
-                    turn = Quaternion.Euler(-20 * gone, 0, 12 * gone);
-                    shown = reload < 0.28f || reload > 0.42f;
-                    break;
                 case "Bolt":
-                    float bolt = Gun.ReadySound != null ? Between(_since, gap * 0.38f, gap * 0.78f, gap * 0.13f) : Mathf.Max(Jerk(quick), Between(reload, 0.8f, 0.97f, 0.06f));
+                    float bolt = Gun.ReadySound != null ? Between(_since, gap * 0.38f, gap * 0.78f, gap * 0.13f) : Jerk(quick);
                     by.z = -0.075f * bolt;
                     turn = Quaternion.Euler(0, 0, Gun.ReadySound != null ? 50 * Between(_since, gap * 0.3f, gap * 0.86f, gap * 0.1f) : 0);
                     break;
@@ -266,15 +260,13 @@ namespace FootRace
                     break;
                 case "Barrels":
                     if (Gun.SpinUp > 0) turn = Quaternion.Euler(0, 0, _turned);
-                    else turn = Quaternion.Euler(48 * Between(reload, 0.05f, 0.88f, 0.12f), 0, 0);
                     break;
                 case "Crank":
-                    turn = Quaternion.Euler(0, _turned * 0.4f + 720 * reload, 0);
+                    turn = Quaternion.Euler(0, _turned * 0.4f, 0);
                     break;
                 case "Load": // the rocket or harpoon in the end of the barrel
                     bool more = Gun.ReloadEach && _held.Rounds > 0;
-                    float back = more ? Mathf.SmoothStep(0, 1, (_since - gap * 0.35f) / (gap * 0.5f)) : _held.Rounds > 0 ? 1 : Mathf.SmoothStep(0, 1, (reload - 0.35f) / 0.5f);
-                    if (more && _since > gap && reload > 0) back = 1;
+                    float back = _held.Rounds == 0 ? 0 : more && _held.Reloading <= 0 ? Mathf.SmoothStep(0, 1, (_since - gap * 0.35f) / (gap * 0.5f)) : 1;
                     by.z = Gun.Id == "captains_hook" ? 0.35f * (1 - back) : -0.16f * (1 - back);
                     shown = back > 0.02f;
                     break;
@@ -286,12 +278,12 @@ namespace FootRace
                     break;
                 case "Globe":
                     by.y = 0.010f * Jerk(0.2f);
-                    turn = Quaternion.Euler(0, 0, 7 * Mathf.Sin(_since * 40) * Mathf.Clamp01(1 - _since * 3)) * Quaternion.Euler(0, 360 * Mathf.SmoothStep(0, 1, reload), 0);
+                    turn = Quaternion.Euler(0, 0, 7 * Mathf.Sin(_since * 40) * Mathf.Clamp01(1 - _since * 3));
                     break;
                 case "Lid":
                     float boil = _held.Charge * _held.Charge;
-                    by.y = boil * (0.010f + 0.010f * Mathf.Abs(Mathf.Sin(_clock * 31))) + 0.09f * Jerk(0.3f) + 0.12f * _busy;
-                    turn = Quaternion.Euler(boil * 9 * Mathf.Sin(_clock * 37), 0, boil * 9 * Mathf.Sin(_clock * 29) + 50 * _busy);
+                    by.y = boil * (0.010f + 0.010f * Mathf.Abs(Mathf.Sin(_clock * 31))) + 0.09f * Jerk(0.3f);
+                    turn = Quaternion.Euler(boil * 9 * Mathf.Sin(_clock * 37), 0, boil * 9 * Mathf.Sin(_clock * 29));
                     break;
                 case "Record":
                     turn = Quaternion.Euler(0, _clock * 200, 0);
@@ -304,6 +296,7 @@ namespace FootRace
                     turn = Quaternion.Euler(0, 0, _turned * 2);
                     break;
             }
+            shown &= !_hidden.Contains(p.Name);
             foreach (var play in _plays) if (play.Part == p.Name) { by += play.By; turn *= play.Turn; }
             if (p.Moves.gameObject.activeSelf != shown) p.Moves.gameObject.SetActive(shown);
             if (!shown) return;
@@ -315,6 +308,32 @@ namespace FootRace
 
         /// <summary>Moves a part besides what it does by itself, until the next Draw is over.</summary>
         public void Play(string part, Vector3 by, Quaternion turn) => _plays.Add((part, by, turn));
+
+        private readonly List<string> _hidden = new List<string>();
+
+        /// <summary>Hides a part until the next Draw is over.</summary>
+        public void Hide(string part) => _hidden.Add(part);
+
+        /// <summary>Another of a part, in a holder that goes where Where says.</summary>
+        public Transform Copy(string part, Transform parent)
+        {
+            var p = _parts.Find(x => x.Name == part);
+            var holder = new GameObject(part).transform;
+            holder.SetParent(parent, false);
+            var made = Object.Instantiate(p.Moves.gameObject, holder, false).transform;
+            made.gameObject.SetActive(true);
+            made.localPosition = Vector3.zero;
+            made.localRotation = _whole.localRotation * p.Turned;
+            made.localScale = Vector3.Scale(_whole.localScale, p.Moves.localScale);
+            return holder;
+        }
+
+        /// <summary>Where a part is now and how far it's turned from where it belongs, on the gun.</summary>
+        public (Vector3 At, Quaternion Turn) Where(string part)
+        {
+            var p = _parts.Find(x => x.Name == part);
+            return (PartAt(part, Vector3.zero), _whole.localRotation * p.Moves.localRotation * Quaternion.Inverse(p.Turned) * Quaternion.Inverse(_whole.localRotation));
+        }
 
         /// <summary>The point a part turns about when it's where it belongs, from the grip.</summary>
         public Vector3 RestOf(string name)

@@ -96,7 +96,10 @@ namespace FootRace
             _pitch = pitch;
             _shooting = Mathf.Max(0, _shooting - dt);
 
-            if (_model.Draw(dt) > 0 && !_club.IsOut)
+            _reload.Step(held, _model, Busy || _club.IsOut, dt);
+            int fired = _model.Draw(dt);
+            if (fired > 0) _reload.Fired();
+            if (fired > 0 && !_club.IsOut)
             {
                 bool melee = gun.Kind == GunKind.Melee;
                 _playing = melee ? "SpearThrow" : gun.TwoHanded ? "RifleShoot" : "PistolShoot";
@@ -117,9 +120,17 @@ namespace FootRace
                 _backSpeed += (-340 * _back - 24 * _backSpeed) * Mathf.Min(dt, 0.05f) / 4;
                 _back += _backSpeed * Mathf.Min(dt, 0.05f) / 4;
             }
-            float reload = Mathf.SmoothStep(0, 1, _model.Busy);
-            _model.Root.localPosition = Vector3.forward * _back;
-            _model.Root.localRotation = Quaternion.Euler(-14 * reload - 60 * Mathf.Min(0, _back), 0, 28 * reload);
+            Vector3 at = Vector3.zero, turn = Vector3.zero;
+            if (_reload.Shows)
+            {
+                var pose = _reload.Script.Pose(_reload.Time);
+                (at, turn) = (CourseView.ToUnity(pose.At) * ReloadMoves, CourseView.ToUnity(pose.Turn) * ReloadTurns);
+            }
+            float soon = 1 - Mathf.Exp(-20 * dt);
+            _reloadAt += (at * _reload.Share - _reloadAt) * soon;
+            _reloadTurn += (turn * _reload.Share - _reloadTurn) * soon;
+            _model.Root.localPosition = Vector3.forward * _back + _reloadAt;
+            _model.Root.localRotation = Quaternion.Euler(_reloadTurn) * Quaternion.Euler(-60 * Mathf.Min(0, _back), 0, 0);
         }
 
         private void StartClub()
@@ -142,6 +153,8 @@ namespace FootRace
             _held = held;
             _holder.gameObject.SetActive(true);
             if (!_models.TryGetValue(held.Gun.Id, out _model)) _models[held.Gun.Id] = _model = new GunModel(Library, held.Gun, _holder, false);
+            _reload.Stop();
+            _reloadAt = _reloadTurn = Vector3.zero;
             _model.Show(held);
             _closed = HandsOn(held.Gun);
             _leftRest = _closed.Left != null ? _model.PartAt("Pump", Vector3.zero) : Vector3.zero;
@@ -150,6 +163,17 @@ namespace FootRace
         }
 
         private Vector3 _leftRest;
+        private const float ReloadMoves = 0.5f, ReloadTurns = 0.6f, ReloadReach = 0.34f; // the shares of the first person one they make, and how far from where it holds the gun the left hand goes
+        private readonly ReloadPlay _reload = new ReloadPlay();
+        private Vector3 _reloadAt, _reloadTurn;
+
+        /// <summary>How far the left hand is from where it holds the gun, on the gun.</summary>
+        private Vector3 Reaches()
+        {
+            if (!_reload.Shows || _reload.OnHold) return Vector3.zero;
+            var (hand, _, _) = _reload.Hand(_model, CourseView.ToUnity(_held.Gun.Carry), Quaternion.identity);
+            return Vector3.ClampMagnitude(hand - CourseView.ToUnity(_held.Gun.Carry) - _model.Hold, ReloadReach) * Mathf.SmoothStep(0, 1, _reload.Share);
+        }
 
         private Hands HandsOn(GunDef gun)
         {
@@ -192,7 +216,7 @@ namespace FootRace
             if (both)
             {
                 // It comes back by as much as the left arm is too short.
-                left.Root.localPosition = _model.Hold + _model.PartAt("Pump", Vector3.zero) - _leftRest;
+                left.Root.localPosition = _model.Hold + _model.PartAt("Pump", Vector3.zero) - _leftRest + Reaches();
                 _holder.position -= WrappedHand.Short(_otherHand, left.Joint);
             }
             WrappedHand.Hide(_hand, true);

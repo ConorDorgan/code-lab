@@ -78,8 +78,16 @@ changing a number, run the gun tests with `UPDATE_GUN_TIMES=1`.
 - `Spread` is a disc round the aim: hip or aimed, more while moving or in the air, and `Bloom` for each shot.
 - Heads start 1.02 m up, because these runners' heads are a third of them. That's why head shots only do 1.25 to 2 times as much.
 - An ordinary gun's push stays under 5 m/s, which is where `LimpRules` knocks people over. The rockets, bombs, hook and fish go past it on purpose.
-- `HeldGun.Sound` is a reload, pump or click for this tick. `Bullets.Hear` plays it.
+- `HeldGun.Sound` is a reload, pump or click for this tick. `Bullets.Hear` plays it. In first person the reload's own sounds are played instead (`QuietReload`).
 - `Bullets.Marks` lists tracers, sparks and blasts to draw. `BulletsView` shows and clears them, so `Show.Tracer`, `Flash` and `Dust` aren't used here.
+
+## Reloads
+
+`Race/Arena/Guns/Reload.cs` has how each gun is reloaded, as times, ways to hold it, places for the left hand, parts that move, things it brings, drops and pours, and sounds. It's only
+for show: `HeldGun` still has the rules, and the rounds are in at `ReloadTime` whatever it looks like. `Time` has to be the same as that, and `After` is a flourish once they're in, which
+ends within about 0.1 s of firing, aiming, smacking, swapping or climbing. Guns loaded a round at a time go round it once for each. Power cards that reload faster play it faster.
+`ReloadPlay.cs` keeps the time, `GunView.Reload.cs` draws it in first person, and `GunInHand.cs` shows others the moving parts and a smaller version of the rest. `ReloadTests` checks
+that the times match and that parts end up where they belong.
 
 ## Having a look at one
 
@@ -95,4 +103,5 @@ never bends more than 26 degrees. The courses' pistol and sniper share a plain o
    `GunModel.Move`). Run `python guns.py <id>`, then `python guns.py draw <folder> <id>` to look at it. For a two-handed gun also run `guns.py mitten_<id> hand_<id>`, which closes a left hand round it at its `Hold`.
 3. A sound in `art/scripts/gun_sounds.py`, and how loud it is in `GunSounds.cs`. Start from `shot()`: the owner wants them harsh and close to real guns, with only a hint of the joke on top.
 4. What its owner does with it on `X`, in `Inspect.cs`.
-5. Rigger Run > Rebuild Courses Scene, so the game has the new model and sound.
+5. How it's reloaded, in `Reload.cs`.
+6. Rigger Run > Rebuild Courses Scene, so the game has the new model and sound.

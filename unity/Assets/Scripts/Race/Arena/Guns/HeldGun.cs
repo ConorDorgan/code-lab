@@ -41,6 +41,8 @@ namespace FootRace
         /// <summary>A sound to play this tick apart from the shot itself, like a reload, or null. Bullets.Hear plays it.</summary>
         public string Sound { get; private set; }
         public bool NoReload;
+        /// <summary>Its owner hears each thing their hands do instead of ReloadSound.</summary>
+        public bool QuietReload;
 
         private const float Widens = 14, Narrows = 7;       // the share of the way a second, when they speed up and slow down
         private const float LowShare = 0.65f;               // of the spread, crouching
@@ -201,7 +203,7 @@ namespace FootRace
             Reloading = 1e-4f;
             Charge = 0;
             _ready = Never;
-            if (!Tuned.ReloadEach) Sound = Tuned.ReloadSound;
+            if (!Tuned.ReloadEach && !QuietReload) Sound = Tuned.ReloadSound;
         }
 
         private void StepReload(Trigger trigger, double now)
@@ -217,7 +219,7 @@ namespace FootRace
                 return;
             }
             Rounds++;
-            Sound = Tuned.ReloadSound;
+            if (!QuietReload) Sound = Tuned.ReloadSound;
             Reloading = Rounds < Tuned.Magazine ? 1e-4f : 0;
         }
 

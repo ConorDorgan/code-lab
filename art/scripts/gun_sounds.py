@@ -142,6 +142,16 @@ SOUNDS = {
     "gun_rocket_in": lambda: mix(env(band(.26, 350, 1500), .10, 3) * .55, after(.24, mix(thump(180, 80, .14, 6), clack(820, .06)))),
     "gun_pump": lambda: mix(env(band(.09, 700, 3400), .012, 5), clack(820, .04, .8), after(.15, mix(env(band(.08, 600, 2800), .010, 5), clack(600, .05), thump(200, 110, .07, 7) * .6))),
     "gun_bolt": lambda: mix(clack(1450, .035, .7), after(.07, env(band(.12, 900, 3600), .02, 4)) * .5, after(.26, env(band(.09, 900, 3200), .015, 5)) * .5, after(.36, mix(clack(880, .05), thump(230, 130, .06, 7) * .5))),
+    # One move each, for the reloads in Reload.cs
+    "gun_mag_out": lambda: mix(clack(1350, .030, .8), after(.035, env(band(.11, 600, 2600), .015, 4)) * .55, after(.05, thump(150, 90, .05, 7) * .4)),
+    "gun_mag_in": lambda: mix(env(band(.07, 500, 2400), .02, 4) * .5, after(.06, mix(clack(760, .055), thump(210, 95, .09, 7), clack(1700, .025, .6)))),
+    "gun_slap": lambda: mix(env(band(.035, 700, 5200), .0008, 7), thump(240, 90, .09, 7) * .9, after(.012, clack(980, .05, .7))),
+    "gun_twirl": lambda: mix(*[after(.11 * i, env(band(.10, 380, 1500 + 250 * i), .04, 3)) * (.9 - .18 * i) for i in range(4)], after(.44, mix(clack(1150, .03, .6), thump(220, 120, .05, 7) * .6))),
+    "gun_ratchet": lambda: chirps(.50 * (np.linspace(0, 1, 17) ** 1.7), lambda i: clack(1500 + 60 * (i % 3), .018, .85 - .02 * i)),
+    "gun_snap": lambda: mix(clack(1050, .04), after(.012, mix(clack(540, .07), thump(200, 75, .11, 6))), after(.05, ding(2100, .10, 9) * .18)),
+    "gun_cases": lambda: chirps(np.sort(sounds.rng.uniform(0, .34, 9)), lambda i: mix(ding(2700 + 310 * (i * 5 % 7), .10, 8) * .5, clack(2100, .015, .5))),
+    "gun_steam": lambda: mix(env(band(.62, 2400, 9000), .10, 2.2) * .8, env(sweep(1500, 2350, .55, "sine", .5), .14, 2.4) * .22),
+    "gun_scratch": lambda: mix(env(band(.10, 500, 3800) * sweep(260, 900, .10, "triangle"), .02, 2), after(.12, env(band(.12, 350, 2600) * sweep(820, 210, .12, "triangle"), .02, 2))),
     "gun_dry": lambda: mix(clack(1900, .022), after(.030, clack(1150, .028, .6))),
     # The courses' own two
     "pistol_shot": lambda: shot(.032, 118, .8, 10000, 1.2, .075, .17, 3.0, after(.042, clack(2000, .040, .20)), .34),

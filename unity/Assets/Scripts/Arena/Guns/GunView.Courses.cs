@@ -82,7 +82,14 @@ namespace FootRace
             if (!_swingerRight) BuildArms();
             dt = Mathf.Min(dt, 0.05f);
             if (!_lens.gameObject.activeSelf) { _lens.gameObject.SetActive(true); _airs = _dives = _bellies = _walls = _armsUp = _runs = _throws = _pulls = _draws = _wound = 0; }
-            if (_held != null) EndLook();
+            if (_held != null)
+            {
+                EndLook();
+                _held.QuietReload = false;
+                _play.Stop();
+                if (_handsOut) PutHandsAway();
+                ClearBits();
+            }
             _held = null;
             _shown = false;
             Show(_rig, false);
