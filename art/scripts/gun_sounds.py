@@ -49,40 +49,69 @@ def fizz(sec, low, high, rate):
     return band(sec, low, high) * (.6 + .4 * np.sin(2 * np.pi * rate * x))
 
 
+def clack(f, sec=.05, a=1.0):
+    """Steel on steel: a few notes that don't go together, gone at once, and the scrape that goes with them."""
+    x = t(sec)
+    ring = sum(w * np.sin(2 * np.pi * f * k * x + 1.7 * k) * np.exp(-x / (sec * d)) for k, w, d in ((1, .7, .16), (1.83, .9, .13), (2.71, .8, .10), (4.16, .6, .07), (5.9, .4, .05)))
+    return a * env(ring * .5 + band(sec, f * 1.5, 11000) * np.exp(-x / (sec * .12)), .0002, 2)
+
+
+def shot(body=.05, low=70, weight=1.0, bright=9000, bite=1.0, tail=.10, echo=.16, push=3.0, works=None, sec=None):
+    """A real gun going off: the snap of the bullet, the blast, the thump of it, the gun's own works, and the sound rolling away.
+    body: how long the blast lasts, in seconds. low, weight: how deep the thump is, in Hz, and how much of it. bright: the top of the blast, in Hz.
+    bite: how much snap. tail, echo: how long it rolls on, in seconds, and how loud. push: how hard it's overdriven, which is what makes it harsh.
+    works: what's heard of the gun itself. sec: the whole length; automatic guns need it short, as there are only so many voices."""
+    sec = sec or max(.16, body * 3, tail * 4.5)
+    x = t(sec)
+    snap = band(sec, 2800, 15000) * np.exp(-x / .0035) * 1.6 * bite
+    blast = noise(sec, bright) * (np.exp(-x / .009) + .42 * np.exp(-x / body)) * 1.5
+    bark = band(sec, 350, 2400) * np.exp(-x / (body * .7)) * 1.1
+    pitch = low * (1 + 2.2 * np.exp(-x / .012))
+    thud = np.sin(2 * np.pi * np.cumsum(pitch) / RATE + .6) * np.exp(-x / (body * 1.5)) * 1.3 * weight
+    bang = np.tanh(push * (snap + blast + bark + thud) + .25) - np.tanh(.25)   # a little lopsided, like air is when it's pushed this hard
+    bang *= .22 + .78 * np.exp(-x / (body * .9)) if sec > .25 else .15 + .85 * np.exp(-x / (body * 1.1))   # hits hard and drops away, or it only sounds blown out
+    # Rolls away off the walls: the top goes first.
+    roll = (band(sec, 120, 700) * np.exp(-x / tail) + .8 * band(sec, 700, 2600) * np.exp(-x / (tail * .6)) + .5 * band(sec, 2600, 8000) * np.exp(-x / (tail * .3))) * np.minimum(1, x / .012)
+    slaps = [after(d, np.convolve(bang, np.ones(w) / w, "same") * k) for d, w, k in ((.019, 5, .16), (.043, 11, .11), (.071, 19, .08))] if tail > .06 else []
+    out = mix(bang, roll * echo * 2.2, *slaps, *([works] if works is not None else []))[:len(x)]
+    return out * np.minimum(1, (sec - x) / (sec * .25))
+
+
 SOUNDS = {
+    # The guns are all toys, but they don't sound like it: every one that fires something hard is a real bang, made by shot(). What makes each
+    # odd is the little that's laid over the top.
     # Pistols
-    "gun_peashooter": lambda: mix(env(sweep(1250, 360, .10, "triangle", .5), .0006, 7), crack(.05, 5200, 10) * .55, env(np.sin(2 * np.pi * 620 * t(.06)), .001, 9) * .3),
-    "gun_grandad": lambda: room(drive(mix(crack(.42, 3600, 20) * 1.3, thump(210, 42, .42, 6) * 1.2, after(.012, env(band(.20, 900, 4200), .001, 9)) * .5), 1.8), .07, 3, .34),
-    "gun_chatterbox": lambda: mix(env(sweep(760, 190, .07, "square", .5), .0005, 8) * .6, crack(.06, 4600, 9) * .8, after(.030, tick(2300, .025, .55))),
-    "gun_bank_shot": lambda: mix(env(sweep(190, 620, .13, "sine", .6), .002, 6), env(sweep(980, 240, .08, "triangle"), .001, 8) * .5, crack(.04, 2400, 9) * .35),
+    "gun_peashooter": lambda: shot(.030, 125, .7, 10500, 1.1, .065, .15, 2.8, after(.040, clack(2100, .040, .22)), .30),
+    "gun_grandad": lambda: shot(.085, 58, 1.35, 8500, 1.2, .24, .24, 4.2, after(.10, clack(900, .07, .16))),
+    "gun_chatterbox": lambda: shot(.022, 150, .6, 11500, 1.2, .045, .13, 3.0, after(.026, clack(2600, .030, .26)), .20),
+    "gun_bank_shot": lambda: mix(shot(.035, 92, 1.1, 5200, .6, .07, .15, 2.4, None, .32), env(sweep(190, 620, .13, "sine", .6), .002, 6) * .28),
     # Small and quick
-    "gun_sewing_machine": lambda: mix(tick(1700, .030), after(.026, tick(1050, .032, .8)), thump(260, 120, .05, 7) * .7, crack(.045, 3800, 10) * .5),
-    "gun_stapler": lambda: mix(env(band(.05, 700, 5200), .0004, 8), after(.020, tick(3100, .035, .8)), thump(330, 130, .07, 7) * .8, after(.022, ding(2650, .11, 8)) * .18),
+    "gun_sewing_machine": lambda: shot(.020, 135, .7, 9500, 1.0, .040, .11, 3.0, mix(after(.022, clack(1700, .030, .34)), after(.046, clack(1150, .030, .22))), .20),
+    "gun_stapler": lambda: mix(shot(.022, 120, .8, 7800, 1.1, .045, .12, 2.6, mix(after(.018, clack(2400, .04, .5)), after(.050, clack(1300, .04, .3))), .24), after(.022, ding(2650, .11, 8)) * .08),
     # Rifles
-    "gun_foreman": lambda: room(drive(mix(crack(.16, 4300, 13), thump(270, 68, .15, 6), env(sweep(520, 150, .06, "square"), .0005, 8) * .35), 1.7), .05, 2, .22),
-    "gun_hopscotch": lambda: room(mix(crack(.12, 6200, 13), env(sweep(1500, 320, .07, "triangle", .5), .0005, 8) * .7, thump(300, 110, .09, 7) * .7), .06, 2, .22),
-    "gun_jackhammer": lambda: drive(mix(thump(170, 48, .22, 6) * 1.3, env(noise(.18, 1500), .0008, 9), after(.018, ding(410, .20, 7)) * .45, after(.085, env(fizz(.12, 1800, 6500, 60), .01, 5)) * .22), 1.7),
+    "gun_foreman": lambda: shot(.042, 82, 1.05, 9500, 1.25, .085, .18, 3.8, after(.048, clack(1500, .045, .20)), .34),
+    "gun_hopscotch": lambda: shot(.034, 104, .9, 11500, 1.5, .080, .18, 3.5, after(.036, clack(1900, .040, .20)), .32),
+    "gun_jackhammer": lambda: shot(.062, 56, 1.5, 6800, 1.0, .11, .18, 4.6, mix(after(.055, clack(620, .09, .34)), after(.085, fizz(.12, 1800, 6500, 60) * np.exp(-t(.12) / .04)) * .10), .46),
     # Shotguns
-    "gun_pipe_dream": lambda: room(drive(mix(crack(.38, 2700, 14) * 1.2, thump(190, 44, .34, 6), after(.006, ding(255, .32, 6)) * .40), 1.8), .06, 3, .30),
-    "gun_terrible_twins": lambda: room(drive(mix(crack(.45, 3300, 13) * 1.25, after(.016, crack(.35, 2100, 12)), thump(150, 34, .45, 5) * 1.35), 2.1), .075, 3, .34),
-    # A long way off
-    "gun_long_goodbye": lambda: room(mix(drive(mix(crack(.5, 7500, 26) * 1.4, thump(330, 46, .50, 6)), 1.8), after(.10, env(noise(.95, 1300), .02, 5)) * .32), .13, 4, .42),
-    "gun_woodpecker": lambda: room(mix(env(np.sin(2 * np.pi * 1180 * t(.05)), .0004, 8) * .8, env(np.sin(2 * np.pi * 590 * t(.09)), .0006, 8) * .7, crack(.20, 5600, 17), thump(280, 90, .12, 7) * .8), .09, 3, .30),
-    # Things that go off
-    "gun_special_delivery": lambda: mix(thump(130, 60, .20, 6), env(band(.75, 220, 1500), .03, 3.2), env(sweep(240, 520, .60, "triangle"), .05, 4) * .22, crack(.10, 1800, 8) * .6),
-    "gun_pinball": lambda: mix(env(sweep(150, 430, .16, "sine", .5), .001, 5), crack(.07, 1500, 8) * .7, after(.03, ding(1320, .34, 6)) * .35, after(.09, ding(1760, .30, 6)) * .25),
+    "gun_pipe_dream": lambda: mix(shot(.090, 54, 1.4, 7000, 1.0, .21, .24, 4.6), after(.006, ding(255, .32, 6)) * .10),
+    "gun_terrible_twins": lambda: mix(shot(.10, 46, 1.6, 7600, 1.2, .25, .26, 5.2), after(.017, shot(.09, 52, 1.2, 6000, .9, .20, .2, 4.0)) * .55),
+    # Long rifles
+    "gun_long_goodbye": lambda: mix(shot(.085, 50, 1.4, 12000, 2.0, .36, .28, 4.8, None, 1.7), after(.21, band(1.0, 180, 1300) * np.exp(-t(1.0) / .22) * np.minimum(1, t(1.0) / .03)) * .16),
+    "gun_woodpecker": lambda: shot(.046, 84, 1.0, 12500, 1.8, .15, .22, 3.6, after(.060, clack(1750, .05, .20))),
+    # Launchers
+    "gun_special_delivery": lambda: mix(shot(.070, 52, 1.5, 4800, .6, .16, .22, 3.6), after(.03, env(band(.80, 180, 3800) * (.75 + .25 * np.abs(noise(.80, 45))), .04, 3.6)) * .55),
+    "gun_pinball": lambda: mix(shot(.060, 62, 1.7, 3600, .5, .12, .2, 3.0), after(.03, ding(1320, .34, 6)) * .09),
     # Heavy
-    "gun_coffee_grinder": lambda: mix(thump(240, 90, .06, 6), crack(.055, 3000, 8) * .8, env(band(.05, 300, 1200), .002, 5) * .6),
+    "gun_coffee_grinder": lambda: shot(.024, 88, 1.15, 8800, 1.1, .045, .13, 4.2, after(.024, clack(1050, .035, .24)), .20),
     "gun_spin_up": lambda: env(mix(sweep(60, 210, .70, "square") * .35, fizz(.70, 500, 2600, 34) * .55, chirps([.70 * (i / 14) ** .7 for i in range(14)], lambda i: tick(700 + 40 * i, .02, .35))), .12, .6),
     # Odd
-    "gun_kettle": lambda: mix(env(sweep(2300, 520, .34, "sine", .6), .001, 4) * .6, env(band(.55, 1800, 9000), .002, 5), thump(240, 70, .16, 7) * .9, env(sweep(2330, 540, .30, "triangle", .6), .001, 4) * .3),
+    "gun_kettle": lambda: mix(shot(.060, 64, 1.3, 9000, 1.3, .14, .2, 4.0), env(band(.50, 1800, 10000), .002, 5) * .45, env(sweep(2300, 520, .34, "sine", .6), .001, 4) * .14),
     "gun_charge": lambda: (lambda x: mix(sweep(620, 1980, 1.0, "sine", 1.6) * (.75 + .25 * np.sin(2 * np.pi * 13 * x)) * .5, sweep(930, 2970, 1.0, "sine", 1.6) * .16, band(1.0, 1500, 7000) * .22)
                            * (.12 + .88 * (x / 1.0) ** 1.4) * np.minimum(1, (1.0 - x) / .04))(t(1.0)),
-    "gun_disc_jockey": lambda: mix(env(band(.20, 500, 3200) * np.sin(2 * np.pi * np.cumsum(260 + 900 * np.sin(np.pi * t(.20) / .20) ** 2) / RATE), .003, 2.4), env(sweep(420, 1150, .20, "triangle", .7), .01, 4) * .5),
+    "gun_disc_jockey": lambda: mix(shot(.030, 84, 1.0, 7000, 1.0, .06, .13, 3.0, None, .30), env(band(.20, 900, 5200) * np.sin(2 * np.pi * np.cumsum(260 + 900 * np.sin(np.pi * t(.20) / .20) ** 2) / RATE), .003, 2.6) * .55),
     "gun_bubble_trouble": lambda: mix(env(sweep(260, 880, .10, "sine", 1.6), .006, 3), after(.055, env(sweep(420, 1250, .06, "sine", 1.5), .004, 4)) * .5),
     "gun_bubble_pop": lambda: mix(env(sweep(900, 2100, .035), .0004, 5), env(band(.05, 1500, 7000), .0004, 9) * .6),
-    "gun_captains_hook": lambda: mix(env(sweep(330, 90, .16, "square", .5), .0008, 7) * .7, env(band(.40, 600, 3000), .02, 5) * .6, after(.02, ding(780, .22, 7)) * .35,
-                                     chirps([.10 + .028 * i for i in range(10)], lambda i: tick(1300 - 40 * i, .018, .30))),
+    "gun_captains_hook": lambda: mix(shot(.050, 72, 1.3, 5600, .9, .10, .18, 3.4), after(.02, clack(780, .14, .30)), env(band(.40, 600, 3600), .02, 5) * .35, chirps([.10 + .028 * i for i in range(10)], lambda i: clack(1300 - 40 * i, .022, .22))),
     "gun_wet_kipper": lambda: mix(env(band(.17, 400, 1700), .06, 4) * .5, after(.075, mix(env(noise(.11, 2200), .0005, 9), thump(250, 95, .10, 7), env(band(.16, 1500, 5200), .001, 8) * .5))),
     # The rubber chicken: through the air, and then the squeak it's bought for
     "smack_whoosh": lambda: env(band(.20, 350, 2300), .035, 4.5),
@@ -104,21 +133,24 @@ SOUNDS = {
     "lasso_catch": lambda: mix(env(band(.10, 1400, 5200), .012, 5) * .8, chirps([.012 * i for i in range(7)], lambda i: tick(900 + 130 * i, .016, .35)), after(.085, mix(crack(.05, 3200, 9), thump(230, 85, .13, 7),
                                env(np.sin(2 * np.pi * 38 * t(.26)) * sweep(330, 290, .26, "triangle"), .002, 6) * .35))),
     # Looking after them
-    "gun_reload": lambda: mix(tick(900, .05), after(.16, env(band(.09, 500, 2100), .02, 4)) * .35, after(.62, mix(tick(700, .06), thump(210, 110, .07, 7) * .8)), after(.86, tick(1500, .035, .8)), after(.93, tick(1050, .045))),
-    "gun_shell": lambda: mix(tick(1250, .03, .7), after(.045, mix(tick(760, .045), thump(260, 150, .05, 7) * .5))),
-    "gun_break": lambda: mix(mix(tick(620, .06), thump(190, 110, .08, 6)), after(.18, chirps((0, .06), lambda i: ding(2300 + 420 * i, .12, 8) * .3)), after(.78, chirps((0, .10), lambda i: tick(980, .04, .8))),
-                             after(1.30, mix(tick(520, .07), thump(170, 80, .12, 6)))),
-    "gun_hopper": lambda: mix(chirps(np.sort(sounds.rng.uniform(0, .85, 34)), lambda i: tick(900 + 90 * (i * 7 % 11), .025, .3 + .05 * (i % 6))), after(.95, mix(tick(640, .05), thump(200, 120, .07, 7) * .7))),
-    "gun_pour": lambda: mix(env(fizz(1.0, 380, 1700, 9), .12, 1.6) * .6, chirps(np.linspace(.05, .90, 13), lambda i: env(sweep(300 + 36 * i, 520 + 60 * i, .06), .006, 4) * .45), after(1.02, tick(1100, .04, .8))),
-    "gun_rocket_in": lambda: mix(env(band(.26, 350, 1500), .10, 3) * .55, after(.24, mix(thump(180, 80, .14, 6), tick(820, .06)))),
-    "gun_pump": lambda: mix(env(band(.09, 700, 3400), .012, 5), tick(820, .04, .8), after(.15, mix(env(band(.08, 600, 2800), .010, 5), tick(600, .05), thump(200, 110, .07, 7) * .6))),
-    "gun_bolt": lambda: mix(tick(1450, .035, .7), after(.07, env(band(.12, 900, 3600), .02, 4)) * .5, after(.26, env(band(.09, 900, 3200), .015, 5)) * .5, after(.36, mix(tick(880, .05), thump(230, 130, .06, 7) * .5))),
-    "gun_dry": lambda: mix(tick(1900, .022), after(.030, tick(1150, .028, .6))),
+    "gun_reload": lambda: mix(clack(900, .05), after(.16, env(band(.09, 500, 2100), .02, 4)) * .35, after(.62, mix(clack(700, .06), thump(210, 110, .07, 7) * .8)), after(.86, clack(1500, .035, .8)), after(.93, clack(1050, .045))),
+    "gun_shell": lambda: mix(clack(1250, .03, .7), after(.045, mix(clack(760, .045), thump(260, 150, .05, 7) * .5))),
+    "gun_break": lambda: mix(mix(clack(620, .06), thump(190, 110, .08, 6)), after(.18, chirps((0, .06), lambda i: ding(2300 + 420 * i, .12, 8) * .3)), after(.78, chirps((0, .10), lambda i: clack(980, .04, .8))),
+                             after(1.30, mix(clack(520, .07), thump(170, 80, .12, 6)))),
+    "gun_hopper": lambda: mix(chirps(np.sort(sounds.rng.uniform(0, .85, 34)), lambda i: clack(900 + 90 * (i * 7 % 11), .025, .3 + .05 * (i % 6))), after(.95, mix(clack(640, .05), thump(200, 120, .07, 7) * .7))),
+    "gun_pour": lambda: mix(env(fizz(1.0, 380, 1700, 9), .12, 1.6) * .6, chirps(np.linspace(.05, .90, 13), lambda i: env(sweep(300 + 36 * i, 520 + 60 * i, .06), .006, 4) * .45), after(1.02, clack(1100, .04, .8))),
+    "gun_rocket_in": lambda: mix(env(band(.26, 350, 1500), .10, 3) * .55, after(.24, mix(thump(180, 80, .14, 6), clack(820, .06)))),
+    "gun_pump": lambda: mix(env(band(.09, 700, 3400), .012, 5), clack(820, .04, .8), after(.15, mix(env(band(.08, 600, 2800), .010, 5), clack(600, .05), thump(200, 110, .07, 7) * .6))),
+    "gun_bolt": lambda: mix(clack(1450, .035, .7), after(.07, env(band(.12, 900, 3600), .02, 4)) * .5, after(.26, env(band(.09, 900, 3200), .015, 5)) * .5, after(.36, mix(clack(880, .05), thump(230, 130, .06, 7) * .5))),
+    "gun_dry": lambda: mix(clack(1900, .022), after(.030, clack(1150, .028, .6))),
+    # The courses' own two
+    "pistol_shot": lambda: shot(.032, 118, .8, 10000, 1.2, .075, .17, 3.0, after(.042, clack(2000, .040, .20)), .34),
+    "sniper_shot": lambda: shot(.080, 52, 1.4, 11500, 1.8, .30, .26, 4.6, after(.13, clack(1100, .06, .10)), 1.4),
     # Where shots end
     "gun_bounce": lambda: mix(env(sweep(210, 520, .11, "sine", .5), .001, 5), env(sweep(900, 420, .04, "triangle"), .0005, 7) * .4),
     "gun_thunk": lambda: mix(thump(300, 120, .08, 7), tick(1200, .04, .6), after(.01, env(np.sin(2 * np.pi * 47 * t(.18)) * sweep(420, 400, .18), .002, 6)) * .3),
-    "gun_blast": lambda: mix(drive(mix(crack(1.3, 2300, 12) * 1.1, thump(140, 28, .80, 5) * 1.4, env(noise(1.3, 300), .01, 4)), 2.0), chirps((.24, .33, .45, .58, .74), lambda i: env(band(.08, 500, 2600), .001, 7)) * .22),
-    "gun_blast_small": lambda: mix(drive(mix(crack(.75, 3000, 13), thump(190, 40, .45, 5) * 1.2, env(noise(.75, 420), .008, 5) * .8), 1.9), after(.02, ding(1100, .4, 6)) * .10),
+    "gun_blast": lambda: mix(shot(.20, 34, 1.7, 5200, .9, .42, .34, 5.5, None, 1.8), chirps((.24, .33, .45, .58, .74), lambda i: env(band(.08, 500, 2600), .001, 7)) * .12),
+    "gun_blast_small": lambda: shot(.13, 44, 1.6, 6500, 1.0, .26, .3, 5.0, None, 1.1),
 }
 
 
@@ -138,9 +170,10 @@ if __name__ == "__main__":
         s = s - s.mean()
         s *= .8 / np.abs(s).max()
         s[-200:] *= np.linspace(1, 0, 200)
-        with wave.open(os.path.join(UNITY, name + ".wav"), "wb") as f:
-            f.setnchannels(1)
-            f.setsampwidth(2)
-            f.setframerate(RATE)
-            f.writeframes((s * 32767).astype("<i2").tobytes())
+        for folder in (UNITY, sounds.OUT) if name in sounds.ELSEWHERE else (UNITY,):
+            with wave.open(os.path.join(folder, name + ".wav"), "wb") as f:
+                f.setnchannels(1)
+                f.setsampwidth(2)
+                f.setframerate(RATE)
+                f.writeframes((s * 32767).astype("<i2").tobytes())
         print(f"{name:24} {len(s) / RATE:.2f} s  {loudness(s):6.1f} dB")

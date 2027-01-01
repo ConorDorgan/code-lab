@@ -215,12 +215,15 @@ SOUNDS = {
 }
 
 UNITY_ONLY = {"storm_mark", "chicken_launch", "chicken_dive", "chicken_bat", "potato_stick", "potato_tick", "potato_fizzle", "wave_start", "power_boom", "rocket_launch", "trick_spring", "mirror_up", "mirror_back", "boing", "glass_break", "trap_burn", "trap_stomp", "trap_cannon", "trap_ram", "trap_geyser", "trap_flame", "trap_spikes", "trap_saw"}
+ELSEWHERE = {"pistol_shot", "sniper_shot"}  # gun_sounds.py makes the real ones; these only keep the noise in the later ones the same
 QUIET = {"menu_move": .45, "menu_tally": .45, "menu_press": .8, "menu_back": .8, "menu_slam": .8}  # heard often, so softer than the rest
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, make in SOUNDS.items():
         s = make()
+        if name in ELSEWHERE:
+            continue
         s = s / np.abs(s).max() * .8 * QUIET.get(name, 1)
         with wave.open(os.path.join(UNITY if name in QUIET or name in UNITY_ONLY else OUT, name + ".wav"), "wb") as f:
             f.setnchannels(1)
