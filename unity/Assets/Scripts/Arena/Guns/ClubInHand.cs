@@ -35,6 +35,7 @@ namespace FootRace
         private readonly GunModel _club;
         private readonly Renderer[] _parts;
         private readonly HeldGun _held = new HeldGun(GunCatalog.Smacker);
+        private Key _now, _start; // where the arm is, and where this swing began: straight from the last one, if it was still out
         private float _at = Time;
         private bool _cut, _onlyShadow;
 
@@ -60,8 +61,9 @@ namespace FootRace
 
         public void Swing()
         {
+            _start = IsOut ? _now : Keys[0];
+            _cut = !IsOut;
             _at = 0;
-            _cut = true;
             _club.Show(_held);
         }
 
@@ -96,13 +98,14 @@ namespace FootRace
             if (!IsOut) return;
             int i = 0;
             while (i < Keys.Length - 2 && _at >= Keys[i + 1].When) i++;
-            Key from = Keys[i], to = Keys[i + 1];
+            Key from = i == 0 ? _start : Keys[i], to = Keys[i + 1];
             float k = Mathf.Clamp01((_at - from.When) / (to.When - from.When));
             k = i switch { 1 => k * k * (1.5f - 0.5f * k), 2 => 1 - (1 - k) * (1 - k), _ => Mathf.SmoothStep(0, 1, k) }; // faster and faster until it lands
-            float on = Mathf.Lerp(from.On, to.On, k);
-            var way = _body.TransformDirection(Vector3.Slerp(from.Way.normalized, to.Way.normalized, k));
+            _now = new Key { On = Mathf.Lerp(from.On, to.On, k), Way = Vector3.Slerp(from.Way.normalized, to.Way.normalized, k), Twist = Mathf.Lerp(from.Twist, to.Twist, k) };
+            float on = _now.On;
+            var way = _body.TransformDirection(_now.Way);
 
-            _chest.rotation = Quaternion.AngleAxis(Mathf.Lerp(from.Twist, to.Twist, k), _body.up) * _chest.rotation;
+            _chest.rotation = Quaternion.AngleAxis(_now.Twist, _body.up) * _chest.rotation;
             Point(_upper, _lower.position, way, on);
             Point(_lower, _hand.position, way, on);
             _holder.rotation = Quaternion.LookRotation(way, _body.up) * Quaternion.Euler(Tip, 0, 0);

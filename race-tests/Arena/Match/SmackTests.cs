@@ -57,11 +57,11 @@ namespace FootRace.Tests
         }
 
         [Fact]
-        public void Pressing_all_the_time_is_no_faster_than_the_swing()
+        public void There_is_no_cooldown_but_each_has_to_land()
         {
             var (arena, you, _) = FaceToFace(10);
             for (int i = 0; i < 120; i++) arena.Step(default, Smack);
-            Assert.InRange(you.Smacks, 3, 4);
+            Assert.InRange(you.Smacks, 13, 18);
         }
 
         [Fact]

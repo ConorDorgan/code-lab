@@ -84,6 +84,9 @@ namespace FootRace
         private bool _ran, _climbed;
         private float _climbs, _vaults, _smacked = 99, _stays, _climbing;
         private int _smacks = -1;
+        private bool _smacksOn;             // straight from one into the next
+        private Vector3 _swatHand, _swatStart;
+        private Quaternion _swatTurn, _swatFrom;
         private Vector3 _ledge, _along = Vector3.right;
         private Spring _back, _up, _roll, _yaw, _dip, _swayRight, _swayDown, _slides, _lag, _slap;
         private float _drawn, _walk, _runs, _fell, _breath, _far;
@@ -273,6 +276,8 @@ namespace FootRace
         {
             if (_smacks >= 0 && smacks != _smacks)
             {
+                _smacksOn = _smacked < SmackTime;
+                (_swatStart, _swatFrom) = (_swatHand, _swatTurn);
                 _smacked = 0;
                 _stays = 0;
                 _club.Show(_clubHeld);
@@ -300,7 +305,7 @@ namespace FootRace
         }
 
         /// <summary>How far the gun is lowered for a smack: down at once, and up as the arm goes.</summary>
-        private float Lowered() => _smacked >= SmackTime ? 0 : Mathf.SmoothStep(0, 1, _smacked / 0.08f) * Mathf.SmoothStep(1, 0, (_smacked - SwatEnds) / (SmackTime - SwatEnds));
+        private float Lowered() => _smacked >= SmackTime ? 0 : (_smacksOn ? 1 : Mathf.SmoothStep(0, 1, _smacked / 0.08f)) * Mathf.SmoothStep(1, 0, (_smacked - SwatEnds) / (SmackTime - SwatEnds));
 
         private static void Show(Transform arm, bool on) { if (arm.gameObject.activeSelf != on) arm.gameObject.SetActive(on); }
 
@@ -359,8 +364,9 @@ namespace FootRace
             Swing3 from = Keys[i], to = Keys[i + 1];
             float k = Mathf.Clamp01((_smacked - from.When) / (to.When - from.When));
             k = i switch { 1 => k * k * (1.5f - 0.5f * k), 2 => 1 - (1 - k) * (1 - k), 4 => k * k, _ => Mathf.SmoothStep(0, 1, k) }; // faster and faster until it lands
-            var hand = Vector3.Lerp(from.Hand, to.Hand, k);
-            var turn = Quaternion.Slerp(Quaternion.Euler(from.Turn), Quaternion.Euler(to.Turn), k);
+            bool on = i == 0 && _smacksOn;
+            var hand = _swatHand = Vector3.Lerp(on ? _swatStart : from.Hand, to.Hand, k);
+            var turn = _swatTurn = Quaternion.Slerp(on ? _swatFrom : Quaternion.Euler(from.Turn), Quaternion.Euler(to.Turn), k);
             _clubAt.SetLocalPositionAndRotation(hand, turn);
             Reach(_clubArm, hand + turn * Wrist, new Vector3(-0.27f, -0.47f, 0.10f), Quaternion.identity);
             _club.Wobble(dt, _smacked <= dt);

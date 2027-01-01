@@ -444,10 +444,12 @@ namespace FootRace.Tests
             Assert.InRange(Swing(race), 6, 8);
             Assert.Equal(1, race.You.Swings);
             Assert.True(race.Dummies[0].IsLimp);
+            Go(race, 1, new Orders { Shove = true });
+            Assert.Equal(2, race.You.Swings); // there's no cooldown
+            Go(race, 2, new Orders { Shove = true });
+            Assert.Equal(2, race.You.Swings); // but one has to land before the next
             Go(race, 60, new Orders { Shove = true });
-            Assert.Equal(1, race.You.Swings); // it needs a rest
-            Go(race, 100, new Orders { Shove = true });
-            Assert.Equal(2, race.You.Swings);
+            Assert.InRange(race.You.Swings, 8, 12);
         }
 
         [Fact]

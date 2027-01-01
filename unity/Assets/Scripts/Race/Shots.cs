@@ -83,9 +83,10 @@ namespace FootRace
             if (yours && !hit.Blocked) _race.Show.Marker(target is Dummy d && d.Gone);
         }
 
-        /// <summary>The swing lands, and pushes whoever is close in front. ShoveRules keeps the cooldown.</summary>
+        /// <summary>The swing lands, and pushes whoever is close in front. ShoveRules has a cooldown, which the owner didn't want here.</summary>
         public void Shove(Racer owner)
         {
+            owner.Body.ReadyAt = 0;
             var hits = ShoveRules.TryShove(owner.Body, _race.All.Where(r => !r.Gone).Select(r => r.Body), Now);
             if (hits == null) return;
             foreach (var hit in hits) Land(owner.Body.PlayerId, "smack_squeak", _race.Find(hit.TargetId), hit);

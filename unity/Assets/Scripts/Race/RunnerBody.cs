@@ -41,7 +41,8 @@ namespace FootRace
         public Block Checkpoint { get; private set; }
         public bool Done { get; private set; }
         public bool IsDown => _down > 0;
-        public bool CanShove => _swing <= 0 && _course.Time >= Body.ReadyAt && CanSwing;
+        /// <summary>There's nothing to wait for but the last swing landing.</summary>
+        public bool CanShove => _swing <= 0 && CanSwing;
         /// <summary>How many times they've swung the rubber chicken, which is how runners shove.</summary>
         public int Swings { get; private set; }
         private bool CanSwing => !Gone && Effects.Frozen <= 0 && Motor.CanAct;

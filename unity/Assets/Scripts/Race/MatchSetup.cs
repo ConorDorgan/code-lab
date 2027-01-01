@@ -130,13 +130,13 @@ namespace FootRace
 
         public bool HasUpgrades => Value("upgrades") > 0;
 
-        /// <summary>The upgrades that do something under these rules. Nobody shoves someone who's racing alone, for one.</summary>
+        /// <summary>The upgrades that do something under these rules. Nobody shoves someone who's racing alone, for one, and shoves have no cooldown to shorten.</summary>
         public IReadOnlyList<UpgradeDef> Upgrades(bool alone)
         {
             bool boxes = Value("boxes") > 0, dogs = Value("dogs") > 0, targets = !alone || dogs || Value("dummies") > 0;
             bool Works(UpgradeDef u) => u.Effects.Count == 0 && u.Ability != Ability.FullCircleShove || u.Ability == Ability.FullCircleShove && targets || u.Effects.Keys.Any(s =>
                 s == Stat.ItemSlots || s == Stat.FreeUse ? boxes : s == Stat.BiteDamage ? dogs : s == Stat.ShoveResist ? !alone :
-                s == Stat.ShoveForce || s == Stat.ShoveRange || s == Stat.ShoveCooldown ? targets : true);
+                s == Stat.ShoveForce || s == Stat.ShoveRange ? targets : s != Stat.ShoveCooldown);
             return UpgradeCatalog.All.Where(Works).ToList();
         }
 

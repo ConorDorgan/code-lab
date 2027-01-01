@@ -49,7 +49,7 @@ namespace FootRace
         /// <summary>Goes up when a different gun comes to hand.</summary>
         public int Changes { get; private set; }
 
-        /// <summary>Seconds a smack takes, and how far into it the chicken lands.</summary>
+        /// <summary>Seconds until the gun is back up after a smack, and how far into it the chicken lands. Another can start as soon as it has.</summary>
         public const float SmackTime = 0.7f, SmackLands = 0.12f;
         private const double SmackEarly = 0.15; // a press this long before they can still counts
         /// <summary>Goes up by one at each smack, so it can be drawn.</summary>
@@ -190,7 +190,7 @@ namespace FootRace
             double now = _arena.Time;
             if (pressed) _smackWanted = now;
             var state = Body.Motor.State;
-            bool can = !IsSmacking && !Body.IsLimp && (state == RunnerState.Normal || state == RunnerState.WallRunning);
+            bool can = !_landing && !Body.IsLimp && (state == RunnerState.Normal || state == RunnerState.WallRunning);
             if (can && now - _smackWanted <= SmackEarly)
             {
                 Smacks++;

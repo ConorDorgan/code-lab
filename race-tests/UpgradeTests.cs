@@ -135,7 +135,7 @@ namespace FootRace.Tests
             foreach (var id in new[] { "grappling_hook", "umbrella", "trampoline_butt", "spring_socks" }) Assert.Contains(id, ids);
             var usual = new MatchSetup();
             foreach (var id in new[] { "boxes", "dogs", "dummies" }) Set(usual, id, 1);
-            Assert.Equal(UpgradeCatalog.All.Count, usual.Upgrades(false).Count);
+            Assert.Equal(UpgradeCatalog.All.Where(u => u.Id != "itchy_palms"), usual.Upgrades(false)); // shoves have no cooldown to shorten
         }
 
         [Fact]
