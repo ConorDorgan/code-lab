@@ -145,6 +145,41 @@ namespace GunTests
             Assert.Equal(0, gun.Spin);
         }
 
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(0.5f)]
+        [InlineData(1f)]
+        [InlineData(1.5f)]
+        public void Recoil_that_is_held_down_stays_down(float share)
+        {
+            var arena = FootRace.Tests.MatchTests.Begun("pistols", 1);
+            var you = arena.You;
+            you.Arm(GunCatalog.Get("foreman"));
+            FootRace.Tests.MatchTests.Run(arena, 0.5);
+            float start = you.Pitch = 0.2f;
+            float Look() => you.Pitch + you.Held.Kick.X * Eyes.Rad;
+            var was = you.Held.Kick;
+            for (int i = 0; i < 90; i++)
+            {
+                arena.Step(default, new Trigger { Held = true });
+                you.Turn((you.Held.Kick.Y - was.Y) * -share * Eyes.Rad, (you.Held.Kick.X - was.X) * share * Eyes.Rad);
+                was = you.Held.Kick;
+            }
+            float held = Look(), last = held, most = 0, lowest = held;
+            for (int i = 0; i < 90; i++)
+            {
+                arena.Step();
+                most = System.Math.Max(most, System.Math.Abs(Look() - last));
+                lowest = System.Math.Min(lowest, last = Look());
+            }
+            // Left alone it comes back to where it began, and held down it stays where it was held. It never sinks below that, or jumps.
+            Assert.Equal(Vector2.Zero, you.Held.Kick);
+            float right = System.Math.Min(start, held);
+            Assert.InRange((last - right) / Eyes.Rad, -0.2f, 0.4f);
+            Assert.True(lowest > right - 0.2f * Eyes.Rad);
+            Assert.True(most < 1 * Eyes.Rad, $"{most / Eyes.Rad} degrees in one tick");
+        }
+
         [Theory, MemberData(nameof(Every))]
         public void Recoil_and_spread_settle_back(string id)
         {

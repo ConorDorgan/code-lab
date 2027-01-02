@@ -139,9 +139,19 @@ namespace FootRace
 
         internal void Turn(float right, float down, float zoom)
         {
-            float share = 1 / zoom;
+            float share = 1 / zoom, was = Pitch;
             Yaw = (float)Math.IEEERemainder(Yaw + right * share, 2 * Math.PI);
             Pitch = Math.Clamp(Pitch - down * share, -Eyes.MostPitch, Eyes.MostPitch);
+            Held?.Against(new Flat(Pitch - was, right * share) / Eyes.Rad);
+        }
+
+        /// <summary>The kick they held down is where they look from now on.</summary>
+        internal void KeepKick()
+        {
+            var kept = Held.TakeGiven() * Eyes.Rad;
+            if (kept == Flat.Zero) return;
+            Pitch = Math.Clamp(Pitch + kept.X, -Eyes.MostPitch, Eyes.MostPitch);
+            Yaw = (float)Math.IEEERemainder(Yaw + kept.Y, 2 * Math.PI);
         }
 
         /// <summary>Hands them these and nothing else.</summary>

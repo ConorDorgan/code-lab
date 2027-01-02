@@ -73,7 +73,7 @@ namespace FootRace
 
         private const float HurtTime = 0.35f, HurtGap = 0.34f, FromTime = 1.1f, NumberTime = 0.75f, NumberJoin = 0.12f, NumberRise = 0.7f;
         private const float CalloutTime = 1.5f, OutTime = 1.6f, ToldTime = 3, IntroTime = 3.4f, CountTime = 0.9f, FeedGap = 46, SpotEdge = 90;
-        private const float CrossRate = 30;
+        private const float CrossRate = 30, FoeWide = 0.4f;
         private const int LateFrom = 10; // seconds left
 
         private struct Blow { public float Age; public Vector3 At; }
@@ -94,6 +94,30 @@ namespace FootRace
         private Dictionary<string, Texture2D> _cards;
         private Fighter _seen;
         private Loadout _bringing;
+
+        /// <summary>How far the last shot threw the gun back, in metres. The scope jumps with it.</summary>
+        internal float ScopeKick;
+        private Image[] _crossFaces;
+        private Color _crossUsual;
+        private bool _onFoe;
+        private float _tilt; // the hit marker's, in degrees, so two in a row look like two
+
+        /// <summary>Is there someone to shoot under the crosshair, near enough for this gun to hurt properly and with nothing in between?</summary>
+        private bool OnFoe(Fighter you, GunDef gun)
+        {
+            var (eye, way) = _arena.Aim.Ray();
+            float reach = gun.Speed > 0 ? Mathf.Min(gun.Range, gun.Speed * gun.Life) : Mathf.Min(gun.Range, gun.FallEnd);
+            foreach (var f in _arena.Fighters)
+            {
+                if (!f.IsAlive || f.Safe || !_arena.AreFoes(you, f)) continue;
+                var to = f.Middle - eye;
+                float far = System.Numerics.Vector3.Dot(to, way);
+                if (far < 0.5f || far > reach) continue;
+                var off = way * far - to;
+                if (Mathf.Abs(off.Y) < f.Tall / 2 && off.X * off.X + off.Z * off.Z < FoeWide * FoeWide && _arena.Run.Clear(eye, eye + way * (far - FoeWide))) return true;
+            }
+            return false;
+        }
 
         /// <summary>Who someone is watching, now they're out for the rest of a bout.</summary>
         internal Fighter Watched;
@@ -165,7 +189,7 @@ namespace FootRace
                 return;
             }
             if (by != _arena.You) return;
-            if (to.IsAlive) Mark(hit.Head ? HitHead : HitBody, hit.Head ? 1.2f : 1, 0.25f);
+            if (to.IsAlive) Mark(hit.Head ? HitHead : HitBody, hit.Head ? 0.85f : 0.7f, 0.22f);
             if (ArenaPrefs.Numbers) Add(to, CourseView.ToUnity(hit.At), health, hit.Head);
         }
 
@@ -176,6 +200,7 @@ namespace FootRace
             _mark = 0;
             _markSize = size;
             _markTime = time;
+            _tilt = Random.Range(-5f, 5);
         }
 
         /// <summary>Pellets that land together make one number.</summary>
@@ -208,7 +233,7 @@ namespace FootRace
 
             if (kill.By == you && kill.Who != you)
             {
-                Mark(HitOut, 1.6f, 0.45f);
+                Mark(HitOut, 1.15f, 0.45f);
                 OutText.text = $"Knocked out {who}";
                 _out = 0;
             }
@@ -358,6 +383,7 @@ namespace FootRace
         {
             bool scoped = you.Scoped && you.IsAlive && !over;
             if (Scope.activeSelf != scoped) Scope.SetActive(scoped);
+            if (scoped) Scope.transform.localScale = Vector3.one * (1 + Mathf.Max(0, ScopeKick) * 1.1f);
             if (scoped) ScopeLeft.sizeDelta = ScopeRight.sizeDelta = new Vector2(Mathf.Max(0, (size.x - size.y) / 2), 0);
             // With the sights up, the gun's own sights do the aiming.
             var held = you.Held;
@@ -367,6 +393,14 @@ namespace FootRace
             if (Cross.gameObject.activeSelf != cross) Cross.gameObject.SetActive(cross);
             if (!cross) return;
             CrossSeen.alpha = seen;
+            bool foe = held != null && !melee && OnFoe(you, held.Gun);
+            if (_crossFaces == null)
+            {
+                _crossFaces = System.Array.FindAll(Cross.GetComponentsInChildren<Image>(true), i => i.name == "White");
+                _crossUsual = _crossFaces[0].color;
+            }
+            if (foe != _onFoe) foreach (var face in _crossFaces) face.color = foe ? HitOut : _crossUsual;
+            _onFoe = foe;
             float wide = held == null ? 0 : Mathf.Tan(held.Spread * Mathf.Deg2Rad) / Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2) * size.y / 2;
             _wide = Mathf.Lerp(_wide, wide, 1 - Mathf.Exp(-Time.deltaTime * CrossRate));
             float gap = _wide + 6 - 2 * _arena.Aim.Aimed;
@@ -382,6 +416,7 @@ namespace FootRace
             Hurt.alpha = (Comfort.Flashes ? 0.55f : 0.2f) * Mathf.Clamp01(1 - (Time.unscaledTime - _flashed) / HurtTime);
             _mark += dt;
             HitMark.alpha = Mathf.Clamp01((1 - _mark / _markTime) * 1.6f);
+            HitMark.transform.localRotation = Quaternion.Euler(0, 0, _tilt);
             HitMark.transform.localScale = Vector3.one * (_markSize * (1 + 0.35f * Mathf.Clamp01(1 - _mark / 0.09f)));
 
             var eye = camera.transform;

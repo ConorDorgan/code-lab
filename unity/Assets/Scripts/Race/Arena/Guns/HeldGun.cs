@@ -50,6 +50,7 @@ namespace FootRace
 
         private float _loose;      // degrees, from the hip
         private Vector2 _thrown;   // where the kick is heading
+        private Vector2 _against, _given; // how much of that the player has turned against, and what has become part of where they look
         private float _bloom;
         private int _inARow, _left; // shots since the pattern began, and still to come in this burst
         private double _next = Never, _burstNext, _lastShot = Never, _pressed = Never, _ready = Never;
@@ -169,6 +170,7 @@ namespace FootRace
             double since = now - _lastShot, wait = Tuned.Mode == FireMode.Automatic ? 1.25 / Tuned.Rate : Tuned.Mode == FireMode.Burst ? 1.25 / Tuned.BurstRate : 0.06;
             if (since > wait)
             {
+                GiveBack();
                 _thrown *= (float)Math.Exp(-Tuned.KickSettle * Tick);
                 if (_thrown.LengthSquared() < 1e-4f) _thrown = Vector2.Zero;
                 _bloom = _bloom > 0 ? Math.Max(0, _bloom - Tuned.BloomSettle * Tick) : Math.Min(0, _bloom + Tuned.BloomSettle * Tick);
@@ -176,6 +178,40 @@ namespace FootRace
             if (since > PatternRest) _inARow = 0;
             Kick += (_thrown - Kick) * (1 - (float)Math.Exp(-Snap * Tick));
             if (_thrown == Vector2.Zero && Kick.LengthSquared() < 1e-4f) Kick = Vector2.Zero;
+        }
+
+        /// <summary>
+        /// The player turned this much, in degrees up and to the right. Whatever holds the kick down is kept: once the shooting stops, only the rest of the kick
+        /// settles, so the view stays on what they were holding it on instead of sinking below.
+        /// </summary>
+        internal void Against(Vector2 turned) => _against = new Vector2(Against(_against.X, turned.X, _thrown.X), Against(_against.Y, turned.Y, _thrown.Y));
+
+        private static float Against(float had, float turned, float thrown)
+        {
+            int side = Math.Sign(thrown);
+            return side * Math.Clamp(side * (had - turned), 0, Math.Abs(thrown));
+        }
+
+        private static float Shared(float against, float thrown) => against * thrown <= 0 ? 0 : Math.Sign(thrown) * Math.Min(Math.Abs(against), Math.Abs(thrown));
+
+        /// <summary>The part that was held down moves from the kick to where they look, which together stay the same.</summary>
+        private void GiveBack()
+        {
+            if (_against == Vector2.Zero) return;
+            var give = new Vector2(Shared(_against.X, _thrown.X), Shared(_against.Y, _thrown.Y));
+            _against = Vector2.Zero;
+            _thrown -= give;
+            Kick -= give;
+            _kickWas -= give;
+            _given += give;
+        }
+
+        /// <summary>Degrees up and to the right to add to where they look. Once each tick, before anything is fired.</summary>
+        internal Vector2 TakeGiven()
+        {
+            var given = _given;
+            _given = Vector2.Zero;
+            return given;
         }
 
         /// <summary>From the hip it's a circle that grows with how fast they go. With the sights up, shots go exactly where they point.</summary>
@@ -244,7 +280,8 @@ namespace FootRace
             if (other == null || other == this) return;
             Kick = other.Kick;
             _kickWas = other._kickWas;
-            _thrown = other.Kick = other._kickWas = other._thrown = Vector2.Zero;
+            _against = other._against;
+            _thrown = other.Kick = other._kickWas = other._thrown = other._against = Vector2.Zero;
         }
 
         /// <summary>Full again, for modes that hand out bullets.</summary>

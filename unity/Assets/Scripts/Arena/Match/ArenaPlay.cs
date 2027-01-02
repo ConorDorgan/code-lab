@@ -16,6 +16,7 @@ namespace FootRace
         private const float Tick = Arena.Tick, LongestFrame = 0.1f;
         private const float NearEye = 0.05f;                        // the near plane, so the gun in view stays out of walls
         private const float ThumpIn = 26, ThumpRound = 0.12f;       // degrees narrower for each metre the gun goes back, and the share of its roll
+        private const float TipSpring = 14;
         private const float Rush = 11;                              // most degrees the view widens by
         private const float ResultsAfter = 2.6f, FallTime = 0.45f;  // seconds until the results, and for the camera to leave a beaten player's eyes
         private const float SqueakHeard = 28, BodyHeard = 32;       // metres
@@ -322,10 +323,30 @@ namespace FootRace
         {
             bool smack = hit.Gun == GunCatalog.Smacker;
             if (smack) Sounds.PlayAt(Club.Of(FighterView.StyleOf(by, by == Arena.You)).Hit, CourseView.ToUnity(hit.At), SqueakHeard);
+            if (to != by) _views[to.Index].Flinch(CourseView.ToUnity(hit.At - hit.From), health, hit.Head);
+            if (to == Arena.You && by != to)
+            {
+                // The head tips away from where it came from. Only round the middle of the view, so the aim stays true.
+                var from = CourseView.ToUnity(by.Position) - Camera.transform.position;
+                _tipping = Mathf.Clamp(_tipping + Vector3.Dot(from.normalized, Camera.transform.right) * Mathf.Lerp(18, 55, health / 50), -60, 60);
+            }
             if (by != Arena.You || to == by) return;
             if (!smack) { Sounds.Play("flesh_hit", hit.Head ? 1 : 0.6f); return; }
             Gun.Smacked();
             Shake.Raise(0.4f);
+        }
+
+        private float _tip, _tipping; // degrees to the left, and how fast
+
+        private float Tip(float dt)
+        {
+            for (float left = Mathf.Min(dt, 0.1f); left > 0; left -= 0.005f)
+            {
+                float t = Mathf.Min(left, 0.005f);
+                _tipping += (-TipSpring * TipSpring * _tip - 1.2f * TipSpring * _tipping) * t;
+                _tip += _tipping * t;
+            }
+            return _tip * Comfort.Shake;
         }
 
         private void Fell(Kill kill)
@@ -439,13 +460,17 @@ namespace FootRace
             // Each shot thumps the whole view a little: in and round, about the middle, so the crosshair stays on what it's on.
             float thump = aim.FirstPerson && you.IsAlive && !over ? Comfort.Shake : 0;
             Camera.fieldOfView = Eyes.Zoomed(view + Rush * _rush - Gun.Thump * ThumpIn * thump, you.IsAlive && !over ? aim.Zoom : 1);
-            Camera.transform.rotation *= Quaternion.Euler(0, 0, Gun.Twist * ThumpRound * thump) * Shake.Turn(dt, Mathf.Lerp(1, aim.FirstPerson ? 0 : 0.3f, aim.Aimed) / aim.Zoom);
+            Camera.transform.rotation *= Quaternion.Euler(0, 0, Gun.Twist * ThumpRound * thump + (you.IsAlive && !over ? Tip(dt) : 0)) * Shake.Turn(dt, Mathf.Lerp(1, aim.FirstPerson ? 0 : 0.3f, aim.Aimed) / aim.Zoom);
 
             _you.KeepClear(Camera.transform.position);
             _tumbles.Late(_part, dt);
             DrawGun(you, aim, over, dt);
             Map.Draw(dt, Camera.transform.position);
-            if (!_paused && !_results && Hud.gameObject.activeSelf) Hud.Draw(Camera, dt, Controls.ScoresHeld);
+            if (!_paused && !_results && Hud.gameObject.activeSelf)
+            {
+                Hud.ScopeKick = Gun.Thump * Comfort.Shake;
+                Hud.Draw(Camera, dt, Controls.ScoresHeld);
+            }
             Outlines.Look(Camera);
             Insides.Look(Camera.transform.position);
             Sounds.SetContext(Camera.transform.position, Camera.transform.right, Mathf.Sqrt(going.X * going.X + going.Z * going.Z), Mathf.Max(0, -going.Y), _paused || _results);
@@ -528,8 +553,8 @@ namespace FootRace
 
         private void DrawGun(Fighter you, ArenaAim aim, bool over, float dt)
         {
-            bool inView = aim.FirstPerson && you.IsAlive && !over && !_voting && !you.Scoped && you.Held != null;
-            if (Controls.TakeInspect() && inView) Gun.Inspect();
+            bool inView = aim.FirstPerson && you.IsAlive && !over && !_voting && you.Held != null; // through a scope too, so its bolt and kick carry on
+            if (Controls.TakeInspect() && inView && !you.Scoped) Gun.Inspect();
             if (inView)
             {
                 var v = you.Velocity;
@@ -539,13 +564,13 @@ namespace FootRace
                 {
                     Smacks = you.Smacks, Climbs = climbs && !motor.IsVaulting, Vaults = climbs && motor.IsVaulting,
                     Ledge = CourseView.ToUnity(you.Body.LedgeAt), Along = new Vector3(motor.LedgeDirection.Y, 0, -motor.LedgeDirection.X),
-                    Held = you.Held, Aimed = aim.Aimed, Stride = aim.Head.Stride, Running = aim.Head.Running, Speed = Mathf.Sqrt(v.X * v.X + v.Z * v.Z), Rising = v.Y,
+                    Held = you.Held, Aimed = aim.Aimed, Stride = aim.Head.Stride, Running = aim.Head.Running, Speed = Mathf.Sqrt(v.X * v.X + v.Z * v.Z), Rising = v.Y, Across = v.X * Mathf.Cos(you.Yaw) - v.Z * Mathf.Sin(you.Yaw),
                     Grounded = you.Body.Standing != null, Sliding = you.Body.Motor.IsSliding, Turned = _turned
                 }, dt);
             }
             else Gun.Hide();
             _turned = Vector2.zero;
-            Shots.YourBarrel = inView ? Gun.Barrel : you.Scoped ? Camera.transform.TransformPoint(0.05f, -0.14f, 0.6f) : _you.Gun.Barrel;
+            Shots.YourBarrel = you.Scoped ? Camera.transform.TransformPoint(0.05f, -0.14f, 0.6f) : inView ? Gun.Barrel : _you.Gun.Barrel;
             if (!_paused) Shots.Draw(Arena.Bullets, _part, dt);
         }
 

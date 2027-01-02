@@ -18,6 +18,7 @@ Shader "Rigger Run/Arena"
     half4 _Mist, _Under, _Ink, _Cream;
     float4 _MistFrom, _UnderFrom;
     CBUFFER_END
+    float4 _ShotAt[4], _ShotColour[4]; // light from shots, and how bright each is now (w). See BulletsView.cs
     float _RigPlain; // 1 with the Low poly setting. See Plainer.cs
     ENDHLSL
 
@@ -222,6 +223,14 @@ Shader "Rigger Run/Arena"
                 #endif
                 half3 falls = sun.color * (sun.shadowAttenuation * direct);
                 half3 light = (i.soft.rgb + i.lamps.rgb * i.soft.a) * indirect + falls * saturate(dot(normal, sun.direction));
+                for (int s = 0; s < 4; s++)
+                {
+                    [branch] if (_ShotAt[s].w <= 0) continue;
+                    float3 to = _ShotAt[s].xyz - p;
+                    float far = dot(to, to);
+                    half near = saturate(1 - far / 64);
+                    light += _ShotColour[s].rgb * (_ShotAt[s].w * near * near * (0.25 + 0.75 * saturate(dot(normal, to * rsqrt(max(far, 1e-3))))));
+                }
                 half3 look = normalize(_WorldSpaceCameraPos - p), half_ = normalize(look + sun.direction);
                 half hot = saturate(dot(normal, half_));
                 hot *= hot; hot *= hot; hot *= hot; hot *= hot;

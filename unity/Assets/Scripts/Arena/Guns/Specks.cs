@@ -19,6 +19,8 @@ namespace FootRace
             public float Age, Life, Drag, Falls;
         }
 
+        /// <summary>A colour with this in front can be seen through, like smoke.</summary>
+        public const char Thin = '~';
         private const int Most = 160, Corners = 8;
         private const float Small = 0.3f, WideShare = 0.045f, ThickShare = 0.008f; // small ones look no bigger than this share of how far off they are, so none hides what's being shot at
 
@@ -83,7 +85,7 @@ namespace FootRace
                 }
             batch.Mesh.SetTriangles(faces, 0, false);
             batch.Mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 2000); // never left out
-            batch.Drawn = (MeshRenderer)_library.Shape(batch.Mesh, _library.Glow, ModelLibrary.Colour(colour), _parent, Vector3.zero, Vector3.one);
+            batch.Drawn = (MeshRenderer)_library.Shape(batch.Mesh, colour[0] == Thin ? _library.Faint : _library.Glow, colour[0] == Thin ? ModelLibrary.Colour(colour.Substring(1), 0.13f) : ModelLibrary.Colour(colour), _parent, Vector3.zero, Vector3.one);
             batch.Drawn.receiveShadows = false;
             batch.Drawn.enabled = false;
             _batches[colour] = batch;

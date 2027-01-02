@@ -10,7 +10,7 @@ namespace FootRace
     public sealed class BulletsView : MonoBehaviour
     {
         private const float Tick = (float)CourseRun.Tick;
-        private const string White = "#fffbe8", Smoke = "#59607a", Soot = "#2a2d44";
+        private const string White = "#fffbe8", Smoke = "#59607a", Wisp = "~#c9cede", Soot = "#2a2d44";
 
         public ModelLibrary Library;
         /// <summary>What it's seen through. The main camera if it isn't set.</summary>
@@ -43,6 +43,52 @@ namespace FootRace
         private readonly List<Boom> _booms = new List<Boom>();
         private Specks _specks;
 
+        // Shots light up what's round them, and a barrel that has been busy smokes for a moment.
+        private const int Glows = 4; // as many as Arena.shader has
+        private const float GlowTime = 0.07f, GlowBright = 1.1f, SmokesFrom = 0.4f;
+        private static readonly int ShotAt = Shader.PropertyToID("_ShotAt"), ShotColour = Shader.PropertyToID("_ShotColour");
+        private readonly Vector4[] _glows = new Vector4[Glows], _colours = new Vector4[Glows]; // where, and how bright it is now
+        private int _nextGlow;
+        private bool _lit;
+        private float _heat, _sinceShot = 9, _wisp;
+
+        private void Shot(GunDef gun, Vector3 at, Vector3 way, bool yours)
+        {
+            if (gun.Kind == GunKind.Melee) return;
+            if (yours)
+            {
+                _sinceShot = 0;
+                if (gun.Flash) _heat = Mathf.Min(3, _heat + 0.15f + gun.Shove * 0.4f);
+            }
+            if (!gun.Flash || !Comfort.Flashes) return;
+            int i = _nextGlow = (_nextGlow + 1) % Glows;
+            _glows[i] = at + way * 0.3f;
+            _glows[i].w = GlowBright * Mathf.Lerp(0.6f, 1.5f, gun.Shove / 2);
+            _colours[i] = Color.Lerp(ModelLibrary.Colour(gun.Colour), new Color(1, 0.8f, 0.5f), 0.5f).linear;
+            _lit = true;
+        }
+
+        private void Glow(float dt)
+        {
+            if (_lit)
+            {
+                Shader.SetGlobalVectorArray(ShotAt, _glows);
+                Shader.SetGlobalVectorArray(ShotColour, _colours);
+                _lit = false;
+                for (int i = 0; i < Glows; i++)
+                {
+                    if (_glows[i].w <= 0) continue;
+                    _glows[i].w = Mathf.Max(0, _glows[i].w - dt * GlowBright / GlowTime);
+                    _lit = true; // once more after the last, to put it out
+                }
+            }
+            _sinceShot += dt;
+            _heat = Mathf.Max(0, _heat - dt * 1.6f);
+            if (_sinceShot < 0.12f || _heat < SmokesFrom || !(YourBarrel is Vector3 barrel) || (_wisp -= dt) > 0) return;
+            _wisp = 0.02f;
+            _specks.Blob(Wisp, barrel, Vector3.up * 0.3f + Random.insideUnitSphere * 0.05f, 0.022f, 0.6f, 1, -0.25f, 0.05f);
+        }
+
         public void Draw(Bullets bullets, float part, float dt)
         {
             if (!Camera) Camera = Camera.main;
@@ -53,6 +99,7 @@ namespace FootRace
             }
             foreach (var mark in bullets.Marks) Show(mark);
             bullets.Marks.Clear();
+            Glow(dt);
 
             foreach (var flyer in _flyers.Values) flyer.Seen = false;
             for (int i = 0; i < bullets.Flying.Count; i++) Fly(bullets.Flying[i], part, dt);
@@ -73,6 +120,9 @@ namespace FootRace
             foreach (int id in _gone) PutAway(id);
             foreach (var boom in _booms) { boom.Age = 1; boom.Ball.gameObject.SetActive(false); }
             _specks?.Clear();
+            _heat = 0;
+            System.Array.Clear(_glows, 0, Glows);
+            _lit = true;
         }
 
         // ---------- In the air ----------
@@ -180,6 +230,9 @@ namespace FootRace
             Vector3 at = CourseView.ToUnity(mark.At), to = CourseView.ToUnity(mark.To);
             switch (mark.Kind)
             {
+                case MarkKind.Shot:
+                    Shot(gun, mark.Yours && YourBarrel is Vector3 own ? own : at, to.normalized, mark.Yours);
+                    break;
                 case MarkKind.Trail:
                     Trail(gun, mark.Yours && YourBarrel is Vector3 barrel ? barrel : at, to, mark.Yours);
                     break;
@@ -214,7 +267,7 @@ namespace FootRace
                 for (float d = 0.5f; d < far && d < 24; d += 1.6f) _specks.Blob(White, Vector3.Lerp(from, to, d / far), Random.insideUnitSphere * 0.7f, 0.10f, 0.5f, 2, -1, 0.16f);
                 return;
             }
-            if (gun.Kind == GunKind.Sniper) { _specks.Dash(gun.Colour, from, to, gun.Scope ? 0.07f : 0.04f, gun.Scope ? 0.35f : 0.12f, true); return; }
+            if (gun.Kind == GunKind.Sniper) { _specks.Dash(gun.Colour, from, to, gun.Scope ? yours ? 0.02f : 0.07f : 0.04f, gun.Scope ? yours ? 0.16f : 0.35f : 0.12f, true); return; }
             _specks.Dash(gun.Colour, from, to, gun.Pellets > 1 ? 0.025f : yours ? 0.035f : 0.05f, Mathf.Clamp(far / 330, 0.045f, 0.16f));
         }
 

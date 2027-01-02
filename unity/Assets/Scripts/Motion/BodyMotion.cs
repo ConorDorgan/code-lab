@@ -98,7 +98,7 @@ namespace FootRace
             _drawn = _standing = false;
             Array.Clear(_off, 0, _off.Length);
             Array.Clear(_offSpeed, 0, _offSpeed.Length);
-            _offAt = _offAtSpeed = Vector3.zero;
+            _offAt = _offAtSpeed = _reel = _reelSpeed = Vector3.zero;
         }
 
         /// <summary>
@@ -311,6 +311,7 @@ namespace FootRace
             Sink();
             Glance(dt);
             Wander(dt);
+            Reel(dt);
             for (int s = 0; s < 2; s++) _shown[s] = Bone(s, Foot).position - _root.position;
             // Never quite the same place twice, to be able to tell when the animator has moved them.
             _nudge = !_nudge;
@@ -468,6 +469,36 @@ namespace FootRace
                     bone.rotation = Quaternion.AngleAxis(most * Drift(row, 0.62f + part * 0.17f), _root.right) * Quaternion.AngleAxis(most * 0.7f * Drift(row + 1, 0.51f + part * 0.13f), _root.up) * bone.rotation;
                 }
         }
+
+        /// <summary>A shot went into them this way: the chest gives, and the head too if that's where it went. hard is 0 to 1. Only for show: they're hit where they were.</summary>
+        public void Flinch(Vector3 way, float hard, bool head)
+        {
+            way.y = 0;
+            if (way.sqrMagnitude < 1e-4f) return;
+            _reelSpeed = Vector3.ClampMagnitude(_reelSpeed + Vector3.Cross(Vector3.up, way.normalized) * Mathf.Lerp(260, 640, hard), 900);
+            _reelHead = head ? 1.3f : 0.3f;
+        }
+
+        private Vector3 _reel, _reelSpeed; // degrees about an axis in the world
+        private float _reelHead;
+
+        private void Reel(float dt)
+        {
+            if (_reel == Vector3.zero && _reelSpeed == Vector3.zero) return;
+            for (float left = Mathf.Min(dt, 0.1f); left > 0; left -= 0.005f)
+            {
+                float t = Mathf.Min(left, 0.005f);
+                _reelSpeed += (-ReelSpring * ReelSpring * _reel - 2 * ReelDamp * ReelSpring * _reelSpeed) * t;
+                _reel += _reelSpeed * t;
+            }
+            float far = _reel.magnitude;
+            if (far < 0.05f && _reelSpeed.sqrMagnitude < 1) { _reel = _reelSpeed = Vector3.zero; return; }
+            _bones[Spine].rotation = Quaternion.AngleAxis(far * 0.4f, _reel) * _bones[Spine].rotation;
+            _bones[Chest].rotation = Quaternion.AngleAxis(far * 0.6f, _reel) * _bones[Chest].rotation;
+            _bones[Head].rotation = Quaternion.AngleAxis(far * _reelHead, _reel) * _bones[Head].rotation;
+        }
+
+        private const float ReelSpring = 17, ReelDamp = 0.6f;
 
         /// <summary>Bends a leg to put its ankle somewhere, with the knee facing the way it did.</summary>
         private void Reach(int side, Vector3 goal, Quaternion turned)

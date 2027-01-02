@@ -288,6 +288,7 @@ namespace FootRace
             trigger.Low = f.Body.Motor.IsCrouching;
             trigger.InAir = f.Body.Standing == null;
             int shots = held.Step(trigger, Time);
+            f.KeepKick();
             Bullets.Hear(held, f.Eye);
             for (int i = 0; i < shots; i++) Fire(f, new GunShot { Gun = held.Gun, Power = held.Power, Spread = held.Spread });
         }

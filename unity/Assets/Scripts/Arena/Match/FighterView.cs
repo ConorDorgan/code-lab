@@ -91,6 +91,12 @@ namespace FootRace
         public bool Waits;
         private float _faded; // how long they've been fading away
 
+        /// <summary>A shot of this much went into them, going this way.</summary>
+        public void Flinch(Vector3 way, float amount, bool head)
+        {
+            if (Fighter.IsAlive && !Fighter.Body.IsLimp) _motion.Flinch(way, Mathf.InverseLerp(5, 55, amount), head);
+        }
+
         /// <summary>Call before each tick.</summary>
         public void Remember() => _before = CourseView.ToUnity(Fighter.Position);
 

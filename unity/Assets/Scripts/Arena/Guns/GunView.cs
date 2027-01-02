@@ -18,6 +18,7 @@ namespace FootRace
         public bool Climbs;     // both hands are on a ledge
         public bool Vaults;     // or one is, on the way over something low
         public Vector3 Ledge, Along; // where that ledge is and the way it runs, to the right, in the world
+        public float Across;    // metres per second to the right
         public Vector2 Turned;  // degrees the view turned this frame, right and down
     }
 
@@ -33,7 +34,7 @@ namespace FootRace
         private const float Nearest = 0.115f;                // no part of a gun is closer to the eye than this, before it's made small
         private const float SightAway = 0.34f, BackAway = 0.16f; // aiming: from the eye to the sight, and at least this to the back of the gun
         private static readonly Vector3 Aside = new Vector3(0.045f, -0.03f, 0); // every gun, to keep clear of the crosshair
-        private const float DrawTime = 0.34f, SwingTime = 0.4f;
+        private const float QuickDraw = 0.24f, SlowDraw = 0.44f, StowTime = 0.09f, SwingTime = 0.4f; // seconds: a light gun and a heavy one
         private const int Cases = 8;
 
         public ModelLibrary Library;
@@ -41,8 +42,8 @@ namespace FootRace
         public Vector3 Barrel => _model != null && _shown ? _model.Muzzle : transform.position + transform.forward * 0.4f - transform.up * 0.08f;
 
         /// <summary>How far back the last shots have thrown it, in metres, and round, in degrees. The camera feels a little of both.</summary>
-        public float Thump => _shown ? _back.At : 0;
-        public float Twist => _shown ? _roll.At : 0;
+        public float Thump => _held != null ? _back.At : 0;
+        public float Twist => _held != null ? _roll.At : 0;
 
         /// <summary>Something pulled to its place that swings past it a little. `quick` is how fast, in radians a second; `calm` 1 doesn't swing past at all.</summary>
         private struct Spring
@@ -93,7 +94,12 @@ namespace FootRace
         private bool _smacksOn;             // straight from one into the next
         private Swing3 _swat, _swatFrom;
         private Vector3 _ledge, _along = Vector3.right;
-        private Spring _back, _up, _roll, _yaw, _dip, _swayRight, _swayDown, _slides, _lag, _slap;
+        private Spring _back, _up, _roll, _yaw, _dip, _swayRight, _swayDown, _slides, _lag, _slap, _strafe;
+        private float _heft, _quick = 1;    // how heavy it feels, 0 to 1, and how quick its springs are because of it
+        private float _stow;                // how far the last one has gone down, 0 to 1
+        private HeldGun _next;              // the one that comes up after it
+        private int _nextShots;
+        private bool _aimedFully;
         private float _drawn, _walk, _runs, _fell, _breath;
         private Vector3 _reloadAt, _reloadTurn;
         private int _nextCase, _side = 1;
@@ -213,7 +219,8 @@ namespace FootRace
             _play.Stop();
             if (_handsOut) PutHandsAway();
             ClearBits();
-            _held = null; // it's drawn again when it comes back
+            _held = _next = null; // it's drawn again when it comes back
+            _stow = 0;
             _smacked = 99;
             _smacks = -1;
             _climbs = _vaults = _stays = 0;
@@ -224,7 +231,9 @@ namespace FootRace
         {
             if (pose.Held == null) { Hide(); return; }
             if (!_lens) Build();
-            if (pose.Held != _held) TakeOut(pose.Held);
+            if (pose.Held == _held) _stow = Mathf.MoveTowards(_stow, 0, dt / StowTime);
+            else if (Stows(pose.Held, dt)) pose.Held = _held;
+            else TakeOut(pose.Held);
             PutArmsAway();
             var gun = _held.Gun;
             bool melee = gun.Kind == GunKind.Melee;
@@ -273,6 +282,11 @@ namespace FootRace
             turn *= Quaternion.Euler(_lag.At * -70 * hip, 0, slide * 17 * hip);
             at += new Vector3(-0.03f, -0.025f, 0) * (slide * hip);
 
+            // Leaning into a step to the side, a little behind it.
+            float side = _strafe.At;
+            at.x -= 0.009f * side * hip;
+            turn *= Quaternion.Euler(0, 0, -4.5f * side * Mathf.Lerp(0.2f, 1, hip));
+
             // The kick. With the sights up it goes straight back, so they stay on what's being aimed at.
             at.z -= _back.At;
             turn *= Quaternion.Euler(-_up.At * Mathf.Lerp(0.22f, 1, hip), _yaw.At * Mathf.Lerp(0.15f, 1, hip), _roll.At * Mathf.Lerp(0.3f, 1, hip));
@@ -293,10 +307,13 @@ namespace FootRace
             turn *= Quaternion.Euler(42 * away - 10 * aside, 12 * aside, -24 * away - 16 * aside) * Quaternion.Euler(30 * lowered, 0, 0);
 
             // Up from below when it's taken out, a little too far and back.
-            _drawn = Mathf.Min(1, _drawn + dt / DrawTime);
+            _drawn = Mathf.Min(1, _drawn + dt / Mathf.Lerp(QuickDraw, SlowDraw, _heft));
             float left = 1 - _drawn, low = left * left * (1 - 2.2f * _drawn);
             at.y -= 0.42f * low;
             turn *= Quaternion.Euler(48 * low, 0, -18 * low);
+            float stowed = _stow * _stow;
+            at += new Vector3(0.03f, -0.40f, -0.04f) * stowed;
+            turn *= Quaternion.Euler(38 * stowed, 0, -14 * stowed);
 
             // Nothing gets nearer than the near plane allows. At the hip the back of a long gun is out of view, so it can come closer.
             at.z = Mathf.Max(at.z, _model.Back + Mathf.Lerp(0.04f, Nearest, aim));
@@ -467,8 +484,34 @@ namespace FootRace
             Reach(arm, at + low, elbow + low, Quaternion.Euler(0, 0, side * -8));
         }
 
+        /// <summary>The last gun goes down before the next comes up, unless that's already being fired: what's seen never holds a shot up.</summary>
+        private bool Stows(HeldGun next, float dt)
+        {
+            if (_held == null || !_shown || _climbs > 0 || _smacked < SmackTime) return false;
+            if (_next != next)
+            {
+                _next = next;
+                _nextShots = next.Shots;
+                next.QuietReload = true;
+            }
+            _stow += dt / StowTime;
+            return _stow < 1 && next.Shots == _nextShots;
+        }
+
+        /// <summary>How heavy a gun feels: how long it takes to come up, and how far it trails behind the view.</summary>
+        private static float HeftOf(GunDef gun) => gun.Kind switch
+        {
+            GunKind.Pistol => gun.Shove > 1.5f ? 0.3f : 0.1f, GunKind.Melee => 0.15f, GunKind.Smg => 0.25f, GunKind.Rifle => gun.Shove > 1.2f ? 0.7f : 0.45f, GunKind.Shotgun => 0.6f,
+            GunKind.Sniper => gun.Scope ? 0.75f : 0.5f, GunKind.Launcher => 0.8f, GunKind.Heavy => 1, _ => 0.5f
+        };
+
         private void TakeOut(HeldGun held)
         {
+            _stow = 0;
+            _next = null;
+            _aimedFully = false;
+            _heft = HeftOf(held.Gun);
+            _quick = Mathf.Lerp(1.15f, 0.8f, _heft);
             EndLook();
             if (_held != null) _held.QuietReload = false;
             _model?.Hide();
@@ -511,10 +554,12 @@ namespace FootRace
         {
             _side = -_side;
             // Hard and at once, then smoothly home.
-            _back.Speed += 1.75f * gun.Shove;
-            _up.Speed += 105 * gun.Shove;
-            _roll.Speed += _side * 56 * gun.Shove;
-            _yaw.Speed += Random.Range(-26f, 26) * gun.Shove;
+            // A pistol flips up about the wrist. A stock against the shoulder sends it straight back. No two are quite the same.
+            float hard = gun.Shove * _quick, flip = gun.TwoHanded ? 0.85f : 1.3f, back = gun.TwoHanded ? 1.12f : 0.85f;
+            _back.Speed += 1.75f * hard * back * Random.Range(0.9f, 1.1f);
+            _up.Speed += 105 * hard * flip * Random.Range(0.88f, 1.12f);
+            _roll.Speed += _side * 56 * hard * Random.Range(0.4f, 1.15f);
+            _yaw.Speed += Random.Range(-26f, 26) * hard;
             if (gun.Shells) Eject(gun);
         }
 
@@ -522,8 +567,9 @@ namespace FootRace
         {
             // It's left behind by however far the view has turned, and a spring brings it along. How fast the mouse says it's going jumps about from frame to
             // frame, but how far it's gone doesn't, so this is smooth with any mouse at any frame rate.
-            _swayRight.At = Mathf.Clamp(_swayRight.At + pose.Turned.x * Behind, -3 * MostRight, 3 * MostRight);
-            _swayDown.At = Mathf.Clamp(_swayDown.At + pose.Turned.y * Behind, -3 * MostDown, 3 * MostDown);
+            float behind = Behind * Mathf.Lerp(0.8f, 1.25f, _heft);
+            _swayRight.At = Mathf.Clamp(_swayRight.At + pose.Turned.x * behind, -3 * MostRight, 3 * MostRight);
+            _swayDown.At = Mathf.Clamp(_swayDown.At + pose.Turned.y * behind, -3 * MostDown, 3 * MostDown);
             _walk += (pose.Running - _walk) * (1 - Mathf.Exp(-9 * dt));
             // A hop doesn't put the hand back on the gun, or it would never stop going to and fro.
             bool free = _look == null && (_held == null || pose.Speed > 5.5f && pose.Aimed <= 0 && _model.Since > RunsAfter && _smacked >= SmackTime && _held.Reloading <= 0 && !_play.Shows && _held.Spin <= 0 && _held.Charge <= 0);
@@ -535,20 +581,26 @@ namespace FootRace
             _wasGrounded = pose.Grounded;
             _fell = pose.Grounded ? 0 : -pose.Rising;
 
+            // It settles into the shoulder as the sights come up.
+            if (pose.Aimed >= 1 && !_aimedFully) _back.Speed += 0.2f;
+            _aimedFully = pose.Aimed >= 1;
+            float strafe = pose.Grounded && !pose.Sliding ? Mathf.Clamp(pose.Across / 8, -1.2f, 1.2f) : 0;
+
             int steps = Mathf.Max(1, Mathf.CeilToInt(dt / Substep)); // small ones, so stiff springs behave the same at any frame rate
             for (int i = 0; i < steps; i++)
             {
                 float t = dt / steps;
-                _back.Step(t, 27, 0.72f);
-                _up.Step(t, 24, 0.62f);
-                _roll.Step(t, 21, 0.5f);
-                _yaw.Step(t, 21, 0.6f);
+                _back.Step(t, 27 * _quick, 0.72f);
+                _up.Step(t, 24 * _quick, 0.62f);
+                _roll.Step(t, 21 * _quick, 0.5f);
+                _yaw.Step(t, 21 * _quick, 0.6f);
                 _slap.Step(t, 26, 0.6f);
                 _dip.Step(t, 14, 0.65f);
-                _swayRight.Step(t, 13, 0.8f);
-                _swayDown.Step(t, 13, 0.8f);
+                _strafe.Step(t, 10 * _quick, 0.75f, strafe);
+                _swayRight.Step(t, 13 * _quick, 0.8f);
+                _swayDown.Step(t, 13 * _quick, 0.8f);
                 _slides.Step(t, 13, 0.75f, pose.Sliding ? 1 : 0);
-                _lag.Step(t, 12, 0.8f, lag);
+                _lag.Step(t, 12 * _quick, 0.8f, lag);
             }
         }
 

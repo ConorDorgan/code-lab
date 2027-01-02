@@ -74,12 +74,23 @@ changing a number, run the gun tests with `UPDATE_GUN_TIMES=1`.
 
 - `HeldGun.Step` once a tick says how many times to fire. Shots are due at set times, so the rates are exact.
 - `Kick` is degrees up (X) and right (Y). A gun's `Pattern` is where each shot in a row throws the view, always the same, then it swings over the last `KickLoop` of
-  them. It settles once the shooting stops. Nothing writes it into where the player looks.
+  them. It settles once the shooting stops. Whatever part of it the player held down with the mouse
+  is kept (`Against`, `GiveBack`): it moves from the kick into where they look, so the view stays on the target instead of sinking below it.
 - `Spread` is a disc round the aim: hip or aimed, more while moving or in the air, and `Bloom` for each shot.
 - Heads start 1.02 m up, because these runners' heads are a third of them. That's why head shots only do 1.25 to 2 times as much.
 - An ordinary gun's push stays under 5 m/s, which is where `LimpRules` knocks people over. The rockets, bombs, hook and fish go past it on purpose.
 - `HeldGun.Sound` is a reload, pump or click for this tick. `Bullets.Hear` plays it. In first person the reload's own sounds are played instead (`QuietReload`).
 - `Bullets.Marks` lists tracers, sparks and blasts to draw. `BulletsView` shows and clears them, so `Show.Tracer`, `Flash` and `Dust` aren't used here.
+
+## How they feel
+
+Only for show, and never in the way of a shot:
+
+- `GunView.HeftOf` is how heavy a gun feels, 0 to 1. It sets how long it takes to come up, how far it trails behind the view and how quick its springs are. One-handed guns
+  flip up when fired, and ones with a stock go straight back. The old gun goes down (`StowTime`) before the next comes up, unless that's fired first.
+- Hits make people rock back (`BodyMotion.Flinch`), though they're still hit where the rules have them. Being hit tips the player's own view away from it, about its middle, so the aim stays true.
+- The crosshair turns red on someone this gun can hurt properly from there (`ArenaHud.OnFoe`).
+- Shots light up what's round them in `Arena.shader`, through `_ShotAt`. Unity's own extra lights are off in this project. None with flashes off in the settings.
 
 ## Reloads
 
