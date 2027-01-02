@@ -164,7 +164,7 @@ namespace FootRace
             _motion.Draw(clip, CourseView.ToUnity(v), facing, body.Standing != null, dt);
             _body.rotation *= _motion.Tip;
 
-            if (Fighter.IsAlive) _feet.Hear(_sounds, _motion, Shown, speed, _isYou, InHead);
+            if (Fighter.IsAlive) _feet.Hear(_sounds, _motion, Shown, speed, _isYou, true, InHead);
         }
 
         /// <summary>Their gun is made when it's first held, so this looks again whenever that changes.</summary>

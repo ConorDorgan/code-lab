@@ -88,6 +88,14 @@ namespace FootRace
         public event Action<Block> Shattered;
         private readonly ulong _seed;
 
+        /// <summary>Whether what's under someone here is rock, rather than earth and grass.</summary>
+        public bool OnRock(Vector3 at)
+        {
+            foreach (var b in Blocks)
+                if (Math.Abs(at.Z - b.Z) <= b.Plan.Length / 2 + 0.5 && Math.Abs(at.X - b.X) <= b.Plan.Width / 2 + 0.5 && Math.Abs(at.Y - b.Y) < 1) return b.Plan.Cave;
+            return false;
+        }
+
         /// <summary>An arena has level lava of its own.</summary>
         public CourseRun(Course course, Lava lava = null)
         {

@@ -95,7 +95,7 @@ namespace FootRace
         public void Hear(Sounds sounds, int? inHead)
         {
             var v = _body.Motor.Velocity;
-            _feet.Hear(sounds, _motion, Shown, Mathf.Sqrt(v.X * v.X + v.Z * v.Z), true, inHead);
+            _feet.Hear(sounds, _motion, Shown, Mathf.Sqrt(v.X * v.X + v.Z * v.Z), true, _body.Standing != null && _body.Standing.Plan.Cave, inHead);
         }
 
         /// <summary>Leaves only their shadow, for seeing through their eyes.</summary>

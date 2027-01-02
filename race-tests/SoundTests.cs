@@ -31,8 +31,8 @@ namespace SoundTests
             var files = Files();
             var mixed = Mixed();
             var asked = Directory.GetFiles(Path.Combine(Assets, "Scripts"), "*.cs", SearchOption.AllDirectories)
-                .SelectMany(f => File.ReadLines(f).Where(l => Regex.IsMatch(l, "Sound|Heard\\(|Play\\(|PlayAt\\("))
-                    .SelectMany(l => Regex.Matches(l, "(?:Sound|SoundAt|Heard|Play|PlayAt|GoDown)\\((?:sounds, )?\"([a-z_0-9]+)\"").Select(m => m.Groups[1].Value))).Distinct().ToList();
+                .SelectMany(f => File.ReadLines(f).Where(l => Regex.IsMatch(l, "Sound|Near\\(|Heard\\(|Play\\(|PlayAt\\("))
+                    .SelectMany(l => Regex.Matches(l, "(?:Sound|SoundAt|Near|Heard|Play|PlayAt|GoDown)\\((?:sounds, )?\"([a-z_0-9]+)\"").Select(m => m.Groups[1].Value))).Distinct().ToList();
             Assert.True(asked.Count > 50, $"Only found {asked.Count}");
             Assert.Equal(new string[0], asked.Where(s => !files.Contains(s)));
             Assert.Equal(new string[0], asked.Where(s => !mixed.Contains(s)));
@@ -45,7 +45,8 @@ namespace SoundTests
             var mixed = Mixed();
             Assert.Equal(new string[0], files.Where(f => !mixed.Contains(f.Split('-')[0])));
             Assert.Equal(new string[0], mixed.Where(m => !files.Contains(m)));
-            Assert.True(files.Count(f => f.Split('-')[0] == "footstep") >= 6, "steps need plenty of takes, as they're heard the most");
+            foreach (string step in new[] { "footstep", "footstep_hard" })
+                Assert.True(files.Count(f => f.Split('-')[0] == step) >= 6, step + " needs plenty of takes, as steps are heard the most");
         }
 
         [Theory]

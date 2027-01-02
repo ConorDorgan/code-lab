@@ -14,24 +14,25 @@ namespace FootRace
 
         private int _steps, _landings;
 
-        /// <summary>Call once a frame, when they've been drawn. inHead is the player's own steps seen through their eyes, so they fit how the view moves.</summary>
-        public void Hear(Sounds sounds, BodyMotion body, Vector3 at, float speed, bool isYou, int? inHead = null)
+        /// <summary>Call once a frame, when they've been drawn. hard is rock or metal underfoot, rather than earth. inHead is the player's own steps seen through their eyes, so they fit how the view moves.</summary>
+        public void Hear(Sounds sounds, BodyMotion body, Vector3 at, float speed, bool isYou, bool hard, int? inHead = null)
         {
             int steps = inHead ?? body.Steps;
             int walked = steps - _steps;
             bool landed = body.Landings != _landings;
             (_steps, _landings) = (steps, body.Landings);
             if (!sounds) return;
+            string step = hard ? "footstep_hard" : "footstep";
             if (landed && body.Fell > SoftLanding)
             {
-                bool hard = body.Fell > HardLanding;
-                if (!hard) Play(sounds, "footstep", at, isYou, 0.8f);
+                bool heavy = body.Fell > HardLanding;
+                if (!heavy) Play(sounds, step, at, isYou, 0.8f);
                 else if (!isYou) Play(sounds, "land", at, false, Mathf.InverseLerp(SoftLanding, 24, body.Fell));
                 return;
             }
             // A bigger jump than that is a change of view, or someone who's been put somewhere.
             if (walked < 1 || walked > 2) return;
-            Play(sounds, "footstep", at, isYou, body.State == "CrouchWalk" ? Creeping : Mathf.Lerp(Light, 1, Mathf.InverseLerp(Slowest, Fastest, speed)));
+            Play(sounds, step, at, isYou, body.State == "CrouchWalk" ? Creeping : Mathf.Lerp(Light, 1, Mathf.InverseLerp(Slowest, Fastest, speed)));
         }
 
         private static void Play(Sounds sounds, string sound, Vector3 at, bool isYou, float hard)

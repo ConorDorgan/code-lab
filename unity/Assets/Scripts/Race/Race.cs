@@ -96,23 +96,47 @@ namespace FootRace
 
         private const double TrapsHeard = 18; // metres: near enough to need to know, as they never stop
 
-        /// <summary>Each of the traps near the player is heard as it strikes.</summary>
+        private const double PassLead = 0.12, SwingLead = 0.3; // seconds into their sounds that an arm or a hammer goes by
+
+        /// <summary>Each of the traps near the player is heard as it strikes. The ones that never stop are in HazardLoops.</summary>
         private void TrapSounds()
         {
             foreach (var b in Run.Blocks)
             {
+                if (b.Kind == PlatformKind.Hammer && Math.Abs(b.Z - You.Z) < TrapsHeard
+                    && Hazards.HammerSwing(Run.Time + SwingLead, b.Phase, b.Plan.Width) * Hazards.HammerSwing(Run.Time + SwingLead - CourseRun.Tick, b.Phase, b.Plan.Width) <= 0) SoundAt("hammer_swing", b.Plan.Top + Vector3.UnitY * 2, TrapsHeard);
                 if (b.Dangers.Count == 0 || Math.Abs(b.Z - You.Z) > b.Length / 2 + TrapsHeard) continue;
                 foreach (var t in b.Dangers)
                 {
+                    if (t.Kind == TrapKind.Sweeper)
+                    {
+                        if (Passes(b, t) is Vector3 by) SoundAt("trap_sweep", by, 10);
+                        continue;
+                    }
                     string sound = t.Kind switch
                     {
                         TrapKind.Stomper => "trap_stomp", TrapKind.Spikes => "trap_spikes", TrapKind.Flame => "trap_flame", TrapKind.Cannon => "trap_cannon",
-                        TrapKind.Geyser => "trap_geyser", TrapKind.Ram => "trap_ram", TrapKind.Saw => "trap_saw", _ => null
+                        TrapKind.Geyser => "trap_geyser", TrapKind.Ram => "trap_ram", _ => null
                     };
                     double late = t.Kind == TrapKind.Stomper ? Traps.StompFalls : 0; // heard as it lands
                     if (sound != null && Traps.Phase(t, Run.Time - late) < Traps.Phase(t, Run.Time - late - CourseRun.Tick)) SoundAt(sound, b.Plan.Top + t.At, TrapsHeard);
                 }
             }
+        }
+
+        /// <summary>Where a sweeper's arm is, at the moment it's about to go by the player.</summary>
+        private Vector3? Passes(Block b, TrapDef t)
+        {
+            double x = You.X - b.X - t.At.X, z = You.Z - b.Z - t.At.Z, far = Math.Sqrt(x * x + z * z), to = Math.Atan2(z, x), now = Run.Time + PassLead;
+            if (far > t.A + 5) return null;
+            for (int i = 0; i < (int)t.B; i++)
+            {
+                double a = Math.IEEERemainder(Traps.ArmAngle(t, now, i) - to, 2 * Math.PI), before = Math.IEEERemainder(Traps.ArmAngle(t, now - CourseRun.Tick, i) - to, 2 * Math.PI);
+                if (a * before > 0 || Math.Abs(a) > 1) continue;
+                double reach = Math.Min(far, t.A) / Math.Max(far, 0.1);
+                return new Vector3((float)(b.X + t.At.X + x * reach), (float)b.Y + t.At.Y, (float)(b.Z + t.At.Z + z * reach));
+            }
+            return null;
         }
 
         public void Step(Orders orders)

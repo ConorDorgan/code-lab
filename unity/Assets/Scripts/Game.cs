@@ -466,6 +466,7 @@ namespace FootRace
                 float fallSpeed = Mathf.Max(0f, -v.Y);
                 bool muffled = Menus.IsOpen || _finished || (!Controls.Playing && Driver == null);
                 Sounds.SetContext(Camera.transform.position, Camera.transform.right, flatSpeed, fallSpeed, muffled);
+                HazardLoops.Hear(Sounds, Race.Run, Camera.transform.position);
                 if (Sounds.Music) Sounds.Music.Play(Music.TrackFor(_places[Current], Courses.Count, Sounds.Music.Tracks.Length), Race, muffled);
             }
         }

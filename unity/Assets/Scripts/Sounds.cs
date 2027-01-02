@@ -42,6 +42,16 @@ namespace FootRace
         private readonly Dictionary<string, float> _lastPlayed = new Dictionary<string, float>();
         private readonly List<Voice> _pool = new List<Voice>(PoolSize);
 
+        /// <summary>Something that goes on for as long as it's near, like a saw. There's one of each, heard from wherever it's loudest.</summary>
+        private sealed class Bed
+        {
+            public AudioSource Source;
+            public AudioLowPassFilter Filter;
+            public float Level, Loudest, Pan, Far; // Loudest, Pan and Far are for the last place it was heard from this frame
+        }
+        private readonly Dictionary<string, Bed> _beds = new Dictionary<string, Bed>();
+        private const float BedSpeed = 9; // how fast one comes and goes
+
         private AudioSource _windSource;
         private AudioLowPassFilter _windFilter;
 
@@ -141,6 +151,7 @@ namespace FootRace
             }
 
             UpdateWind(dt);
+            UpdateBeds(dt);
             if (Music) Music.Mix(_masterLinear * AudioMix.DbToLinear(_duckDb), Voices.Here && Voices.Here.AnyTalking, dt);
         }
 
@@ -174,6 +185,53 @@ namespace FootRace
             float pan = Mathf.Clamp(Vector3.Dot((worldPos - _listenerPos).normalized, _listenerRight) * Mathf.Lerp(0.15f, 0.72f, t), -0.8f, 0.8f);
             float cutoff = Mathf.Lerp(CrispCutoff, DistantCutoff, Mathf.Pow(t, 0.85f));
             PlayInternal(sound, intensity * atten, pan, t, cutoff / CrispCutoff);
+        }
+
+        /// <summary>Call every frame for each place something that never stops can be heard from. It fades once nobody does.</summary>
+        public void Near(string loop, Vector3 worldPos, float range)
+        {
+            float t = Vector3.Distance(_listenerPos, worldPos) / range;
+            if (t >= 1) return;
+            if (!_beds.TryGetValue(loop, out var bed))
+            {
+                if (!_clips.TryGetValue(loop, out var clip))
+                {
+                    Debug.LogError($"There's no sound called {loop}. Rebuild the courses scene if it's new.");
+                    return;
+                }
+                var go = new GameObject(loop);
+                go.transform.SetParent(transform, false);
+                _beds[loop] = bed = new Bed { Source = go.AddComponent<AudioSource>(), Filter = go.AddComponent<AudioLowPassFilter>() };
+                (bed.Source.clip, bed.Source.loop, bed.Source.playOnAwake, bed.Source.volume) = (clip, true, false, 0);
+            }
+            float loud = (1 - t) * (1 - t);
+            if (loud <= bed.Loudest) return;
+            bed.Loudest = loud;
+            bed.Far = t;
+            bed.Pan = Mathf.Clamp(Vector3.Dot((worldPos - _listenerPos).normalized, _listenerRight) * 0.6f, -0.6f, 0.6f);
+        }
+
+        private void UpdateBeds(float dt)
+        {
+            float k = 1 - Mathf.Exp(-dt * BedSpeed);
+            foreach (var pair in _beds)
+            {
+                var bed = pair.Value;
+                bed.Level = Mathf.Lerp(bed.Level, bed.Loudest * (1 - _menuBlend), k);
+                if (bed.Level < 0.002f)
+                {
+                    if (bed.Source.isPlaying) bed.Source.Pause();
+                }
+                else
+                {
+                    var entry = AudioMix.Get(pair.Key);
+                    if (!bed.Source.isPlaying) bed.Source.Play();
+                    bed.Source.volume = bed.Level * _masterLinear * AudioMix.DbToLinear(AudioMix.BusTrimDb(entry.Bus) + entry.GainDb + _duckDb);
+                    bed.Source.panStereo = Mathf.Lerp(bed.Source.panStereo, bed.Pan, k);
+                    bed.Filter.cutoffFrequency = Mathf.Lerp(CrispCutoff, DistantCutoff, Mathf.Pow(bed.Far, 0.6f));
+                }
+                bed.Loudest = 0;
+            }
         }
 
         private void PlayInternal(string sound, float intensity, float pan, float dist01, float cutoffShare)

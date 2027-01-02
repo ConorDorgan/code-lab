@@ -100,6 +100,36 @@ have("peacock", "{}.flac", "peacockscream")
 have("whistle", "{}.wav", "steamwhistle_0")
 have("zipper", "{}.wav", "zipper-1")
 have("fire1", "*fire-{}.wav", "1")
+
+# Single clips from Freesound, as the FSD50K collection has them (huggingface.co/datasets/Fhrozen/FSD50k). Only ones its list says are CC0.
+CLIPS = {  # number: (who recorded it, what they called it)
+    249298: ("klangfabrik", "rpg launcher three shots"), 162361: ("qubodup", "Launching/Shooting Propelled Grenade"), 88532: ("northern87", "Woosh_northern87"), 387924: ("Aegersum", "Fire - massive no cracking"),
+    182435: ("qubodup", "Sniper Shots [DOD]"), 49513: ("Jon285", "405Win"), 431831: ("moosegravy", "Sauer 404 close shot 3"), 231245: ("AugustSandberg", "FN SCAR-H 7.62x51mm NATO Rifle"), 187677: ("qubodup", "M16 Rifle Shots"),
+    151069: ("vabadus", "Desert Eagle .50AE Last round shot"), 49512: ("Jon285", "357Mag"), 148832: ("cedarstudios", ".45 gunside"),
+    67470: ("qubodup", "m67_fragmentation_grenade_explosion_2"), 67474: ("qubodup", "m67_fragmentation_grenade_explosion_4"), 182429: ("qubodup", "Explosion"), 67514: ("qubodup", "howitzer_gun_shot_6"), 
+    253953: ("Yoyodaman234", "Thunder 1"), 243778: ("bastipictures", "peal of thunder close"), 244926: ("hnhnh", "fire-whoosh"), 249809: ("spookymodem", "Waving Torch"),
+    119437: ("lmbubec", "Bandsaw Cut"), 390712: ("megashroom", "Circular Saw 02"), 340632: ("mickyman5000", "Factory_Crane_Bang"), 406197: ("kyles", "door metal big heavy close"), 48980: ("Lunardrive", "Metal Door Slam"),
+    401619: ("Roxis_Boy", "Bottle Smash"), 367624: ("FxKid2", "Crash"), 321143: ("rodincoil", "Concrete and Glass breaking in dumpster"), 328611: ("leandrocordeiro", "Glass breaking"),
+    406448: ("kretopi", "Fan"), 434344: ("draftcraft", "Buzzing old fridge"), 164764: ("rucisko", "rolling stones"), 253628: ("KingBowser", "Compressors #2"), 388549: ("totalcult", "Coffee Bubbling"),
+    432686: ("Vortichez", "Boots gravel wind"), 346694: ("Adam_N", "Body fall_02"), 346692: ("Adam_N", "Body fall_04"), 346693: ("Adam_N", "Body fall_03"),
+    395266: ("deleted_user_6479820", "Sword Movement Single 1"), 394877: ("deleted_user_6479820", "Single Clean Light Sword Whoosh"), 391952: ("ssierra1202", "swing"),
+    316744: ("Bird_man", "Big Splash"), 388568: ("totalcult", "Train Air Brake 01"), 393663: ("chripei", "WaHi Airbrakes blast"), 386213: ("ldezem", "Steel - Chain drop"),
+    319224: ("worthahep88", "Running in place Dirt Tennis Shoes"), 278927: ("sturmankin", "soil_13c_sportshoes_run"), 395564: ("SoundsForHim", "Running in forest/grass"), 273113: ("sturmankin", "paving_10c_startassneakers_run"),
+}
+for clip, name, length, starts in (
+    (249298, "rpg_", 3.3, (.08, 3.93, 7.84)), (162361, "lob_", 1.2, (0,)), (88532, "woosh_", 1.1, (.25,)), (387924, "roar_", 4, (2, 9)),
+    (182435, "far_", 3.0, (.97, 5.82, 10.56)), (49513, "win405_", 2.4, (.05,)), (431831, "sauer_", 2.0, (1.24,)), (231245, "scar_", 1.2, (.61, 5.93, 7.98)), (187677, "m16_", 1.1, (0, 1.72, 3.19, 5.05, 6.47)),
+    (151069, "eagle_", 1.8, (.02,)), (49512, "mag357_", 1.1, (.06, 1.52, 3.08, 4.84, 6.21, 7.89)), (148832, "acp_", 1.2, (.29, 3.94)),
+    (67470, "nade_a", 1.2, (0,)), (67474, "nade_b", 1.5, (0,)), (182429, "boom_", 1.8, (0,)), (67514, "howitzer_", .62, (0,)),
+    (253953, "bolt_a", 6, (.85,)), (243778, "bolt_b", 6, (1.05,)), (244926, "flare_", 3.8, (.1,)), (249809, "torch_", .9, (1.75, 3.35)),
+    (119437, "bandsaw_", 2.4, (.7,)), (390712, "circular_", 3.0, (.1,)), (340632, "crane_", 1.7, (0,)), (406197, "bigdoor_", 2.2, (.25,)), (48980, "metaldoor_", 1.1, (0,)),
+    (401619, "bottle_", 1.4, (0, 1.32)), (367624, "pane_", 1.2, (0,)), (321143, "rubble_", 2.5, (0,)), (328611, "shards_", 1.6, (.3,)),
+    (406448, "fan_", 4.5, (2,)), (434344, "buzz_", 4.5, (1,)), (164764, "rolling_", 5.5, (1.2,)), (253628, "plant_", 4.5, (1,)), (388549, "bubbling_", 2.4, (0,)),
+    (432686, "gravel_", 1.2, (2.65, 7.2, 13.15)), (346694, "drop_a", .8, (.45,)), (346692, "drop_b", .7, (.42,)), (346693, "drop_c", .8, (.74,)),
+    (395266, "swish_a", .5, (0,)), (394877, "swish_b", .4, (.08,)), (391952, "swish_c", .4, (0,)),
+    (316744, "plunge_", 1.7, (0,)), (388568, "airbrake_", 2.5, (.1,)), (393663, "blast_", 2.2, (.5,)), (386213, "chain_", .6, (0,)),
+    (319224, "dirt_", .34, (3.644, 4.316, 4.645, 5.001, 6.383, 7.056, 7.728, 8.404, 9.42, 10.171)), (278927, "soil_", .34, (6.321, 9.69, 14.536, 15.045, 15.753, 17.1, 18.321, 23.76, 24.353, 26.396)), (395564, "grass_", .34, (2.105, 2.422, 2.812, 6.329, 8.292, 9.272, 20.03, 21.158, 21.905, 23.084)), (273113, "paving_", .34, (3.182, 3.964, 4.352, 13.722, 17.262, 20.451, 20.854, 21.24, 25.685, 26.714))):
+    pieces("fsd", f"{clip}.wav", name, length, *starts)
 ORDER = sorted(SOURCES)
 LONGEST = 6.5
 
@@ -122,6 +152,8 @@ def collect(folder):
     for name in ORDER:
         pack, pattern, at, length = SOURCES[name]
         root = os.path.join(folder, pack)
+        if not os.path.isdir(root) and os.path.exists(os.path.join(KEPT, file_of(name))):
+            continue   # the pack isn't there, but its pieces were kept
         found = sorted(glob.glob(os.path.join(glob.escape(root), *pattern.replace("[", "[[]").split("/")))) or sorted(glob.glob(os.path.join(glob.escape(root), "**", pattern.split("/")[-1]), recursive=True))
         if not found:
             raise SystemExit(f"{name}: there's no {pattern} in {root}")
@@ -132,11 +164,17 @@ def collect(folder):
         s /= max(1e-9, np.abs(s).max()) / .9
         sf.write(os.path.join(KEPT, file_of(name)), s, RATE, subtype="PCM_16")
         made.add(file_of(name))
-    with open(os.path.join(KEPT, "CREDITS.md"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("# Where the recordings come from\n\nAll of them are CC0: public domain, free to use and share, with no credit asked for. Thank you to everyone who made them.\n"
+    credits = os.path.join(KEPT, "CREDITS.md")
+    with open(credits, encoding="utf-8") as f:
+        music = f.read().partition("# Where the recordings come from")[0]   # written by hand, so kept
+    with open(credits, "w", encoding="utf-8", newline="\n") as f:
+        f.write(music + "# Where the recordings come from\n\nAll the sound effects are CC0: public domain, free to use and share, with no credit asked for. Thank you to everyone who made them.\n"
                 "`art/scripts/recordings.py` cuts them and makes the game's sounds from them.\n\n")
         for pack, page in sorted(PACKS.items(), key=lambda p: p[1]):
             f.write(f"- [{page}](https://opengameart.org/content/{page})\n")
+        f.write("\n## Single clips\n\nFrom [Freesound](https://freesound.org), as the [FSD50K collection](https://huggingface.co/datasets/Fhrozen/FSD50k) has them. All of these are CC0 too.\n\n")
+        for clip, (who, called) in sorted(CLIPS.items()):
+            f.write(f"- [{called}](https://freesound.org/s/{clip}/) by {who}\n")
     print(len(made), "pieces,", sum(os.path.getsize(os.path.join(KEPT, m)) for m in made) // 1024, "KB")
 
 
@@ -180,8 +218,9 @@ def r(name, db=0, at=0, pitch=1, low=None, high=None, skip=0, sec=None, fade=.3,
     s = s / np.abs(s).max()
     if low or high:
         s = filtered(s, low, high)
-    n = max(64, int(len(s) * fade))
-    s[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+    if fade:
+        n = max(64, int(len(s) * fade))
+        s[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
     if rise:
         n = min(len(s), int(rise * RATE))
         s[:n] *= np.linspace(0, 1, n) ** 1.5
@@ -214,59 +253,86 @@ def press(s, push):
     return np.where(np.abs(s) < .6, s, np.sign(s) * (.6 + .4 * np.tanh((np.abs(s) - .6) / .4)))
 
 
-def gun(*shots, works=None, sec=None, push=5, deep=-7, wet=.16, echo=.7):
-    """One take for each shot. Under it is the thump of something bigger going off, which a microphone beside a gun loses and a chest doesn't."""
+def squeeze(s, over=-22, ratio=2.6, hold=.09):
+    """Brings what comes after a bang up towards it, as a recordist's limiter does. Without it a real gun is one click and then nothing."""
+    s = s / np.abs(s).max()
+    n = int(.0015 * RATE)
+    loud = np.abs(np.concatenate([s, np.zeros(-len(s) % n)])).reshape(-1, n).max(1)
+    fall, at = np.exp(-n / RATE / hold), 0
+    for i, x in enumerate(loud):
+        loud[i] = at = max(x, at * fall)
+    level = np.interp(np.arange(len(s)) / n, np.arange(len(loud)) + .5, loud)
+    return s * np.maximum(1, level / 10 ** (over / 20)) ** (1 / ratio - 1)
+
+
+def gun(*shots, works=None, sec=None, push=2, ratio=2.6, wet=.08, echo=.6):
+    """One take for each shot. Each is a close recording for the crack, and the same kind of gun heard out of doors for its body and the air after it."""
     takes = []
-    for i, shot in enumerate(shots):
+    for shot in shots:
         parts = list(shot) if isinstance(shot, (list, tuple)) else [shot]
-        if deep is not None:
-            parts.append(r("expl_2", deep, high=170, pitch=.95 + .05 * i, sec=min(.35, sec or .35)))
         if works is not None:
             parts.append(works)
-        s = cave(press(mix(*parts), push), wet, echo)
+        s = cave(press(squeeze(mix(*parts), ratio=ratio), push), wet, echo)
         if sec:
             s = s[:int(sec * RATE)]
-            n = int(len(s) * .55)
+            n = int(len(s) * .6)
             s[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
         takes.append(s)
     return takes
 
 
-def every(names, make):
-    return [make(n) for n in names]
+def thumped(*shots, works=None, sec=None, push=5, deep=-9):
+    """For small, fast guns: close up and dry, with a little of something bigger going off under it."""
+    takes = []
+    for i, shot in enumerate(shots):
+        parts = [shot, r("expl_2", deep, high=170, pitch=.95 + .05 * i, sec=min(.35, sec))]
+        if works is not None:
+            parts.append(works)
+        s = cave(press(mix(*parts), push), .16, .7)[:int(sec * RATE)]
+        n = int(len(s) * .55)
+        s[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+        takes.append(s)
+    return takes
 
 
-def step(foot, heel, i):
-    """A boot on rock: the sole and its grit, with a body's weight behind it."""
-    return cave(mix(r(f"fantozzi_Stone{foot}", 0, high=6500, sec=.30), r(f"owlish_{heel}", -5, high=420, sec=.14), r(f"snow_{('01', '04', '07', '10')[i % 4]}", -17, low=900, high=5000, sec=.16)), .13, .4)
+def looped(s, over=.8):
+    """Joins up with itself: what comes after the end is faded into the beginning."""
+    over = int(over * RATE)
+    s = s.copy()
+    k = np.linspace(0, np.pi / 2, over)
+    s[:over] = s[:over] * np.sin(k) + s[-over:] * np.cos(k)
+    return s[:-over]
+
+
+def step(name, push=3, wet=.04, **how):
+    """One real step, out of someone running, and nothing added to it but a little of the cave."""
+    return press(squeeze(cave(r(name, **{"low": 55, "high": 9000, "fade": .55, **how}), wet, .15), ratio=2, hold=.02), push)
 
 
 def clicks(*those):
     return mix(*(r(f"clk{n}", db, at, pitch) for n, at, db, pitch in those))
 
 
-FEET = (("L1", "step2"), ("R1", "step3"), ("L2", "step4"), ("R2", "step2"), ("L3", "step3"), ("R3", "step4"))
-
 SOUNDS = {
     # ---------- Moving about ----------
-    "footstep": lambda: [step(f, h, i) for i, (f, h) in enumerate(FEET)],
-    "land": lambda: [cave(mix(step(a, h, i), r(f"fantozzi_Stone{b}", -3, .025, high=5000), r("owlish_hit", -2, high=300), r("owlish_blanket-movement-6", -16, .03, sec=.35)), .12) for i, (a, b, h) in enumerate((("L1", "R2", "step2"), ("R3", "L2", "step4"), ("L3", "R1", "step3")))],
-    "dive": lambda: [mix(r("owlish_blanket-movement-2", 0, skip=.0, sec=.5), r("swosh_15", -6, high=2500))],
-    "belly_slide": lambda: [cave(mix(r("owlish_scrape2", 0, high=3200, sec=.75, fade=.6), r("snow_04", -12, high=4000, sec=.3), r("owlish_blanket-movement-2", -8, sec=.5))), cave(mix(r("owlish_scrape1", 0, high=3000, pitch=.85, fade=.6), r("snow_07", -12, high=4000, sec=.3)))],
+    "footstep": lambda: [step(f"soil_{i}") for i in range(1, 11)],
+    "footstep_hard": lambda: [step(f"paving_{i}", 7) for i in range(1, 11)],
+    "land": lambda: [cave(mix(r(f"soil_{a}", 0, pitch=.85), r(f"soil_{b}", -2, .025, pitch=.92), r(d, -10, .01, high=700)), .06) for a, b, d in ((2, 5, "drop_a1"), (4, 7, "drop_b1"), (9, 3, "drop_c1"))],
+    "dive": lambda: [mix(r("owlish_blanket-movement-2", 0, sec=.5), r("swish_c1", -4, high=3500)), mix(r("owlish_blanket-movement-4", 0, sec=.5), r("swish_b1", -4, high=3500))],
+    "belly_slide": lambda: [r("gravel_3", 0, low=70, high=7000, sec=1.0, fade=.6), r("gravel_2", 0, low=120, high=7000, sec=1.0, fade=.6), r("rolling_1", 0, low=180, high=6000, skip=.3, sec=.8, fade=.7)],
     "ledge_grab": lambda: [mix(r("towel_25", 0, high=1900, sec=.14), r("owlish_step3", -4, high=500), r("sfx2_stones_01", -20, .03)), mix(r("towel_29", 0, high=1900, sec=.14), r("owlish_step2", -4, high=500), r("sfx2_stones_03", -20, .03))],
     "stumble": lambda: [cave(r("owlish_stumble", 0, high=5000))],
     # Going down: weight and cloth, and that's all.
-    "body_fall": lambda: [cave(mix(r("owlish_hit", 0, high=500), r("punches_33", -5, high=900, sec=.22), r("owlish_blanket-movement-4", -8, sec=.6), r("owlish_toasterstep2", -7, .17, high=900, sec=.3)), .14),
-                          cave(mix(r("owlish_fruit2", 0, high=500), r("punches_34", -5, high=900, sec=.22), r("owlish_blanket-movement-6", -8, sec=.6), r("owlish_step4", -5, .21, high=700)), .14)],
-    "fall": lambda: [cave(mix(r("owlish_hit", 0, high=420), r("owlish_blanket-movement-4", -9, sec=.6), r("owlish_step4", -7, .19, high=600)), .14)],
-    "lava": lambda: [mix(r("water_splash_10", 0, pitch=.6, high=1400), r("rpg_spell_fire_06", -7, .05, high=3800, fade=.7), r("steam_1", -14, .12, high=7000, fade=.8))],
+    "body_fall": lambda: [cave(mix(r(d, 0, high=3500), r("owlish_blanket-movement-4", -9, sec=.6), r(f"soil_{i}", -8, .14)), .07) for i, d in ((3, "drop_a1"), (6, "drop_b1"), (8, "drop_c1"))],
+    "fall": lambda: [cave(mix(r("drop_a1", 0, high=3000), r("owlish_blanket-movement-4", -10, sec=.6), r("soil_8", -8, .17)), .08)],
+    "lava": lambda: [mix(r("plunge_1", 0, pitch=.7, high=3000, low=60), r("flare_1", -5, .05, sec=1.7, fade=.8), r("blast_1", -9, .12, sec=1.5, fade=.8))],
 
     # ---------- Being hit, and hitting ----------
     "hurt": lambda: [mix(r(a, 0, high=2200, sec=.24), r("owlish_hit", -4, high=260, sec=.16), r("owlish_blanket-movement-6", -15, .02, sec=.3)) for a in ("punches_14", "punches_28", "punches_30")],
     "flesh_hit": lambda: [mix(r(a, 0, high=3000, sec=.13), r(b, -3, high=1100, sec=.12)) for a, b in (("towel_13", "punches_21"), ("towel_14", "punches_22"), ("towel_29", "punches_33"))],
     "shove_hit": lambda: [mix(r(a, 0, high=3200, sec=.28), r("owlish_hit", -5, high=300)) for a in ("punches_19", "punches_15", "punches_20")],
-    "shove_whoosh": lambda: [r(a, 0, low=90, high=3600) for a in ("swosh_14", "swosh_18", "swosh_15")],
-    "smack_whoosh": lambda: [r(a, 0, low=90, high=3800) for a in ("swosh_16", "swosh_17", "swosh_07")],
+    "shove_whoosh": lambda: [r("swish_c1", 0, high=6000), r("swish_b1", 0, high=6000), r("swish_c1", 0, pitch=.9, high=6000)],
+    "smack_whoosh": lambda: [r("swish_c1", 0), r("swish_b1", 0), r("swish_c1", 0, pitch=.88)],
     "smack_squeak": lambda: [mix(r(a, 0, sec=.28), r("punches_21", -5, high=900, sec=.18)) for a in ("towel_04", "towel_06", "towel_33")],
     "smack_sword": lambda: [mix(r("impact_Meat01", 0, sec=.35), r(a, -13, high=7000, sec=.22), r("punches_22", -6, high=700, sec=.18)) for a in ("sword_*sword.3", "sword_*sword.6")],
     "smack_bat": lambda: [mix(r(a, 0, high=3500, sec=.16), r(b, -2, high=1400, sec=.2)) for a, b in (("impact_Wood", "punches_22"), ("metalwood_wood_hit_07", "punches_34"))],
@@ -314,12 +380,12 @@ SOUNDS = {
     "goblin_squeal": lambda: [r("goblins_10", 0), r("goblins_13", 0)],
     "goblin_trip": lambda: [mix(r("owlish_hit", 0, high=500), r("goblins_5", -4, .05))],
     "storm_mark": lambda: [r("sfx2_thunder_01", 0, skip=.8, high=900, sec=1.6, rise=.3, fade=.6)],
-    "thunder": lambda: [r("sfx2_thunder_01", 0, high=2500)],
-    "lightning_strike": lambda: [mix(r("tikka_1", 0, low=300), r("sfx2_thunder_01", -1, skip=.7, sec=2.4, fade=.7), r("expl_1_0", -5, high=500))],
+    "thunder": lambda: [r("bolt_a1", 0, skip=.9, high=1800, rise=.2, fade=.6), r("bolt_b1", 0, skip=.6, high=1800, rise=.2, fade=.6)],
+    "lightning_strike": lambda: [mix(r("bolt_a1", 0, sec=3.5, fade=.6), r("bolt_b1", -3, sec=3.2, fade=.6), r("nade_a1", -6)), mix(r("bolt_b1", 0, sec=3.5, fade=.6), r("bolt_a1", -2, .03, sec=3.2, fade=.6), r("nade_b1", -6))],
     "meteor_fall": lambda: [mix(r("rocket_launch", 0, skip=1.5, high=1500, sec=1.5, rise=1.3, fade=.06), r("fire1_1", -7, high=3000, sec=1.5, rise=.8, fade=.06))],
-    "meteor_hit": lambda: [cave(mix(r("expl_1_0", 0, sec=1.7, fade=.6), r("breaking_rock_breaking_01", -5, .03), r("rpg_stones_03", -12, .25, pitch=.9)), .15)],
-    "power_boom": lambda: [cave(press(mix(r("expl_1_0", 0, sec=2.2, fade=.6), r("chunky_*Explosion", -3, high=900, sec=1.8, fade=.7), r("breaking_rock_falling_03", -12, .25)), 4), .15)],
-    "rocket_launch": lambda: [mix(r("bang_cannon_02", -3, high=1500), r("rocket_launch", 0, skip=.9, sec=2.4, high=5500, fade=.6))],
+    "meteor_hit": lambda: [cave(mix(r("nade_b1"), r("boom_1", -4), r("rubble_1", -9, .06), r("breaking_rock_falling_01", -10, .15)), .1, .8)],
+    "power_boom": lambda: [cave(press(mix(r("nade_b1"), r("boom_1", -3), r("far_2", -9, .02, pitch=.6, high=1800), r("rubble_1", -16, .25)), 2), .12, .9), cave(press(mix(r("boom_1"), r("nade_a1", -3), r("far_3", -9, .02, pitch=.6, high=1800), r("rubble_1", -16, .3, pitch=.9)), 2), .12, .9)],
+    "rocket_launch": lambda: [mix(r("rpg_2", 0), r("rocket_launch", -3, .05, skip=.9, sec=2.4, high=6500, fade=.6), r("roar_1", -5, .05, sec=2.6, rise=.1, fade=.7))],
     "trick_spring": lambda: [mix(r("metalwood_metal_spring_02", -8, pitch=.7, high=4000), r("metalwood_wood_slam_01", -2), r("punches_19", 0, .03, high=2500, sec=.25))],
     "mirror_up": lambda: [mix(r("rpg_blade_01", -6, high=5000), r("sfx2_glass_06", 0, pitch=.7, high=3500, sec=.3), r("swosh_13", -3, high=2000))],
     "mirror_back": lambda: [mix(r("breaking_glass_hit_02", -3, high=6000), r("impact_Metal", 0, high=4000), r("swosh_22", -3, .05, high=3500))],
@@ -333,17 +399,24 @@ SOUNDS = {
 
     # ---------- The courses' traps ----------
     "boing": lambda: [mix(r("towel_25", 0, high=900, sec=.2), r("sfx1_spring_07", -7, pitch=.75, high=1500, sec=.35), r("swosh_13", -6, .03, high=1800)), mix(r("towel_04", 0, high=900, sec=.2), r("sfx1_spring_07", -7, pitch=.8, high=1500, sec=.35), r("swosh_38", -6, .03, high=1800))],
-    "platform_crumble": lambda: [cave(mix(r("breaking_rock_falling_01", 0, high=5000), r("rpg_stones_03", -6, .12, high=4500, sec=.9), r("breaking_hit_02", -3, high=400))), cave(mix(r("breaking_rock_falling_03", 0, high=5000), r("rpg_stones_02", -6, .15, high=4500), r("breaking_hit_02", -3, high=400)))],
-    "hammer_swing": lambda: [r("swosh_28", 0, pitch=.62, low=40, high=900, sec=1.2)],
-    "glass_break": lambda: [mix(r("breaking_glass_breaking_06", 0), r("breaking_hit_08", -5, high=1200), r("breaking_glass_falling_02", -9, .25)), mix(r("breaking_glass_breaking_04", 0), r("breaking_hit_08", -5, high=1200), r("breaking_glass_falling_02", -9, .22, pitch=.93))],
-    "trap_burn": lambda: [mix(r("rpg_spell_fire_07", 0, high=2500), r("rpg_spell_fire_06", -5, high=4500, sec=.7, fade=.6), r("punches_33", -5, high=700, sec=.2))],
-    "trap_stomp": lambda: [cave(mix(r("boulder_boulder_drop", 0, high=900), r(a, -5, high=2200), r("breaking_rock_falling_08", -13, .04, high=3500)), .15) for a in ("impact_Stone", "sfx1_slam_02")],
-    "trap_cannon": lambda: [cave(mix(r(a, 0, high=1500), r("expl_3", -5, high=600, sec=.5)), .15) for a in ("bang_cannon_02", "bang_cannon_01")],
-    "trap_ram": lambda: [cave(mix(r("metalwood_wood_slam_02", 0, high=1700), r("sfx2_air_03", -9, high=2500), r("owlish_hit", -2, high=350))), cave(mix(r("metalwood_wood_slam_04", 0, high=1700), r("sfx2_air_03", -9, high=2500, pitch=.9), r("owlish_hit", -2, high=350)))],
-    "trap_geyser": lambda: [mix(r("water_splash_11", 0, pitch=.75, high=2800), r("steam_3", -14, high=5000, fade=.8), r("boulder_boulder_drop", -6, high=300))],
-    "trap_flame": lambda: [r("rpg_spell_fire_02", 0, pitch=.72, high=2200, sec=1.2, fade=.6), r("rpg_spell_fire_04", 0, pitch=.75, high=2200, sec=1.2, fade=.6)],
+    "platform_crumble": lambda: [cave(mix(r("rolling_1", 0, sec=1.5, fade=.6, high=8000), r("breaking_rock_falling_01", -4, high=6000)), .06), cave(mix(r("rolling_1", 0, skip=3.2, sec=1.5, fade=.6, high=8000), r("breaking_rock_falling_03", -3, high=6000)), .06)],
+    "hammer_swing": lambda: [mix(r("torch_1", 0, high=1500, low=50), r("swish_a1", -10, .2, pitch=.55, high=1800)), mix(r("torch_2", 0, high=1500, low=50), r("swish_a1", -10, .2, pitch=.5, high=1800))],
+    "glass_break": lambda: [mix(r("shards_1"), r("bottle_1", -6)), mix(r("bottle_2"), r("shards_1", -5, .03, pitch=1.05)), mix(r("breaking_glass_breaking_06"), r("bottle_1", -4, .02))],
+    "trap_burn": lambda: [mix(r("flare_1", 0, sec=1.1, fade=.7), r("punches_33", -9, high=700, sec=.2))],
+    "trap_stomp": lambda: [cave(mix(r("bigdoor_1", 0, pitch=p, high=2500, sec=1.5), r("boulder_boulder_drop", -3), r("crane_1", -10, high=2500, sec=.9)), .1) for p in (1, .92, 1.06)],
+    "trap_cannon": lambda: [squeeze(mix(r("howitzer_1", 0, pitch=p), r(f"far_{i}", -6, pitch=.6, high=2500, sec=1.5)), ratio=1.5) for i, p in ((2, 1), (3, .94), (1, 1.05))],
+    "trap_ram": lambda: [cave(mix(r("bigdoor_1", 0, pitch=p, high=3000, sec=1.1), r("airbrake_1", -12, sec=.5, fade=.9)), .06) for p in (1.15, 1.06, 1.22)],
+    "trap_geyser": lambda: [mix(r("airbrake_1", 0, sec=1.6, pitch=p, fade=.6), r("plunge_1", -3, high=6000)) for p in (1, .92)],
+    "trap_flame": lambda: [r("flare_1", 0, sec=1.6, fade=.6), r("flare_1", 0, pitch=.93, skip=.1, sec=1.5, fade=.6), r("flare_1", 0, pitch=1.07, sec=1.5, fade=.6)],
     "trap_spikes": lambda: [mix(r("rpg_blade_02", -8, high=4500), r("metalwood_metal_slam_01", 0, high=1500, sec=.3)), mix(r("rpg_blade_03", -8, high=4500), r("breaking_metal_hit_04", 0, high=1700, sec=.3))],
-    "trap_saw": lambda: [r("loops_saw", 0, high=2200, sec=.9, rise=.2, fade=.4)],
+    "trap_sweep": lambda: [mix(r("swish_c1", 0, pitch=p), r("torch_1", -9, low=60, high=1500, pitch=1.3, sec=.5)) for p in (.72, .64, .8)],
+    # These go on for as long as they're near: HazardLoops.cs.
+    "loop_saw": lambda: [looped(mix(r("circular_1", 0, high=7000, fade=0), r("bandsaw_1", -12, high=3000, fade=0)))],
+    "loop_fan": lambda: [looped(r("fan_1", 0, high=4000, fade=0))],
+    "loop_laser": lambda: [looped(r("buzz_1", 0, low=90, high=5000, fade=0))],
+    "loop_boulder": lambda: [looped(mix(r("rolling_1", -3, high=3000, fade=0), r("boulder_move_boulder", 0, high=900, fade=0)))],
+    "loop_belt": lambda: [looped(r("plant_1", 0, high=2500, fade=0))],
+    "loop_lava": lambda: [looped(mix(r("roar_1", 0, fade=0), r("bubbling_1", -9, pitch=.6, high=900, fade=0)), 1)],
 
     # ---------- The match, and the menus ----------
     "countdown": lambda: [cave(r("metalwood_wood_hammer_02", 0, high=2500), .08)],
@@ -357,37 +430,37 @@ SOUNDS = {
     "menu_back": lambda: [r("sfx2_switch_02", 0, high=2600, pitch=.85)],
     "menu_slam": lambda: [r("sfx1_door_close_04", 0, high=1500)],
     "menu_tally": lambda: [r("sfx1_switch_01", 0, high=3000)],
-    "wind": lambda: [None],   # made in loop()
+    "wind": lambda: [breeze()],
 
     # ---------- Guns: each is a real one, close up ----------
-    "gun_peashooter": lambda: gun(r("ruger_1"), r("ruger_2"), sec=.75, deep=-12),                                                     # Ruger Mark III
-    "gun_grandad": lambda: gun(r("sw_1"), r("sw_2"), sec=1.5, push=7, deep=-4),                                                       # Smith & Wesson 642
-    "gun_chatterbox": lambda: gun(r("ppq_1"), r("ppq_2"), r("ppq_3"), sec=.42, deep=-11),                                             # Walther PPQ
-    "gun_bank_shot": lambda: gun(r("bersa_1", high=6000), r("bersa_2", high=6000), sec=.7, deep=-7),                                  # Bersa
-    "gun_sewing_machine": lambda: gun(r("gustav_1"), r("gustav_2"), r("gustav_3"), sec=.40, deep=-11),                                # Carl Gustav M45
-    "gun_stapler": lambda: gun(r("ppsh_1"), r("ppsh_2"), r("ppsh_3"), r("ppsh_4"), works=r("clk14", -12, .03), sec=.42, deep=-13),     # PPSh
-    "gun_foreman": lambda: gun(r("ak_1"), r("ak_2"), r("ak_3"), r("ak_4"), sec=.62, push=6),                                          # AK-47
-    "gun_hopscotch": lambda: gun(r("ar_1"), r("ar_2"), r("ar_1", pitch=1.03), sec=.60, push=5, deep=-9),                              # AR-15
-    "gun_jackhammer": lambda: gun(r("sks_1", pitch=.93), r("sks_2", pitch=.93), r("sks_3", pitch=.93), r("sks_4", pitch=.93), sec=.75, push=7, deep=-4),   # SKS
-    "gun_pipe_dream": lambda: gun(r("nova_1"), r("nova_2"), sec=1.7, push=7, deep=-3),                                                # Benelli Nova
-    "gun_terrible_twins": lambda: gun(*([r(f"daly_{i}"), r(f"mossberg_{i}", -3, .016)] for i in (1, 2)), sec=1.9, push=8, deep=-2),   # Charles Daly, and a Mossberg
-    "gun_long_goodbye": lambda: gun(r("mosin_1"), r("mosin_2"), r("mosin_3"), sec=2.7, push=7, deep=-4, wet=.22, echo=1.2),           # Mosin-Nagant
-    "gun_woodpecker": lambda: gun(r("savage_1"), r("savage_2"), sec=1.2, push=6, deep=-7),                                            # Savage 10
-    "gun_special_delivery": lambda: gun([r("bang_cannon_05", 0, high=4000), r("rocket_launch", -5, .04, skip=1.0, high=5000, sec=1.1, fade=.8)], sec=1.3, deep=-2),
-    "gun_pinball": lambda: gun([r("m1911_1", -4, pitch=.7, high=1600), r("bang_cannon_02", 0, high=1500)], [r("m1911_2", -4, pitch=.7, high=1600), r("bang_cannon_02", 0, high=1500, pitch=1.04)], works=r("clk18", -14, .05), sec=.9, deep=-2),
-    "gun_coffee_grinder": lambda: gun(r("marlin_1"), r("marlin_2"), r("w1894_1"), r("w1894_2"), works=r("clk21", -14, .02), sec=.34, push=6, deep=-8),   # Marlin 336 and Winchester 1894
+    "gun_peashooter": lambda: gun([r("ruger_1"), r("acp_1", -12, high=5000)], [r("ruger_2"), r("acp_2", -12, high=5000)], sec=.7),
+    "gun_grandad": lambda: gun(*([r(f"mag357_{i}", 0), r(f"sw_{1 + i % 2}", -5), r("eagle_1", -6, .012, low=60)] for i in (1, 2, 4, 6)), sec=1.5),
+    "gun_chatterbox": lambda: thumped(r("ppq_1"), r("ppq_2"), r("ppq_3"), sec=.42, deep=-11),
+    "gun_bank_shot": lambda: gun(*([r(f"bersa_{i}"), r(f"acp_{i}", -6)] for i in (1, 2)), sec=.8),
+    "gun_sewing_machine": lambda: gun(*([r(f"gustav_{i}"), r(f"acp_{1 + i % 2}", -6, high=6000, pitch=.95)] for i in (1, 2, 3)), sec=.42),
+    "gun_stapler": lambda: thumped(r("ppsh_1"), r("ppsh_2"), r("ppsh_3"), r("ppsh_4"), works=r("clk14", -12, .03), sec=.42, deep=-13),
+    "gun_foreman": lambda: gun(*([r(f"ak_{i}"), r(f"scar_{1 + i % 3}", -4)] for i in (1, 2, 3, 4)), sec=.65),
+    "gun_hopscotch": lambda: thumped(r("ar_1"), r("ar_2"), r("ar_1", pitch=1.03), sec=.60),
+    "gun_jackhammer": lambda: gun(*([r(f"sks_{i}"), r(f"scar_{1 + i % 3}", -3, pitch=.92)] for i in (1, 2, 3, 4)), sec=.85),
+    "gun_pipe_dream": lambda: gun(*([r(f"nova_{i}"), r("eagle_1", -5, .006, pitch=.86), r("win405_1", -12, .01, high=3000)] for i in (1, 2)), sec=1.5),
+    "gun_terrible_twins": lambda: gun(*([r(f"daly_{i}"), r(f"mossberg_{i}", -3, .018), r("eagle_1", -5, .01, pitch=.8), r("win405_1", -8, .02, high=3000)] for i in (1, 2)), sec=1.8),
+    "gun_long_goodbye": lambda: gun(*([r(f"mosin_{i}", -4), r(f"far_{i}", 0), r("win405_1", -10, .004)] for i in (1, 2, 3)), sec=2.8),
+    "gun_woodpecker": lambda: gun(*([r(f"savage_{i}"), r(f"far_{i + 1}", -4, sec=1.5), r(f"scar_{i}", -6)] for i in (1, 2)), sec=1.3),
+    "gun_special_delivery": lambda: [press(mix(r(f"rpg_{i}"), r("woosh_1", -6, .1, low=300)), 2) for i in (1, 2, 3)],
+    "gun_pinball": lambda: gun(*([r(f"acp_{i}", 0, pitch=.7, high=3000), r(f"rpg_{i}", -4, pitch=1.3, sec=.9, fade=.8)] for i in (1, 2)), works=r("clk18", -16, .05), sec=.9),
+    "gun_coffee_grinder": lambda: thumped(r("marlin_1"), r("marlin_2"), r("w1894_1"), r("w1894_2"), works=r("clk21", -14, .02), sec=.34, push=6, deep=-8),
     "gun_spin_up": lambda: [mix(r("loops_machine_10", 0, pitch=(.35, 1.0), high=3200, sec=.9, rise=.25, fade=.25), r("clk21", -6, high=3000))],
-    "gun_kettle": lambda: gun([r("mossberg_1", 0, high=7000), r("steam_1", -11, .03, high=9000)], [r("mossberg_2", 0, high=7000), r("steam_2", -11, .03, high=9000)], sec=1.2, push=6, deep=-4),
+    "gun_kettle": lambda: gun(*([r(f"mossberg_{i}"), r("eagle_1", -6, .005, pitch=.9), r(f"steam_{i}", -12, .03, high=9000)] for i in (1, 2)), sec=1.2),
     "gun_charge": lambda: [mix(r("gas__0", 0, high=5500, sec=1.0, rise=.95, fade=.03), r("loops_water_boiling", -3, high=1500, sec=1.0, rise=.8, fade=.03))],
-    "gun_disc_jockey": lambda: gun([r("m1911_1", -5, high=2200), r("sword_*sword.3", -9, .01, high=6000)], [r("m1911_2", -5, high=2200), r("sword_*sword.6", -9, .01, high=6000)], sec=.6, deep=-5),
+    "gun_disc_jockey": lambda: gun(*([r(f"acp_{i}", -2), r(f"m1911_{i}", -5, high=4000), r(f"sword_*sword.{3 * i}", -12, .01, high=6000)] for i in (1, 2)), sec=.7),
     "gun_bubble_trouble": lambda: [mix(r("water_bubble_02", 0, pitch=p, high=3000, sec=.22), r("sfx2_air_03", -9, high=3000, sec=.15)) for p in (1, .9, 1.1)],
     "gun_bubble_pop": lambda: [r("water_splash_14", 0, high=5000, pitch=1.2, sec=.14), r("water_splash_14", 0, high=5000, pitch=1.35, sec=.14)],
-    "gun_captains_hook": lambda: gun([r("m1911_1", -2, high=3000), r("rpg_chain_03", -11, .05, high=6000)], works=r("clk18", -9), sec=1.0, deep=-4),
+    "gun_captains_hook": lambda: gun(*([r("eagle_1", 0, pitch=p), r("chain_1", -10, .07), r("rpg_chain_03", -12, .12)] for p in (1, .96)), sec=1.1),
     "gun_wet_kipper": lambda: [mix(r("swosh_16", -7, high=2500), r(a, 0, .07)) for a in ("towel_04", "towel_33")],
-    "pistol_shot": lambda: gun(r("m1911_1"), r("m1911_2"), sec=.9, push=5, deep=-7),                                                  # Colt 1911
-    "sniper_shot": lambda: gun(r("tikka_1"), r("tikka_2"), sec=2.2, push=7, deep=-4, wet=.2, echo=1.1),                               # Tikka T3
-    "gun_blast": lambda: [cave(press(mix(r("expl_1_0", 0, sec=2.2, fade=.6), r("chunky_*Explosion", -4, high=1200, sec=1.8, fade=.7), r("breaking_rock_falling_01", -14, .22)), 5), .18, .9)],
-    "gun_blast_small": lambda: [cave(press(mix(r(a, 0, sec=1.2), r("breaking_rock_breaking_03", -11, .05)), 4), .16) for a in ("expl_s4", "expl_2")],
+    "pistol_shot": lambda: gun(*([r(f"m1911_{i}"), r(f"acp_{i}", -4)] for i in (1, 2)), sec=.9),
+    "sniper_shot": lambda: gun(*([r("sauer_1", 0, pitch=p), r(f"tikka_{1 + i % 2}", -6), r(f"far_{i}", -3, pitch=p), r("win405_1", -9, .003)] for i, p in ((1, 1), (2, .97), (3, 1.02))), sec=2.4),
+    "gun_blast": lambda: [cave(press(mix(r("nade_b1", 0, pitch=p), r("boom_1", -4, pitch=p), r("rubble_1", -16, .25)), 2), .12, .9) for p in (1, .93, 1.05)],
+    "gun_blast_small": lambda: [cave(press(squeeze(r("nade_a1", 0, pitch=p), ratio=1.8), 2), .1) for p in (1, 1.08, .94)],
     "gun_bounce": lambda: [r("breaking_rock_falling_07", 0, high=4500, sec=.16), r("rpg_wood_05", 0, high=3000, sec=.16)],
     "gun_thunk": lambda: [mix(r("breaking_wood_hit_03", 0, high=2600), r("metalwood_wood_cracking_02", -9, high=5000)), mix(r("breaking_wood_hit_01", 0, high=2600), r("metalwood_wood_cracking_04", -9, high=5000))],
 
@@ -413,14 +486,9 @@ SOUNDS = {
 }
 
 
-def loop():
-    """Wind that joins up with itself: what comes after the end is faded into the beginning."""
+def breeze():
     s = filtered(load("breeze"), 110, 900)
-    s = mix(s / np.abs(s).max(), .5 * filtered(load("loops_noise_03")[:len(s)], 200, 900))
-    over = int(1.2 * RATE)
-    k = np.linspace(0, np.pi / 2, over)
-    s[:over] = s[:over] * np.sin(k) + s[-over:] * np.cos(k)
-    return s[:-over]
+    return looped(mix(s / np.abs(s).max(), .5 * filtered(load("loops_noise_03")[:len(s)], 200, 900)), 1.2)
 
 
 def loudness(s):
@@ -434,25 +502,29 @@ def main(only):
     for name, make in SOUNDS.items():
         if only and name not in only:
             continue
-        takes = [loop()] if name == "wind" else make()
+        takes = make()
+        loops = name == "wind" or name.startswith("loop_")
         loud = []
         for i, s in enumerate(takes):
             s = s - s.mean()
             s = s / np.abs(s).max() * .89
-            if name == "wind":
+            if loops:
                 s *= 10 ** ((-12 - loudness(s)) / 20)
             loud.append(loudness(s))
             takes[i] = s
         level = min(loud)
         for i, s in enumerate(takes, 1):
             s = s * 10 ** ((level - loud[i - 1]) / 20)   # every take as loud as the others
-            if name != "wind":
+            if not loops:
                 s[-200:] *= np.linspace(1, 0, 200)
             with wave.open(os.path.join(UNITY, name + (f"-{i}" if i > 1 else "") + ".wav"), "wb") as f:
                 f.setnchannels(1)
                 f.setsampwidth(2)
                 f.setframerate(RATE)
                 f.writeframes((s * 32767).astype("<i2").tobytes())
+        for old in glob.glob(os.path.join(UNITY, name + "-*.wav")):   # from when there were more
+            if int(old[:-4].rsplit("-", 1)[1]) > len(takes):
+                os.remove(old)
         print(f"{name:22} {len(takes)} x {max(map(len, takes)) / RATE:.2f} s  {level:6.1f} dB")
 
 

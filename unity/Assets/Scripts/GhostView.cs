@@ -39,11 +39,13 @@ namespace FootRace
         private int _hits, _swings, _shots;
 
         private readonly Sounds _sounds;
+        private readonly CourseRun _run;
         private readonly Footsteps _feet = new Footsteps();
 
-        public GhostView(Ghost ghost, ModelLibrary library, Transform parent, TMP_Text label, Sounds sounds)
+        public GhostView(Ghost ghost, ModelLibrary library, Transform parent, TMP_Text label, Sounds sounds, CourseRun run)
         {
             _sounds = sounds;
+            _run = run;
             Ghost = ghost;
             _library = library;
             _before = Shown = CourseView.ToUnity(ghost.Position);
@@ -134,7 +136,7 @@ namespace FootRace
             if (!_animator.HasState(0, UnityEngine.Animator.StringToHash(clip))) clip = "Idle"; // the name came over the network
             _motion.Draw(clip, velocity, facing, OnGround(clip), dt);
             _body.rotation *= _motion.Tip;
-            _feet.Hear(_sounds, _motion, Shown, new Vector2(velocity.x, velocity.z).magnitude, false);
+            _feet.Hear(_sounds, _motion, Shown, new Vector2(velocity.x, velocity.z).magnitude, false, _run.OnRock(Ghost.Position));
 
             // What they shot with stays out until the shot is over, even if it was the last.
             if (_shots != Ghost.Shots && _weapon != null) _shooting = _arms.Shoot(_weapon);
