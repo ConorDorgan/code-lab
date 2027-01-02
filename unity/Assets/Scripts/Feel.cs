@@ -19,6 +19,9 @@ namespace FootRace
         public static bool SoundAway { get => PlayerPrefs.GetInt("Sound Away", 0) > 0; set => PlayerPrefs.SetInt("Sound Away", value ? 1 : 0); }
         /// <summary>0 to 1.</summary>
         public static float Volume { get => PlayerPrefs.GetInt("Volume", (int)(UsualVolume * 100)) / 100f; set => PlayerPrefs.SetInt("Volume", Mathf.RoundToInt(value * 100)); }
+        public const float UsualMusic = 0.6f;
+        /// <summary>0 to 1. None at all at 0.</summary>
+        public static float Music { get => PlayerPrefs.GetInt("Music", (int)(UsualMusic * 100)) / 100f; set => PlayerPrefs.SetInt("Music", Mathf.RoundToInt(value * 100)); }
         /// <summary>Talking to friends, and hearing them.</summary>
         public static bool VoiceOn { get => PlayerPrefs.GetInt("Voice", 1) > 0; set => PlayerPrefs.SetInt("Voice", value ? 1 : 0); }
         /// <summary>Heard whenever they talk, rather than while a key is held.</summary>

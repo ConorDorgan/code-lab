@@ -120,6 +120,8 @@ namespace FootRace.Editor
             view.Library = library;
             var sounds = new GameObject("Sounds").AddComponent<Sounds>();
             sounds.Clips = All<AudioClip>("t:AudioClip", "Assets/sounds");
+            sounds.Music = sounds.gameObject.AddComponent<Music>();
+            sounds.Music.Tracks = CaveMusic.Select(Track).ToArray();
             var game = new GameObject("Game").AddComponent<Game>();
             game.Controls = controls;
             game.Runner = runner;
@@ -172,6 +174,27 @@ namespace FootRace.Editor
             var part = new GameObject(name).AddComponent<T>();
             part.transform.SetParent(parent, false);
             return part;
+        }
+
+        /// <summary>From calm to tense.</summary>
+        private static readonly string[] CaveMusic = { "night_cave", "invariance_slow", "invariance_fast", "chee_zee_caves" };
+
+        /// <summary>Minutes long, so it's read from disk as it plays rather than kept in memory.</summary>
+        private static AudioClip Track(string name)
+        {
+            string path = $"Assets/music/{name}.ogg";
+            var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+            var how = importer.defaultSampleSettings;
+            if (how.loadType != AudioClipLoadType.Streaming || how.quality != 0.6f)
+            {
+                how.loadType = AudioClipLoadType.Streaming;
+                how.compressionFormat = AudioCompressionFormat.Vorbis;
+                how.quality = 0.6f;
+                importer.defaultSampleSettings = how;
+                importer.SaveAndReimport();
+            }
+            var track = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            return track ? track : throw new FileNotFoundException("Not imported as a sound. Cover art left in the file does that.", path);
         }
 
         /// <summary>The title camera doesn't look at this layer, or the outlines round distant boxes would show through its runner.</summary>

@@ -29,6 +29,7 @@ namespace FootRace
 
         public IReadOnlyList<SectionDef> Courses { get; private set; }
         public int Current { get; private set; } = -1;
+        private int[] _places; // of each course, from the gentlest to the hardest
         public Race Race { get; private set; }
         public MatchSetup Setup { get; private set; }
         /// <summary>The match being played, or null when trying out one course.</summary>
@@ -53,6 +54,8 @@ namespace FootRace
             Arena.Gun.Heard += sound => Arena.Sounds.Play(sound, 0.5f);
             string sections = Resources.Load<TextAsset>("sections").text;
             Courses = SectionText.Parse(sections);
+            var byHardness = MatchSetup.InOrder(Courses).ToList();
+            _places = Courses.Select(c => byHardness.IndexOf(c)).ToArray();
             Setup = Saved();
             Menus.Fill(Courses, Setup, Hud.Icons, Hud.UpgradeIcons, new Menus.Actions
             {
@@ -450,7 +453,6 @@ namespace FootRace
             }
             else Arena.Gun.Hide();
             LookBack(at);
-            Runner.KeepClear(Camera.transform.position);
             Hud.DrawRace(Race, Camera, Time.deltaTime);
             ShowRacers();
             _things.Late();
@@ -464,6 +466,7 @@ namespace FootRace
                 float fallSpeed = Mathf.Max(0f, -v.Y);
                 bool muffled = Menus.IsOpen || _finished || (!Controls.Playing && Driver == null);
                 Sounds.SetContext(Camera.transform.position, Camera.transform.right, flatSpeed, fallSpeed, muffled);
+                if (Sounds.Music) Sounds.Music.Play(Music.TrackFor(_places[Current], Courses.Count, Sounds.Music.Tracks.Length), Race, muffled);
             }
         }
     }

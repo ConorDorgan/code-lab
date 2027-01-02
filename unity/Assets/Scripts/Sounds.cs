@@ -70,6 +70,9 @@ namespace FootRace
         }
         public float CurrentDuckDb => _duckDb;
 
+        /// <summary>The music under it all, if the scene has any.</summary>
+        public Music Music;
+
         private void Awake()
         {
             foreach (var clip in Clips)
@@ -138,6 +141,7 @@ namespace FootRace
             }
 
             UpdateWind(dt);
+            if (Music) Music.Mix(_masterLinear * AudioMix.DbToLinear(_duckDb), Voices.Here && Voices.Here.AnyTalking, dt);
         }
 
         /// <summary>Updates spatial listener, speed-linked wind bed, and menu muffling each frame.</summary>

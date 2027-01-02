@@ -31,6 +31,8 @@ namespace FootRace
         }
 
         public IReadOnlyList<Talker> Talkers => _talkers;
+        /// <summary>A friend is being heard just now.</summary>
+        public bool AnyTalking { get { foreach (var t in _talkers) if (t.IsTalking) return true; return false; } }
         /// <summary>This player is being heard by the others.</summary>
         public bool Talking => _in.Talking && !IsTrying;
         public float Loudness => _in.Loudness;

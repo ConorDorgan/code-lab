@@ -1,6 +1,14 @@
+# Where the music comes from
+
+These need their credit kept, in the game as well (it's under Music in the Settings screen):
+
+"Night Cave", "Invariance" and "Chee Zee Caves V2" by Kevin MacLeod ([incompetech.com](https://incompetech.com)).
+Licensed under Creative Commons: By Attribution 4.0, http://creativecommons.org/licenses/by/4.0/
+Changed for the game: cut to length, looped and levelled. They're in `unity/Assets/music`.
+
 # Where the recordings come from
 
-All of them are CC0: public domain, free to use and share, with no credit asked for. Thank you to everyone who made them.
+All the sound effects are CC0: public domain, free to use and share, with no credit asked for. Thank you to everyone who made them.
 `art/scripts/recordings.py` cuts them and makes the game's sounds from them.
 
 - [100-cc0-metal-and-wood-sfx](https://opengameart.org/content/100-cc0-metal-and-wood-sfx)

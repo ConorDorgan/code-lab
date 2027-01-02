@@ -169,6 +169,7 @@ namespace FootRace
         private void SoundPage()
         {
             Slide(2, "Volume", "sound", 0, 10, 1, () => Comfort.Volume * 10, () => $"{Comfort.Volume * 100:0}%", v => Sounds.SetVolume(Comfort.Volume = v / 10), "How loud the game is. Your friends' voices have their own.");
+            Slide(2, "Music", "sound", 0, 10, 1, () => Comfort.Music * 10, () => Comfort.Music > 0 ? $"{Comfort.Music * 100:0}%" : "Off", v => Comfort.Music = v / 10, "The cave's music, on the courses. Night Cave, Invariance and Chee Zee Caves V2, by Kevin MacLeod (incompetech.com), cut and levelled. Licensed under Creative Commons By Attribution 4.0.");
             Turn(2, "Play when away", "sound", () => Comfort.SoundAway, on => Comfort.SoundAway = on, "Keeps the sound on while you're using another program. Friends are always heard.");
             Turn(2, "Voice chat", "mic", () => Comfort.VoiceOn, on => Comfort.VoiceOn = on, "Talk to friends while you're in a room together. Off, you hear nobody and your microphone stays off.");
             Choose(2, "Talk", "mic", () => new[] { false, true }, () => Comfort.VoiceOpen, open => open ? "Just speak" : "Hold B", open => Comfort.VoiceOpen = open, "Hold B while you talk, or left on a gamepad's cross. Or just speak, and it listens for your voice: wear headphones for that, or everyone hears themselves.", usable: () => Comfort.VoiceOn);
@@ -250,7 +251,7 @@ namespace FootRace
                 ArenaPrefs.View = Eyes.UsualView;
             }
             else if (_page == 1) Picture.Change(p => p.Use(Preset.High));
-            else if (_page == 2) { Sounds.SetVolume(Comfort.Volume = Comfort.UsualVolume); Comfort.SoundAway = false; (Comfort.VoiceOn, Comfort.VoiceOpen, Comfort.VoiceMic, Comfort.VoiceVolume, Comfort.VoiceEffects) = (true, false, "", 1, Voices.Effects.All); Voices.Here.Trying = null; }
+            else if (_page == 2) { Sounds.SetVolume(Comfort.Volume = Comfort.UsualVolume); Comfort.Music = Comfort.UsualMusic; Comfort.SoundAway = false; (Comfort.VoiceOn, Comfort.VoiceOpen, Comfort.VoiceMic, Comfort.VoiceVolume, Comfort.VoiceEffects) = (true, false, "", 1, Voices.Effects.All); Voices.Here.Trying = null; }
             else (Comfort.MouseSpeed, Comfort.MouseSteady, Comfort.ShakeStep, Comfort.Flashes, ArenaPrefs.HeadBob, ArenaPrefs.Numbers) = (1, MouseSteady.How.Auto, 2, true, true, true);
             ShowSettings();
         }
