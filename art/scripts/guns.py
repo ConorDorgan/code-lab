@@ -769,8 +769,53 @@ def club_lollipop():
     return club("club_lollipop", parts, .60)
 
 
+def club_hockey():
+    """An ice hockey stick, taped at both ends."""
+    blade = [(-.030, .520), (.026, .512), (.060, .560), (.215, .600), (.232, .620), (.226, .660), (.200, .672), (.030, .640), (-.016, .610)]
+    parts = [stick("Ink", (-.105, .020), (-.098, .030), (-.080, .031), (-.072, .0285), (.098, .0285), (.104, .026)),
+             tube("Shaft", [((0, 0, .10), .0265, .020), ((0, 0, .30), .0265, .019), ((-.002, 0, .55), .027, .017)], "Post", 20, power=3.5),
+             cushion("Blade", blade, .028, "Cream", soft=.010)]
+    parts += [box("Tape", (.070 + .040 * i, 0, .607 + .010 * i), (.026, .036, .078), "Ink", .006, 2, (0, -14, 0)) for i in range(4)]
+    parts += [ring("Wrap", (0, 0, -.060 + .024 * i), .0280, .0040, "Plate", (16, 0, 0), 24, 8) for i in range(7)]
+    parts += [box("Stripe", (0, 0, z), (.056, .043, .016), "Cream", .004, 2) for z in (.210, .240)]
+    return club("club_hockey", parts, .62)
+
+
+def club_racket():
+    z, a, b, n = .480, .128, .160, 44
+    rim = [(math.sin(math.tau * i / n) * a, 0, z - math.cos(math.tau * i / n) * b) for i in range(n + 1)]
+    parts = [stick("Ink", (-.105, .026), (-.100, .0335), (-.085, .0330), (-.072, .0285), (.120, .0275), (.126, .024)), tube("Rim", [(p, .0135, .0165) for p in rim], "Cyan", 14)]
+    parts += [ring("Wrap", (0, 0, -.060 + .025 * i), .0275, .0042, "Plate", (16, 0, 0), 24, 8) for i in range(8)]
+    for s in (1, -1):
+        parts.append(tube("Throat", [((s * x, 0, h), .0135, .0155) for x, h in ((.008, .115), (.016, .190), (.040, .270), (.072, .345))], "Cyan", 12))
+    for i in range(-5, 6):
+        x = i * .0215
+        half = b * math.sqrt(1 - (x / a) ** 2)
+        parts.append(rod((x, 0, z - half), (x, 0, z + half), .0021, "Tooth", sides=6))
+    for i in range(-6, 7):
+        h = i * .0225
+        half = a * math.sqrt(1 - (h / b) ** 2)
+        parts.append(rod((-half, 0, z + h), (half, 0, z + h), .0021, "Tooth", sides=6))
+    parts.append(box("Damper", (0, 0, z - b + .034), (.030, .014, .016), "Yellow", .004, 2))
+    return club("club_racket", parts, .62)
+
+
+def club_umbrella():
+    """Rolled up, by the end that goes on the ground, so the crook does the hitting."""
+    folds, rows = 8, []
+    for h, r in ((.090, .0285), (.110, .034), (.20, .046), (.32, .054), (.41, .050), (.44, .036), (.446, .016)):
+        rows.append([Vector((math.cos(t) * r * (1 + .17 * math.cos(folds * t + h * 9)), math.sin(t) * r * (1 + .17 * math.cos(folds * t + h * 9)), h)) for t in (math.tau * i / 64 for i in range(64))])
+    from clothes import sheet
+    parts = [stick("Ink", (-.120, .010), (-.108, .020), (-.100, .0270), (.095, .0285), (.100, .026)), sheet("Cloth", rows, "Violet"), ring("Strap", (0, 0, .300), .056, .007, "Yellow", (0, 0, 0), 32, 8),
+             ball("Popper", (0, -.064, .300), (.011, .007, .011), "Gold", 12, 8), tube("Shaft", [((0, 0, .43), .012, .012), ((0, 0, .520), .012, .012)], "Steel", 14)]
+    crook = [(0, 0, .500), (0, 0, .575)] + [(.055 - .055 * math.cos(a), 0, .585 + .060 * math.sin(a)) for a in (math.radians(d) for d in range(10, 181, 14))] + [(.110, 0, .555)]
+    parts += [tube("Crook", [(p, .0235, .0235) for p in crook], "Walnut", 18), ball("End", (.110, 0, .552), (.0265, .0265, .020), "Gold", 16, 10), ring("Collar", (0, 0, .512), .022, .007, "Gold", (0, 0, 0), 24, 8)]
+    return club("club_umbrella", parts, .60)
+
+
 CLUBS = {"Chicken": (rubber_chicken, False), "Sword": (club_sword, False), "Bat": (club_bat, False), "Roller": (club_roller, False), "Pan": (club_pan, True), "Plunger": (club_plunger, False),
-         "Baguette": (club_baguette, True), "Guitar": (club_guitar, True), "Hammer": (club_hammer, False), "Lollipop": (club_lollipop, True)}   # as in Style.cs, and whether its best side is its owner's
+         "Baguette": (club_baguette, True), "Guitar": (club_guitar, True), "Hammer": (club_hammer, False), "Lollipop": (club_lollipop, True),
+         "Hockey": (club_hockey, False), "Racket": (club_racket, False), "Umbrella": (club_umbrella, False)}   # as in Style.cs, and whether its best side is its owner's
 
 
 def club_icon(name):

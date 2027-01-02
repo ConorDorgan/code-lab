@@ -17,7 +17,7 @@ from kit import (PALETTE, ROOT, ball, box, capsule_rings, cylinder, extrude, joi
 from runner import (ANKLE, ELBOW, HEAD, KNEE, SHOULDER, THIGH, WRIST, Pose, attach, build_hand, build_rig, flip, hair_cap, hang, heel_to_toe, idle, limb, rigid, smooth, surface_patch, sweatband, torso, weigh)
 import runner
 
-PALETTE.update({"HiVis": "FF7A1F", "Silver": "DDE5EE", "Denim": "3C6EA8", "Leather": "7A4A2B", "Black": "23253A", "Sole": "F4EFE4", "Tongue": "F0628C", "Lip": "D9485F", "Freckle": "C9825C"})
+PALETTE.update({"DenimLight": "7FA8D6", "Stitch": "E9A13B", "HiVis": "FF7A1F", "Silver": "DDE5EE", "Denim": "3C6EA8", "Leather": "7A4A2B", "Black": "23253A", "Sole": "F4EFE4", "Tongue": "F0628C", "Lip": "D9485F", "Freckle": "C9825C"})
 
 SIDES = ((1, "L"), (-1, "R"))
 UP = Vector((0, 0, 1))
@@ -128,6 +128,43 @@ class Kit:
                 self.add(tube("GloveCuff", [(wr + d * x, r, r) for x, r in ((-.075, .066), (-.070, .082), (-.02, .076), (.0, .070), (.004, .055))], cuff, 20), rigid(f"LowerArm.{n}"))
         return self
 
+    def bare_arms(self):
+        """Shoulders that run smoothly into the arms, and a chest, for anything without sleeves."""
+        self.top("Skin", -.004, collar=None, hem=None)
+        for s, n in SIDES:
+            sh, el, wr = side(s)[:3]
+            d = (el - sh).normalized()
+            self.add(tube("Shoulder", [(sh + d * x, r, r) for x, r in [(-.085, .040), (-.065, .062), (-.035, .078), (.0, .081), (.04, .076), (.08, .067), (.12, .0585), (.16, .052), (.17, .046)]], "Skin", 20), arm_weight(s, n))
+        return self
+
+    def tank(self, mat, trim="Trim", grow=.008, strap=.030, low=.545, hem=True):
+        """A vest: all the way round up to the arms, then a scooped front and back on two straps."""
+        self.bare_arms()
+        edge = [(.176, .826), (.158, .852), (.136, .880), (.126, .918)]   # round the arm, then the scoop
+        scoops = [[(.070, .918), (.060, .892 + dip), (.036, .872 + dip), (0, .864 + dip)] for dip in (0, .020)]
+        self.add(vest("Vest", low, grow, [edge + s for s in scoops], mat))
+        if hem:
+            self.add(ring("Hem", (0, 0, low + .014), .198 + grow, .012, trim))
+        for back in (False, True):
+            scoop = scoops[back]
+            if trim:
+                for s in (1, -1):
+                    self.add(tube("ArmEdge", [(chest(s * x, z, grow + .006, back), .008, .008) for x, z in [(.186, .806)] + edge], trim, 8))
+                self.add(tube("NeckEdge", [(chest(x, z, grow + .007, back), .008, .008) for x, z in scoop + [(-x, z) for x, z in reversed(scoop[:-1])]], trim, 8))
+        for s in (1, -1):
+            over = [chest(s * .098, .905, grow + .002), chest(s * .098, .930, grow + .006), Vector((s * .098, -.072, .968)), Vector((s * .098, -.030, .982)), Vector((s * .098, .030, .982)), Vector((s * .098, .072, .968)), chest(s * .098, .930, grow + .006, True), chest(s * .098, .905, grow + .002, True)]
+            self.add(tube("Strap", [(p, strap, .010) for p in over], mat, 12, power=3))
+            if trim:
+                for e in (1, -1):
+                    self.add(tube("StrapEdge", [(p + Vector((e * (strap - .002), 0, .002)), .008, .010) for p in over], trim, 8))
+        return self
+
+    def writing(self, strokes, mat, lift=.014, back=False, r=.013):
+        """Letters and numbers, as lines of (x, z). On the back they're the other way round, to be read from there."""
+        for line in strokes:
+            self.add(tube("Writing", [(chest(-x if back else x, z, lift, back), r, r * .8) for x, z in line], mat, 8))
+        return self
+
     # ---------- Bottoms ----------
 
     def pelvis(self, mat, grow=0.0):
@@ -150,6 +187,44 @@ class Kit:
             self.add(tube("TrouserLeg", [(Vector((s * x, .004, z)), r, r * 1.06) for x, z, r in rings], mat, 22), leg_weight(s, n))
             if cuff:
                 self.add(ring("TrouserCuff", (s * .130, .004, low + .012), .088 + loose, .017, cuff, segments=22), rigid(f"LowerLeg.{n}"))
+        return self
+
+    def stripes(self, mat, rings, wide=.020, lift=.004):
+        """Down the outside of each leg, which is (x, z, how wide) at each height."""
+        for s, n in SIDES:
+            self.add(tube("SideStripe", [(Vector((s * (x + r + lift - .004), 0, z)), .006, wide) for x, z, r in rings], mat, 10, power=3), leg_weight(s, n))
+        return self
+
+    def sagging(self, mat, trim="Trim"):
+        """Basketball shorts: wide, past the knee, and worn low enough to show what's under them, more so at the back."""
+        def loop(z, a, b, n=44):
+            out = []
+            for i in range(n):
+                c, s_ = math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)
+                x, y = math.copysign(abs(c) ** (2 / 2.3), c) * a, math.copysign(abs(s_) ** (2 / 2.3), s_) * b
+                out.append(Vector((x, y * (1.06 if y > 0 else 1), z - .030 * smooth((y / b + 1) / 2) * smooth((z - .40) / .08))))
+            return out
+
+        def seat(co):
+            t = smooth((.50 - co.z) / .13) * .6
+            left = smooth(co.x / .16 + .5)
+            return {"Hips": 1 - t, "UpperLeg.L": t * left, "UpperLeg.R": t * (1 - left)}
+        hips = lambda co: {"Hips": 1}
+        # Underneath, with the band showing.
+        self.add(tube("Boxers", [((0, 0, z), a, b) for z, a, b in ((.44, .150, .130), (.46, .190, .156), (.50, .202, .165), (.540, .203, .166), (.585, .200, .163), (.59, .18, .15))], trim, 30, power=2.3), hips)
+        self.add(tube("BoxersBand", [((0, 0, z), a, a * .818) for z, a in ((.527, .200), (.529, .2065), (.535, .2065), (.537, .200))], "Shirt", 30, power=2.3), hips)
+        self.add(sheet("Seat", [loop(*r) for r in ((.352, .050, .060), (.356, .110, .112), (.375, .170, .160), (.41, .206, .190), (.45, .219, .198), (.48, .218, .195), (.500, .213, .188), (.506, .205, .180), (.495, .196, .168))], mat), seat)
+        self.add(sheet("Waistband", [loop(*r) for r in ((.478, .212, .188), (.480, .2235, .1995), (.492, .2225, .1980), (.506, .2185, .1935), (.511, .2110, .1860), (.506, .203, .177))], mat), seat)
+        for s, n in SIDES:
+            rings = [(.095, .47, .100, .120), (.106, .435, .117, .148), (.116, .39, .127, .156), (.124, .34, .132, .159), (.129, .29, .135, .161), (.131, .252, .137, .162), (.131, .248, .134, .159), (.131, .252, .122, .146), (.127, .30, .112, .134)]
+            self.add(tube("ShortsLeg", [((s * x, .002, z), a, b) for x, z, a, b in rings], mat, 30), leg_weight(s, n))
+            self.add(tube("ShortsHem", [((s * .131, .002, z), a, b) for z, a, b in ((.254, .130, .155), (.255, .1405, .1655), (.272, .1400, .1650), (.273, .130, .155))], trim, 30), leg_weight(s, n))
+            side_line = [(.095 + .117, .455), (.106 + .1175, .435), (.116 + .1275, .39), (.124 + .1325, .34), (.129 + .1355, .29), (.1311 + .138, .262)]
+            side_line[0] = (.219, .470)
+            for wide, lift, m in ((.040, .002, trim), (.017, .006, "Shirt")):
+                self.add(tube("SideStripe", [((s * (x + lift), .002, z), .005, wide) for x, z in side_line], m, 12, power=3), leg_weight(s, n))
+            self.add(tube("Drawstring", [((s * x, y, z), .007, .007) for x, y, z in ((.010, -.200, .492), (.020, -.208, .470), (.026, -.208, .440), (.028, -.205, .415))], trim, 8), seat)
+            self.add(ball("DrawstringEnd", (s * .028, -.205, .410), (.010, .010, .013), trim, 10, 8), seat)
         return self
 
     # ---------- Feet ----------
@@ -255,7 +330,7 @@ def star(size, cx=0.0, cz=0.0, points=5, inner=.48):
 # ---------- Outfits ----------
 
 def racer(k):
-    k.top("Shirt").shorts("Shorts").short_sleeves("Shirt").socks().shoes()
+    k.top("Shirt").short_sleeves("Shirt").socks().shoes()
     for sign, name in ((-1, "Bib"), (1, "BibBack")):
         bib = tube(name, [((0, sign * y, z), w, .012) for z, w, y in [(.660, .095, .177), (.665, .112, .178), (.74, .118, .171), (.82, .112, .163), (.825, .095, .162)]], "Trim", 24, power=6)
         for v in bib.data.vertices:
@@ -267,7 +342,7 @@ def racer(k):
 
 
 def hoodie(k):
-    k.top("Shirt", .014, .520, None, None).long_sleeves("Shirt", "Trim", .010, .021).trousers("Shorts", "Trim", .006).shoes()
+    k.top("Shirt", .014, .520, None, None).long_sleeves("Shirt", "Trim", .010, .021).shoes()
     k.add(ring("Ribbing", (0, 0, .532), .204, .020, "Trim"))
     k.patch([(-.115, .575), (.115, .575), (.120, .640), (.070, .705), (-.070, .705), (-.120, .640)], "Trim", .022, name="Pocket")
     # The hood lies in folds behind the neck.
@@ -310,7 +385,7 @@ def dress(k):
 
 
 def suit(k):
-    k.top("Shirt", .008, .515, None, None).long_sleeves("Shirt", "Trim", 0, .013).trousers("Shirt", None).shoes("Black", "Black", None, False)
+    k.top("Shirt", .008, .515, None, None).long_sleeves("Shirt", "Trim", 0, .013).shoes("Black", "Black", None, False)
     k.patch([(-.066, .955), (.066, .955), (.050, .86), (0, .735), (-.050, .86)], "White", .012, name="ShirtFront")
     for s in (1, -1):
         k.patch([(s * .064, .958), (s * .112, .935), (s * .120, .870), (s * .092, .860), (s * .098, .840), (s * .010, .715), (s * .004, .735), (s * .046, .86)][::s], "Black", .017, name="Lapel")
@@ -324,7 +399,7 @@ def suit(k):
 
 
 def builder(k):
-    k.top("Shirt", collar="Shirt", hem=None).short_sleeves("Shirt", "Shirt").trousers("Shorts", "Shorts").boots("Leather", "Black", .175, None, "Yellow").belt("Leather", "Yellow", .572, .008)
+    k.top("Shirt", collar="Shirt", hem=None).short_sleeves("Shirt", "Shirt").boots("Leather", "Black", .175, None, "Yellow").belt("Leather", "Yellow", .572, .008)
     a = [(z, x + .014, y + .014) for z, x, y in TORSO if .59 < z < .96]
     # An open waistcoat: most of the way round, with a gap down the front.
     rows = []
@@ -369,6 +444,42 @@ def shell(name, outer, inner, mat):
     return finish(bm, name, mat)
 
 
+def vest(name, low, grow, tops, mat):
+    """All the way round the body in one piece, as high at each place as the lines given for the front and the back: (x, z), from the arm to the middle."""
+    import bmesh
+    from kit import finish
+    at = .80                                  # straight up from here, and with the body's shape below
+    wide = girth(at, grow)[0]
+    half = [x for (x0, _), (x1, _) in zip(tops[0], tops[0][1:]) for x in (x0, (x0 + x1) / 2)]
+    half = [wide, wide * .9985, wide * .99, wide * .965, wide * .93, .185] + half
+    line = half + [0] + [-x for x in reversed(half)]
+    around = [(x, 0) for x in line] + [(x, 1) for x in reversed(line[1:-1])]
+
+    def top(x, back):
+        points = sorted([(wide, .812), (.19, .818)] + tops[back])
+        for (x0, z0), (x1, z1) in zip(points, points[1:]):
+            if abs(x) <= x1:
+                return z0 + (z1 - z0) * (abs(x) - x0) / (x1 - x0)
+        return points[-1][1]
+
+    def place(x, back, z, lift):
+        a, b = girth(z, lift)
+        x *= girth(min(z, at), lift)[0] / wide
+        y = b * max(0, 1 - min(1, abs(x / a)) ** 2.25) ** (1 / 2.25)
+        return Vector((x, y if back else -y, z))
+    rows = [[place(x, k, low, grow - .012) for x, k in around]]
+    rows += [[place(x, k, z, grow) for x, k in around] for z in [low + .004] + [z for z, _, _ in TORSO[2:5] if z > low + .01] + [.74, .775]]
+    rows += [[place(x, k, .80 + (top(x, k) - .80) * j / 5, grow) for x, k in around] for j in range(6)]
+    rows += [[place(x, k, top(x, k) - down, grow - .016) for x, k in around] for down in (.002, .03)]   # and over the edge, so it has a thickness
+    bm = bmesh.new()
+    v = [[bm.verts.new(p) for p in row] for row in rows]
+    n = len(around)
+    for a, b in zip(v, v[1:]):
+        for j in range(n):
+            bm.faces.new((a[j], a[(j + 1) % n], b[(j + 1) % n], b[j]))
+    return finish(bm, name, mat)
+
+
 def karate(k):
     k.top("Shirt", .012, .470, None, None).trousers("Shirt", "Shirt", .014, .170).bare_feet()
     for s, n in SIDES:   # wide sleeves that stop short
@@ -387,7 +498,7 @@ def karate(k):
 
 
 def pirate(k):
-    k.top("Trim", collar=None, hem=None).long_sleeves("Trim", "Trim", .016, .024).trousers("Shorts", None, .010).boots("Leather", "Black", .245, "Leather")
+    k.top("Trim", collar=None, hem=None).long_sleeves("Trim", "Trim", .016, .024).boots("Leather", "Black", .245, "Leather")
     for z in (.665, .735, .805, .875):   # stripes
         a, b = girth(z, .003)
         k.add(tube("Stripe", [((0, 0, z + dz), a + g, b + g) for dz, g in ((-.018, -.010), (-.017, .0), (.017, .0), (.018, -.010))], "Black", 28, power=2.25))
@@ -485,7 +596,193 @@ def dino(k):
     k.add(ring("NeckRoll", (0, 0, .966), .105, .034, "Shirt"), rigid("Chest"))
 
 
-OUTFITS = {"Racer": racer, "Hoodie": hoodie, "Dungarees": dungarees, "Dress": dress, "Suit": suit, "Builder": builder, "Karate": karate, "Pirate": pirate, "Astronaut": astronaut, "Hero": hero, "Knight": knight, "Dino": dino}
+def along_line(points, n=4):
+    """More points between these, so a line follows the body."""
+    out = [points[0]]
+    for a, b in zip(points, points[1:]):
+        out += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(1, n + 1)]
+    return out
+
+
+def seven(size, x, z):
+    return [along_line([(x - size * .42, z + size * .5), (x + size * .42, z + size * .5), (x - size * .10, z - size * .5)])]
+
+
+def high_tops(k, mat="Shoe", accent="Shirt"):
+    k.socks("Trim", .290).shoes(mat, accent, "Trim", True)
+    for s, n in SIDES:
+        shin = rigid(f"LowerLeg.{n}")
+        k.add(tube("HighTop", [(Vector((s * .132, .012, z)), r, r * 1.06) for z, r in [(.075, .078), (.11, .086), (.155, .088), (.175, .092), (.180, .086), (.181, .07)]], mat, 22), shin)
+        k.add(ring("HighTopEdge", (s * .132, .012, .174), .086, .010, accent, segments=22), shin)
+        k.add(ball("Ankle", (s * .222, .012, .135), (.008, .022, .022), accent, 14, 8), shin)
+
+
+def baller(k):
+    k.tank("Shirt", "Trim")
+    k.writing(seven(.125, 0, .725), "Trim", .016, r=.016).writing(seven(.160, 0, .745), "Trim", .016, True, .019)
+    high_tops(k)
+    for s, n in SIDES:
+        sh, el, wr = side(s)[:3]
+        if s > 0:   # one long sleeve, as they wear
+            d, far = (wr - sh).normalized(), (wr - sh).length
+            k.add(tube("ArmSleeve", [(sh + d * far * t, r, r) for t, r in ((.34, .058), (.345, .068), (.42, .067), (.48, .066), (.54, .065), (.62, .062), (.74, .059), (.82, .057), (.825, .048))], "Shorts", 18), arm_weight(s, n))
+        else:
+            k.add(ring("Wristband", wr - (el - sh).normalized() * .045, .052, .019, "Shorts", rot=(0, s * 135, 0), segments=20), rigid(f"LowerArm.{n}"))
+
+
+def tank_top(k):
+    k.tank("Shirt", None, .006, .026, hem=False)
+    k.add(ring("Hem", (0, 0, .556), .203, .010, "Shirt"))
+    k.socks("Trim", .222).shoes()
+
+
+def tracksuit(k):
+    k.top("Shirt", .012, .520, None, None).long_sleeves("Shirt", "Trim", .008, .016).shoes()
+    k.add(ring("Ribbing", (0, 0, .530), .202, .018, "Trim"))
+    k.add(tube("Collar", [((0, .004, z), a, b) for z, a, b in ((.945, .120, .105), (.955, .128, .112), (.985, .118, .104), (1.005, .116, .102), (1.008, .100, .088))], "Shirt", 28), rigid("Chest"))
+    k.add(tube("Zip", [(chest(0, z, .016), .007, .006) for z in (.545, .62, .70, .78, .86, .92)], "Silver", 8))
+    k.add(box("Tag", chest(0, .895, .026), (.014, .010, .034), "Silver", .004, 2))
+    for s, n in SIDES:
+        sh, el, wr = side(s)[:3]
+        d = (wr - sh).normalized()
+        out = Vector((s * .71, 0, .71))
+        for dy in (-.024, .024):
+            k.add(tube("ArmStripe", [(sh + d * x + out * r + Vector((0, dy, 0)), .006, .010) for x, r in ((-.02, .088), (.04, .094), (.10, .096), (.16, .096), (.22, .092), (.28, .084))], "Trim", 8), arm_weight(s, n))
+        k.add(tube("Pocket", [(chest(s * x, z, .016), .006, .006) for x, z in ((.110, .665), (.125, .625), (.135, .585))], "Trim", 8))
+
+
+def varsity(k):
+    k.top("Shirt", .016, .530, None, None).long_sleeves("Trim", "Shorts", .012, .021).shoes()
+    k.add(ring("Ribbing", (0, 0, .540), .206, .020, "Shorts"))
+    k.add(ring("RibbingLine", (0, 0, .541), .222, .006, "Trim"))
+    k.add(ring("Collar", (0, 0, .965), .108, .024, "Shorts"), rigid("Chest"))
+    k.add(tube("Front", [(chest(0, z, .020), .016, .006) for z in (.56, .63, .70, .78, .86, .93)], "Shirt", 10, power=3))
+    for z in (.60, .68, .76, .84, .915):
+        k.add(ball("Popper", chest(0, z, .027), (.013, .008, .013), "Trim", 12, 8))
+    # Their letter, in chenille.
+    letter = [along_line([(.062, .735), (.062, .855)]), along_line([(.062, .852), (.100, .852), (.118, .825), (.100, .795), (.062, .795)], 2), along_line([(.090, .795), (.120, .735)])]
+    k.writing(letter, "Shorts", .016, r=.018).writing(letter, "Trim", .023, r=.011)
+    back = [[(x * 1.5 - .135, (z - .795) * 1.5 + .770) for x, z in line] for line in letter]
+    k.writing(back, "Trim", .020, True, .017)
+    for s in (1, -1):
+        k.add(tube("Pocket", [(chest(s * x, z, .020), .009, .008) for x, z in ((.085, .660), (.110, .625), (.125, .590))], "Trim", 8))
+
+
+def puffer(k):
+    def puffs(z0, z1, n, grow):
+        rings = []
+        for i in range(n):
+            for t in (.06, .25, .5, .75, .94):
+                z = z0 + (z1 - z0) * (i + t) / n
+                a, b = girth(z, grow + .030 * math.sin(t * math.pi) ** .6)
+                rings.append((z, a, b))
+        return rings
+    body = puffs(.525, .945, 5, .012)
+    k.add(tube("Puffer", [((0, 0, z), a, b) for z, a, b in [(.522, .195, .160)] + body + [(.962, .120, .105)]], "Shirt", 36, power=2.25))
+    for s, n in SIDES:
+        sh, el, wr = side(s)[:3]
+        d, far = (wr - sh).normalized(), (wr - sh).length
+        rings = [(-.085, .050), (-.06, .085)]
+        for i in range(4):
+            for t in (.06, .25, .5, .75, .94):
+                x = -.04 + (far + .01) * (i + t) / 4
+                rings.append((x, .082 - .010 * (i + t) / 4 + .024 * math.sin(t * math.pi) ** .6))
+        k.add(tube("Sleeve", [(sh + d * x, r, r) for x, r in rings + [(far - .024, .060)]], "Shirt", 22), arm_weight(s, n))
+        k.add(ring("Cuff", wr - d * .030, .062, .015, "Shorts", rot=(0, s * 135, 0), segments=22), rigid(f"LowerArm.{n}"))
+    k.add(tube("Collar", [((0, .006, z), a, b) for z, a, b in ((.940, .120, .110), (.950, .146, .132), (.972, .154, .140), (.992, .142, .128), (1.000, .120, .108), (.985, .102, .092))], "Shorts", 30), rigid("Chest"))
+    k.add(tube("Zip", [(chest(0, z, .044), .009, .008) for z in (.535, .60, .68, .76, .84, .90, .935)], "Trim", 8))
+    k.add(ring("Hem", (0, 0, .532), .208, .014, "Shorts"))
+    k.socks("Trim", .222).shoes()
+
+
+def flower(k, x, z, mat, middle, size=.030, back=False, lift=.006):
+    at = [chest(x + math.cos(a) * size * .62, z + math.sin(a) * size * .62, lift, back) for a in (math.radians(90 + 72 * i) for i in range(5))]
+    for p in at:
+        k.add(ball("Petal", p, (size * .46, size * .26, size * .46), mat, 10, 7))
+    k.add(ball("Middle", chest(x, z, lift + .006, back), (size * .30, size * .24, size * .30), middle, 10, 7))
+
+
+def hawaiian(k):
+    k.top("Shirt", .012, .515, None, None)
+    for s, n in SIDES:
+        sh, el, wr = side(s)[:3]
+        d = (el - sh).normalized()
+        k.add(tube("Sleeve", [(sh + d * x, r, r) for x, r in [(-.075, .048), (-.05, .078), (-.02, .094), (.02, .099), (.07, .101), (.13, .105), (.150, .106), (.153, .094), (.13, .080)]], "Shirt", 22), arm_weight(s, n))
+        for a, x in ((.2, .055), (1.5, .085), (2.9, .050)):
+            q = sh + d * x + (Vector((s * .71, 0, .71)) * math.cos(a) + Vector((0, -1, 0)) * math.sin(a)) * .101
+            k.add(ball("Petal", q, (.018, .018, .018), "Trim", 10, 7), arm_weight(s, n))
+    k.patch([(-.048, .962), (.048, .962), (.034, .880), (0, .810), (-.034, .880)], "Skin", .013, name="Neckline")
+    for s in (1, -1):
+        k.patch([(s * .050, .958), (s * .108, .925), (s * .088, .865), (s * .004, .800)][::s], "Shirt", .024, name="Lapel")
+    k.add(tube("Front", [(chest(.004, z, .015), .005, .004) for z in (.525, .60, .68, .74, .800)], "Trim", 6))
+    k.buttons("Trim", (.565, .640, .715), .020, .014, .010)
+    for x, z, size in ((-.110, .820, .036), (.120, .760, .038), (-.075, .690, .034), (.085, .625, .036), (-.130, .585, .034), (.150, .870, .026)):
+        flower(k, x, z, "Trim", "Yellow", size, lift=.014)
+    for x, z, size in ((-.090, .860, .038), (.080, .800, .040), (-.030, .720, .036), (.120, .660, .036), (-.120, .630, .036), (.010, .570, .034)):
+        flower(k, x, z, "Trim", "Yellow", size, True, .014)
+    k.bare_feet()
+    for s, n in SIDES:   # flip-flops
+        x, foot = s * .132, heel_to_toe(n)
+        k.add(tube("FlipFlop", [((x, -.045, z), r * .086, r * .165) for z, r in ((-.004, .94), (.0, 1), (.014, 1), (.018, .95))], "Shorts", 28, power=2.3), foot)
+        for e in (1, -1):
+            k.add(tube("Thong", [((x - s * .022, -.135, .040), .009, .007), ((x - s * .022 + e * .030, -.105, .088), .010, .007), ((x + e * .062, -.050, .085), .011, .007), ((x + e * .078, -.010, .030), .010, .007)], "Trim", 8), foot)
+
+
+OUTFITS = {"Racer": racer, "Hoodie": hoodie, "Dungarees": dungarees, "Dress": dress, "Suit": suit, "Builder": builder, "Karate": karate, "Pirate": pirate, "Astronaut": astronaut, "Hero": hero, "Knight": knight, "Dino": dino,
+           "Baller": baller, "Tank": tank_top, "Tracksuit": tracksuit, "Varsity": varsity, "Puffer": puffer, "Hawaiian": hawaiian}
+
+
+# ---------- Bottoms, apart from the outfits that are all one piece ----------
+
+LEG = [(.100, .52, .108), (.108, .48, .117), (.114, .43, .114), (.120, .38, .108), (.123, .345, .104), (.125, .315, .101), (.126, .285, .099), (.127, .25, .096), (.129, .20, .094), (.130, .15, .092)]
+
+
+def loose(by, low=0.0):
+    return [(x, z, r + by) for x, z, r in LEG if z > low]
+
+
+def jeans(k):
+    k.trousers("Denim", None, .008)
+    for s, n in SIDES:
+        k.add(tube("TurnUp", [(Vector((s * .130, .004, z)), r, r * 1.06) for z, r in ((.128, .094), (.130, .110), (.165, .111), (.168, .098))], "DenimLight", 24), rigid(f"LowerLeg.{n}"))
+        k.add(tube("Seam", [(Vector((s * (x + r + .002), .004, z)), .003, .004) for x, z, r in loose(.001, .17)], "Stitch", 6), leg_weight(s, n))
+        k.add(box("BackPocket", (s * .104, .166, .490), (.074, .020, .078), "DenimLight", .008, 2, (8, 0, s * 26)), leg_weight(s, n))
+        k.add(tube("FrontPocket", [(Vector((s * x, -y, z)), .004, .004) for x, y, z in ((.085, .166, .535), (.120, .157, .510), (.165, .128, .500))], "Stitch", 6), leg_weight(s, n))
+
+
+def cargo(k):
+    k.trousers("Shorts", "Shorts", .014)
+    for s, n in SIDES:
+        k.add(tube("Loose", [(Vector((s * x, .004, z)), r, r * 1.06) for x, z, r in loose(.010, .16)], "Shorts", 22), leg_weight(s, n))
+        fn = leg_weight(s, n)
+        k.add(box("CargoPocket", (s * .232, .004, .375), (.040, .120, .115), "Shorts", .014, 3), fn)
+        k.add(box("CargoFlap", (s * .236, .004, .424), (.046, .130, .036), "Shorts", .010, 2), fn)
+        k.add(ball("Popper", (s * .260, .004, .418), (.006, .011, .011), "Trim", 10, 8), fn)
+        k.add(tube("Strap", [(Vector((s * .127, .004, z)), r, r * 1.06) for z, r in ((.243, .100), (.244, .111), (.262, .112), (.263, .102))], "Trim", 24), fn)
+
+
+def swim(k):
+    k.shorts("Shorts", "Trim")
+    for s, n in SIDES:
+        fn = leg_weight(s, n)
+        for a, z in ((-70, .445), (-20, .410), (35, .455), (80, .415), (130, .450)):
+            t = math.radians(a)
+            c = Vector((s * (.118 + math.cos(t) * .121), math.sin(t) * .130, z))
+            out = Vector((s * math.cos(t), math.sin(t), 0))
+            along = Vector((-out.y, out.x, 0))
+            if c.x * s < .03:
+                continue
+            for i in range(5):
+                b = math.radians(90 + 72 * i)
+                k.add(ball("Petal", c + along * math.cos(b) * .017 + UP * math.sin(b) * .017, (.012, .012, .012), "Trim", 8, 6), fn)
+            k.add(ball("Middle", c + out * .008, (.009, .009, .009), "Yellow", 8, 6), fn)
+        k.add(tube("Drawstring", [((s * x, y, z), .006, .006) for x, y, z in ((.008, -.168, .538), (.022, -.172, .515), (.028, -.170, .490))], "Trim", 8), rigid("Hips"))
+
+
+BOTTOMS = {"Basketball": lambda k: k.sagging("Shorts"), "Shorts": lambda k: k.shorts("Shorts"), "Joggers": lambda k: k.trousers("Shorts", "Trim", .006), "Trousers": lambda k: k.trousers("Shorts", None, .004),
+           "Slacks": lambda k: k.trousers("Shirt", None), "Jeans": jeans, "Cargo": cargo, "Track": lambda k: k.trousers("Shirt", "Trim", .006).stripes("Trim", loose(.003, .17), .016), "Swim": swim}
+OWN = {"Racer": "Shorts", "Hoodie": "Joggers", "Suit": "Slacks", "Builder": "Trousers", "Pirate": "Trousers", "Baller": "Basketball", "Tank": "Basketball", "Tracksuit": "Track", "Varsity": "Jeans", "Puffer": "Joggers",
+       "Hawaiian": "Swim"}   # what each comes with. The rest are all one piece. Style.cs has the same.
 
 
 # ---------- Faces ----------
@@ -589,7 +886,35 @@ def lashes(f):
     f.grin(.056, .040, True, -.110)
 
 
-FACES = {"Happy": happy, "Smile": smile, "Wink": wink, "Cool": cool, "Grumpy": grumpy, "Shocked": shocked, "Sleepy": sleepy, "Lashes": lashes}
+def smirk(f):
+    f.eye(1, .080, lid=.24, lid_turn=-6).eye(-1, .080, lid=.30, lid_turn=-6).brow(1, .128, .156, .018).brow(-1, .098, .110, .018)
+    f.line([(-.040, -.122), (-.015, -.128), (.018, -.126), (.046, -.112), (.066, -.088), (.072, -.076)], r=.011)
+
+
+def tongue(f):
+    f.closed(1).eye(-1, .092).brow(1, .116, .116).brow(-1, .140, .150).cheeks().grin(.064, .050, True)
+    f.put(ball("Tongue", on_face(.014, -.168, .006), (.030, .022, .046), "Tongue", 18, 12))
+
+
+def starry(f):
+    """Stars in their eyes."""
+    for s in (1, -1):
+        f.put(ball("EyeWhite", on_face(s * .095, .020, -.012), (.070, .030, .088), "White", 20, 12, (0, 0, s * 12)))
+        f.put(surface_patch("Star", [on_face(s * .090 + x, .018 + z, .022) for x, z in star(.060)], "Yellow"))
+        f.put(ball("Glint", on_face(s * .090 + .016, .036, .026), (.009, .006, .011), "White", 10, 8))
+    f.brow(1, .148, .146, .014).brow(-1, .148, .146, .014).cheeks().grin(.070, .068, True, tongue=True)
+
+
+def gritted(f):
+    f.eye(1, .078, (.030, .042), lid=.26, lid_turn=-18).eye(-1, .078, (.030, .042), lid=.26, lid_turn=-18).brow(1, .070, .132, .022).brow(-1, .070, .132, .022)
+    f.put(surface_patch("Mouth", [on_face(x, z, .004) for x, z in rounded(-.078, .078, -.160, -.092, .020)], "Mouth"))
+    f.put(surface_patch("Teeth", [on_face(x, z, .009) for x, z in rounded(-.068, .068, -.152, -.100, .014)], "White"))
+    for x in (-.044, -.022, 0, .022, .044):
+        f.put(tube("Gap", [(on_face(x, z, .011), .0026, .0026) for z in (-.101, -.126, -.151)], "Mouth", 6))
+    f.put(tube("Gap", [(on_face(x, -.126, .011), .0026, .0026) for x in (-.067, -.034, 0, .034, .067)], "Mouth", 6))
+
+
+FACES = {"Happy": happy, "Smile": smile, "Wink": wink, "Cool": cool, "Grumpy": grumpy, "Shocked": shocked, "Sleepy": sleepy, "Lashes": lashes, "Smirk": smirk, "Tongue": tongue, "Starry": starry, "Gritted": gritted}
 
 
 # ---------- Hair. The first six are in runner.py. ----------
@@ -747,6 +1072,95 @@ def cornrows():
     return parts
 
 
+def locs():
+    """Dreadlocks to the jaw, in rows out from the crown, with a few gold cuffs."""
+    parts = [hair_cap(.56, -.45, 1.05)]
+    for row, (out, n, down, r) in enumerate(((16, 6, .10, .026), (38, 11, .22, .027), (60, 16, .32, .027), (78, 19, .30, .025))):
+        for i in range(n):
+            turn = 360 * (i + .5 * (row % 2)) / n
+            from_front = abs((turn + 180) % 360 - 180)
+            a, e = math.radians(turn), math.radians(out)
+            n_ = Vector((math.sin(a) * math.sin(e), -math.cos(a) * math.sin(e), math.cos(e)))
+            if from_front < 38 and out > 50 or from_front < 62 and out > 70:
+                continue
+            long = down * (.45 if from_front < 45 else .75 if from_front < 75 else 1)
+            at, path = skull(n_, .010), []
+            flat = Vector((n_.x, n_.y, 0)).normalized()
+            for j in range(8):
+                t = j / 7
+                z = at.z + .030 * math.sin(t * math.pi) * (1 - t) - long * t
+                m = Vector((n_.x, n_.y, (z - HEAD.z) / .27 * .9))
+                rim = skull(m.normalized(), .034 + .012 * (row == 1) + .020 * (row < 1)) if abs(m.z) < .9 else at + n_ * .03
+                hang_ = HEAD + flat * max(.300, (Vector((rim.x, rim.y, 0)) - Vector((HEAD.x, HEAD.y, 0))).length)
+                q = Vector((rim.x, rim.y, z)) if z > HEAD.z - .06 else Vector((hang_.x * .98, hang_.y * .94, z))
+                path.append((at.lerp(q, smooth(t * 2.2)) if t < .45 else q, r * (.9 + .16 * math.cos(j * 2.4 + i)) * (1 if j < 7 else .55), r * (.9 + .16 * math.cos(j * 2.4 + i)) * (1 if j < 7 else .55)))
+            parts.append(tube("Loc", path, "Hair", 9))
+            if (i * 7 + row * 3) % 11 == 0 and long > .2:
+                c = path[5][0]
+                parts.append(tube("Cuff", [(c + Vector((0, 0, d)), r * 1.25, r * 1.25) for d in (-.012, .012)], "Yellow", 10))
+    return parts
+
+
+def high_top():
+    """A flat top with faded sides."""
+    parts = [fitted("Fade", "Hair", hairline, lambda out, turn, to_edge: .012 - .004 * smooth(1 - to_edge / 3), rays=80, rings=30)]
+    rows, n = [], 48
+    for z, a, b in ((.110, .215, .190), (.135, .256, .230), (.20, .266, .240), (.27, .272, .246), (.325, .274, .248), (.350, .262, .236), (.362, .225, .200), (.370, .12, .11)):
+        rows.append([HEAD + Vector((math.copysign(abs(math.cos(t)) ** .72, math.cos(t)) * a, math.copysign(abs(math.sin(t)) ** .72, math.sin(t)) * b + .006, z)) for t in (2 * math.pi * i / n for i in range(n))])
+    parts.append(sheet("Top", rows, "Hair"))
+    for s in (1, -1):   # a parting shaved in
+        parts.append(tube("Line", [(skull(Vector((s * math.sin(a), -math.cos(a), .30 + .10 * a)).normalized(), .013), .006, .006) for a in (math.radians(d) for d in range(66, 100, 6))], "Skin", 6))
+    return parts
+
+
+def man_bun():
+    parts = [hair_cap(.60, -.34, 1.055)]
+    for i in range(9):   # combed back
+        x = (i - 4) * .052
+        path = [skull(Vector((x * 3.2 * (1 - .62 * k), -math.cos(math.radians(a)), math.sin(math.radians(a)))).normalized(), .016) for a, k in ((44, 0), (62, .2), (82, .5), (104, .8), (122, 1))]
+        parts.append(tube("Strand", [(q, .019, .017) for q in path], "Hair", 8))
+    at = HEAD + Vector((0, .165, .262))
+    return parts + [ring("Tie", at, .050, .018, "Shirt", (-34, 0, 0), 20, 10), ball("Bun", at + Vector((0, .050, .068)), (.092, .088, .080), "Hair", 22, 14),
+                    tube("Twist", [(at + Vector((0, .050, .068)) + Vector((math.cos(a) * math.sin(e) * .092, math.sin(a) * math.sin(e) * .088, math.cos(e) * .080)), .014, .014) for a, e in ((i * .42, .15 + i * .085) for i in range(22))], "Hair", 8)]
+
+
+def mullet():
+    """Business at the front."""
+    parts = [hair_cap(.52, -.55, 1.08)] + fringe([(x, -.205 - .012 * (abs(x) < .1), .195, .052, .050, .060, 0, x * 90) for x in (-.155, -.095, -.032, .032, .095, .155)])
+    for j, (z, wide, n, long) in enumerate(((-.05, .225, 7, .20), (-.02, .200, 6, .26))):
+        for i in range(n):
+            k = i / (n - 1) * 2 - 1
+            x, y = k * wide, .225 - .075 * abs(k) ** 2 + .022 * j
+            parts.append(tube("Hang", [(HEAD + Vector((x * (1 + .12 * d), y + .05 * d ** 2, z - long * d)), .046 * w, .036 * w) for d, w in ((-.35, .6), (0, 1), (.3, 1.05), (.6, .95), (.85, .65), (1, .1))], "Hair", 10))
+    return parts
+
+
+def pigtails():
+    parts = [hair_cap(.58, -.45, 1.08)] + fringe([(.085, -.208, .190, .115, .056, .056, 20, 10), (-.105, -.200, .188, .105, .056, .054, -20, -12)])
+    for s in (1, -1):
+        at = HEAD + Vector((s * .262, .030, .120))
+        parts.append(ring("Tie", at + Vector((s * .020, 0, .006)), .042, .020, "Shirt", (0, s * 74, 0), 18, 10))
+        parts.append(tube("Pigtail", [(at + Vector((s * x, y, z)), r, r * .9) for x, y, z, r in ((.015, 0, .004, .030), (.060, .004, .020, .060), (.115, .010, .0, .078), (.150, .016, -.060, .082), (.160, .020, -.130, .070), (.150, .018, -.190, .044), (.138, .014, -.230, .006))], "Hair", 16))
+    return parts
+
+
+def twists():
+    """Short two-strand twists, standing up all over."""
+    parts = [fitted("Scalp", "Hair", hairline, lambda out, turn, to_edge: .010, rays=72, rings=24)]
+    for i in range(64):
+        h = 1 - (i + .5) / 64 * .98
+        a, r = i * 2.39996, math.sqrt(max(0, 1 - h * h))
+        d = Vector((math.cos(a) * r, math.sin(a) * r, h))
+        round_ = math.degrees(math.atan2(abs(d.x), -d.y))
+        if h < hairline(round_) + .10 or h < .16:
+            continue
+        at, lean = skull(d, .004), Vector((math.sin(i * 1.7) * .35, math.cos(i * 2.3) * .35, .25))
+        way = (d + lean * .6).normalized()
+        for k in range(4):
+            parts.append(ball("Twist", at + way * (.012 + .024 * k), (.027 - .003 * k, .027 - .003 * k, .020), "Hair", 8, 6, (28 if k % 2 else -28, 0, math.degrees(a))))
+    return parts
+
+
 def under():
     """What shows below a hat with short hair."""
     o = hair_cap(.42, -.42, 1.045)
@@ -771,7 +1185,7 @@ def under_tied():
     return under() + [shell("Hang", o, [[HEAD + (p - HEAD) @ Matrix.Diagonal((.84, .84, 1)) for p in row] for row in o], "Hair")]
 
 
-HAIR = {**runner.HAIR, "Short": short, "Quiff": quiff, "Long": long, "Curly": curly, "Braids": braids, "Cornrows": cornrows, "Waves": waves, "Under": under, "UnderLong": under_long, "UnderTied": under_tied}
+HAIR = {**runner.HAIR, "Short": short, "Quiff": quiff, "Long": long, "Curly": curly, "Braids": braids, "Cornrows": cornrows, "Waves": waves, "Locs": locs, "HighTop": high_top, "ManBun": man_bun, "Mullet": mullet, "Pigtails": pigtails, "Twists": twists, "Under": under, "UnderLong": under_long, "UnderTied": under_tied}
 
 
 # ---------- Hats and bits for the face. Their origin is the neck, 0.98 m up. ----------
@@ -802,6 +1216,66 @@ def beanie():
         r = math.sqrt(1 - h * h)
         parts.append(ball("Pom", (math.cos(i * 2.4) * r * .045, .008 + math.sin(i * 2.4) * r * .045, z + .375 + h * .042), (.040, .040, .040), "Trim", 10, 7))
     return join(parts, "beanie")
+
+
+def backwards_cap():
+    o = cap()
+    o.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
+    z = TOP + .10
+    return join([o, tube("Gap", [((math.sin(a) * .110, -.296 + .030 * (1 - math.cos(a)), z + .045 + math.cos(a) * .062), .007, .007) for a in (math.radians(d) for d in range(-90, 91, 15))], "Shorts", 8),
+                 tube("Snap", [((x, -.306 + 1.1 * x * x, z + .030), .010, .016) for x in (-.105, -.05, 0, .05, .105)], "Trim", 8)], "backwards_cap")
+
+
+def bucket_hat():
+    z, n, rows = TOP + .135, 44, []
+    for h, r in ((.02, .292), (.20, .262), (.235, .245), (.250, .200), (.252, .02)):
+        rows.append([Vector((math.cos(t) * r * 1.04, .006 + math.sin(t) * r, z + h)) for t in (2 * math.pi * i / n for i in range(n))])
+    brim = []
+    for h, r in ((.045, .288), (.040, .308), (-.040, .405), (-.052, .408), (-.050, .396), (.015, .292)):
+        brim.append([Vector((math.cos(t) * r * 1.03, .006 + math.sin(t) * r, z + h + .008 * math.sin(t * 3) * (r > .35))) for t in (2 * math.pi * i / n for i in range(n))])
+    parts = [sheet("Crown", rows, "Shirt"), sheet("Brim", brim, "Shirt"), tube("Band", [((0, .006, z + h), r * 1.04, r) for h, r in ((.040, .288), (.042, .302), (.085, .295), (.088, .280))], "Shorts", 44)]
+    for h, r in ((-.010, .374), (-.032, .400)):
+        parts.append(tube("Stitch", [(Vector((math.cos(t) * r * 1.03, .006 + math.sin(t) * r, z + h + .004 + .008 * math.sin(t * 3))), .004, .004) for t in (2 * math.pi * i / 48 for i in range(49))], "Shorts", 6, cap=False))
+    return join(parts, "bucket_hat")
+
+
+def headband():
+    o = join([tube("Band", [((HEAD.x, HEAD.y, TOP + z), rx * 1.055, ry * 1.055) for z, rx, ry in ((.100, .262, .238), (.103, .281, .256), (.130, .286, .260), (.160, .281, .256), (.172, .268, .245), (.174, .245, .22))], "Shirt", 44, power=2.35),
+              tube("Stripe", [((HEAD.x, HEAD.y, TOP + z), rx * 1.055, ry * 1.055) for z, rx, ry in ((.126, .280, .255), (.127, .2885, .2625), (.143, .2875, .2615), (.144, .279, .254))], "Trim", 44, power=2.35)], "headband")
+    return o
+
+
+def headphones():
+    parts = []
+    arc = [Vector((math.sin(a) * .345, .010, TOP + .005 + math.cos(a) * .355)) for a in (math.radians(d) for d in range(-84, 85, 8))]
+    parts += [tube("Band", [(p, .016, .034) for p in arc], "Shirt", 12, power=3), tube("Pad", [(p - (p - Vector((0, .010, TOP))).normalized() * .020, .012, .028) for p in arc[5:-5]], "Vinyl", 10)]
+    for s in (1, -1):
+        parts += [cylinder("Cushion", (s * .305, .010, TOP - .020), .092, .092, .050, "Vinyl", 30, .020, (0, 90, 0)), cylinder("Cup", (s * .342, .010, TOP - .020), .086, .080, .048, "Shirt", 30, .016, (0, 90, 0)),
+                  cylinder("Disc", (s * .368, .010, TOP - .020), .050, .050, .012, "Trim", 26, .004, (0, 90, 0))]
+    return join(parts, "headphones")
+
+
+def halo():
+    z = TOP + .470
+    return join([ring("Halo", (0, .0, z), .185, .026, "Yellow", (8, 0, 0), 44, 14), ring("Glow", (0, .0, z + .004), .185, .014, "White", (8, 0, 0), 44, 8)], "halo")
+
+
+def party_hat():
+    z = TOP + .250
+    tall = .400
+    parts = [tube("Cone", [((0, 0, z + tall * t), .175 * (1 - t) + .006, .168 * (1 - t) + .006) for t in (0, .02, .25, .5, .75, .97, 1)], "Shirt", 36)]
+    for turn in (0, 2.094, 4.189):
+        parts.append(tube("Swirl", [(Vector((math.cos(turn + t * 4) * (.175 * (1 - t) + .008), math.sin(turn + t * 4) * (.168 * (1 - t) + .008), z + tall * t)), .013 * (1 - .5 * t), .013 * (1 - .5 * t)) for t in (i / 20 * .95 + .02 for i in range(21))], "Shorts", 8))
+    for i in range(18):
+        h = 1 - (i + .5) / 9
+        r = math.sqrt(1 - h * h)
+        parts.append(ball("Pom", (math.cos(i * 2.4) * r * .040, math.sin(i * 2.4) * r * .040, z + tall + .018 + h * .038), (.030, .030, .030), "Yellow", 8, 6))
+    for i in range(20):
+        a = 2 * math.pi * i / 20
+        parts.append(ball("Frill", (math.cos(a) * .176, math.sin(a) * .169, z + .004), (.030, .030, .020), "Trim", 8, 6))
+    for s in (1, -1):
+        parts.append(tube("Elastic", [(Vector((s * x, y, TOP + h)), .004, .004) for x, y, h in ((.170, 0, .230), (.262, -.004, .120), (.300, -.008, .0), (.280, -.020, -.130), (.190, -.050, -.235), (.0, -.070, -.285))], "White", 6))
+    return join(parts, "party_hat")
 
 
 def cowboy_hat():
@@ -892,10 +1366,89 @@ def freckles():
     return join(parts, "freckles")
 
 
+def goatee():
+    parts = [ball("Tuft", (x, -.262 + abs(x) * .25, TOP + z), (r, r * .62, r), "Hair", 14, 10) for x, z, r in ((0, -.215, .050), (-.030, -.200, .040), (.030, -.200, .040), (0, -.245, .040))]
+    parts.append(ball("Soul", (0, -.262, TOP - .172), (.016, .012, .022), "Hair", 12, 8))
+    for s in (1, -1):
+        parts.append(tube("Half", [((s * x, y, TOP + z), r, r * .7) for x, y, z, r in ((.003, -.268, -.082, .012), (.040, -.272, -.080, .016), (.074, -.262, -.092, .015), (.092, -.250, -.120, .013), (.088, -.246, -.155, .013), (.066, -.246, -.186, .012))], "Hair", 10))
+    return join(parts, "goatee")
+
+
+def bandana():
+    """Over the nose and mouth, and tied behind."""
+    n, o = 33, []
+    for z, k, droop in ((-.020, 1.055, 0), (-.030, 1.085, 0), (-.090, 1.115, .0), (-.160, 1.115, .25), (-.225, 1.07, .8), (-.262, 1.0, 1)):
+        row = []
+        for j in range(n):
+            a = math.radians(-100 + 200 * j / (n - 1))
+            zz = z * (1 if abs(a) < .1 else 1) + (.020 * smooth(abs(a) / 1.6)) - .060 * droop * max(0, 1 - abs(a) / .75) + .130 * droop * smooth((abs(a) - .5) / 1.2)
+            p = skull(Vector((math.sin(a), -math.cos(a), max(-.80, zz / .27))).normalized(), 0) - HEAD
+            flat = Vector((math.sin(a) * .292, -math.cos(a) * .272, 0)) * k
+            nose = .034 * math.exp(-(a / .16) ** 2) * smooth((.12 + z) / .08)
+            row.append(Vector((flat.x, flat.y - nose + .001, TOP + zz)))
+        o.append(row)
+    parts = [shell("Cloth", o, [[Vector((p.x * .95, p.y * .95, p.z)) for p in row] for row in o], "Shirt")]
+    for i, (a, z) in enumerate(((-52, -.075), (-26, -.120), (0, -.175), (26, -.120), (52, -.075), (-40, -.150), (40, -.150), (-13, -.075), (13, -.075), (0, -.235))):
+        t = math.radians(a)
+        parts.append(ball("Dot", (math.sin(t) * .326, -math.cos(t) * .304 - .014 * (abs(a) < 20), TOP + z + .012), (.013, .008, .013), "Trim", 10, 6, (0, 0, a)))
+    parts.append(ball("Knot", (0, .262, TOP - .005), (.040, .030, .032), "Shirt", 14, 10))
+    for s in (1, -1):
+        parts.append(tube("Band", [(Vector((s * math.sin(t) * .296, -math.cos(t) * .274, TOP - .005)), .008, .022) for t in (math.radians(d) for d in range(96, 181, 12))], "Shirt", 8))
+        parts.append(tube("End", [((s * x, y, TOP + z), .022 * w, .007) for x, y, z, w in ((.010, .275, -.015, .7), (.035, .300, -.060, 1), (.052, .305, -.115, 1.2), (.060, .300, -.150, .5))], "Shirt", 8))
+    return join(parts, "bandana")
+
+
+def war_paint():
+    """A stripe under each eye, as ball players wear."""
+    parts = []
+    for s in (1, -1):
+        pts = [(s * x, z + .12 * (x - .11)) for x, z in rounded(.060, .168, -.096, -.066, .010)]
+        parts.append(surface_patch("Paint", [on_face(x, z, .012) - Vector((0, 0, .98)) for x, z in pts][::s], "Vinyl"))
+    return join(parts, "war_paint")
+
+
+def plaster():
+    at = lambda x, z, lift: on_face(x, z, lift) - Vector((0, 0, .98))
+    c, turn = (-.150, -.062), math.radians(28)
+    def spot(x, z, lift):
+        return at(c[0] + x * math.cos(turn) - z * math.sin(turn), c[1] + x * math.sin(turn) + z * math.cos(turn), lift)
+    parts = [sheet("Plaster", [[spot(x * k, z * k, l) for x, z in rounded(-.062, .062, -.021, .021, .020)] for k, l in ((1, -.004), (1, .004), (.94, .007), (.4, .008), (.02, .008))], "Crepe"),
+             sheet("Pad", [[spot(x * k, z * k, l) for x, z in rounded(-.022, .022, -.018, .018, .005)] for k, l in ((1, .004), (1, .0095), (.9, .011), (.02, .011))], "White")]
+    return join(parts + [ball("Hole", spot(s * x, z, .0078), (.003, .003, .003), "Leather", 6, 4) for s in (1, -1) for x, z in ((.034, .008), (.034, -.008), (.046, 0))], "plaster")
+
+
+def earrings():
+    parts = []
+    for s in (1, -1):
+        parts += [ring("Hoop", (s * .302, .0, TOP - .135), .038, .0085, "Yellow", (0, 90, 0), 26, 10), ball("Stud", (s * .312, -.002, TOP - .088), (.013, .013, .013), "Yellow", 12, 8)]
+    return join(parts, "earrings")
+
+
+def chain():
+    """A gold rope round the neck, with a medal. It follows the chest."""
+    path = []
+    for i in range(49):
+        t = 2 * math.pi * i / 48
+        front = smooth((1 - math.cos(t)) / 2)   # 1 at the front
+        x = math.sin(t) * (.108 + .012 * front)
+        z = .985 - .155 * front ** 1.6
+        p = chest(x, min(z, .945), .024)
+        y = p.y if front > .6 else .070 - (.070 - p.y) * smooth(front / .6)
+        path.append(Vector((x, y, z)))
+    parts = [ball("Link", p, (.0155, .0155, .0155), "Yellow", 8, 6) for p in path[:-1]]
+    c = chest(0, .785, .034)
+    parts += [cylinder("Medal", c, .044, .044, .016, "Yellow", 28, .005, (82, 0, 0)), extrude("Star", star(.026), .010, "White", c + Vector((0, -.010, 0)), (-8, 0, 0), .002), ring("Bail", c + Vector((0, .004, .048)), .010, .005, "Yellow", (90, 0, 0), 12, 6)]
+    o = join(parts, "chain")
+    o.data.transform(Matrix.Translation((0, 0, -.98)))
+    return o
+
+
 PALETTE["Vinyl"] = "1B1D30"
+PALETTE["Crepe"] = "E3A77C"
 HATS = {"Crown": props.crown, "Cone": props.traffic_cone, "Propeller": props.propeller_cap, "Chicken": props.chicken_hat, "Wizard": props.wizard_hat, "Viking": props.viking_helmet, "Topper": props.top_hat,
-        "Melon": props.watermelon_helmet, "Cap": cap, "Beanie": beanie, "Cowboy": cowboy_hat, "Durag": durag}
-EXTRAS = {"Glasses": lambda: props.glasses("glasses", None, "Dark"), "Shades": lambda: props.glasses("sunglasses", "Dark", "Dark"), "Moustache": props.moustache, "Beard": beard, "Eyepatch": eyepatch, "Nose": red_nose, "Freckles": freckles}
+        "Melon": props.watermelon_helmet, "Cap": cap, "Beanie": beanie, "Cowboy": cowboy_hat, "Durag": durag, "Backwards": backwards_cap, "Bucket": bucket_hat, "Headband": headband, "Headphones": headphones, "Halo": halo, "Party": party_hat}
+EXTRAS = {"Glasses": lambda: props.glasses("glasses", None, "Dark"), "Shades": lambda: props.glasses("sunglasses", "Dark", "Dark"), "Moustache": props.moustache, "Beard": beard, "Eyepatch": eyepatch, "Nose": red_nose, "Freckles": freckles,
+          "Goatee": goatee, "Bandana": bandana, "Paint": war_paint, "Plaster": plaster, "Earrings": earrings, "Chain": chain}
 
 
 # ---------- Making them ----------
@@ -904,6 +1457,12 @@ def outfit(name):
     k = Kit()
     OUTFITS[name](k)
     return k.done(f"Outfit_{name}")
+
+
+def bottoms(name):
+    k = Kit()
+    BOTTOMS[name](k)
+    return k.done(f"Legs_{name}")
 
 
 def face(name):
@@ -951,7 +1510,7 @@ def on_head(kind, name, make):
     for i, m in enumerate(o.data.materials):   # its own eyes, not the runner's
         if m.name == "Eye":
             o.data.materials[i] = runner.material("Vinyl")
-    weigh(o, hang("HatTip", .3) if name == "Wizard" else tied if name == "Durag" else rigid("Head"))
+    weigh(o, hang("HatTip", .3) if name == "Wizard" else tied if name == "Durag" else rigid("Chest" if name == "Chain" else "Head"))
     o.name = o.data.name = f"{kind}_{name}"
     return o
 
@@ -965,19 +1524,20 @@ def extra(name):
 
 
 def everything():
-    return [face(n) for n in FACES] + [outfit(n) for n in OUTFITS] + [hair(n) for n in HAIR] + [hat(n) for n in HATS] + [extra(n) for n in EXTRAS]
+    return [face(n) for n in FACES] + [outfit(n) for n in OUTFITS] + [bottoms(n) for n in BOTTOMS] + [hair(n) for n in HAIR] + [hat(n) for n in HATS] + [extra(n) for n in EXTRAS]
 
 
-LONG = ("Long", "Bob", "Braids", "Ponytail")
+LONG = ("Long", "Bob", "Braids", "Ponytail", "Locs", "Mullet", "Pigtails")
+OPEN = ("Crown", "Headband", "Headphones", "Halo", "Party")   # all their hair shows with these
 
 
-def dressed(outfit_="Racer", face_="Happy", hair_="Spiky", hat_=None, extra_=None, turn=-22, x=0.0, colours=None):
+def dressed(outfit_="Racer", face_="Happy", hair_="Spiky", hat_=None, extra_=None, turn=-22, x=0.0, colours=None, legs_=None):
     """A whole runner, for pictures."""
     for slot, colour in (colours or {}).items():
         PALETTE[slot] = colour
-    if hat_ and hat_ != "Crown" and hair_ not in (None, "Mohawk"):
+    if hat_ and hat_ not in OPEN and hair_ not in (None, "Mohawk"):
         hair_ = ("UnderTied" if hat_ == "Durag" else "UnderLong") if hair_ in LONG else "Under"
-    parts = [runner.build_body(), face(face_)] + ([outfit(outfit_)] if outfit_ else []) + ([hair(hair_)] if hair_ else []) + ([hat(hat_)] if hat_ else []) + ([extra(extra_)] if extra_ else [])
+    parts = [runner.build_body(), face(face_)] + ([outfit(outfit_)] if outfit_ else []) + ([bottoms(legs_ or OWN[outfit_])] if outfit_ in OWN else []) + ([hair(hair_)] if hair_ else []) + ([hat(hat_)] if hat_ else []) + ([extra(extra_)] if extra_ else [])
     if colours:   # each has its own, so they can stand together
         for o in parts:
             for i, m in enumerate(o.data.materials):
@@ -1020,17 +1580,37 @@ def pictures(which):
     render(f"{which}.png", (0, 0, 1.38 if which == "wardrobe" else 1.27 if head else .84), wide * lens / 36, size, yaw=0, pitch=4, lens=lens, samples=24)
 
 
+def legs_icon(path, name):
+    """From the waist down, in socks and trainers."""
+    import bmesh
+    k = Kit()
+    k.socks().shoes()
+    mesh = join([runner.build_body(), k.done("Feet"), bottoms(name)], "Legs")
+    bm = bmesh.new()
+    bm.from_mesh(mesh.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > .62 or abs(v.co.x) > .285], context="VERTS")
+    bm.to_mesh(mesh.data)
+    bm.free()
+    mesh.rotation_euler.z = math.radians(-28)
+    render(path, (0, 0, .295), .78 * 100 / 36, (256, 256), yaw=0, pitch=6, lens=100, samples=32, transparent=True)
+
+
 def icons(jobs):
     """One picture for each tile, see-through round the edges."""
     folder = os.path.join(ROOT, "..", "unity", "Assets", "icons", "looks")
     for kind, name in jobs:
         reset()
+        if kind == "Legs":
+            legs_icon(os.path.join(folder, f"Legs_{name}.png"), name)
+            continue
         look = {"Outfit": dict(outfit_=name, hair_=None, turn=-24), "Face": dict(face_=name, hair_=None, outfit_=None, turn=-12), "Hair": dict(hair_=name, outfit_=None, turn=-24),
-                "Hat": dict(hat_=name, hair_="Short", outfit_=None, turn=-20), "Extra": dict(extra_=name, hair_=None, outfit_=None, turn=-16)}[kind]
+                "Hat": dict(hat_=name, hair_="Short", outfit_=None, turn=-20), "Extra": dict(extra_=name, hair_=None, outfit_="Tank" if name == "Chain" else None, turn=-16)}[kind]
         mesh, rig = dressed(**look)
         body = [v for v in mesh.data.vertices]
         on_top = {"Head"} | {b for d, (parent, _) in runner.DANGLES.items() if parent == "Head" for b in runner.links(d)}
-        if kind != "Outfit":   # only the head
+        if name == "Chain":
+            pass
+        elif kind != "Outfit":   # only the head
             import bmesh
             groups = {g.index: g.name for g in mesh.vertex_groups}
             bm = bmesh.new()
@@ -1041,8 +1621,12 @@ def icons(jobs):
         target, far = {"Outfit": ((0, 0, .60), 1.42), "Face": ((0, 0, 1.25), .76), "Hair": ((0, .02, 1.27), 1.02), "Hat": ((0, 0, 1.42), 1.22), "Extra": ((0, 0, 1.25), .76)}[kind]
         if kind == "Hair" and name in ("Long", "Braids"):
             target = (0, .02, 1.12)
-        if name in ("Cone", "Wizard"):   # taller than the rest
+        if name in ("Cone", "Wizard", "Party"):   # taller than the rest
             target, far = (0, 0, 1.55), 1.6
+        if name == "Chain":
+            target, far = (0, 0, .90), .62
+        if name in ("Locs", "Mullet"):
+            target = (0, .02, 1.20)
         if kind == "Outfit":   # the head goes, so the clothes fill the tile
             import bmesh
             groups = {g.index: g.name for g in mesh.vertex_groups}
@@ -1056,7 +1640,7 @@ def icons(jobs):
 
 
 def jobs():
-    return [("Outfit", n) for n in OUTFITS] + [("Face", n) for n in FACES] + [("Hair", n) for n in HAIR if not n.startswith("Under")] + [("Hat", n) for n in HATS] + [("Extra", n) for n in EXTRAS]
+    return [("Outfit", n) for n in OUTFITS] + [("Legs", n) for n in BOTTOMS] + [("Face", n) for n in FACES] + [("Hair", n) for n in HAIR if not n.startswith("Under")] + [("Hat", n) for n in HATS] + [("Extra", n) for n in EXTRAS]
 
 
 if __name__ == "__main__":

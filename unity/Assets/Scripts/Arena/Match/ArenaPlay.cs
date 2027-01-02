@@ -462,7 +462,6 @@ namespace FootRace
             Camera.fieldOfView = Eyes.Zoomed(view + Rush * _rush - Gun.Thump * ThumpIn * thump, you.IsAlive && !over ? aim.Zoom : 1);
             Camera.transform.rotation *= Quaternion.Euler(0, 0, Gun.Twist * ThumpRound * thump + (you.IsAlive && !over ? Tip(dt) : 0)) * Shake.Turn(dt, Mathf.Lerp(1, aim.FirstPerson ? 0 : 0.3f, aim.Aimed) / aim.Zoom);
 
-            _you.KeepClear(Camera.transform.position);
             _tumbles.Late(_part, dt);
             DrawGun(you, aim, over, dt);
             Map.Draw(dt, Camera.transform.position);

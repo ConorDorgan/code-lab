@@ -28,6 +28,7 @@ namespace FootRace
             new Club(GunCatalog.Smacker.Name, GunCatalog.Smacker.Model, "smack_squeak"),
             Made("Sword", "sword", 70), Made("Baseball Bat", "bat"), Made("Paint Roller", "roller"), Made("Frying Pan", "pan"), Made("Plunger", "plunger"),
             Made("Baguette", "baguette"), Made("Guitar", "guitar"), Made("Squeaky Hammer", "hammer", 60), Made("Lollipop", "lollipop"),
+            Made("Hockey Stick", "hockey"), Made("Tennis Racket", "racket", 20), Made("Umbrella", "umbrella"),
         };
 
         private static Club Made(string name, string id, float shown = 0) => new Club(name, "club_" + id, "smack_" + id, shown);

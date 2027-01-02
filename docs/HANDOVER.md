@@ -39,6 +39,8 @@ For the Claude session that carries on. Read this, then `DESIGN.md` and `UNITY_S
 - Sounds are all real recordings (CC0, in `art/recordings`), cut and layered by `art/scripts/recordings.py`. The owner hates anything arcade-like: no beeps, chimes, sweeps, boings or jingles, nothing
   for a jump, and nothing but a body going down for a death. What goes off over and over (traps, menus) is kept quiet. `name-2`, `name-3` are other takes of `name`, and `Sounds.cs` never plays the same one twice
   running. `Footsteps.cs` plays everyone's steps as their feet come down (`BodyMotion.Steps`, or `Head.Steps` through the player's own eyes), in both modes. `SoundTests` checks that every sound exists and is in the mix.
+- `Music.cs` plays the cave's music on the courses only, so that footsteps are heard in the arena. The four tracks go from calm to tense with how hard the course is. It sinks behind a pause and under friends
+  talking, and has its own slider. They're CC BY: **the credit in the Settings screen and `art/recordings/CREDITS.md` has to stay**. Strip cover art from any new track (`ffmpeg -map 0:a`), or Unity won't import it.
 - `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings (sound and controls in the Settings screen; kept on the computer, not
   part of the match). Landings squash the runner (`Runner.Squash`). All of it is drawing only: the shake never moves the aim, and nothing slows time on a hit,
   because that would put online players out of step.
@@ -113,20 +115,22 @@ One of three after every course but the last, alone or with friends, and all 22 
 
 ## Your runner
 
-Players dress their runner from the title or a room: outfit, two colours, face, skin, eyes, hair and its colour, hat, an extra, and what they hit people with. It's only for show.
+Players dress their runner from the title or a room: outfit, two colours, face, skin, eyes, hair and its colour, hat, an extra, bottoms, and what they hit people with. It's only for show.
 
 - `Race/Style.cs` is a look as one number, and lists everything there is to pick. The order is what's saved and sent, so **only add to the end of a list**, and raise the
   version. `Comfort.Style` keeps the player's, `Room.Style` tells friends (`Say.Wear`), and entrants, ghosts and fighters carry everyone's. `Style.Of(name)` is a bot's.
 - `Dresser.cs` puts one on a model. People wear the main colour they picked, or their colour in the room if they've picked nothing but something to hit with. Teams wear their team's shirt and bots their
   seat's. Names and marks always have the seat's colour.
-- `OwnHat` leaves only the shadow of the player's own hat when the camera's right behind it, or it'd cover the crosshair.
+- The player's own hat always shows in third person, however close the camera comes (the owner's wish).
+- Bottoms are a part of their own (`Legs_` models). "Matching" wears what the outfit comes with, which is `OWN` in `clothes.py` and `Own` in `Style.cs`: **keep the two the same**. An outfit in neither is
+  all one piece (a dress, a spacesuit) and nothing else goes under it. Hats that leave the hair alone are `OPEN` and `IsOpen`, in the same two files. Basketball shorts sag (`sagging`), as the owner asked.
 - What they hit people with is `Race/Arena/Guns/Club.cs`: a name, a model and a sound for each, in `Style.cs`'s order, with the rubber chicken first. The rules don't know which it is: they're all
   `GunCatalog.Smacker`. To add one, make a `club_` model in `art/scripts/guns.py` with its handle at the origin, as thick as `hand_club` closes, and put it in `CLUBS`; run `guns.py club_name` and
   `guns.py icon Name`; make a `smack_name` in `recordings.py`, with its loudness in `GunSounds.cs`; then add it to `Club.cs` and `Style.cs`. A test checks they all have everything.
 - The last tab is the arena's loadouts: `Menus.Loadouts.cs`, laid out by `Editor/LoadoutBuilder.cs`. See Loadouts in ARENA.md.
 - The screen is `Menus.Wardrobe.cs`, laid out by `Editor/WardrobeBuilder.cs`. The runner on it is the one from the title, `TitleStage`.
 - To add something: make it in `art/scripts/clothes.py`, run `runner.py` and `clothes.py icon Hat_Name`, copy `runner.fbx` over Unity's, add the name to `Style.cs`, and rebuild the scene.
-  Hair that sits close to the head can use `skull` and `fitted` in `clothes.py`. The screen shows 14 tiles without scrolling.
+  Hair that sits close to the head can use `skull` and `fitted` in `clothes.py`. The screen shows 14 tiles without scrolling, and a part can have 32 at most (5 bits). A colour row shrinks its swatches to fit.
 
 ## Movement and tumbling
 

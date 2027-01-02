@@ -23,11 +23,13 @@ namespace FootRace
         public Texture2D[] LookPictures = new Texture2D[0];
 
         private const int TilesAcross = 7; // as MenuBuilder lays them out
+        private const float SwatchRow = 950; // how wide a row of colours is
         private const float DragSpeed = 420, StickSpeed = 200; // degrees for a screen's height, and in a second
 
         private static readonly (StylePart Pieces, (string Name, StylePart Part)[] Colours, string Shot)[] Racks =
         {
             (StylePart.Outfit, new[] { ("Main", StylePart.Main), ("Second", StylePart.Second) }, "Look"),
+            (StylePart.Bottoms, new[] { ("Colour", StylePart.Second) }, "Look"),
             (StylePart.Face, new[] { ("Skin", StylePart.Skin), ("Eyes", StylePart.Eyes) }, "Look Close"),
             (StylePart.Hair, new[] { ("Colour", StylePart.HairColour) }, "Look Close"),
             (StylePart.Hat, new (string, StylePart)[0], "Look Hat"),
@@ -48,9 +50,10 @@ namespace FootRace
             {
                 if (OnGuns) { RandomLoadout(); return; }
                 Wear(Style.Random(most => UnityEngine.Random.Range(0, most)));
+                Refit();
                 Stage.Cheer();
             });
-            LookUsual.onClick.AddListener(() => { if (OnGuns) UsualLoadout(); else Wear(default); });
+            LookUsual.onClick.AddListener(() => { if (OnGuns) UsualLoadout(); else { Wear(default); Refit(); } });
             LookTurn.Turned = by => { if (OnGuns) Stage.TurnShown(-by * DragSpeed); else Stage.Turn -= by * DragSpeed; };
             for (int i = 0; i < LookTabs.Length; i++)
             {
@@ -92,7 +95,8 @@ namespace FootRace
             }
             _tiles.Clear();
             _colours.Clear();
-            for (int i = 0; i < Style.All(pieces).Count; i++) _tiles.Add(Tile(LookOriginal, LookGrid, pieces, i));
+            int count = pieces == StylePart.Bottoms && Comfort.Style.IsOnePiece ? 1 : Style.All(pieces).Count; // nothing else goes under a spacesuit
+            for (int i = 0; i < count; i++) _tiles.Add(Tile(LookOriginal, LookGrid, pieces, i));
             for (int i = 0; i < ColourRows.Length; i++)
             {
                 ColourRows[i].SetActive(i < colours.Length);
@@ -114,13 +118,24 @@ namespace FootRace
         {
             var tile = Instantiate(original, where);
             string piece = Style.All(part)[which].Piece;
+            if (part == StylePart.Bottoms && which == 0) piece = Comfort.Style.LegsPiece ?? Comfort.Style.Get(StylePart.Outfit).Piece; // what the outfit comes with
             tile.Set(part, which, piece == null ? null : LookPictures.FirstOrDefault(p => p.name == piece));
+            if (Style.All(part)[which].Colour != null) ((RectTransform)tile.transform).sizeDelta = new Vector2(Mathf.Min(61, SwatchRow / Style.All(part).Count - 6), 72);
             tile.Button.onClick.AddListener(() =>
             {
                 Wear(Comfort.Style.With(part, which));
                 if (part == StylePart.Melee) Stage.Swing();
             });
             return tile;
+        }
+
+        /// <summary>The bottoms on show depend on the outfit, which has just been changed from somewhere other than its own tab.</summary>
+        private void Refit()
+        {
+            if (Racks[_rack].Pieces != StylePart.Bottoms) return;
+            var chosen = EventSystemReady ? EventSystem.current.currentSelectedGameObject : null;
+            ShowRack(_rack);
+            if (chosen && EventSystemReady) EventSystem.current.SetSelectedGameObject(chosen);
         }
 
         private string LookShot => OnGuns ? "Look Guns" : Racks[_rack].Shot;
@@ -180,7 +195,7 @@ namespace FootRace
             for (int r = 0; r < rows.Length; r++)
                 for (int i = 0; i < rows[r].Length; i++)
                 {
-                    float part = i / (rows[r].Length - 1f);
+                    float part = i / Mathf.Max(1f, rows[r].Length - 1f);
                     Go(rows[r][i], up: r > 0 ? Nearest(rows[r - 1], part) : tiles[Mathf.Min(lowest + Mathf.RoundToInt(part * (TilesAcross - 1)), tiles.Length - 1)], down: Under(r + 1, part), left: i > 0 ? rows[r][i - 1] : null, right: i + 1 < rows[r].Length ? rows[r][i + 1] : null);
                 }
             for (int i = 0; i < feet.Length; i++) Go(feet[i], up: rows.Length > 0 ? Nearest(rows[rows.Length - 1], i / 2f) : tiles[Mathf.Min(lowest + i * 2, tiles.Length - 1)], left: i > 0 ? feet[i - 1] : null, right: i < 2 ? feet[i + 1] : null);

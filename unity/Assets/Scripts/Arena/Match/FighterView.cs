@@ -28,7 +28,6 @@ namespace FootRace
         private readonly bool _isYou;
         private readonly BodyMotion _motion;
         private readonly List<Renderer> _parts = new List<Renderer>();
-        private readonly OwnHat _hat;
         private Quaternion _turned = Quaternion.identity;
         private Vector3 _before;
         private int _hits, _respawns, _changes = -1;
@@ -44,7 +43,6 @@ namespace FootRace
             _body = library.Put("runner", parent, Shown);
             var model = _body.GetChild(0).gameObject;
             Dresser.Dress(model.transform, StyleOf(fighter, isYou), ShirtOf(fighter, isYou), forGood: !isYou);
-            if (isYou) (_hat = new OwnHat(model.transform)).Wear(StyleOf(fighter, true));
             if (!model.TryGetComponent(out Animator animator)) animator = model.AddComponent<Animator>();
             Animator = animator;
             animator.runtimeAnimatorController = library.Runner;
@@ -178,9 +176,6 @@ namespace FootRace
             _body.GetComponentsInChildren(true, _parts);
             foreach (var p in _parts) p.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
         }
-
-        /// <summary>Once the camera's in place, for the player's own runner.</summary>
-        public void KeepClear(Vector3 eye) => _hat?.Look(Shown, eye, _hidden);
 
         /// <summary>Holds still while the game's paused.</summary>
         public void Freeze() => Animator.speed = 0;

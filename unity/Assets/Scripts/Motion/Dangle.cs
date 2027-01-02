@@ -21,7 +21,7 @@ namespace FootRace
 
         private static readonly Kind[] Kinds =
         {
-            new Kind { Name = "HairBack", Worn = new[] { "Hair_Long", "Hair_Bob", "Hair_Cornrows", "Hair_UnderLong", "Hair_UnderTied", "Hat_Durag" }, Spring = 16, Damp = 8, Air = 2.2f, Weight = 4, Forward = 0.01f, Most = 26 },
+            new Kind { Name = "HairBack", Worn = new[] { "Hair_Long", "Hair_Bob", "Hair_Cornrows", "Hair_Mullet", "Hair_UnderLong", "Hair_UnderTied", "Hat_Durag" }, Spring = 16, Damp = 8, Air = 2.2f, Weight = 4, Forward = 0.01f, Most = 26 },
             new Kind { Name = "Tail", Worn = new[] { "Hair_Ponytail" }, Spring = 16, Damp = 5, Air = 2f, Weight = 3, Forward = 0.05f, Most = 32 },
             new Kind { Name = "Plait", Side = ".L", Worn = new[] { "Hair_Braids" }, Spring = 9, Damp = 3, Air = 1.4f, Weight = 9, Forward = 0.12f, Most = 34 },
             new Kind { Name = "Plait", Side = ".R", Worn = new[] { "Hair_Braids" }, Spring = 9, Damp = 3, Air = 1.4f, Weight = 9, Forward = 0.12f, Most = 34 },

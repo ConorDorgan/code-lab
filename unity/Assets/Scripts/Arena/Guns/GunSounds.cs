@@ -45,6 +45,9 @@ namespace FootRace
             ["smack_guitar"]         = new AudioMix.Entry(AudioBus.Impact, -8.5f, 0.10f, 0.07f, 1.5f, 80),
             ["smack_hammer"]         = new AudioMix.Entry(AudioBus.Impact, -9f, 0.10f, 0.07f, 1.5f, 80),
             ["smack_lollipop"]       = new AudioMix.Entry(AudioBus.Impact, -13f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_hockey"]         = new AudioMix.Entry(AudioBus.Impact, -9.5f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_racket"]         = new AudioMix.Entry(AudioBus.Impact, -10f, 0.10f, 0.07f, 1.5f, 80),
+            ["smack_umbrella"]       = new AudioMix.Entry(AudioBus.Impact, -10f, 0.10f, 0.07f, 1.5f, 80),
 
             // The lasso
             ["lasso_throw"]          = new AudioMix.Entry(AudioBus.Action, -10.5f, 0.12f, 0.06f, 1.2f, 66),

@@ -17,21 +17,22 @@ namespace FootRace.Editor
             menus.LookTurn = turn.gameObject.AddComponent<DragTurn>();
 
             Banner(screen, "YOUR RUNNER", out var bar);
-            float right = -60;
+            float right = -44;
             Button Tab(string words, float wide)
             {
                 var tab = Button(words + " Tab", bar, words, Plate, Cream, Right, new Vector2(right, 0), new Vector2(wide, 82), 32);
                 right -= wide + 10;
                 return tab;
             }
-            var guns = Tab("Loadouts", 204);
-            var melee = Tab("Melee", 146);
-            var extras = Tab("Extras", 152);
-            var hats = Tab("Hats", 132);
-            var hair = Tab("Hair", 130);
-            var face = Tab("Face", 130);
-            var outfit = Tab("Outfit", 152);
-            menus.LookTabs = new[] { outfit, face, hair, hats, extras, melee, guns };
+            var guns = Tab("Loadouts", 192);
+            var melee = Tab("Melee", 134);
+            var extras = Tab("Extras", 140);
+            var hats = Tab("Hats", 120);
+            var hair = Tab("Hair", 118);
+            var face = Tab("Face", 118);
+            var legs = Tab("Bottoms", 172);
+            var outfit = Tab("Outfit", 140);
+            menus.LookTabs = new[] { outfit, legs, face, hair, hats, extras, melee, guns };
             Pin(Keys("Tab Keys", bar, 40, Cream, "#Q", "#E"), Right, new Vector2(right - 6, 0), new Vector2(100, 44));
 
             var board = Board("Board", screen);

@@ -27,8 +27,8 @@ scenery, hazard and item models import correctly; the goblin hasn't been checked
 - **Weapons:** the numbers are in `Weapons.cs`, and the host fires and resolves shots. Play the aim and shoot clips on an upper-body
   layer so the legs keep running. `HandsView.cs` has how each one is held: the bow in the left hand, the rest in the right.
 - **Dogs, storm and events:** the host ticks `DogPack`, `Storm` and the events, and the seed gives everyone the same ones.
-- **Clothes:** the runner file is a `Body` with every `Outfit_`, `Face_`, `Hair_`, `Hat_` and `Extra_` on the same skeleton. Show one of each. Under every hat but the crown,
-  hair is `Hair_Under` or `Hair_UnderLong`. 
+- **Clothes:** the runner file is a `Body` with every `Outfit_`, `Face_`, `Hair_`, `Hat_`, `Extra_` and `Legs_` on the same skeleton. Show one of each, with no `Legs_` under an outfit
+  that's all one piece. Under every hat but the crown, headband, headphones, halo and party hat, hair is `Hair_Under` or `Hair_UnderLong`. 
 - **Platforms:** named `kind_WIDTHxLENGTH`, with the origin at the centre of the walkable top. This matches
   `PlacedPlatform.Top`. `Hammer` and `Fan` platforms use the grass model plus the hazard.
 - **Walls:** named `wall_WIDTHxLENGTHxHEIGHT`, with the origin at the middle of the top.

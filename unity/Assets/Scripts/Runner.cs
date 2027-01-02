@@ -26,7 +26,6 @@ namespace FootRace
         private Quaternion _turned = Quaternion.identity; // before leaning
         private BodyMotion _motion;
         private HitFlash _flash;
-        private OwnHat _hat;
         private Vector3? _size;
         private readonly Footsteps _feet = new Footsteps();
         private float _squash, _squashed = 1; // how much, and how far through
@@ -54,7 +53,6 @@ namespace FootRace
             Shirt = shirt ?? Dresser.Colour(style, StylePart.Main);
             Hands = Dresser.Hands(style, Shirt);
             Dresser.Dress(Animator.transform, style, shirt);
-            (_hat ??= new OwnHat(Animator.transform)).Wear(style);
         }
 
         /// <summary>Call before each tick.</summary>
@@ -108,9 +106,6 @@ namespace FootRace
             _skins ??= Animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             foreach (var skin in _skins) skin.shadowCastingMode = hide ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
         }
-
-        /// <summary>Once the camera's in place.</summary>
-        public void KeepClear(Vector3 eye) => _hat?.Look(Shown, eye, _hidden);
 
         private void Cut(bool spawnIn)
         {

@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace FootRace
 {
-    public enum StylePart { Outfit, Main, Second, Face, Skin, Eyes, Hair, HairColour, Hat, Extra, Melee }
+    public enum StylePart { Outfit, Main, Second, Face, Skin, Eyes, Hair, HairColour, Hat, Extra, Melee, Bottoms }
 
     /// <summary>One thing to pick: a piece of the runner's model, or a colour.</summary>
     public sealed class StyleOption
@@ -24,21 +24,29 @@ namespace FootRace
     /// </summary>
     public readonly struct Style : IEquatable<Style>
     {
-        private const int Bits = 5, Parts = 11; // so at most 32 of anything
+        private const int Bits = 5, Parts = 12; // so at most 32 of anything
 
         private static readonly IReadOnlyList<StyleOption>[] Options =
         {
-            Pieces("Outfit", "Racer", "Hoodie", "Dungarees", "Dress", "Suit", "Builder", "Karate", "Pirate", "Astronaut", "Hero", "Knight", "Dino"),
-            Colours("Red #ff5a4f", "Orange #ff8a1f", "Yellow #ffcf2e", "Lime #9be34a", "Green #2fae5b", "Teal #1fa79a", "Sky #3cb4f0", "Blue #2f5fd8", "Purple #8a4fe0", "Pink #f0628c", "Rose #ffa9c8", "Brown #8a5a36", "Black #262a44", "White #f4f1ea"),
-            Colours("Blue #2f5da8", "Navy #262f63", "Sky #3cb4f0", "Teal #1fa79a", "Green #2fae5b", "Lime #9be34a", "Yellow #ffcf2e", "Orange #ff8a1f", "Red #e2352f", "Pink #f0628c", "Purple #7b4fd8", "Brown #7a4a2b", "Black #262a44", "White #f4f1ea"),
-            Pieces("Face", "Happy", "Smile", "Wink", "Cool", "Grumpy", "Shocked", "Sleepy", "Lashes"),
-            Colours("Peach #f2b48c", "Porcelain #fad7bd", "Light #f6c9a6", "Honey #d99a6c", "Tan #b97a4e", "Brown #8d5a3b", "Deep #6b4229", "Ebony #4a2e20", "Goblin #6fbf5a", "Alien #6fc7e8", "Bubblegum #f59ac4", "Robot #aab6c6"),
-            Colours("Dark #1e1b26", "Brown #6b3f1f", "Hazel #8c7a2e", "Green #2f8f4e", "Blue #2f74d0", "Violet #7b4fd8", "Red #d23b34", "Gold #d99a14"),
-            Pieces("Hair", "Spiky", "Short", "Quiff", "Curly", "Afro", "Mohawk", "Ponytail", "Long", "Bob", "Braids", "Buns", "-Bald", "Cornrows", "Waves"),
-            Colours("Brown #5b3a29", "Black #24202c", "Chestnut #8a4b2a", "Ginger #d8662c", "Blonde #e8b04a", "Platinum #f3e6c4", "Grey #a9afba", "Red #d2342f", "Pink #ff7fb4", "Purple #8f55e6", "Blue #3fa7f5", "Mint #54d6a5", "Lime #8fe04c"),
-            Pieces("Hat", "-None", "Cap", "Beanie", "Cowboy", "Topper", "Wizard", "Crown", "Viking", "Propeller", "Chicken", "Melon", "Cone", "Durag"),
-            Pieces("Extra", "-None", "Glasses", "Shades", "Moustache", "Beard", "Eyepatch", "Nose", "Freckles"),
-            Pieces("Melee", "Chicken", "Sword", "Bat", "Roller", "Pan", "Plunger", "Baguette", "Guitar", "Hammer", "Lollipop"), // as in Club
+            Pieces("Outfit", "Racer", "Hoodie", "Dungarees", "Dress", "Suit", "Builder", "Karate", "Pirate", "Astronaut", "Hero", "Knight", "Dino", "Baller", "Tank", "Tracksuit", "Varsity", "Puffer", "Hawaiian"),
+            Colours("Red #ff5a4f", "Orange #ff8a1f", "Yellow #ffcf2e", "Lime #9be34a", "Green #2fae5b", "Teal #1fa79a", "Sky #3cb4f0", "Blue #2f5fd8", "Purple #8a4fe0", "Pink #f0628c", "Rose #ffa9c8", "Brown #8a5a36", "Black #262a44", "White #f4f1ea", "Grey #8d95a6", "Maroon #8a2440", "Gold #d9a520", "Mint #8fe3c0", "Lilac #c3a6f5"),
+            Colours("Blue #2f5da8", "Navy #262f63", "Sky #3cb4f0", "Teal #1fa79a", "Green #2fae5b", "Lime #9be34a", "Yellow #ffcf2e", "Orange #ff8a1f", "Red #e2352f", "Pink #f0628c", "Purple #7b4fd8", "Brown #7a4a2b", "Black #262a44", "White #f4f1ea", "Grey #8d95a6", "Maroon #8a2440", "Gold #d9a520", "Mint #8fe3c0", "Lilac #c3a6f5"),
+            Pieces("Face", "Happy", "Smile", "Wink", "Cool", "Grumpy", "Shocked", "Sleepy", "Lashes", "Smirk", "Tongue", "Starry", "Gritted"),
+            Colours("Peach #f2b48c", "Porcelain #fad7bd", "Light #f6c9a6", "Honey #d99a6c", "Tan #b97a4e", "Brown #8d5a3b", "Deep #6b4229", "Ebony #4a2e20", "Goblin #6fbf5a", "Alien #6fc7e8", "Bubblegum #f59ac4", "Robot #aab6c6", "Almond #e6b088", "Umber #57351f", "Ghost #e4e9f7", "Demon #d2463c"),
+            Colours("Dark #1e1b26", "Brown #6b3f1f", "Hazel #8c7a2e", "Green #2f8f4e", "Blue #2f74d0", "Violet #7b4fd8", "Red #d23b34", "Gold #d99a14", "Grey #7f8b9c", "Pink #f0628c", "Ice #7fd0ea", "Amber #b5651d"),
+            Pieces("Hair", "Spiky", "Short", "Quiff", "Curly", "Afro", "Mohawk", "Ponytail", "Long", "Bob", "Braids", "Buns", "-Bald", "Cornrows", "Waves", "Locs", "HighTop:High top", "ManBun:Man bun", "Mullet", "Pigtails", "Twists"),
+            Colours("Brown #5b3a29", "Black #24202c", "Chestnut #8a4b2a", "Ginger #d8662c", "Blonde #e8b04a", "Platinum #f3e6c4", "Grey #a9afba", "Red #d2342f", "Pink #ff7fb4", "Purple #8f55e6", "Blue #3fa7f5", "Mint #54d6a5", "Lime #8fe04c", "Navy #2b3a80", "White #f4f1ea", "Orange #ff8a1f", "Teal #1fa79a"),
+            Pieces("Hat", "-None", "Cap", "Beanie", "Cowboy", "Topper", "Wizard", "Crown", "Viking", "Propeller", "Chicken", "Melon", "Cone", "Durag", "Backwards", "Bucket", "Headband", "Headphones", "Halo", "Party"),
+            Pieces("Extra", "-None", "Glasses", "Shades", "Moustache", "Beard", "Eyepatch", "Nose", "Freckles", "Goatee", "Bandana", "Paint", "Plaster", "Earrings", "Chain"),
+            Pieces("Melee", "Chicken", "Sword", "Bat", "Roller", "Pan", "Plunger", "Baguette", "Guitar", "Hammer", "Lollipop", "Hockey", "Racket", "Umbrella"), // as in Club
+            Pieces("Legs", "-Matching", "Basketball", "Shorts", "Joggers", "Trousers", "Slacks", "Jeans", "Cargo", "Track", "Swim"),
+        };
+
+        /// <summary>What each outfit comes with below the waist. The ones that aren't here are all one piece, so nothing else goes with them. clothes.py has the same.</summary>
+        private static readonly Dictionary<string, string> Own = new Dictionary<string, string>
+        {
+            ["Racer"] = "Shorts", ["Hoodie"] = "Joggers", ["Suit"] = "Slacks", ["Builder"] = "Trousers", ["Pirate"] = "Trousers", ["Baller"] = "Basketball", ["Tank"] = "Basketball",
+            ["Tracksuit"] = "Track", ["Varsity"] = "Jeans", ["Puffer"] = "Joggers", ["Hawaiian"] = "Swim",
         };
 
         private const int Natural = 8, NaturalHair = 7; // the first few skins and hair colours are ones people have
@@ -48,7 +56,7 @@ namespace FootRace
         private Style(ulong picked) => _picked = picked;
 
         private static IReadOnlyList<StyleOption> Pieces(string kind, params string[] names) =>
-            names.Select(n => n[0] == '-' ? new StyleOption(n.Substring(1), null, null) : new StyleOption(n, kind + "_" + n, null)).ToArray();
+            names.Select(n => n.Split(':')).Select(n => n[0][0] == '-' ? new StyleOption(n[0].Substring(1), null, null) : new StyleOption(n[n.Length - 1], kind + "_" + n[0], null)).ToArray();
 
         private static IReadOnlyList<StyleOption> Colours(params string[] names) =>
             names.Select(n => n.Split(' ')).Select(n => new StyleOption(n[0], null, n[1])).ToArray();
@@ -81,17 +89,25 @@ namespace FootRace
             return true;
         }
 
+        /// <summary>A dress or a spacesuit: what's on their legs is part of it.</summary>
+        public bool IsOnePiece => !Own.ContainsKey(Get(StylePart.Outfit).Name);
+
+        /// <summary>What's on their legs: what they picked, or what the outfit comes with. Null if it's all one piece.</summary>
+        public string LegsPiece => !Own.TryGetValue(Get(StylePart.Outfit).Name, out string own) ? null : Get(StylePart.Bottoms).Piece ?? "Legs_" + own;
+
+        private static bool IsOpen(string hat) => hat == "Hat_Crown" || hat == "Hat_Headband" || hat == "Hat_Headphones" || hat == "Hat_Halo" || hat == "Hat_Party";
+
         /// <summary>The hair that shows: most hats cover the top of it.</summary>
         public string HairPiece
         {
             get
             {
                 string hair = Get(StylePart.Hair).Piece, hat = Get(StylePart.Hat).Piece;
-                if (hair == null || hat == null || hat == "Hat_Crown") return hair;
+                if (hair == null || hat == null || IsOpen(hat)) return hair;
                 switch (hair)
                 {
                     case "Hair_Mohawk": return null;
-                    case "Hair_Long": case "Hair_Bob": case "Hair_Braids": case "Hair_Ponytail": return hat == "Hat_Durag" ? "Hair_UnderTied" : "Hair_UnderLong";
+                    case "Hair_Long": case "Hair_Bob": case "Hair_Braids": case "Hair_Ponytail": case "Hair_Locs": case "Hair_Mullet": case "Hair_Pigtails": return hat == "Hat_Durag" ? "Hair_UnderTied" : "Hair_UnderLong";
                     default: return "Hair_Under";
                 }
             }
@@ -110,6 +126,7 @@ namespace FootRace
                 if (part == StylePart.Hat && roll(2) > 0 || part == StylePart.Extra && roll(3) > 0) count = 1;
                 style = style.With(part, roll(count));
             }
+            if (!style.IsOnePiece && roll(2) > 0) style = style.With(StylePart.Bottoms, roll(All(StylePart.Bottoms).Count));
             if (style.Get(StylePart.Main).Name == "Brown" && style[StylePart.Skin] >= 4 && style[StylePart.Skin] < Natural) style = style.With(StylePart.Main, roll(5)); // or it looks like no shirt at all
             if (style.Get(StylePart.Second).Name == style.Get(StylePart.Main).Name)
                 style = style.With(StylePart.Second, (style[StylePart.Second] + 5) % All(StylePart.Second).Count); // or the two run together
