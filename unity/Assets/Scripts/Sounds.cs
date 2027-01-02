@@ -10,7 +10,7 @@ namespace FootRace
     /// </summary>
     public sealed class Sounds : MonoBehaviour
     {
-        private const int PoolSize = 12;
+        private const int PoolSize = 32;         // Real gunshots ring on for a second or more
         private const float MasterHeadroomDb = -1.5f;   // Keep dense overlaps comfortably below -1 dBTP
         private const float DuckAttack = 18f;           // Fast dip on hero stingers / big hits
         private const float DuckRelease = 3.2f;         // Gentle ~350 ms recovery (no pumping)
@@ -36,6 +36,9 @@ namespace FootRace
         }
 
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
+        // Different recordings of the same thing, called name, name-2, name-3: any of them is played for name.
+        private readonly Dictionary<string, List<AudioClip>> _takes = new Dictionary<string, List<AudioClip>>();
+        private readonly Dictionary<string, int> _lastTake = new Dictionary<string, int>();
         private readonly Dictionary<string, float> _lastPlayed = new Dictionary<string, float>();
         private readonly List<Voice> _pool = new List<Voice>(PoolSize);
 
@@ -74,6 +77,10 @@ namespace FootRace
                 if (!clip) continue;
                 clip.LoadAudioData(); // Preload so first triggers never hitch
                 _clips[clip.name] = clip;
+                int dash = clip.name.LastIndexOf('-');
+                string name = dash > 0 ? clip.name.Substring(0, dash) : clip.name;
+                if (!_takes.TryGetValue(name, out var takes)) _takes[name] = takes = new List<AudioClip>();
+                takes.Add(clip);
             }
 
             for (int i = 0; i < PoolSize; i++)
@@ -182,6 +189,7 @@ namespace FootRace
             if (voice == null) return;
 
             _lastPlayed[sound] = now;
+            clip = Take(sound, clip);
             float volJitterDb = entry.VolJitterDb > 0f ? Random.Range(-entry.VolJitterDb, entry.VolJitterDb) : 0f;
             float pitch = entry.PitchJitter > 0f ? 1f + Random.Range(-entry.PitchJitter, entry.PitchJitter) : 1f;
             // Subtle velocity pitch drop for softer landings / louder hits feels more tactile.
@@ -217,6 +225,15 @@ namespace FootRace
             voice.Source.Play();
         }
 
+        /// <summary>One of the recordings of a sound, but never the one that was played last.</summary>
+        private AudioClip Take(string sound, AudioClip only)
+        {
+            if (!_takes.TryGetValue(sound, out var takes) || takes.Count < 2) return only;
+            int i = _lastTake.TryGetValue(sound, out int last) ? (last + Random.Range(1, takes.Count)) % takes.Count : Random.Range(0, takes.Count);
+            _lastTake[sound] = i;
+            return takes[i];
+        }
+
         private Voice PickVoice(string sound, int priority, float now)
         {
             // Prefer replacing an already-playing copy of the exact same low-priority sound to prevent stacking.
@@ -231,7 +248,7 @@ namespace FootRace
                     (v.Entry.Priority == lowest.Entry.Priority && v.StartedAt < lowest.StartedAt))
                     lowest = v;
             }
-            if (same != null && now - same.StartedAt < 0.06f && priority < 80) return null;
+            if (same != null && now - same.StartedAt < 0.06f && priority < 80 && same.Entry.Cooldown > 0) return null;
             if (free != null) return free;
             if (lowest != null && priority >= lowest.Entry.Priority)
             {

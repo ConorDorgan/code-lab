@@ -36,6 +36,9 @@ For the Claude session that carries on. Read this, then `DESIGN.md` and `UNITY_S
 - `MatchSetup.MapsNow`: raise it when the maps change so much that saved setups should start from the usual ones again. The rules stay.
 - The friends screens only know `ILobby` (`Race/Lobby.cs`). With `Menus.Lobby` not set, Play online is greyed out. **Rigger Run > Pretend to Be Online**
   puts in a made-up room while playing, to look at them alone. It's in the Editor folder, so it never ships.
+- Sounds are all real recordings (CC0, in `art/recordings`), cut and layered by `art/scripts/recordings.py`. The owner hates anything arcade-like: no beeps, chimes, sweeps, boings or jingles, nothing
+  for a jump, and nothing but a body going down for a death. What goes off over and over (traps, menus) is kept quiet. `name-2`, `name-3` are other takes of `name`, and `Sounds.cs` never plays the same one twice
+  running. `Footsteps.cs` plays everyone's steps as their feet come down (`BodyMotion.Steps`, or `Head.Steps` through the player's own eyes), in both modes. `SoundTests` checks that every sound exists and is in the mix.
 - `Feel.cs` has the camera shake, the white flash on anyone who's hit, and the player's own settings (sound and controls in the Settings screen; kept on the computer, not
   part of the match). Landings squash the runner (`Runner.Squash`). All of it is drawing only: the shake never moves the aim, and nothing slows time on a hit,
   because that would put online players out of step.
@@ -119,7 +122,7 @@ Players dress their runner from the title or a room: outfit, two colours, face, 
 - `OwnHat` leaves only the shadow of the player's own hat when the camera's right behind it, or it'd cover the crosshair.
 - What they hit people with is `Race/Arena/Guns/Club.cs`: a name, a model and a sound for each, in `Style.cs`'s order, with the rubber chicken first. The rules don't know which it is: they're all
   `GunCatalog.Smacker`. To add one, make a `club_` model in `art/scripts/guns.py` with its handle at the origin, as thick as `hand_club` closes, and put it in `CLUBS`; run `guns.py club_name` and
-  `guns.py icon Name`; make a `smack_name` in `gun_sounds.py`, with its loudness in `GunSounds.cs`; then add it to `Club.cs` and `Style.cs`. A test checks they all have everything.
+  `guns.py icon Name`; make a `smack_name` in `recordings.py`, with its loudness in `GunSounds.cs`; then add it to `Club.cs` and `Style.cs`. A test checks they all have everything.
 - The last tab is the arena's loadouts: `Menus.Loadouts.cs`, laid out by `Editor/LoadoutBuilder.cs`. See Loadouts in ARENA.md.
 - The screen is `Menus.Wardrobe.cs`, laid out by `Editor/WardrobeBuilder.cs`. The runner on it is the one from the title, `TitleStage`.
 - To add something: make it in `art/scripts/clothes.py`, run `runner.py` and `clothes.py icon Hat_Name`, copy `runner.fbx` over Unity's, add the name to `Style.cs`, and rebuild the scene.

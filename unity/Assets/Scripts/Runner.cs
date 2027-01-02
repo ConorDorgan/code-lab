@@ -28,6 +28,7 @@ namespace FootRace
         private HitFlash _flash;
         private OwnHat _hat;
         private Vector3? _size;
+        private readonly Footsteps _feet = new Footsteps();
         private float _squash, _squashed = 1; // how much, and how far through
 
         public void Follow(RunnerBody body, Material hitRim, Material dissolve = null)
@@ -90,6 +91,13 @@ namespace FootRace
             Playing = PickAnimation(_body, velocity.magnitude, _gettingUp > 0);
             _motion.Draw(Playing, CourseView.ToUnity(_body.Velocity), facing, _body.Standing != null, dt);
             model.rotation *= _motion.Tip;
+        }
+
+        /// <summary>Their footsteps. inHead is how many they've taken by the way the view moves, when it's through their eyes.</summary>
+        public void Hear(Sounds sounds, int? inHead)
+        {
+            var v = _body.Motor.Velocity;
+            _feet.Hear(sounds, _motion, Shown, Mathf.Sqrt(v.X * v.X + v.Z * v.Z), true, inHead);
         }
 
         /// <summary>Leaves only their shadow, for seeing through their eyes.</summary>

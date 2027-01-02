@@ -18,7 +18,7 @@ namespace FootRace
         private const float ThumpIn = 26, ThumpRound = 0.12f;       // degrees narrower for each metre the gun goes back, and the share of its roll
         private const float Rush = 11;                              // most degrees the view widens by
         private const float ResultsAfter = 2.6f, FallTime = 0.45f;  // seconds until the results, and for the camera to leave a beaten player's eyes
-        private const float SqueakHeard = 28;                       // metres
+        private const float SqueakHeard = 28, BodyHeard = 32;       // metres
         private const float Outlined = 14;                          // metres: further off, or behind something, outlines would be clutter
         private const float RoundTheWinner = 14, WinnerAway = 3.6f, VoterAway = 6.5f; // degrees a second, and metres
         private const float VotedLook = 1.5f;                       // seconds to see which gun won
@@ -317,13 +317,13 @@ namespace FootRace
             if (now == 0) _second = -1;
         }
 
-        /// <summary>A tick in the ear for each hit that lands.</summary>
+        /// <summary>Each hit of theirs that lands is heard as a dull thud, however far off: a bullet going into someone.</summary>
         private void Hurt(GunHit hit, Fighter by, Fighter to, float health)
         {
             bool smack = hit.Gun == GunCatalog.Smacker;
             if (smack) Sounds.PlayAt(Club.Of(FighterView.StyleOf(by, by == Arena.You)).Hit, CourseView.ToUnity(hit.At), SqueakHeard);
             if (by != Arena.You || to == by) return;
-            if (!smack) { Sounds.Play("arrow_hit", hit.Head ? 0.8f : 0.45f); return; }
+            if (!smack) { Sounds.Play("flesh_hit", hit.Head ? 1 : 0.6f); return; }
             Gun.Smacked();
             Shake.Raise(0.4f);
         }
@@ -333,7 +333,8 @@ namespace FootRace
             var at = kill.Who.Position;
             if (kill.Lava && kill.Who != Arena.You && Arena.Map.HasLava) _show.Splash(new Point(at.X, Arena.Map.LavaLevel, at.Z));
             if (kill.Who == Arena.You) _beatYou = kill.By;
-            if (kill.By == Arena.You) Sounds.Play("shield_break", 0.7f);
+            // No fanfare for anyone: only a body going down, where it does.
+            if (kill.Who != Arena.You) Sounds.PlayAt(kill.Lava && Arena.Map.HasLava ? "lava" : "body_fall", CourseView.ToUnity(at), BodyHeard);
         }
 
         private void Draw(float dt)
@@ -346,6 +347,7 @@ namespace FootRace
                 v.Cheers = over && v.Fighter.IsAlive && (v.Fighter == standing || Arena.PlaceOf(v.Fighter) == 1);
                 v.Waits = _voting;
                 bool mine = v == _you;
+                if (mine) v.InHead = Arena.Aim.FirstPerson ? Arena.Aim.Head.Steps : (int?)null;
                 v.Draw(_part, dt, Camera, mine && you.IsAlive && !over && !_voting && (Arena.Aim.FirstPerson || you.Scoped), !mine && v.Fighter.IsAlive && v.Fighter == Arena.Mode.Star, !mine && you.Team > 0 && v.Fighter.Team == you.Team);
             }
             DrawItems(dt);

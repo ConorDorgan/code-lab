@@ -9,7 +9,7 @@ namespace FootRace
     /// <summary>Draws someone in an arena: their runner, the gun in their hands, their name, and a bubble while nothing can hurt them.</summary>
     public sealed class FighterView
     {
-        private const float TurnSpeed = 18, GetUpTime = 0.5f, FadeTime = 0.45f, Stride = 2.3f, StepsFrom = 4.5f, StepsHeard = 17;
+        private const float TurnSpeed = 18, GetUpTime = 0.5f, FadeTime = 0.45f;
         private const float NameUp = 1.95f, NameSize = 2.4f, NameGrows = 0.05f, NameNear = 3, NameFar = 32, NameWithin = 5; // the last is degrees from the crosshair
 
         public readonly Fighter Fighter;
@@ -32,7 +32,7 @@ namespace FootRace
         private Quaternion _turned = Quaternion.identity;
         private Vector3 _before;
         private int _hits, _respawns, _changes = -1;
-        private float _gettingUp, _walked;
+        private float _gettingUp;
         private bool _wasLimp, _hidden, _fading, _outlined;
 
         public FighterView(Fighter fighter, bool isYou, ModelLibrary library, Transform parent, TMP_Text label, Sounds sounds)
@@ -82,6 +82,10 @@ namespace FootRace
         /// <summary>Their name's colour: their team's if there are teams, or their seat's.</summary>
         public static Color ColourOf(Fighter f) => f.Team > 0 ? TeamColour(f.Team) : RunnerColours.Get(f.Colour);
         public static Color TeamColour(int team) => ModelLibrary.Colour(team == 1 ? "#ff6b1a" : "#2f7bff");
+
+        /// <summary>For the player seen through their own eyes: how many steps they've taken by the way the view moves.</summary>
+        public int? InHead;
+        private readonly Footsteps _feet = new Footsteps();
 
         /// <summary>The round hasn't begun, so nobody needs to see who's safe.</summary>
         public bool Waits;
@@ -149,7 +153,6 @@ namespace FootRace
             var velocity = new Vector3(v.X, 0, v.Z);
             float speed = velocity.magnitude;
             Animator.speed = 1;
-            bool runs = body.Standing != null && body.Motor.State == RunnerState.Normal && !body.Motor.IsSliding && !body.IsLimp;
             if (_wasLimp && !body.IsLimp) _gettingUp = GetUpTime;
             _wasLimp = body.IsLimp;
             _gettingUp = Mathf.Max(0, _gettingUp - dt);
@@ -157,10 +160,7 @@ namespace FootRace
             _motion.Draw(clip, CourseView.ToUnity(v), facing, body.Standing != null, dt);
             _body.rotation *= _motion.Tip;
 
-            // Their feet can be heard coming.
-            if (_isYou || !runs || speed < StepsFrom || (_walked += speed * dt) < Stride) return;
-            _walked = 0;
-            _sounds.PlayAt((Fighter.Index & 1) == 0 ? "footstep_1" : "footstep_2", Shown, StepsHeard);
+            if (Fighter.IsAlive) _feet.Hear(_sounds, _motion, Shown, speed, _isYou, InHead);
         }
 
         /// <summary>Their gun is made when it's first held, so this looks again whenever that changes.</summary>

@@ -44,6 +44,10 @@ namespace FootRace
         /// <summary>The clip that's playing, which can be a variation on what was asked for.</summary>
         public string State { get; private set; }
         public bool Grounded { get; private set; } = true;
+        /// <summary>How many times a foot has come down as they went along, how many times they've landed, and how fast they were falling the last time.</summary>
+        public int Steps { get; private set; }
+        public int Landings { get; private set; }
+        public float Fell { get; private set; }
 
         private Animator _animator;
         private Transform _root;
@@ -57,6 +61,7 @@ namespace FootRace
         private int _state;
         private float _in, _since, _pace, _way, _hips, _hipGoal, _glance, _glanceGoal, _fidget = FidgetAfter;
         private bool _strides, _righty;
+        private int _foot = -1; // the one that came down last
         private float _wanders, _wandered, _seed;
         private Vector3 _was, _push;
         private float _fell, _rose, _lastUp;
@@ -116,12 +121,22 @@ namespace FootRace
             if (!grounded) _fell = Mathf.Max(0, -up);
             else if (!Grounded) Landed(clip);
             Grounded = grounded;
+            Tread();
 
             var ahead = Flat(_root.forward);
             float way = speed > 0.3f ? Vector3.SignedAngle(ahead, flat, Vector3.up) : 0;
             Choose(clip, speed, up, way, dt);
             Lean(clip, ahead, dt);
             _glanceGoal = Mathf.Clamp(Vector3.SignedAngle(ahead, Flat(facing), Vector3.up) * 1.2f, -MostGlance, MostGlance);
+        }
+
+        /// <summary>Every gait has its left foot come down as the clip begins and the right one halfway. This goes by the clip, as bones don't move out of view.</summary>
+        private void Tread()
+        {
+            bool goes = State == "Run" || State == "RunBack" || State == "CrouchWalk" || State != null && State.StartsWith("WallRun", StringComparison.Ordinal);
+            int foot = goes ? Phase() < 0.5f ? 0 : 1 : -1;
+            if (foot != _foot && foot >= 0 && _foot >= 0 && _was.sqrMagnitude > 0.5f) Steps++;
+            _foot = foot;
         }
 
         // ---------- Which clip ----------
@@ -241,6 +256,8 @@ namespace FootRace
 
         private void Landed(string clip)
         {
+            Landings++;
+            Fell = _fell;
             if (clip == "Idle" && _fell > HardLanding) return; // that has a clip of its own
             _giveSpeed -= Mathf.Min(_fell, 16) * Give;
         }

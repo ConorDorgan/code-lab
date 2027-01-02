@@ -108,7 +108,7 @@ never bends more than 26 degrees. The courses' pistol and sniper share a plain o
 1. An entry in `GunCatalog.All`, and in `Ladder` if Gun Game should have it.
 2. A function in `art/scripts/guns.py`, named after the id, in `GUNS`. Moving parts are named after how they move (`Slide`, `Magazine`, `Pump`, `Barrels` and so on; see
    `GunModel.Move`). Run `python guns.py <id>`, then `python guns.py draw <folder> <id>` to look at it. For a two-handed gun also run `guns.py mitten_<id> hand_<id>`, which closes a left hand round it at its `Hold`.
-3. A sound in `art/scripts/gun_sounds.py`, and how loud it is in `GunSounds.cs`. Start from `shot()`: the owner wants them harsh and close to real guns, with only a hint of the joke on top.
+3. A sound in `art/scripts/recordings.py`, and how loud it is in `GunSounds.cs`. Each gun is a recording of a real one, through `gun()`: pick the nearest in size. Never make a tone for it.
 4. What its owner does with it on `X`, in `Inspect.cs`.
 5. How it's reloaded, in `Reload.cs`.
 6. Rigger Run > Rebuild Courses Scene, so the game has the new model and sound.

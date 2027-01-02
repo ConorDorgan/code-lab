@@ -84,6 +84,8 @@ namespace FootRace
         /// <summary>Where they are in their run, in radians: two steps to a whole turn. And how much of a run it is, from 0 when still or off the ground.</summary>
         public float Stride => _stride;
         public float Running => _bob;
+        /// <summary>How many steps they've taken: one each time the view is at its lowest.</summary>
+        public int Steps { get; private set; }
 
         private float _low, _step, _dip, _dipping, _stride, _falling, _was, _bob;
         private bool _stood;
@@ -116,7 +118,9 @@ namespace FootRace
                 _dip += _dipping * t;
             }
 
-            _stride = (_stride + speed * Strides * dt) % (2 * (float)Math.PI);
+            float on = _stride + speed * Strides * dt;
+            if (stands && !slides && speed > 0.7f && Math.Floor(on / Math.PI - 0.75) > Math.Floor(_stride / Math.PI - 0.75)) Steps++;
+            _stride = on % (2 * (float)Math.PI);
             _bob += ((stands && !slides ? run : 0) - _bob) * Ease(10, dt);
             float side = v.X * (float)Math.Cos(yaw) - v.Z * (float)Math.Sin(yaw), lean = side / 8 * Strafe + (slides ? Slide : 0);
             if (body.Motor.State == RunnerState.WallRunning)

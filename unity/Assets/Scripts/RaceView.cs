@@ -53,7 +53,7 @@ namespace FootRace
             _parent = parent;
             _show = show;
             _dummies = race.Dummies.Select(d => new DummyView(d, library, parent)).ToList();
-            _ghosts = race.Ghosts.Select(g => new GhostView(g, library, parent, show.Label)).ToList();
+            _ghosts = race.Ghosts.Select(g => new GhostView(g, library, parent, show.Label, show.Speaker)).ToList();
             _worn = race.Others.Prepend(race.You).Select(r => new Worn(r, library, parent, show)).ToList();
             _tumbles = Tumbles.On(parent, race.Run, library);
             foreach (var d in _dummies) _tumbles.Add(d.Dummy, d.Animator);
@@ -322,12 +322,12 @@ namespace FootRace
                 Put(_balloons, e.Floating > 0, feet + Vector3.up * 1.5f);
                 if (_shielded > 0 && e.Shielded <= 0 && e.Covered > 0)
                 {
-                    _show.Sound("shield_break");
+                    _show.SoundAt("shield_break", spot, 35);
                     _show.Puff(spot, "#6fd4ff", 1.5f);
                 }
                 if (_floating > 0 && e.Floating <= 0)
                 {
-                    _show.Sound("balloon_pop");
+                    _show.SoundAt("balloon_pop", spot, 35);
                     _show.Puff(spot + System.Numerics.Vector3.UnitY * 1.6f, "#f2483f");
                 }
                 if (e.Boosted > 0 && (_trail -= dt) <= 0)

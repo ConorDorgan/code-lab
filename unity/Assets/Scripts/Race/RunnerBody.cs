@@ -30,7 +30,6 @@ namespace FootRace
         private const double SwingLands = 0.12;                // seconds from the button to the chicken landing
         private const float HardLanding = -4;                 // slower than this and knocked-over runners don't bounce
         private const float LoudLanding = -8.5f;              // short hops and small steps stay silent
-        private const float JumpKick = 2;                     // suddenly going up this much faster is a jump
 
         public readonly Mover Motor;
         public readonly Health Health;
@@ -237,7 +236,6 @@ namespace FootRace
                     return;
                 }
                 Respawn(Checkpoint);
-                _show.Sound("respawn");
                 return;
             }
             if (Done) orders = default;
@@ -289,7 +287,6 @@ namespace FootRace
                 if (orders.Jump && grounded && _limpFor > LimpRules.StruggleAfter) Motor.Recover(LimpRules.Struggle);
             }
             var moved = Motor.Step(input, (float)Tick, new Vector3((float)((Standing?.Moved ?? 0) / Tick), 0, 0) + (Standing?.Carries ?? Vector3.Zero));
-            bool airJump = Motor.TakeAirJump();
             if (Motor.State == RunnerState.WallRunning && moved.Y > 0 && Y + moved.Y > _wallTop)
             {
                 // Along the top edge, rather than up and off it.
@@ -302,7 +299,6 @@ namespace FootRace
                 _steadyUntil = _course.Time + LimpRules.SteadyTime;
             }
             if (!Motor.IsLimp && Sight is Flat sight && Motor.State == RunnerState.Normal) Motor.Facing = sight;
-            if (Motor.State == RunnerState.Normal && before != RunnerState.Climbing && Motor.Velocity.Y > Math.Max(0, rising) + JumpKick && before != RunnerState.Grappling) _show.Sound(airJump ? "air_jump" : "jump");
             if (Motor.IsSliding && !slid) _show.Sound("belly_slide", 0.6f);
             if (Motor.State != before)
             {
@@ -348,7 +344,7 @@ namespace FootRace
             if (!IsDown && _course.Lava.Takes(Y, Z))
             {
                 _show.Burned(new Vector3((float)X, (float)_course.Lava.Height(Z), (float)Z));
-                GoDown();
+                GoDown("lava");
             }
         }
 
@@ -485,11 +481,11 @@ namespace FootRace
             Tell();
         }
 
-        private void GoDown()
+        private void GoDown(string sound = "fall")
         {
             _down = OutFor;
             _ride = null;
-            _show.Sound("fall");
+            _show.Sound(sound);
         }
 
         private void Respawn(Block at)

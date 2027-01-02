@@ -578,7 +578,6 @@ namespace FootRace
             f.Body.Restart();
             Back(f);
             f.Life = life;
-            if (f == You && _begun && IsOn) Show.Sound("respawn");
         }
 
         internal void FollowItem(ArenaItem item, bool here, GunDef gun, Fighter by)

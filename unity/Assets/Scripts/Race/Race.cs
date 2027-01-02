@@ -94,12 +94,14 @@ namespace FootRace
             if (Apart(where, You.Position) < range) Show.SoundAt(name, where, (float)range, intensity);
         }
 
+        private const double TrapsHeard = 18; // metres: near enough to need to know, as they never stop
+
         /// <summary>Each of the traps near the player is heard as it strikes.</summary>
         private void TrapSounds()
         {
             foreach (var b in Run.Blocks)
             {
-                if (b.Dangers.Count == 0 || Math.Abs(b.Z - You.Z) > b.Length / 2 + 24) continue;
+                if (b.Dangers.Count == 0 || Math.Abs(b.Z - You.Z) > b.Length / 2 + TrapsHeard) continue;
                 foreach (var t in b.Dangers)
                 {
                     string sound = t.Kind switch
@@ -108,7 +110,7 @@ namespace FootRace
                         TrapKind.Geyser => "trap_geyser", TrapKind.Ram => "trap_ram", TrapKind.Saw => "trap_saw", _ => null
                     };
                     double late = t.Kind == TrapKind.Stomper ? Traps.StompFalls : 0; // heard as it lands
-                    if (sound != null && Traps.Phase(t, Run.Time - late) < Traps.Phase(t, Run.Time - late - CourseRun.Tick)) SoundAt(sound, b.Plan.Top + t.At, 26);
+                    if (sound != null && Traps.Phase(t, Run.Time - late) < Traps.Phase(t, Run.Time - late - CourseRun.Tick)) SoundAt(sound, b.Plan.Top + t.At, TrapsHeard);
                 }
             }
         }

@@ -352,6 +352,7 @@ namespace FootRace
             var camera = Camera.transform.position;
             View.Draw(part, dt, camera);
             Runner.Draw(part, dt);
+            Runner.Hear(Sounds, Race.Aim.FirstPerson ? Race.Aim.Head.Steps : (int?)null);
             Hands.Draw(dt);
             _things.Draw(part, dt, Runner.Shown, camera, Race.Aim.FirstPerson ? Arena.Gun.RopeFrom : Hands.Barrel);
             SlideDust(dt);

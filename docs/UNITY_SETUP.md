@@ -8,7 +8,7 @@ scenery, hazard and item models import correctly; the goblin hasn't been checked
 1. Clone the branch named in `HANDOVER.md` (`master` is an old project), and install Unity Hub and a current Unity 6 LTS editor.
 2. In Unity Hub, create a **Universal 3D** project called `unity` inside the repo folder.
 3. Window > Package Manager > + > **Install package from disk**, and choose `core/package.json`.
-4. Copy `art/models`, `art/icons` and `art/sounds` into `unity/Assets`.
+4. Copy `art/models` and `art/icons` into `unity/Assets`.
 5. Connect Claude Code to the editor with a Unity MCP server. One option is the open-source
    [MCP for Unity](https://github.com/CoplayDev/unity-mcp), which needs Python 3.10+ and `uv`.
    Add it in Package Manager with this git URL, then follow its setup window:
