@@ -138,7 +138,7 @@ namespace FootRace
             ["trap_cannon"]      = new Entry(AudioBus.Action, -20f, 0.14f, 0.06f, 1.5f, 54, muffleInMenu: true),
             ["trap_ram"]         = new Entry(AudioBus.Action, -19.5f, 0.14f, 0.06f, 1.5f, 54, muffleInMenu: true),
             ["trap_geyser"]      = new Entry(AudioBus.Action, -18f, 0.25f, 0.06f, 1.5f, 50, muffleInMenu: true),
-            ["trap_flame"]       = new Entry(AudioBus.Action, -27f, 0.25f, 0.06f, 1.5f, 48, muffleInMenu: true),
+            ["trap_flame"]       = new Entry(AudioBus.Action, -22.5f, 0.25f, 0.06f, 1.5f, 48, muffleInMenu: true),
             ["trap_spikes"]      = new Entry(AudioBus.Action, -20f, 0.14f, 0.06f, 1.5f, 48, muffleInMenu: true),
             ["trap_sweep"]       = new Entry(AudioBus.Action, -17f, 0.18f, 0.08f, 1.5f, 50, muffleInMenu: true),
             // These go on for as long as they're near (HazardLoops.cs), so they're the quietest of all.
