@@ -198,7 +198,14 @@ namespace FootRace
             Show(hand.Arm, true);
             hand.Whole.SetLocalPositionAndRotation(at, turn);
             var wrist = at + turn * hand.Wrist;
-            Reach(hand.Arm, wrist, wrist + ArmFrom(wrist, turn * hand.Way, carried + hand.Wrist + hand.Way * Forearm), Quaternion.identity);
+            var elbow = wrist + ArmFrom(wrist, turn * hand.Way, carried + hand.Wrist + hand.Way * Forearm);
+            if (hand.Arm == _lookArmLeft)
+            {
+                _fit.Clear();
+                KeepOut(_held.Gun);
+                elbow = _fit.Elbow(wrist, elbow);
+            }
+            Reach(hand.Arm, wrist, elbow, Quaternion.identity);
         }
 
         /// <summary>Instead of the hands that are made in one with their arms. held is where the gun would be if it weren't in the air.</summary>
@@ -209,34 +216,58 @@ namespace FootRace
             var carry = CourseView.ToUnity(gun.Carry) + Aside;
             // Down and out of the way while it turns over in the air.
             float air = Mathf.Clamp01((_looked - _look.Throw) / (_look.Catch - _look.Throw)), drop = Mathf.Sin(air * Mathf.PI);
-            PlaceLookHand(_lookRight, held.At + new Vector3(0.10f, -0.42f, -0.06f) * drop, held.Turn * Quaternion.Euler(-14 * drop, 0, 0), carry);
+            PlaceLookHand(_lookRight, held.At + Dropped * drop, held.Turn * Quaternion.Euler(-14 * drop, 0, 0), carry);
 
+            // The left hand that's made closed round this gun until it lets go, and then the one with fingers that move.
+            Vector3 low = new Vector3(-0.34f, -0.50f, 0.36f), from = low;
+            float free = 1;
             if (_lookLeft != null)
             {
-                float free = Mathf.SmoothStep(0, 1, Mathf.Min((_looked - _look.Free) / 0.22f, (_look.Holds + 0.05f - _looked) / 0.22f)) * Mathf.SmoothStep(0, 1, _lookFades);
+                free = Mathf.SmoothStep(0, 1, Mathf.Min((_looked - _look.Free) / 0.22f, (_look.Holds + 0.05f - _looked) / 0.22f)) * Mathf.SmoothStep(0, 1, _lookFades);
                 var on = _model.Hold + _model.PartAt("Pump", Vector3.zero) - PumpRest();
-                if (free < 0.99f) PlaceLookHand(_lookLeft, held.At + held.Turn * on + new Vector3(-0.16f, -0.52f, -0.08f) * free, Quaternion.Slerp(held.Turn, Quaternion.identity, free), carry + _model.Hold);
+                from = Vector3.Lerp(held.At + held.Turn * on, low, free);
+                if (free < 0.001f) PlaceLookHand(_lookLeft, held.At + held.Turn * on, held.Turn, carry + _model.Hold);
                 else { Show(_lookLeft.Whole, false); Show(_lookArmLeft, false); }
             }
 
-            foreach (var touch in _look.Touches)
+            // Whatever the free hand's nearest to having hold of.
+            Inspect.Touch touch = null;
+            float near = 0.01f;
+            foreach (var t in _look.Touches)
+                if (Mathf.SmoothStep(0, 1, Mathf.Min(_looked - t.From, t.To - _looked) / 0.2f) * Mathf.SmoothStep(0, 1, _lookFades) is var k && k > near) (touch, near) = (t, k);
+            if (free < 0.001f || touch == null && free > 0.999f)
             {
-                float on = Mathf.SmoothStep(0, 1, Mathf.Min(_looked - touch.From, touch.To - _looked) / 0.15f) * Mathf.SmoothStep(0, 1, _lookFades);
-                if (on <= 0.01f) continue;
-                // It follows the part it has hold of.
-                Vector3 spot = CourseView.ToUnity(touch.At);
-                if (touch.Part != null)
-                {
-                    var pivot = _model.RestOf(touch.Part);
-                    foreach (var toy in _look.Toys)
-                        if (toy.Part == touch.Part && toy.At(_looked) is var by && by != 0) spot = pivot + Quaternion.Euler(CourseView.ToUnity(toy.Turn) * by) * (spot - pivot) + CourseView.ToUnity(toy.By) * by;
-                }
-                var at = Vector3.Lerp(new Vector3(-0.34f, -0.50f, 0.36f), held.At + held.Turn * spot, on);
-                var arm = touch.Fist ? _swinger : _holdLeft;
-                Show(arm, true);
-                if (touch.Fist) _loose.Step(1, 0, 0, 0, _breath, Time.deltaTime);
-                Reach(arm, at, at + new Vector3(-0.17f, -0.27f, -0.17f), Quaternion.identity);
+                _fit.Forget();
+                return;
             }
+            var at = from;
+            float roll = 75, close = 0.5f;
+            if (touch != null) Touches(touch, held, near, ref at, ref roll, ref close);
+            Show(_swinger, true);
+            _loose.Step(close, 4, 0, 0.1f, _breath, Time.deltaTime);
+            _fit.Clear();
+            KeepOut(gun);
+            _fit.Add(_solids.Of("hand_grip"), _lookRight.Whole.localPosition, _lookRight.Whole.localRotation);
+            _fit.Place(at, at + new Vector3(-0.17f, -0.27f, -0.17f) * 2, Quaternion.Euler(0, 0, roll), close, Time.deltaTime);
+        }
+
+        /// <summary>Takes the free hand from where it is to what it touches. near is how nearly it's there.</summary>
+        private void Touches(Inspect.Touch touch, (Vector3 At, Quaternion Turn) held, float near, ref Vector3 at, ref float roll, ref float close)
+        {
+            // It follows the part it has hold of.
+            Vector3 spot = CourseView.ToUnity(touch.At);
+            if (touch.Part != null)
+            {
+                var pivot = _model.RestOf(touch.Part);
+                foreach (var toy in _look.Toys)
+                    if (toy.Part == touch.Part && toy.At(_looked) is var by && by != 0) spot = pivot + Quaternion.Euler(CourseView.ToUnity(toy.Turn) * by) * (spot - pivot) + CourseView.ToUnity(toy.By) * by;
+            }
+            // Round the near side to get there, and over the top for the far side, with the palm towards the gun.
+            Vector3 from = at, to = held.At + held.Turn * spot;
+            var round = held.At + held.Turn * new Vector3(-0.20f, spot.x > -0.03f && spot.y > 0.05f ? 0.27f : spot.y, spot.z);
+            at = Vector3.Lerp(from, to, near) + 4 * near * (1 - near) * (round - (from + to) / 2);
+            roll = Mathf.Lerp(roll, spot.x > 0.03f ? -75 : Mathf.Clamp(Mathf.Atan2(0.10f - spot.y, 0.04f - spot.x) * Mathf.Rad2Deg, -85, 85), near);
+            close = Mathf.Lerp(close, touch.Fist ? 0.8f : 0.12f, near);
         }
 
         // ---------- The courses' guns ----------
@@ -257,6 +288,7 @@ namespace FootRace
         }
 
         private Bounds _lookBox;
+        private static readonly Vector3 Dropped = new Vector3(0.10f, -0.42f, -0.06f); // where the right hand goes while what it held is in the air
         private static readonly Vector3 BarWay = new Vector3(0.597f, -0.242f, -0.765f); // the arm of hold_bar, as club_hand in guns.py has it
     }
 }

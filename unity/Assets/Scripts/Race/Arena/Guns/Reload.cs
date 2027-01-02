@@ -36,7 +36,9 @@ namespace FootRace
             public readonly On What;
             public readonly string Part;   // it goes along with this one
             public readonly Vector3 At;
-            public Hand(float when, On what, Vector3 at, float close, float roll, string part = null) => (When, What, At, Close, Roll, Part) = (when, what, at, close, roll, part);
+            public readonly Vector3? Way;  // half way there it's here, on the gun, to keep clear of it
+            public Hand(float when, On what, Vector3 at, float close, float roll, string part = null, Vector3? way = null) => (When, What, At, Close, Roll, Part, Way) = (when, what, at, close, roll, part, way);
+            public Hand Round(float x, float y, float z) => new Hand(When, What, At, Close, Roll, Part, V(x, y, z));
         }
 
         /// <summary>Something the left hand has brought. It's turned with the gun, and At is from the middle of the hand.</summary>
@@ -73,9 +75,9 @@ namespace FootRace
             public Cue(float when, string sound, float knock = 0) => (When, Sound, Knock) = (when, sound, knock);
         }
 
-        /// <summary>Round the finger in the trigger guard, this many times.</summary>
-        public float TwirlFrom = 99, TwirlTo = 99;
-        public int Twirls = 1;
+        /// <summary>Up out of the hand to turn over in the air, this many times, and caught.</summary>
+        public float TossFrom = 99, TossTo = 99;
+        public int Flips = 1;
 
         public float Time, After;
         public Key[] Keys;
@@ -125,7 +127,7 @@ namespace FootRace
 
         private static readonly Dictionary<string, Reload> ById = new Dictionary<string, Reload>
         {
-            // Flings the empty tray of peas over the shoulder, claps a full one on top, and a twirl.
+            // Flings the empty tray of peas over the shoulder, claps a full one on top, and flips it.
             ["peashooter"] = new Reload
             {
                 Time = 1.1f, After = 0.55f,
@@ -133,9 +135,9 @@ namespace FootRace
                 Tracks = new[] { Moves("Slide", Still(0.3f), K(0.31f, Low, V(0, 0, 40)), K(0.62f, V(-0.02f, 0.12f, 0), V(-10, 0, 14)), K(0.68f, V(0, 0.10f, 0), default), Still(0.78f)) },
                 Gone = new[] { ("Slide", 0.20f, 0.34f) }, Drops = new[] { new Drop { Part = "Slide", When = 0.20f, Speed = V(-0.8f, 2.0f, 0.25f), Spin = V(-700, 60, 200) } },
                 Hands = new[] { Bag(0.25f, -60), H(0.34f, -0.02f, 0.185f, 0, 0.42f, -72, "Slide"), H(0.84f, -0.02f, 0.185f, 0, 0.25f, -80, "Slide"), H(0.94f, -0.14f, 0.21f, -0.02f, 0.2f, -70), Bag(1.12f, -40) },
-                Cues = new[] { C(0.16f, "gun_mag_out"), C(0.77f, "gun_slap", -0.9f), C(1.09f, "gun_bolt"), C(1.14f, "gun_twirl") }, TwirlFrom = 1.14f, TwirlTo = 1.52f
+                Cues = new[] { C(0.16f, "gun_mag_out"), C(0.77f, "gun_slap", -0.9f), C(1.09f, "gun_bolt"), C(1.14f, "gun_twirl") }, TossFrom = 1.14f, TossTo = 1.52f
             },
-            // Swings his drum out, shakes the cases on to the floor and thumbs the rounds in one by one. Then a spin, a flick of the wrist and a twirl.
+            // Swings his drum out, shakes the cases on to the floor and thumbs the rounds in one by one. Then a spin, a flick of the wrist and up he goes.
             ["grandad"] = new Reload
             {
                 Time = 0.34f, After = 1.15f,
@@ -145,7 +147,7 @@ namespace FootRace
                 Props = new[] { new Prop { Model = "prop_round", From = 0.02f, To = 0.215f, At = V(0.030f, 0.012f, 0.020f) } },
                 Drops = new[] { new Drop { Model = "prop_round", When = 0.05f, At = V(-0.088f, 0.11f, -0.05f), Speed = V(-0.1f, 0.5f, -0.6f), Spin = V(500, 200, 300), First = true, EachMissing = true } },
                 Hands = new[] { H(0, -0.16f, -0.10f, -0.13f, 0.75f, -12), H(0.12f, -0.125f, 0.145f, -0.115f, 0.72f, -20), H(0.215f, -0.118f, 0.145f, -0.045f, 0.7f, -20), H(0.34f, -0.16f, -0.10f, -0.13f, 0.75f, -12), H(0.42f, -0.17f, 0.13f, 0.075f, 0.1f, -30), H(0.50f, -0.15f, 0.03f, 0.075f, 0.15f, -10), Bag(0.74f) },
-                Cues = new[] { C(0.215f, "gun_shell", 0.25f), C(0.42f, "gun_ratchet"), C(0.77f, "gun_snap", 0.9f), C(0.84f, "gun_bolt"), C(0.97f, "gun_twirl") }, TwirlFrom = 0.97f, TwirlTo = 1.36f
+                Cues = new[] { C(0.215f, "gun_shell", 0.25f), C(0.42f, "gun_ratchet"), C(0.77f, "gun_snap", 0.9f), C(0.84f, "gun_bolt"), C(0.97f, "gun_twirl") }, TossFrom = 0.97f, TossTo = 1.36f
             },
             // Drops the clip, slaps in another, winds it up, and lets it have its say.
             ["chatterbox"] = new Reload
@@ -155,7 +157,7 @@ namespace FootRace
                 Tracks = new[] { Moves("Magazine", Still(0.2f), K(0.21f, Low, default), K(0.62f, V(0, -0.20f, -0.045f), default), Still(0.76f)) },
                 Gone = new[] { ("Magazine", 0.13f, 0.28f) }, Drops = new[] { new Drop { Part = "Magazine", When = 0.13f, Speed = V(0.05f, -0.5f, -0.1f), Spin = V(160, 0, 90) } },
                 Toys = new[] { Spin("Key", 1.0f, 1.34f, V(720, 0, 0)), Shake("Jaw", 1.40f, 2.0f, 8, default, V(16, 0, 0)), Shake(null, 1.40f, 2.0f, 7, V(0, 0.006f, 0), V(2, 0, 3)) },
-                Hands = new[] { Bag(0.2f, 50), H(0.28f, 0, -0.245f, -0.06f, 0.55f, 52, "Magazine"), H(0.77f, 0, -0.245f, -0.06f, 0.3f, 62, "Magazine"), H(0.96f, -0.135f, 0.14f, -0.055f, 0.8f, 0), H(1.15f, -0.135f, 0.15f, -0.055f, 0.85f, 60), H(1.32f, -0.135f, 0.14f, -0.055f, 0.8f, -50), Bag(1.52f) },
+                Hands = new[] { Bag(0.2f, 50), H(0.28f, 0, -0.245f, -0.06f, 0.55f, 52, "Magazine"), H(0.77f, 0, -0.245f, -0.06f, 0.3f, 62, "Magazine"), H(0.96f, -0.135f, 0.14f, -0.055f, 0.8f, 0).Round(-0.17f, -0.05f, -0.06f), H(1.15f, -0.135f, 0.15f, -0.055f, 0.85f, 60), H(1.32f, -0.135f, 0.14f, -0.055f, 0.8f, -50), Bag(1.52f) },
                 Cues = new[] { C(0.11f, "gun_mag_out"), C(0.74f, "gun_mag_in", 1.3f), C(0.99f, "gun_ratchet"), C(1.40f, "gun_hopper") }
             },
             // Unscrews the empty globe, lobs it away and screws on a full one. Then a rattle.
@@ -177,7 +179,7 @@ namespace FootRace
                 Tracks = new[] { Moves("Spool", Still(0.28f), K(0.40f, V(-0.07f, 0.13f, 0), V(0, 0, 30)), K(0.44f, Low, default), K(0.86f, V(-0.01f, 0.11f, 0), V(0, 0, 12)), Still(1.0f)) },
                 Gone = new[] { ("Spool", 0.40f, 0.50f) }, Drops = new[] { new Drop { Part = "Spool", When = 0.40f, Speed = V(-1.5f, 1.5f, 0.2f), Spin = V(300, 0, 900) } },
                 Toys = new[] { Spin("Wheel", 1.30f, 1.95f, V(1080, 0, 0)), Spin("Spool", 1.30f, 1.95f, V(0, 1080, 0)), Shake("Needle", 1.30f, 1.90f, 7, V(0, 0.032f, 0), default), Shake(null, 1.30f, 1.85f, 9, V(0, 0.003f, 0), V(0.8f, 0, 0.8f)) },
-                Hands = new[] { Held(0.06f), H(0.26f, -0.035f, 0.28f, 0.065f, 0.55f, -70), H(0.40f, -0.035f, 0.28f, 0.065f, 0.4f, -50, "Spool"), H(0.48f, -0.035f, 0.28f, 0.065f, 0.55f, -40, "Spool"), H(1.01f, -0.035f, 0.28f, 0.065f, 0.5f, -75, "Spool"), H(1.20f, 0.02f, 0.27f, -0.05f, 0.15f, -85), H(1.34f, 0.07f, 0.19f, -0.13f, 0.15f, -70), Held(1.64f) },
+                Hands = new[] { Held(0.06f), H(0.26f, -0.035f, 0.28f, 0.065f, 0.55f, -70).Round(-0.17f, 0.14f, 0.12f), H(0.40f, -0.035f, 0.28f, 0.065f, 0.4f, -50, "Spool"), H(0.48f, -0.035f, 0.28f, 0.065f, 0.55f, -40, "Spool"), H(1.01f, -0.035f, 0.28f, 0.065f, 0.5f, -75, "Spool"), H(1.20f, 0.02f, 0.27f, -0.05f, 0.15f, -85), H(1.34f, 0.07f, 0.19f, -0.13f, 0.15f, -70), Held(1.64f).Round(-0.17f, 0.2f, 0.02f) },
                 Cues = new[] { C(0.28f, "gun_mag_out"), C(0.40f, "smack_whoosh"), C(0.98f, "gun_mag_in", -0.5f), C(1.28f, "gun_slap"), C(1.31f, "gun_ratchet") }
             },
             // Flips the top right open, flicks out the bent strip, lays in a new one and slams it. Clack, clack, to be sure.
@@ -188,7 +190,7 @@ namespace FootRace
                 Toys = new[] { There("Slide", 0.12f, 1.24f, default, V(-64, 0, 0)), There("Slide", 1.58f, 1.72f, default, V(-10, 0, 0)), There("Slide", 1.78f, 1.92f, default, V(-10, 0, 0)) },
                 Tracks = new[] { Moves("Magazine", Still(0.40f), K(0.41f, Low, V(0, 0, 60)), K(0.82f, V(-0.03f, 0.10f, -0.02f), V(-16, 0, 10)), K(0.92f, V(0, 0.03f, 0), V(-6, 0, 0)), Still(1.02f)) },
                 Gone = new[] { ("Magazine", 0.28f, 0.46f) }, Drops = new[] { new Drop { Part = "Magazine", When = 0.28f, Speed = V(-0.4f, 1.9f, -0.2f), Spin = V(-500, 300, 100) }, new Drop { Model = "shot_staple", Size = 0.5f, When = 1.66f, At = V(0, 0.07f, 0.41f), Speed = V(-0.1f, 0.2f, 0.8f), Spin = V(600, 300, 0) }, new Drop { Model = "shot_staple", Size = 0.5f, When = 1.86f, At = V(0, 0.07f, 0.41f), Speed = V(0.1f, 0.2f, 0.8f), Spin = V(600, -300, 0) } },
-                Hands = new[] { Held(0.16f), Bag(0.36f, -30), H(0.47f, -0.025f, 0.125f, 0.05f, 0.62f, -50, "Magazine"), H(1.02f, -0.025f, 0.125f, 0.05f, 0.55f, -62, "Magazine"), H(1.10f, -0.06f, 0.22f, 0.02f, 0.1f, -75, "Slide"), H(1.24f, -0.03f, 0.215f, 0.06f, 0.05f, -88, "Slide"), H(1.32f, -0.10f, 0.20f, 0.08f, 0.2f, -60), Held(1.58f) },
+                Hands = new[] { Held(0.16f), Bag(0.36f, -30), H(0.47f, -0.025f, 0.125f, 0.05f, 0.62f, -50, "Magazine"), H(1.02f, -0.025f, 0.125f, 0.05f, 0.55f, -62, "Magazine"), H(1.10f, -0.06f, 0.22f, 0.02f, 0.1f, -75, "Slide"), H(1.24f, -0.03f, 0.215f, 0.06f, 0.05f, -88, "Slide"), H(1.32f, -0.10f, 0.20f, 0.08f, 0.2f, -60), Held(1.58f).Round(-0.16f, 0.08f, 0.12f) },
                 Cues = new[] { C(0.12f, "gun_mag_out"), C(0.28f, "gun_cases"), C(0.96f, "gun_shell"), C(1.20f, "gun_snap", -1.1f), C(1.60f, "gun_bolt"), C(1.80f, "gun_bolt") }
             },
             // Flicks the empty tape out sideways, flips a full one in the hand, knocks it home and racks the bolt.
@@ -199,7 +201,7 @@ namespace FootRace
                 Tracks = new[] { Moves("Magazine", Still(0.3f), K(0.31f, Low, V(0, 0, -30)), K(0.56f, V(-0.13f, -0.16f, 0), V(0, 0, -30)), K(0.70f, V(-0.13f, -0.04f, 0), V(200, 0, -20)), K(0.84f, V(-0.11f, -0.15f, 0), V(360, 0, -10)), K(0.97f, V(0, -0.13f, 0.01f), V(360, 0, 0)), K(1.08f, default, V(360, 0, 0))) },
                 Gone = new[] { ("Magazine", 0.24f, 0.38f) }, Drops = new[] { new Drop { Part = "Magazine", When = 0.24f, Speed = V(-1.3f, 0.5f, 0.2f), Spin = V(100, 0, 500) } },
                 Toys = new[] { There("Bolt", 1.42f, 1.66f, V(0, 0, -0.078f), default) },
-                Hands = new[] { Held(0.14f), Bag(0.32f, 40), H(0.42f, -0.01f, -0.07f, 0.135f, 0.5f, 50, "Magazine"), H(0.56f, -0.01f, -0.08f, 0.135f, 0.2f, 70, "Magazine"), H(0.70f, -0.14f, -0.24f, 0.135f, 0.12f, 85), H(0.84f, -0.01f, -0.08f, 0.135f, 0.45f, 70, "Magazine"), H(1.09f, 0, -0.085f, 0.135f, 0.2f, 85, "Magazine"), H(1.36f, 0.075f, 0.155f, -0.005f, 0.7f, -70), H(1.64f, 0.075f, 0.155f, -0.005f, 0.8f, -70, "Bolt"), H(1.72f, 0.02f, 0.22f, -0.10f, 0.35f, -60), Held(1.98f) },
+                Hands = new[] { Held(0.14f), Bag(0.32f, 40), H(0.42f, -0.01f, -0.07f, 0.178f, 0.5f, 50, "Magazine"), H(0.56f, -0.01f, -0.08f, 0.178f, 0.2f, 70, "Magazine"), H(0.70f, -0.14f, -0.24f, 0.178f, 0.12f, 85), H(0.84f, -0.01f, -0.08f, 0.178f, 0.45f, 70, "Magazine"), H(1.09f, 0, -0.085f, 0.178f, 0.2f, 85, "Magazine"), H(1.36f, 0.075f, 0.155f, -0.005f, 0.7f, -70).Round(-0.17f, 0.2f, 0.08f), H(1.64f, 0.075f, 0.155f, -0.005f, 0.8f, -70, "Bolt"), H(1.72f, 0.02f, 0.22f, -0.10f, 0.35f, -60), Held(1.98f).Round(-0.17f, 0.16f, 0.05f) },
                 Cues = new[] { C(0.20f, "gun_mag_out"), C(0.56f, "smack_whoosh"), C(1.06f, "gun_mag_in", 1.4f), C(1.42f, "gun_bolt") }
             },
             // The magazine's behind the grip: out, a new one tossed up and caught, and in. Then one, two, three along the squares.
@@ -210,7 +212,7 @@ namespace FootRace
                 Tracks = new[] { Moves("Magazine", Still(0.3f), K(0.31f, V(-0.20f, -0.36f, 0.10f), default), K(0.60f, V(-0.13f, -0.10f, 0.07f), V(0, 0, -20)), K(0.78f, V(-0.14f, 0.10f, 0.07f), V(-180, 0, -20)), K(0.96f, V(-0.12f, -0.10f, 0.06f), V(-360, 0, -12)), K(1.10f, V(0, -0.14f, 0.015f), V(-360, 0, 0)), K(1.22f, default, V(-360, 0, 0))) },
                 Gone = new[] { ("Magazine", 0.20f, 0.38f) }, Drops = new[] { new Drop { Part = "Magazine", When = 0.20f, Speed = V(-0.1f, -0.4f, 0), Spin = V(120, 0, 60) } },
                 Toys = new[] { Shake(null, 1.50f, 1.62f, 1, default, V(0, 2.5f, 0)), Shake(null, 1.64f, 1.76f, 1, default, V(0, 2.5f, 0)), Shake(null, 1.78f, 1.90f, 1, default, V(0, 2.5f, 0)) },
-                Hands = new[] { Held(0.10f), Bag(0.30f, 30), H(0.40f, -0.01f, -0.09f, -0.155f, 0.55f, 40, "Magazine"), H(0.60f, -0.01f, -0.10f, -0.155f, 0.2f, 60, "Magazine"), H(0.78f, -0.15f, -0.24f, -0.09f, 0.12f, 80), H(0.96f, -0.01f, -0.10f, -0.155f, 0.5f, 60, "Magazine"), H(1.23f, 0, -0.135f, -0.145f, 0.2f, 85, "Magazine"), H(1.46f, -0.12f, 0.13f, -0.06f, 0.2f, -10), H(1.53f, -0.07f, 0.115f, -0.08f, 0.15f, -10), H(1.60f, -0.11f, 0.13f, 0.00f, 0.2f, -10), H(1.67f, -0.07f, 0.115f, 0.02f, 0.15f, -10), H(1.74f, -0.11f, 0.13f, 0.09f, 0.2f, -10), H(1.81f, -0.07f, 0.115f, 0.12f, 0.15f, -10), Held(2.04f) },
+                Hands = new[] { Held(0.10f), Bag(0.30f, 30), H(0.40f, -0.01f, -0.09f, -0.155f, 0.55f, 40, "Magazine"), H(0.60f, -0.01f, -0.10f, -0.155f, 0.2f, 60, "Magazine"), H(0.78f, -0.15f, -0.24f, -0.09f, 0.12f, 80), H(0.96f, -0.01f, -0.10f, -0.155f, 0.5f, 60, "Magazine"), H(1.23f, 0, -0.135f, -0.145f, 0.2f, 85, "Magazine"), H(1.46f, -0.12f, 0.13f, -0.06f, 0.2f, -10).Round(-0.17f, 0, -0.1f), H(1.53f, -0.07f, 0.115f, -0.08f, 0.15f, -10), H(1.60f, -0.11f, 0.13f, 0.00f, 0.2f, -10), H(1.67f, -0.07f, 0.115f, 0.02f, 0.15f, -10), H(1.74f, -0.11f, 0.13f, 0.09f, 0.2f, -10), H(1.81f, -0.07f, 0.115f, 0.12f, 0.15f, -10), Held(2.04f) },
                 Cues = new[] { C(0.17f, "gun_mag_out"), C(0.60f, "smack_whoosh"), C(1.19f, "gun_mag_in", 1.3f), C(1.52f, "gun_bounce"), C(1.66f, "gun_bounce"), C(1.80f, "gun_bounce") }
             },
             // Unscrews the spent canister and tosses it, screws in another, and gives it a burst to make sure.
@@ -221,7 +223,7 @@ namespace FootRace
                 Toys = new[] { Spin("Magazine", 1.52f, 1.94f, V(0, 720, 0)), Shake("Slide", 2.28f, 2.68f, 5, V(0, 0, 0.055f), default), Shake(null, 2.28f, 2.68f, 5, V(0.004f, 0.010f, 0), V(1.5f, 1, 2)) },
                 Tracks = new[] { Moves("Magazine", Still(0.26f), K(0.60f, V(0, -0.02f, 0), V(0, -540, 0)), K(0.74f, V(-0.10f, -0.16f, 0), V(0, -540, 20)), K(0.80f, Low, V(0, 0, 0)), K(1.32f, V(0, -0.15f, 0), default), Still(1.47f)) },
                 Gone = new[] { ("Magazine", 0.74f, 0.88f) }, Drops = new[] { new Drop { Part = "Magazine", When = 0.74f, Speed = V(-1.9f, 0.9f, 0.3f), Spin = V(300, 0, 500) } },
-                Hands = new[] { Held(0.08f), H(0.26f, -0.01f, -0.06f, 0.125f, 0.8f, 10), H(0.40f, -0.01f, -0.06f, 0.125f, 0.8f, 70), H(0.46f, -0.02f, -0.06f, 0.125f, 0.6f, 0), H(0.62f, -0.01f, -0.06f, 0.125f, 0.8f, 60), H(0.74f, -0.01f, -0.06f, 0.125f, 0.3f, 40, "Magazine"), H(0.86f, -0.01f, -0.06f, 0.125f, 0.8f, 30, "Magazine"), H(1.48f, -0.01f, -0.06f, 0.125f, 0.8f, 40, "Magazine"), H(1.64f, -0.01f, -0.06f, 0.125f, 0.8f, -15), H(1.70f, -0.02f, -0.06f, 0.125f, 0.55f, 50), H(1.90f, -0.01f, -0.06f, 0.125f, 0.8f, -15), Held(2.16f) },
+                Hands = new[] { Held(0.08f), H(0.26f, -0.01f, -0.06f, 0.162f, 0.8f, 10), H(0.40f, -0.01f, -0.06f, 0.162f, 0.8f, 70), H(0.46f, -0.02f, -0.06f, 0.162f, 0.6f, 0), H(0.62f, -0.01f, -0.06f, 0.162f, 0.8f, 60), H(0.74f, -0.01f, -0.06f, 0.162f, 0.3f, 40, "Magazine"), H(0.86f, -0.01f, -0.06f, 0.162f, 0.8f, 30, "Magazine"), H(1.48f, -0.01f, -0.06f, 0.162f, 0.8f, 40, "Magazine"), H(1.64f, -0.01f, -0.06f, 0.162f, 0.8f, -15), H(1.70f, -0.02f, -0.06f, 0.162f, 0.55f, 50), H(1.90f, -0.01f, -0.06f, 0.162f, 0.8f, -15), Held(2.16f) },
                 Cues = new[] { C(0.26f, "gun_ratchet"), C(0.72f, "smack_whoosh"), C(1.44f, "gun_mag_in", 1.2f), C(1.54f, "gun_ratchet"), C(2.28f, "gun_pump"), C(2.46f, "gun_pump") }
             },
             // Rolled over on its back, shells thumbed in as quick as they'll go, then racked with its nose in the air.
@@ -231,8 +233,8 @@ namespace FootRace
                 Keys = new[] { K(0, V(-0.07f, 0.10f, 0.05f), V(-18, -24, -104)), K(0.30f, V(-0.07f, 0.105f, 0.06f), V(-19, -25, -108)), K(0.42f, V(-0.07f, 0.10f, 0.05f), V(-18, -24, -104)), K(0.64f, V(-0.06f, 0.05f, 0.02f), V(-26, -12, -10)), K(0.74f, V(-0.06f, 0.02f, 0.02f), V(-38, -8, 4)), K(0.90f, V(-0.06f, 0.08f, 0.04f), V(-26, -6, 2)), Still(1.27f) },
                 Tracks = new[] { Moves("Pump", Still(0.70f), K(0.80f, V(0, 0, -0.13f), default), K(0.86f, V(0, 0, -0.13f), default), Still(0.96f)) },
                 Toys = new[] { Spin("Wheel", 0.62f, 1.2f, V(720, 0, 0)) },
-                Props = new[] { new Prop { Model = "prop_shell", From = 0, To = 0.30f, At = V(-0.075f, 0.03f, 0.05f) } },
-                Hands = new[] { H(0, -0.02f, -0.24f, -0.12f, 0.6f, 20), H(0.18f, 0.075f, -0.045f, -0.04f, 0.5f, 60), H(0.30f, 0.075f, -0.03f, 0.06f, 0.4f, 65), H(0.42f, -0.02f, -0.24f, -0.12f, 0.6f, 20), Held(0.62f) },
+                Props = new[] { new Prop { Model = "prop_shell", From = 0, To = 0.30f, At = V(-0.075f, 0.03f, 0) } },
+                Hands = new[] { H(0, -0.02f, -0.26f, 0.12f, 0.6f, 20), H(0.18f, 0.075f, -0.085f, 0.16f, 0.5f, 60), H(0.30f, 0.075f, -0.055f, 0.19f, 0.4f, 65), H(0.42f, -0.02f, -0.26f, 0.12f, 0.6f, 20), Held(0.62f) },
                 Cues = new[] { C(0.28f, "gun_shell", 0.45f), C(0.70f, "gun_pump", 0.8f) }
             },
             // Breaks it open and both hulls jump out smoking. Two more in, flicked shut by the wrist, and right round on the finger.
@@ -244,18 +246,18 @@ namespace FootRace
                 Drops = new[] { new Drop { Model = "prop_shell", When = 0.27f, From = "Barrels", At = V(-0.052f, 0.128f, 0.10f), Speed = V(-0.45f, 2.0f, -0.5f), Spin = V(-800, 100, 60) }, new Drop { Model = "prop_shell_blue", When = 0.27f, From = "Barrels", At = V(0.052f, 0.128f, 0.10f), Speed = V(0.15f, 2.2f, -0.5f), Spin = V(-900, -60, 0) } },
                 Pours = new[] { new Pour { From = 0.27f, To = 0.60f, Rate = 34, Size = 0.034f, Lasts = 0.5f, Falls = -0.6f, Spread = 0.10f, At = V(0, 0.16f, 0.06f), Speed = V(0, 0.35f, -0.05f), Colour = "#d9dcea" } },
                 Props = new[] { new Prop { Model = "prop_shell", From = 0.45f, To = 1.07f, At = V(-0.022f, -0.075f, 0.055f), Turn = V(40, 0, 0) }, new Prop { Model = "prop_shell_blue", From = 0.45f, To = 1.07f, At = V(0.082f, -0.075f, 0.055f), Turn = V(40, 0, 0) } },
-                Hands = new[] { Held(0.24f), Bag(0.46f, -20), H(0.82f, -0.03f, 0.34f, -0.09f, 0.45f, -50), H(1.07f, -0.03f, 0.245f, 0.01f, 0.35f, -65), H(1.18f, -0.06f, 0.32f, -0.06f, 0.15f, -50), Bag(1.36f, -20), new Hand(1.9f, On.View, V(-0.20f, -0.50f, 0.36f), 0.45f, 40), Held(2.16f) },
-                Cues = new[] { C(0.12f, "gun_mag_out"), C(0.27f, "gun_cases"), C(1.04f, "gun_shell", -0.5f), C(1.33f, "gun_snap", 1.0f), C(1.66f, "gun_twirl") }, TwirlFrom = 1.66f, TwirlTo = 2.06f
+                Hands = new[] { Held(0.08f), Bag(0.40f, -20).Round(-0.24f, -0.04f, 0.16f), H(0.82f, -0.03f, 0.34f, -0.09f, 0.45f, -50).Round(-0.24f, 0.16f, -0.02f), H(1.07f, -0.03f, 0.245f, 0.01f, 0.35f, -65), H(1.18f, -0.06f, 0.32f, -0.06f, 0.15f, -50), Bag(1.36f, -20), new Hand(1.9f, On.View, V(-0.20f, -0.50f, 0.36f), 0.45f, 40), Held(2.16f) },
+                Cues = new[] { C(0.12f, "gun_mag_out"), C(0.27f, "gun_cases"), C(1.04f, "gun_shell", -0.5f), C(1.33f, "gun_snap", 1.0f), C(1.66f, "gun_twirl") }, TossFrom = 1.66f, TossTo = 2.06f
             },
             // No hurry. The bolt up and back, the long case out, a fresh magazine, and the bolt home.
             ["long_goodbye"] = new Reload
             {
                 Time = 2.4f, After = 0.5f,
-                Keys = new[] { Still(0), K(0.24f, V(-0.06f, 0.03f, 0.06f), V(-6, -14, 30)), K(0.56f, V(-0.06f, 0.03f, 0.04f), V(-10, -14, 34)), K(0.84f, V(-0.08f, 0.09f, 0.04f), V(-18, 2, -34)), K(1.38f, V(-0.08f, 0.09f, 0.04f), V(-18, 4, -36)), K(1.50f, V(-0.08f, 0.12f, 0.04f), V(-23, 4, -32)), K(1.78f, V(-0.06f, 0.03f, 0.06f), V(-6, -14, 30)), K(2.14f, V(-0.06f, 0.03f, 0.08f), V(-4, -12, 28)), K(2.40f, V(-0.05f, 0.05f, 0.02f), V(-16, -4, -8)), Still(2.9f) },
-                Toys = new[] { There("Bolt", 0.24f, 2.14f, default, V(0, 0, 50)), There("Bolt", 0.38f, 2.02f, V(0, 0, -0.078f), default) },
+                Keys = new[] { Still(0), K(0.24f, V(-0.06f, 0.03f, 0.06f), V(-6, 12, -26)), K(0.56f, V(-0.06f, 0.03f, 0.04f), V(-10, 12, -30)), K(0.84f, V(-0.08f, 0.09f, 0.04f), V(-18, 2, -34)), K(1.38f, V(-0.08f, 0.09f, 0.04f), V(-18, 4, -36)), K(1.50f, V(-0.08f, 0.12f, 0.04f), V(-23, 4, -32)), K(1.78f, V(-0.06f, 0.03f, 0.06f), V(-6, 12, -26)), K(2.14f, V(-0.06f, 0.03f, 0.08f), V(-4, 10, -24)), K(2.40f, V(-0.05f, 0.05f, 0.02f), V(-16, -4, -8)), Still(2.9f) },
+                Toys = new[] { There("Bolt", 0.24f, 2.14f, default, V(0, 0, -50)), There("Bolt", 0.38f, 2.02f, V(0, 0, -0.078f), default) },
                 Tracks = new[] { Moves("Magazine", Still(0.9f), K(0.92f, Low, V(0, 0, -30)), K(1.34f, V(0, -0.12f, 0.02f), V(14, 0, 0)), Still(1.48f)) },
                 Gone = new[] { ("Magazine", 0.80f, 1.0f) }, Drops = new[] { new Drop { Model = "prop_round", Size = 1.5f, When = 0.48f, At = V(0.04f, 0.15f, 0.02f), Speed = V(0.9f, 1.3f, -0.3f), Spin = V(200, 700, 100) }, new Drop { Part = "Magazine", When = 0.80f, Speed = V(-0.2f, -0.4f, 0), Spin = V(90, 0, 120) } },
-                Hands = new[] { Held(0.04f), H(0.24f, 0.09f, 0.135f, -0.03f, 0.7f, -60), H(0.56f, 0.09f, 0.135f, -0.03f, 0.8f, -60, "Bolt"), H(0.78f, -0.05f, -0.02f, 0.135f, 0.4f, 40), Bag(0.94f, 30), H(1.02f, 0, -0.02f, 0.135f, 0.62f, 50, "Magazine"), H(1.49f, 0, -0.03f, 0.135f, 0.25f, 82, "Magazine"), H(1.80f, 0.09f, 0.135f, -0.03f, 0.75f, -60, "Bolt"), H(2.14f, 0.09f, 0.135f, -0.03f, 0.75f, -60, "Bolt"), Held(2.44f) },
+                Hands = new[] { Held(0.04f), H(0.24f, -0.105f, 0.10f, -0.036f, 0.7f, -10).Round(-0.18f, 0.08f, 0.12f), H(0.56f, -0.105f, 0.10f, -0.036f, 0.8f, -10, "Bolt"), H(0.78f, -0.07f, -0.02f, 0.135f, 0.4f, 40).Round(-0.18f, 0.04f, 0.06f), Bag(0.94f, 30), H(1.02f, 0, -0.02f, 0.135f, 0.62f, 50, "Magazine"), H(1.49f, 0, -0.03f, 0.135f, 0.25f, 82, "Magazine"), H(1.80f, -0.105f, 0.10f, -0.036f, 0.75f, -10, "Bolt").Round(-0.17f, 0, 0.03f), H(2.14f, -0.105f, 0.10f, -0.036f, 0.75f, -10, "Bolt"), Held(2.44f).Round(-0.18f, 0.06f, 0.12f) },
                 Cues = new[] { C(0.26f, "gun_bolt"), C(0.48f, "gun_cases"), C(0.77f, "gun_mag_out"), C(1.45f, "gun_mag_in", 1.2f), C(1.92f, "gun_bolt"), C(2.10f, "gun_snap") }
             },
             // Knocks the old one out, in with a new one, racks it, and peck, peck.
@@ -266,7 +268,7 @@ namespace FootRace
                 Tracks = new[] { Moves("Magazine", Still(0.4f), K(0.41f, Low, default), K(0.84f, V(0, -0.14f, 0.05f), V(-30, 0, 0)), Still(1.0f)) },
                 Gone = new[] { ("Magazine", 0.27f, 0.48f) }, Drops = new[] { new Drop { Part = "Magazine", When = 0.27f, Speed = V(-0.3f, 0.2f, 0.9f), Spin = V(-500, 0, 60) } },
                 Toys = new[] { There("Bolt", 1.30f, 1.54f, V(0, 0, -0.078f), default), There(null, 1.86f, 1.98f, V(-0.01f, -0.01f, 0.05f), V(15, 0, 0)), There(null, 2.02f, 2.14f, V(-0.01f, -0.01f, 0.05f), V(15, 0, 0)) },
-                Hands = new[] { Held(0.08f), H(0.20f, -0.05f, -0.10f, 0.17f, 0.15f, 30), H(0.28f, 0.0f, -0.04f, 0.19f, 0.1f, 30), Bag(0.42f, 30), H(0.50f, 0, -0.02f, 0.115f, 0.62f, 40, "Magazine"), H(1.02f, 0, -0.05f, 0.115f, 0.25f, 80, "Magazine"), H(1.26f, 0.08f, 0.165f, -0.045f, 0.7f, -70), H(1.52f, 0.08f, 0.165f, -0.045f, 0.8f, -70, "Bolt"), H(1.60f, 0.03f, 0.22f, -0.13f, 0.35f, -60), Held(1.82f) },
+                Hands = new[] { Held(0.08f), H(0.20f, -0.05f, -0.10f, 0.20f, 0.15f, 30), H(0.28f, 0.0f, -0.04f, 0.22f, 0.1f, 30), Bag(0.42f, 30), H(0.50f, 0, -0.02f, 0.147f, 0.62f, 40, "Magazine"), H(1.02f, 0, -0.05f, 0.147f, 0.25f, 80, "Magazine"), H(1.26f, 0.08f, 0.165f, -0.045f, 0.7f, -70).Round(-0.15f, 0.22f, 0.05f), H(1.52f, 0.08f, 0.165f, -0.045f, 0.8f, -70, "Bolt"), H(1.60f, 0.03f, 0.22f, -0.13f, 0.35f, -60), Held(1.82f).Round(-0.16f, 0.16f, 0.05f) },
                 Cues = new[] { C(0.26f, "gun_slap"), C(0.97f, "gun_mag_in", 1.2f), C(1.30f, "gun_bolt"), C(1.90f, "gun_thunk"), C(2.06f, "gun_thunk") }
             },
             // Rockets posted in at the front, one after another, and the flag put up.
@@ -288,7 +290,7 @@ namespace FootRace
                 Tracks = new[] { Moves("Cylinder", Still(0.14f), K(0.28f, V(-0.19f, 0, 0), default), K(0.40f, V(-0.22f, -0.05f, 0), V(0, 0, 60)), K(0.46f, V(-0.40f, -0.45f, -0.05f), default), K(1.14f, V(-0.21f, 0.01f, 0), V(0, 0, 40)), Still(1.32f)) },
                 Gone = new[] { ("Cylinder", 0.40f, 0.58f) }, Drops = new[] { new Drop { Part = "Cylinder", When = 0.40f, Speed = V(-0.9f, 0.1f, 0), Spin = V(60, 0, 400) } },
                 Toys = new[] { Spin("Cylinder", 1.52f, 2.15f, V(0, 0, 1080)), There("Plunger", 1.98f, 2.40f, V(0, 0, -0.055f), default), Shake(null, 2.44f, 2.78f, 3, V(0.012f, 0, 0), V(0, 0, 7)) },
-                Hands = new[] { Held(0.20f), Bag(0.48f, 10), H(0.60f, -0.09f, 0.10f, 0.095f, 0.2f, 20, "Cylinder"), H(1.32f, -0.10f, 0.10f, 0.095f, 0.12f, 10, "Cylinder"), H(1.48f, -0.12f, 0.22f, 0.095f, 0.1f, -25), H(1.60f, -0.13f, 0.01f, 0.095f, 0.15f, 10), H(1.94f, -0.005f, 0.155f, -0.215f, 0.65f, -50), H(2.34f, -0.005f, 0.155f, -0.215f, 0.75f, -50, "Plunger"), H(2.40f, -0.07f, 0.18f, -0.25f, 0.2f, -40), Held(2.66f) },
+                Hands = new[] { Held(0.12f), Bag(0.48f, 10), H(0.60f, -0.09f, 0.10f, 0.095f, 0.2f, 20, "Cylinder"), H(1.32f, -0.10f, 0.10f, 0.095f, 0.12f, 10, "Cylinder"), H(1.48f, -0.12f, 0.22f, 0.095f, 0.1f, -25), H(1.60f, -0.13f, 0.01f, 0.095f, 0.15f, 10), H(1.94f, -0.005f, 0.155f, -0.215f, 0.65f, -50), H(2.34f, -0.005f, 0.155f, -0.215f, 0.75f, -50, "Plunger"), H(2.40f, -0.07f, 0.18f, -0.25f, 0.2f, -40), Held(2.66f).Round(-0.19f, 0.05f, -0.05f) },
                 Cues = new[] { C(0.14f, "gun_mag_out"), C(1.29f, "gun_snap", 0.9f), C(1.52f, "gun_ratchet"), C(2.00f, "gun_ratchet"), C(2.38f, "gun_pump", -0.7f), C(2.48f, "gun_bounce"), C(2.60f, "gun_bounce"), C(2.70f, "gun_bounce") }
             },
             // A sack of beans into the hopper, the empty sack over the shoulder, and a good grind until the barrels turn.
@@ -296,11 +298,11 @@ namespace FootRace
             {
                 Time = 3.4f, After = 0.55f,
                 Keys = new[] { Still(0), K(0.35f, V(-0.07f, -0.02f, 0.08f), V(10, -16, -4)), K(0.90f, V(-0.07f, -0.05f, 0.08f), V(13, -18, -4)), K(1.75f, V(-0.07f, -0.06f, 0.08f), V(12, -18, -2)), K(2.05f, V(-0.07f, 0.0f, 0.08f), V(6, -22, 4)), K(2.95f, V(-0.07f, 0.0f, 0.08f), V(8, -24, 6)), K(3.35f, V(-0.04f, 0.03f, 0), V(-10, -8, 0)), K(3.70f, V(-0.04f, 0.03f, -0.02f), V(-12, -6, 0)), Still(3.95f) },
-                Props = new[] { new Prop { Model = "prop_beans", From = 0.30f, To = 1.78f, At = V(0.055f, 0, 0), Keys = new[] { Still(0.55f), K(0.85f, default, V(0, 0, -118)), K(1.05f, default, V(0, 0, -128)), K(1.15f, default, V(0, 0, -112)), K(1.30f, default, V(0, 0, -138)), K(1.42f, default, V(0, 0, -116)), K(1.58f, default, V(0, 0, -142)), K(1.76f, default, V(0, 0, -60)) } } },
+                Props = new[] { new Prop { Model = "prop_beans", From = 0.30f, To = 1.78f, At = V(0.10f, 0, 0), Keys = new[] { Still(0.55f), K(0.85f, default, V(0, 0, -118)), K(1.05f, default, V(0, 0, -128)), K(1.15f, default, V(0, 0, -112)), K(1.30f, default, V(0, 0, -138)), K(1.42f, default, V(0, 0, -116)), K(1.58f, default, V(0, 0, -142)), K(1.76f, default, V(0, 0, -60)) } } },
                 Drops = new[] { new Drop { Model = "prop_beans", When = 1.78f, At = V(-0.16f, 0.44f, -0.045f), Speed = V(-1.6f, 1.5f, -0.3f), Spin = V(-200, 100, 500) } },
                 Pours = new[] { new Pour { From = 0.84f, To = 1.64f, Rate = 130, Size = 0.032f, Lasts = 0.17f, Spread = 0.20f, At = V(-0.015f, 0.415f, -0.045f), Speed = V(0.15f, -0.25f, 0), Colour = "#4a2a1b" } },
                 Toys = new[] { Spin("Crank", 2.12f, 3.08f, V(0, 1080, 0)), Spin("Barrels", 2.4f, 3.9f, V(0, 0, 1080)), Shake(null, 2.2f, 3.1f, 6, V(0, 0.005f, 0), V(1, 0, 1.5f)) },
-                Hands = new[] { Held(0.06f), Bag(0.30f), H(0.58f, -0.22f, 0.40f, -0.045f, 0.35f, 0), H(0.85f, -0.155f, 0.47f, -0.045f, 0.35f, -25), H(1.62f, -0.155f, 0.48f, -0.045f, 0.35f, -30), H(1.78f, -0.20f, 0.44f, -0.045f, 0.2f, 0), H(1.86f, -0.24f, 0.46f, -0.06f, 0.15f, -20), H(2.10f, 0.08f, 0.365f, -0.045f, 0.85f, -60, "Crank"), H(3.06f, 0.08f, 0.365f, -0.045f, 0.85f, -60, "Crank"), Held(3.34f) },
+                Hands = new[] { Held(0.06f), Bag(0.30f), H(0.58f, -0.265f, 0.40f, -0.045f, 0.35f, 0), H(0.85f, -0.20f, 0.47f, -0.045f, 0.35f, -15), H(1.62f, -0.20f, 0.48f, -0.045f, 0.35f, -20), H(1.78f, -0.245f, 0.44f, -0.045f, 0.2f, 0), H(1.86f, -0.24f, 0.46f, -0.06f, 0.15f, -20), H(2.10f, 0.08f, 0.365f, -0.045f, 0.85f, -60, "Crank"), H(3.06f, 0.08f, 0.365f, -0.045f, 0.85f, -60, "Crank"), Held(3.34f).Round(-0.18f, 0.2f, 0.08f) },
                 Cues = new[] { C(0.84f, "gun_hopper"), C(1.76f, "smack_whoosh"), C(2.14f, "gun_ratchet"), C(2.50f, "gun_ratchet"), C(2.86f, "gun_ratchet"), C(3.40f, "gun_spin_up") }
             },
             // Flips the lid up in the air, tops it up from the jug, and the lid comes down by itself. Steam.
@@ -324,7 +326,7 @@ namespace FootRace
                 Gone = new[] { ("Magazine", 0.14f, 0.36f) }, Drops = new[] { new Drop { Part = "Magazine", When = 0.14f, Speed = V(-0.3f, -0.2f, 0.1f), Spin = V(200, 0, 160) } },
                 Props = new[] { new Prop { Model = "shot_disc", Size = 0.8125f, From = 0.92f, To = 1.60f, At = V(0.085f, 0, 0), Keys = new[] { K(0.95f, default, V(0, 0, -50)), K(1.28f, default, V(0, 0, -14)), K(1.42f, default, default) } } },
                 Toys = new[] { Shake("Record", 1.64f, 2.12f, 3, default, V(0, 75, 0)), Shake(null, 1.64f, 2.12f, 3, default, V(0, 0, 2.5f)) },
-                Hands = new[] { Held(0.06f), Bag(0.26f, 40), H(0.38f, 0, -0.03f, 0.12f, 0.35f, 60, "Magazine"), H(0.76f, 0, -0.05f, 0.12f, 0.15f, 84, "Magazine"), Bag(0.94f, -40), H(1.24f, -0.10f, 0.27f, 0.155f, 0.3f, -60), H(1.42f, -0.085f, 0.166f, 0.155f, 0.25f, -70), H(1.60f, -0.085f, 0.168f, 0.155f, 0.1f, -84), H(1.70f, -0.07f, 0.195f, 0.20f, 0.1f, -86), H(1.79f, -0.08f, 0.195f, 0.10f, 0.1f, -86), H(1.88f, -0.07f, 0.195f, 0.20f, 0.1f, -86), H(1.97f, -0.08f, 0.195f, 0.10f, 0.1f, -86), Held(2.22f) },
+                Hands = new[] { Held(0.06f), Bag(0.26f, 40), H(0.38f, 0, -0.03f, 0.12f, 0.35f, 60, "Magazine"), H(0.76f, 0, -0.05f, 0.12f, 0.15f, 84, "Magazine"), Bag(0.94f, -40), H(1.24f, -0.10f, 0.27f, 0.155f, 0.3f, -60).Round(-0.3f, 0.1f, 0.155f), H(1.42f, -0.085f, 0.166f, 0.155f, 0.25f, -70), H(1.60f, -0.085f, 0.168f, 0.155f, 0.1f, -84), H(1.70f, -0.07f, 0.195f, 0.20f, 0.1f, -86), H(1.79f, -0.08f, 0.195f, 0.10f, 0.1f, -86), H(1.88f, -0.07f, 0.195f, 0.20f, 0.1f, -86), H(1.97f, -0.08f, 0.195f, 0.10f, 0.1f, -86), Held(2.22f).Round(-0.23f, 0.06f, 0.15f) },
                 Cues = new[] { C(0.12f, "gun_mag_out"), C(0.72f, "gun_mag_in", 1.2f), C(1.42f, "gun_shell"), C(1.64f, "gun_scratch"), C(1.84f, "gun_scratch") }
             },
             // Two good squirts of washing-up liquid, a shake, and the first bubbles off the wand.
@@ -332,11 +334,11 @@ namespace FootRace
             {
                 Time = 1.5f, After = 0.65f,
                 Keys = new[] { Still(0), K(0.26f, V(-0.05f, -0.07f, 0.02f), V(6, -10, -8)), K(0.56f, V(-0.05f, -0.09f, 0.02f), V(8, -10, -8)), K(0.68f, V(-0.05f, -0.07f, 0.02f), V(6, -10, -6)), K(0.80f, V(-0.05f, -0.09f, 0.02f), V(9, -10, -8)), K(0.98f, V(-0.05f, 0.0f, 0), V(-6, -6, 0)), K(1.44f, V(-0.05f, 0.0f, 0), V(-6, -6, 0)), K(1.60f, V(-0.08f, 0.05f, 0), V(-14, -24, 4)), K(1.98f, V(-0.08f, 0.05f, 0), V(-14, -28, 4)), Still(2.15f) },
-                Props = new[] { new Prop { Model = "prop_soap", From = 0.14f, To = 0.93f, At = V(0.045f, 0, 0), Keys = new[] { Still(0.20f), K(0.42f, default, V(0, 0, -165)), K(0.86f, default, V(0, 0, -170)), K(0.93f, default, V(0, 0, -100)) } } },
+                Props = new[] { new Prop { Model = "prop_soap", From = 0.14f, To = 0.93f, At = V(0.01f, 0, 0), Keys = new[] { Still(0.20f), K(0.42f, default, V(0, 0, -165)), K(0.86f, default, V(0, 0, -170)), K(0.93f, default, V(0, 0, -100)) } } },
                 Drops = new[] { new Drop { Model = "prop_soap", When = 0.93f, At = V(-0.10f, 0.50f, 0.02f), Speed = V(-1.5f, 1.2f, -0.3f), Spin = V(-200, 0, 600) } },
                 Pours = new[] { new Pour { From = 0.50f, To = 0.64f, Rate = 120, Size = 0.022f, Lasts = 0.10f, Spread = 0.06f, At = V(0, 0.385f, 0.02f), Speed = V(0, -0.5f, 0), Colour = "#ffd84a" }, new Pour { From = 0.74f, To = 0.88f, Rate = 120, Size = 0.022f, Lasts = 0.10f, Spread = 0.06f, At = V(0, 0.385f, 0.02f), Speed = V(0, -0.5f, 0), Colour = "#ffd84a" }, new Pour { From = 1.56f, To = 1.96f, Rate = 26, Size = 0.045f, Lasts = 0.7f, Falls = -0.5f, Spread = 0.30f, At = V(0, 0.15f, 0.37f), Speed = V(-0.1f, 0.25f, 0.5f), Colour = "#8fe3ff" } },
                 Toys = new[] { Shake(null, 1.0f, 1.46f, 4, V(0, 0.030f, 0), V(5, 0, 12)), Spin("Fan", 1.50f, 2.1f, V(0, 0, 1440)) },
-                Hands = new[] { Held(0.02f), Bag(0.16f), H(0.42f, -0.045f, 0.50f, 0.02f, 0.4f, -20), H(0.50f, -0.045f, 0.50f, 0.02f, 0.4f, -25), H(0.57f, -0.045f, 0.475f, 0.02f, 0.62f, -25), H(0.68f, -0.045f, 0.50f, 0.02f, 0.4f, -25), H(0.80f, -0.045f, 0.475f, 0.02f, 0.62f, -25), H(0.93f, -0.14f, 0.48f, 0.02f, 0.2f, -10), Held(1.12f) },
+                Hands = new[] { Held(0.02f), Bag(0.16f), H(0.42f, -0.01f, 0.50f, 0.02f, 0.4f, -20), H(0.50f, -0.01f, 0.50f, 0.02f, 0.4f, -25), H(0.57f, -0.01f, 0.475f, 0.02f, 0.62f, -25), H(0.68f, -0.01f, 0.50f, 0.02f, 0.4f, -25), H(0.80f, -0.01f, 0.475f, 0.02f, 0.62f, -25), H(0.93f, -0.14f, 0.48f, 0.02f, 0.2f, -10), Held(1.12f).Round(-0.22f, 0.25f, 0.1f) },
                 Cues = new[] { C(0.50f, "gun_bubble_pop"), C(0.74f, "gun_bubble_pop"), C(0.91f, "smack_whoosh"), C(1.02f, "gun_pour"), C(1.58f, "gun_bubble_pop"), C(1.76f, "gun_bubble_pop"), C(1.90f, "gun_bubble_pop") }
             },
             // A harpoon down the barrel, rammed home, and the slack wound in.
@@ -346,7 +348,7 @@ namespace FootRace
                 Keys = new[] { Still(0), K(0.20f, V(0.02f, 0.03f, -0.06f), V(-32, -50, -6)), K(0.58f, V(0.02f, 0.03f, -0.06f), V(-30, -54, -8)), K(0.84f, V(0.06f, 0.00f, -0.09f), V(-28, -50, -2)), K(1.10f, V(-0.05f, 0.05f, 0), V(-10, -16, 32)), K(1.40f, V(-0.05f, 0.05f, 0), V(-10, -18, 34)), Still(1.55f) },
                 Props = new[] { new Prop { Model = "shot_harpoon", From = 0.20f, To = 1.0f, At = V(0.01f, 0, -0.17f), Keys = new[] { K(0.20f, default, V(-70, 0, 0)), Still(0.54f) } } },
                 Toys = new[] { Spin("Wheel", 0.98f, 1.5f, V(-720, 0, 0)) },
-                Hands = new[] { Held(0.04f), Bag(0.22f, -20), H(0.54f, -0.01f, 0.165f, 0.90f, 0.7f, -10), H(0.62f, -0.01f, 0.165f, 0.88f, 0.7f, -10), H(0.84f, -0.01f, 0.165f, 0.53f, 0.6f, -10), H(1.0f, -0.01f, 0.165f, 0.53f, 0.5f, -10), Held(1.26f) },
+                Hands = new[] { Held(0.04f), Bag(0.22f, -20), H(0.54f, -0.01f, 0.165f, 0.90f, 0.7f, -10), H(0.62f, -0.01f, 0.165f, 0.88f, 0.7f, -10), H(0.84f, -0.01f, 0.165f, 0.53f, 0.6f, -10), H(1.0f, -0.01f, 0.165f, 0.53f, 0.5f, -10), Held(1.26f).Round(-0.17f, 0.05f, 0.4f) },
                 Cues = new[] { C(0.60f, "gun_rocket_in"), C(0.84f, "gun_slap", -0.8f), C(1.0f, "gun_ratchet") }
             },
         };

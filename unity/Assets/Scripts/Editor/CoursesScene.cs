@@ -291,6 +291,7 @@ namespace FootRace.Editor
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToArray();
             library.Folders = library.Models.Select(m => Path.GetFileName(Path.GetDirectoryName(AssetDatabase.GetAssetPath(m)))).ToArray();
             library.Slabs = Slabs.Make(library.Models);
+            library.Solids = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/models/guns/solids.bytes");
             library.Dog = Controller(CharacterImport.Dog, "Dog");
             library.Runner = Controller(CharacterImport.Runner, "Runner");
             library.Solid = Paint("Solid", "Universal Render Pipeline/Lit", false, false);

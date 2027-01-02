@@ -35,6 +35,9 @@ namespace FootRace
             public Material Colour;
         }
 
+        [Tooltip("For GunSolids.")]
+        public TextAsset Solids;
+
         private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
 
         // Painting and making shapes happens many times a frame, so nothing here is made twice.

@@ -137,7 +137,7 @@ namespace FootRace
             {
                 Time = 3.9f, Keys = new[] { K(0.35f, Left), K(1.65f, Left + V(-6, 8, 6)), K(2.1f, Right), K(3.0f, Right + V(6, -8, 6)) }, Free = 0.5f, Holds = 3.2f,
                 Toys = new[] { There("Magazine", 0.85f, 1.5f, V(0, -0.10f, 0), V(-8, 0, 0), "gun_reload"), There("Bolt", 2.35f, 2.75f, V(0, 0, -0.075f), default, "gun_bolt") },
-                Touches = new[] { Grab(0.65f, 1.6f, V(0, -0.04f, 0.10f), "Magazine"), Grab(2.15f, 2.7f, V(0.08f, 0.125f, -0.015f), "Bolt") }
+                Touches = new[] { Grab(0.65f, 1.6f, V(-0.02f, -0.06f, 0.178f), "Magazine"), Grab(2.15f, 2.7f, V(0.08f, 0.125f, -0.015f), "Bolt") }
             },
             // One, two, three along the squares.
             ["hopscotch"] = new Inspect
@@ -172,9 +172,9 @@ namespace FootRace
             // Slowly: the bolt up and back, and a pat on the stock.
             ["long_goodbye"] = new Inspect
             {
-                Time = 4.5f, Keys = new[] { K(0.45f, Left), K(1.5f, Left + V(-6, 8, 6)), K(2.05f, Right), K(3.5f, Right + V(6, -8, 6)) }, Free = 1.45f, Holds = 3.8f,
-                Toys = new[] { There("Bolt", 2.4f, 3.3f, default, V(0, 0, 50), "gun_bolt"), There("Bolt", 2.55f, 3.15f, V(0, 0, -0.075f), default) },
-                Touches = new[] { Grab(2.15f, 3.25f, V(0.094f, 0.096f, -0.036f), "Bolt") }
+                Time = 4.5f, Keys = new[] { K(0.45f, Right), K(1.5f, Right + V(6, -8, 6)), K(2.05f, Left), K(3.5f, Left + V(-6, 8, 6)) }, Free = 1.45f, Holds = 3.8f,
+                Toys = new[] { There("Bolt", 2.4f, 3.3f, default, V(0, 0, -50), "gun_bolt"), There("Bolt", 2.55f, 3.15f, V(0, 0, -0.075f), default) },
+                Touches = new[] { Grab(2.15f, 3.25f, V(-0.105f, 0.10f, -0.036f), "Bolt") }
             },
             // Peck, peck, peck.
             ["woodpecker"] = new Inspect

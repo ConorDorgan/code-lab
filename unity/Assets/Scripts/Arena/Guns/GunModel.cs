@@ -253,7 +253,7 @@ namespace FootRace
                 case "Bolt":
                     float bolt = Gun.ReadySound != null ? Between(_since, gap * 0.38f, gap * 0.78f, gap * 0.13f) : Jerk(quick);
                     by.z = -0.075f * bolt;
-                    turn = Quaternion.Euler(0, 0, Gun.ReadySound != null ? 50 * Between(_since, gap * 0.3f, gap * 0.86f, gap * 0.1f) : 0);
+                    turn = Quaternion.Euler(0, 0, Gun.ReadySound != null ? -50 * Between(_since, gap * 0.3f, gap * 0.86f, gap * 0.1f) : 0);
                     break;
                 case "Pump":
                     by.z = -0.13f * Between(_since, gap * 0.36f, gap * 0.72f, gap * 0.14f);
@@ -334,6 +334,9 @@ namespace FootRace
             var p = _parts.Find(x => x.Name == part);
             return (PartAt(part, Vector3.zero), _whole.localRotation * p.Moves.localRotation * Quaternion.Inverse(p.Turned) * Quaternion.Inverse(_whole.localRotation));
         }
+
+        /// <summary>The parts that move and are showing.</summary>
+        public IEnumerable<string> Showing() { foreach (var p in _parts) if (p.Moves.gameObject.activeSelf) yield return p.Name; }
 
         /// <summary>The point a part turns about when it's where it belongs, from the grip.</summary>
         public Vector3 RestOf(string name)

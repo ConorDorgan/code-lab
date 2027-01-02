@@ -289,8 +289,8 @@ namespace FootRace
             {
                 case "bow": return (new Vector3(-0.23f, -0.21f, 0.50f), new Vector3(4, 10, 38), new Vector3(-0.09f, -0.12f, 0.58f), new Vector3(0, 0, 24));
                 case "rope_spear": return (new Vector3(0.24f, -0.19f, 0.42f), new Vector3(-6, -5, 0), new Vector3(0.30f, -0.06f, 0.46f), new Vector3(2, -9, 0));
-                case "pistol": return (new Vector3(0.19f, -0.20f, 0.46f), new Vector3(-4, -5, 0), new Vector3(0.0f, -0.145f, 0.46f), Vector3.zero);
-                case "sniper": return (new Vector3(0.17f, -0.20f, 0.36f), new Vector3(-3, -5, 0), new Vector3(0.0f, -0.15f, 0.34f), Vector3.zero);
+                case "pistol": return (new Vector3(0.19f, -0.235f, 0.46f), new Vector3(-4, -5, 0), new Vector3(0.0f, -0.193f, 0.46f), Vector3.zero);
+                case "sniper": return (new Vector3(0.17f, -0.23f, 0.36f), new Vector3(-3, -5, 0), new Vector3(0.0f, -0.186f, 0.34f), Vector3.zero);
                 default: return (new Vector3(0.22f, -0.165f, 0.47f), new Vector3(-8, -14, 0), new Vector3(0.22f, -0.165f, 0.47f), new Vector3(-8, -14, 0));
             }
         }

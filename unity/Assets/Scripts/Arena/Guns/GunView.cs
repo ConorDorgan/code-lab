@@ -117,6 +117,8 @@ namespace FootRace
             _rig.SetParent(_lens, false);
             _swinger = Arm("arm_loose", false);
             _loose = new LooseHand(_swinger, 2.3f);
+            _fit = new HandFit(_swinger, _lens, _loose);
+            _solids ??= new GunSolids(Library.Solids.bytes);
             _holdLeft = Arm("arm_open", false);
             _holdRight = Arm("arm_open", true);
             _clubArm = Arm("arm_bare", true);

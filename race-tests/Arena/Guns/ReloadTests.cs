@@ -38,7 +38,7 @@ public class ReloadTests
         Assert.Equal(default, s.Keys[^1].Turn);
         Assert.All(s.Cues, c => Assert.InRange(c.When, 0, s.End));
         Assert.All(s.Toys, t => Assert.True(t.From < t.To && t.To <= s.End, $"{g.Id} {t.Part}"));
-        if (s.TwirlFrom < 99) Assert.True(s.TwirlFrom >= s.Time - 0.05f && s.TwirlTo < s.End, g.Id); // it's all shown off after the work is done
+        if (s.TossFrom < 99) Assert.True(s.TossFrom >= s.Time - 0.05f && s.TossTo < s.End, g.Id); // it's all shown off after the work is done
     });
 
     [Fact]

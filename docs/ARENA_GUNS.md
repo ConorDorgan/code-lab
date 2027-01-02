@@ -89,6 +89,13 @@ ends within about 0.1 s of firing, aiming, smacking, swapping or climbing. Guns 
 `ReloadPlay.cs` keeps the time, `GunView.Reload.cs` draws it in first person, and `GunInHand.cs` shows others the moving parts and a smaller version of the rest. `ReloadTests` checks
 that the times match and that parts end up where they belong.
 
+### Hands stay out of things
+
+Closed hands (`mitten_`, `hand_`) are posed round each gun in `guns.py`; `FRONTS` has where the left one goes under fronts that are too wide to reach round. The free left hand is fitted while
+the game runs: `HandFit` moves the palm and elbow out of whatever's in the way and closes each finger until it touches. It knows the shapes from `solids.bytes` (`GunSolids`), so **run
+`guns.py solids` after changing any gun** or anything the hand brings. Keys in `Reload.cs` can still ask for somewhere inside a gun, and then the hand is pushed a long way: use
+`.Round(x, y, z)` to send it round the outside. `LooseHand.Flesh` is the shape of the palm, and has to be measured again if `arm_loose` changes.
+
 ## Having a look at one
 
 `X` (up on a gamepad's d-pad) in first person turns the gun over and plays with it: `Inspect.cs` has one for each gun, as times, ways to hold it, parts that move and places the

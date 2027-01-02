@@ -9,7 +9,7 @@ namespace FootRace
     /// </summary>
     public sealed partial class GunView
     {
-        private static readonly Vector3 Guard = new Vector3(0, 0.045f, 0.076f);            // what a gun twirls round
+        private static readonly Vector3 Guard = new Vector3(0, 0.045f, 0.076f);            // what a gun turns over round
         private static readonly Vector3 ElbowLeft = new Vector3(-0.40f, -0.62f, 0.08f);    // about where that elbow is, in view
         private const float BitGravity = 7, MostBits = 90;
 
@@ -27,6 +27,9 @@ namespace FootRace
         private readonly List<Bit> _bits = new List<Bit>();
         private readonly Dictionary<string, Stack<Transform>> _spares = new Dictionary<string, Stack<Transform>>();
         private readonly Dictionary<string, Transform> _brought = new Dictionary<string, Transform>();
+        private static GunSolids _solids;
+        private HandFit _fit;
+        private float _tossed; // how far out of the gun's way the right hand is while it turns over in the air
         private float _poured;
         private bool _handsOut;
 
@@ -54,7 +57,7 @@ namespace FootRace
                 }
         }
 
-        /// <summary>Takes the gun from where it's carried to where the reload has it. What comes back is where the hand is, which is the same unless the gun is being twirled.</summary>
+        /// <summary>Takes the gun from where it's carried to where the reload has it. What comes back is where the hand is, which is the same unless the gun is in the air.</summary>
         private (Vector3 At, Quaternion Turn) Reloads(GunDef gun, float aim, ref Vector3 at, ref Quaternion turn, float dt)
         {
             float share = Mathf.SmoothStep(0, 1, _play.Share);
@@ -73,17 +76,19 @@ namespace FootRace
             at += _reloadAt + Vector3.up * _slap.At;
             turn *= Quaternion.Euler(_reloadTurn) * Quaternion.Euler(-200 * _slap.At, 0, 0);
             var held = (at, turn);
-            if (_play.Shows && _play.Time > _play.Script.TwirlFrom && _play.Time < _play.Script.TwirlTo)
+            _tossed = 0;
+            if (_play.Shows && _play.Time > _play.Script.TossFrom && _play.Time < _play.Script.TossTo)
             {
-                float k = Mathf.InverseLerp(_play.Script.TwirlFrom, _play.Script.TwirlTo, _play.Time);
+                float k = Mathf.InverseLerp(_play.Script.TossFrom, _play.Script.TossTo, _play.Time);
                 var round = at + turn * Guard;
-                turn *= Quaternion.AngleAxis(-360 * _play.Script.Twirls * Mathf.SmoothStep(0, 1, k) * share, Vector3.right);
-                at = round - turn * Guard;
+                turn *= Quaternion.AngleAxis(-360 * _play.Script.Flips * Mathf.SmoothStep(0, 1, (k - 0.14f) / 0.72f) * share, Vector3.right);
+                at = round - turn * Guard + Vector3.up * (0.62f * k * (1 - k) * share);
+                _tossed = Mathf.Sin(k * Mathf.PI) * share;
             }
             return held;
         }
 
-        /// <summary>Both hands while it goes on, what the left one has brought, and what falls. held is where the gun would be if it weren't being twirled.</summary>
+        /// <summary>Both hands while it goes on, what the left one has brought, and what falls. held is where the gun would be if it weren't in the air.</summary>
         private void PlaceReload(GunDef gun, (Vector3 At, Quaternion Turn) held, float dt)
         {
             if (!_play.Shows)
@@ -91,11 +96,12 @@ namespace FootRace
                 if (_handsOut) PutHandsAway();
                 return;
             }
+            if (!_handsOut) _fit.Forget();
             _handsOut = true;
             Show(_right, false);
             Show(_left, false);
             var carry = CourseView.ToUnity(gun.Carry) + Aside;
-            PlaceLookHand(LookWith("hand_grip", true), held.At, held.Turn, carry);
+            PlaceLookHand(LookWith("hand_grip", true), held.At + Dropped * _tossed, held.Turn * Quaternion.Euler(-14 * _tossed, 0, 0), carry);
 
             // The one that's made closed round this gun until it lets go, and then the one with fingers that move.
             bool holds = gun.TwoHanded && _play.OnHold;
@@ -104,16 +110,15 @@ namespace FootRace
             var (hand, close, roll) = _play.Hand(_model, held.At, held.Turn);
             float away = 1 - Mathf.SmoothStep(0, 1, _play.Share);
             if (holds) PlaceLookHand(closed, held.At + held.Turn * (_model.Hold + _model.PartAt("Pump", Vector3.zero) - PumpRest()), held.Turn, carry + _model.Hold);
-            else
+            float time = _play.Time;
+            _fit.Clear();
+            if (!holds)
             {
                 // Left off half way, it goes back to the gun, or down out of view if that only takes one.
                 hand = Vector3.Lerp(hand, gun.TwoHanded ? held.At + held.Turn * _model.Hold : new Vector3(-0.24f, -0.55f, 0.34f), away);
-                _loose.Step(close, 4, 0, 0.25f, _breath, dt);
-                Reach(_swinger, hand, ElbowLeft, Quaternion.Euler(0, 0, roll));
             }
             Show(_swinger, !holds);
 
-            float time = _play.Time;
             foreach (var prop in _play.Script.Props)
             {
                 var body = Brought(prop.Model);
@@ -125,14 +130,34 @@ namespace FootRace
                 body.localPosition = hand + turn * CourseView.ToUnity(prop.At + by);
                 body.localRotation = turn * Quaternion.Euler(CourseView.ToUnity(prop.Turn));
                 body.localScale = Vector3.one * prop.Size;
+                _fit.Add(_solids.Of(prop.Model), body.localPosition, body.localRotation, prop.Size);
+            }
+            if (!holds)
+            {
+                _loose.Step(close, 4, 0, 0.25f, _breath, dt);
+                KeepOut(gun);
+                _fit.Add(_solids.Of("hand_grip"), held.At, held.Turn);
+                _fit.Place(hand, ElbowLeft, Quaternion.Euler(0, 0, roll), close, dt);
             }
             foreach (var drop in _play.Script.Drops) if (_play.Is(drop)) LetGo(drop);
             _play.Seen();
             foreach (var pour in _play.Script.Pours) if (time >= pour.From && time < pour.To && away <= 0) Pours(pour, dt);
         }
 
+        /// <summary>The left hand can't go into any of this gun.</summary>
+        private void KeepOut(GunDef gun)
+        {
+            _fit.Add(_solids.Of(gun.Id + "/Body"), _rig.localPosition, _rig.localRotation);
+            foreach (string part in _model.Showing())
+            {
+                var (at, turn) = _model.Where(part);
+                _fit.Add(_solids.Of(gun.Id + "/" + part), _rig.localPosition + _rig.localRotation * at, _rig.localRotation * turn);
+            }
+        }
+
         private void PutHandsAway()
         {
+            _loose.Free();
             _handsOut = false;
             _poured = 0;
             foreach (var body in _brought.Values) Show(body, false);

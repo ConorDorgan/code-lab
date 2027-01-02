@@ -9,12 +9,15 @@ their origin where they turn, and three empties: Muzzle (the end of the barrel),
 import math
 import os
 import re
+import struct
+import subprocess
 import sys
 
 import bpy  # noqa: F401  (must come before mathutils)
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 
 import hands
 import runner
@@ -69,10 +72,11 @@ def grip(mat, butt=None, tall=.19, lean=12, wide=.060, deep=.078):
     return parts
 
 
-def trigger(mat="Gold", guard=None, y=-.06):
-    parts = [tube("Trigger", [((0, y, .052), .011, .013), ((0, y - .016, .028), .011, .013), ((0, y - .012, .004), .008, .009)], mat, 8)]
+def trigger(mat="Gold", guard=None, y=-.046):
+    """Where on_grip has its forefinger, so this has to stay there as well."""
+    parts = [tube("Trigger", [((0, y, .052), .011, .013), ((0, y - .012, .018), .011, .013), ((0, y - .006, -.014), .008, .009)], mat, 8)]
     if guard:
-        parts.append(tube("Guard", [((0, y - .012 - math.cos(a) * .066, .045 - math.sin(a) * .074), .010, .012) for a in (math.radians(i * 180 / 8) for i in range(9))], guard, 8))
+        parts.append(tube("Guard", [((0, y - .026 - math.cos(a) * .066, .045 - math.sin(a) * .098), .010, .012) for a in (math.radians(i * 180 / 8) for i in range(9))], guard, 8))
     return parts
 
 
@@ -136,11 +140,11 @@ def peashooter():
 
 def grandad():
     """An enormous revolver with a moustache."""
-    body = [tube("Grip", [((0, y, z), a, b) for y, z, a, b in ((-.005, .085, .034, .046), (.022, .03, .036, .046), (.045, -.03, .037, .047), (.060, -.085, .042, .054), (.066, -.115, .044, .058), (.067, -.128, .034, .046))], "Walnut", 18, power=2.6),
+    body = [tube("Grip", [((0, y, z), a, b) for y, z, a, b in ((-.004, .085, .030, .040), (.006, .03, .030, .039), (.019, -.03, .030, .039), (.030, -.085, .032, .042), (.040, -.118, .040, .054), (.044, -.134, .032, .044))], "Walnut", 18, power=2.6),
             block(-.075, .182, .24, .030, .058, "Steel", bevel=.012), block(-.075, .062, .24, .026, .058, "Steel", bevel=.012), block(.045, .125, .060, .145, .066, "Steel", bevel=.022),
             pipe(.150, "Steel", (-.17, .040), (-.46, .036), (-.465, .046), (-.50, .046), (-.505, .038)), bore(-.505, .150, .026),
             block(-.31, .108, .28, .046, .040, "Plate", bevel=.016), block(-.32, .196, .30, .018, .020, "Gold", bevel=.006),
-            block(-.475, .212, .028, .042, .014, "Post", bevel=.005)] + trigger("Gold", "Steel", -.055)
+            block(-.475, .212, .028, .042, .014, "Post", bevel=.005)] + trigger("Gold", "Steel")
     for s in (1, -1):   # the moustache
         body.append(tube("Tash", [((s * x, -.480, z), r, r * .8) for x, z, r in ((.004, .100, .016), (.045, .092, .026), (.090, .096, .022), (.122, .120, .012), (.128, .142, .004))], "Cream", 10))
     drum = [cylinder("Drum", (0, -.075, .122), .074, .074, .135, "Plate", 24, .012, (90, 0, 0)), cylinder("Star", (0, -.004, .122), .030, .030, .02, "Gold", 12, .005, (90, 0, 0))]
@@ -248,10 +252,10 @@ def foreman():
     body += both(lambda s: block(.005, .238, .016, .028, .010, "Post", bevel=.003, x=s * .015))
     for y in (-.215, -.275, -.335, -.395):   # rivets
         body += both(lambda s, y=y: wheel(y, .106, .011, .010, "HiVis", x=s * .014, bevel=.003, sides=10))
-    tape = [box("Tape", (0, -.135, -.020), (.070, .125, .130), "Yellow", .034, 4), wheel(-.135, -.020, .038, .078, "Ink"), wheel(-.135, -.020, .022, .084, "Steel"),
-            block(-.205, -.072, .030, .010, .040, "Cream", bevel=.003), block(-.217, -.082, .008, .026, .040, "Steel", bevel=.002)]
+    tape = [box("Tape", (0, -.178, -.020), (.070, .125, .130), "Yellow", .034, 4), wheel(-.178, -.020, .038, .078, "Ink"), wheel(-.178, -.020, .022, .084, "Steel"),
+            block(-.248, -.072, .030, .010, .040, "Cream", bevel=.003), block(-.260, -.082, .008, .026, .040, "Steel", bevel=.002)]
     bolt = [rod((-.03, .015, .125), (-.075, .015, .125), .011, "Steel"), ball("Knob", (-.080, .015, .125), (.017, .017, .017), "Ink", 10, 7)]
-    return gun("foreman", body, (0, -.635, .106), (0, .005, .246), (0, -.31, .045), Magazine=(tape, (0, -.10, .05)), Bolt=(bolt, (0, .015, .125)))
+    return gun("foreman", body, (0, -.635, .106), (0, .005, .246), (0, -.31, .045), Magazine=(tape, (0, -.13, .05)), Bolt=(bolt, (0, .015, .125)))
 
 
 def hopscotch():
@@ -281,8 +285,8 @@ def jackhammer():
     body += [ring("Fin", (0, y, .115), .062, .012, "Ink", (90, 0, 0), 22, 8) for y in (-.205, -.235, -.265)] + [ring("Stripe", (0, y, .115), .078, .011, "Ink", (90, 0, 0), 24, 8) for y in (.08, .02, -.04, -.10)]
     body.append(tube("Hose", [((.05, .10, .06), .017, .017), ((.115, .07, .0), .017, .017), ((.125, -.03, -.035), .017, .017), ((.10, -.12, -.005), .017, .017), ((.05, -.15, .06), .017, .017)], "Post", 10))
     chisel = [pipe(.115, "Steel", (-.33, .027), (-.44, .027), (-.445, .036), (-.465, .036), (-.47, .026), (-.53, .024)), side([(-.52, .137), (-.52, .093), (-.60, .108), (-.615, .115), (-.60, .122)], .064, "Steel", bevel=.006)]
-    mag = [cylinder("Canister", (0, -.125, -.040), .046, .046, .15, "Post", 20, .016), cylinder("Cap", (0, -.125, -.118), .034, .034, .02, "Ink", 16, .006)]
-    return gun("jackhammer", body, (0, -.62, .115), (0, .02, .246), (0, -.25, .045), Slide=(chisel, (0, -.40, .115)), Magazine=(mag, (0, -.125, .03)))
+    mag = [cylinder("Canister", (0, -.162, -.040), .046, .046, .15, "Post", 20, .016), cylinder("Cap", (0, -.162, -.118), .034, .034, .02, "Ink", 16, .006)]
+    return gun("jackhammer", body, (0, -.62, .115), (0, .02, .246), (0, -.25, .045), Slide=(chisel, (0, -.40, .115)), Magazine=(mag, (0, -.162, .03)))
 
 
 # ---------- Shotguns ----------
@@ -337,7 +341,7 @@ def long_goodbye():
         box("Stamp", (.052, -.217, -.030), (.006, .036, .010), "Post", .002, 1, rot=(8, 0, 0)), box("Stamp", (.052, -.214, -.050), (.006, .036, .010), "Post", .002, 1, rot=(8, 0, 0))]
     body += [block(y, .172, .030, .064, .032, "Gold", bevel=.009) for y in (-.02, -.14)]
     body += both(lambda s: rod((s * .015, -.44, .075), (s * .060, -.64, .045), .011, "Steel", sides=8)) + both(lambda s: ball("Foot", (s * .062, -.65, .044), (.016, .022, .016), "Ink", 10, 7))
-    bolt = [rod((-.02, .03, .118), (-.085, .035, .100), .012, "Steel", sides=10), ball("Knob", (-.094, .036, .096), (.023, .023, .023), "Post", 12, 8)]
+    bolt = [rod((.02, .03, .118), (.085, .035, .100), .012, "Steel", sides=10), ball("Knob", (.094, .036, .096), (.023, .023, .023), "Post", 12, 8)]
     mag = [block(-.135, .040, .085, .085, .044, "Ink", bevel=.012)]
     return gun("long_goodbye", body, (0, -1.065, .112), (0, .11, .232), (0, -.34, .055), Bolt=(bolt, (0, .03, .115)), Magazine=(mag, (0, -.135, .06)))
 
@@ -357,9 +361,9 @@ def woodpecker():
     for s in (1, -1):
         body += [ball("Cheek", (s * .046, -.275, .118), (.022, .050, .030), "Cream", 14, 9), ball("White", (s * .056, -.285, .158), (.014, .023, .023), "Tooth", 14, 9), ball("Eye", (s * .067, -.290, .160), (.007, .012, .012), "Ink", 10, 7),
                  side([(.06, .125), (.0, .150), (-.13, .140), (-.05, .090), (.05, .090)], .012, "Cream", x=s * .052, bevel=.004)]
-    mag = [block(-.12, .030, .070, .115, .040, "Post", -8, .013)]
+    mag = [block(-.152, .030, .070, .115, .040, "Post", -8, .013)]
     bolt = [rod((-.04, .05, .135), (-.080, .05, .135), .010, "Steel", sides=8), ball("Knob", (-.084, .05, .135), (.015, .015, .015), "Post", 10, 7)]
-    return gun("woodpecker", body, (0, -.71, .130), (0, .06, .232), (0, -.228, .075), Magazine=(mag, (0, -.12, .07)), Bolt=(bolt, (0, .05, .135)))
+    return gun("woodpecker", body, (0, -.71, .130), (0, .06, .232), (0, -.228, .075), Magazine=(mag, (0, -.152, .07)), Bolt=(bolt, (0, .05, .135)))
 
 
 # ---------- Things that go off ----------
@@ -479,7 +483,7 @@ def disc_jockey():
         side([(.06, .115), (.06, .070), (.20, .035), (.235, .035), (.235, .130), (.20, .130)], .046, "Violet", bevel=.014), block(.242, .083, .024, .115, .060, "Ink", bevel=.010)]
     body += [cylinder("Dial", (x, .038, .148), .015, .013, .022, mat, 12, .004) for x, mat in ((.105, "Gum"), (.062, "Yellow"), (.02, "Cyan"))] + rear_sight(.055, .136, .214, "Yellow") + front_sight(-.330, .150, .214, "Yellow")
     body += both(lambda s: wheel(-.12, .098, .022, .010, "Cyan", x=s * .147, bevel=.004)) + both(lambda s: wheel(-.20, .098, .022, .010, "Gum", x=s * .147, bevel=.004)) + both(lambda s: wheel(-.04, .098, .022, .010, "Yellow", x=s * .147, bevel=.004))
-    crate = [block(-.12, .020, .13, .050, .11, "Gum", bevel=.012)] + [block(-.165 + i * .022, -.008, .012, .040, .10, ("Vinyl", "Cyan", "Yellow")[i % 3], bevel=.003) for i in range(5)]
+    crate = [block(-.135, .020, .12, .050, .11, "Gum", bevel=.012)] + [block(-.178 + i * .022, -.008, .012, .040, .10, ("Vinyl", "Cyan", "Yellow")[i % 3], bevel=.003) for i in range(5)]
     return gun("disc_jockey", body, (0, -.36, .130), (0, .055, .214), (0, -.252, .069), Record=(record((0, -.155, .164)), (0, -.155, .164)), Magazine=(crate, (0, -.12, .04)))
 
 
@@ -534,9 +538,9 @@ def captains_hook():
 def wet_kipper():
     """Held by the tail. It leans back over the shoulder a little less than a cricket bat."""
     way = Matrix.Rotation(math.radians(-42), 4, "X")   # nose up
-    fish = [tube("Fish", [((0, y, z), a, b) for y, a, b, z in ((.02, .017, .028, 0), (-.06, .020, .032, 0), (-.13, .034, .056, .002), (-.24, .050, .092, .004), (-.36, .055, .102, .002), (-.46, .050, .088, 0), (-.54, .038, .060, -.004), (-.585, .020, .030, -.008), (-.595, .010, .016, -.010))], "Scale", 22),
+    fish = [tube("Fish", [((0, y, z), a, b) for y, a, b, z in ((.06, .017, .026, 0), (-.06, .020, .030, 0), (-.13, .034, .056, .002), (-.24, .050, .092, .004), (-.36, .055, .102, .002), (-.46, .050, .088, 0), (-.54, .038, .060, -.004), (-.585, .020, .030, -.008), (-.595, .010, .016, -.010))], "Scale", 22),
             tube("Belly", [((0, y, z), a, b) for y, a, b, z in ((-.12, .012, .012, -.038), (-.18, .034, .036, -.044), (-.30, .046, .050, -.058), (-.42, .044, .046, -.052), (-.52, .030, .030, -.036), (-.56, .012, .012, -.026))], "Belly", 16),
-            extrude("Tail", [(.0, .018), (.075, .100), (.120, .105), (.085, .0), (.120, -.105), (.075, -.100), (.0, -.018)], .020, "Fin", rot=(0, 0, 90), bevel=.007),
+            extrude("Tail", [(.045, .018), (.120, .100), (.165, .105), (.130, .0), (.165, -.105), (.120, -.100), (.045, -.018)], .020, "Fin", rot=(0, 0, 90), bevel=.007),
             extrude("Back", [(-.20, .080), (-.24, .150), (-.285, .125), (-.32, .165), (-.36, .130), (-.40, .150), (-.43, .085)], .018, "Fin", rot=(0, 0, 90), bevel=.006),
             extrude("Under", [(-.22, -.080), (-.20, -.130), (-.28, -.095)], .016, "Fin", rot=(0, 0, 90), bevel=.005),
             tube("Lip", [((math.sin(a) * .024, -.585 - math.cos(a) * .012, -.016), .010, .009) for a in (math.radians(d) for d in range(-90, 91, 30))], "Gum", 8)]
@@ -558,7 +562,7 @@ def rubber_chicken():
     way = Matrix.Rotation(math.radians(-90), 4, "X")   # straight up out of the hand, like a bat
     legs = []
     for s in (1, -1):
-        legs.append(rod((s * .012, .085, 0), (s * .028, -.115, .004), .019, "Gold", .017))   # close together, to fill the hand
+        legs.append(rod((s * .012, .085, 0), (s * .020, -.150, .004), .017, "Gold", .015))   # close together, to fill the hand
         for turn in (-34, 0, 34):   # its toes stick out behind the hand
             a = math.radians(turn)
             legs.append(rod((s * .016, .088, 0), (s * .022 + math.sin(a) * .060, .10 + math.cos(a) * .058, -.012), .012, "Gold", .007, 8))
@@ -578,10 +582,12 @@ def rubber_chicken():
     head += [ball("Comb", (0, y, z), (.013, .020, h), "Post", 12, 8) for y, z, h in ((-.475, .096, .026), (-.505, .106, .034), (-.535, .092, .024))]
     for s in (1, -1):
         head += [ball("White", (s * .044, -.525, .056), (.017, .022, .024), "Tooth", 14, 10), ball("Pupil", (s * .056, -.536, .056), (.008, .010, .011), "Vinyl", 10, 8)]
-    for o in legs + body + neck + head:
+    for o in body + neck + head:
+        o.data.transform(way @ Matrix.Translation((0, -.036, 0)))   # clear of the hand
+    for o in legs:
         o.data.transform(way)
     at = lambda y, z: tuple(way @ Vector((0, y, z)))
-    return gun("rubber_chicken", legs, at(-.50, .03), (0, 0, .45), Flop1=(body, at(-.095, 0)), Flop2=(neck, at(-.345, .012)), Flop3=(head, at(-.470, .030)))
+    return gun("rubber_chicken", legs, at(-.536, .03), (0, 0, .45), Flop1=(body, at(-.131, 0)), Flop2=(neck, at(-.381, .012)), Flop3=(head, at(-.506, .030)))
 
 
 # ---------- What the chicken can be swapped for. Held like it: the handle is at the origin, as thick as hand_club closes, and up is away from the hand. ----------
@@ -640,14 +646,14 @@ def club(name, parts, top=.60):
 
 
 def club_sword():
-    blade = [(-.046, .105), (.046, .105), (.049, .30), (.047, .54), (0, .655), (-.047, .54), (-.049, .30)]
-    parts = [side(blade, .026, "Steel", bevel=.0115), side([(-.013, .11), (.013, .11), (.012, .50), (0, .55), (-.012, .50)], .032, "Scale", bevel=.003)]
-    parts += [stick("Post", (-.072, .024), (-.060, .027), (.060, .027), (.075, .024))]
-    parts += [ring("Wrap", (0, 0, z), .0265, .0042, "Gold", (14, 0, 0), 24, 8) for z in (-.050, -.025, 0, .025, .050)]
-    parts += [lathe("Guard", [(0, -.125), (.021, -.124), (.026, -.110), (.021, -.085), (.019, 0), (.021, .085), (.026, .110), (.021, .124), (0, .125)], "Gold", (0, 0, .090), (90, 0, 0), 20),
-              ball("End", (0, -.128, .094), (.027, .027, .027), "Gold", 18, 12), ball("End", (0, .128, .094), (.027, .027, .027), "Gold", 18, 12),
-              ball("Middle", (0, 0, .094), (.034, .040, .030), "Gold", 20, 12), ball("Pommel", (0, 0, -.092), (.036, .036, .032), "Gold", 20, 14)]
-    parts += [ball("Gem", (s * .030, 0, .096), (.012, .019, .017), "Cyan", 16, 10) for s in (1, -1)]
+    blade = [(-.046, .140), (.046, .140), (.049, .30), (.047, .54), (0, .655), (-.047, .54), (-.049, .30)]
+    parts = [side(blade, .026, "Steel", bevel=.0115), side([(-.013, .145), (.013, .145), (.012, .50), (0, .55), (-.012, .50)], .032, "Scale", bevel=.003)]
+    parts += [stick("Post", (-.072, .024), (-.060, .027), (.095, .027), (.110, .024))]
+    parts += [ring("Wrap", (0, 0, z), .0265, .0042, "Gold", (14, 0, 0), 24, 8) for z in (-.050, -.025, 0, .025, .050, .075)]
+    parts += [lathe("Guard", [(0, -.125), (.021, -.124), (.026, -.110), (.021, -.085), (.019, 0), (.021, .085), (.026, .110), (.021, .124), (0, .125)], "Gold", (0, 0, .127), (90, 0, 0), 20),
+              ball("End", (0, -.128, .131), (.027, .027, .027), "Gold", 18, 12), ball("End", (0, .128, .131), (.027, .027, .027), "Gold", 18, 12),
+              ball("Middle", (0, 0, .131), (.034, .040, .030), "Gold", 20, 12), ball("Pommel", (0, 0, -.092), (.036, .036, .032), "Gold", 20, 14)]
+    parts += [ball("Gem", (s * .030, 0, .133), (.012, .019, .017), "Cyan", 16, 10) for s in (1, -1)]
     return club("club_sword", parts, .65)
 
 
@@ -698,15 +704,15 @@ def club_plunger():
 def club_baguette():
     def bend(z):
         return .030 * ((z - .10) / .5) ** 2 if z > .10 else 0
-    rings = ((-.100, .008), (-.094, .020), (-.070, .028), (0, .0295), (.08, .036), (.16, .049), (.26, .058), (.38, .061), (.50, .056), (.58, .043), (.625, .027), (.645, .010))
+    rings = ((-.100, .008), (-.094, .020), (-.070, .028), (0, .0290), (.08, .0295), (.13, .036), (.19, .049), (.27, .058), (.38, .061), (.50, .056), (.58, .043), (.625, .027), (.645, .010))
     parts = [tube("Bread", [((0, bend(z), z), r, r * .92) for z, r in rings], "Crust", 28)]
     for i, z in enumerate((.185, .275, .365, .455, .540)):   # cut across on a slant, and they opened in the oven
         r = .050 if z < .2 or z > .5 else .058
         for front in (1, -1):
             parts.append(ball("Cut", (0, bend(z) + front * r * .72, z), (.040 * r / .058, .020, .017), "Crumb", 18, 10, rot=(0, front * 32, 0)))
-    wrap = ((-.056, .0300), (0, .0318), (.075, .0385), (.120, .0455), (.150, .0520))
-    parts += [lathe("Paper", [(r - .004, z) for z, r in wrap[:1]] + [(r, z) for z, r in wrap] + [(wrap[-1][1] - .005, .149)], "Cream", sides=28)]
-    parts += [lathe("Stripe", [(a, z), (a + .0022, z + .002), (b + .0022, z + .012), (b, z + .014)], "Post", sides=28) for a, b, z in ((.0365, .0384, .060), (.0398, .0421, .088))]
+    wrap = ((-.056, .0300), (0, .0310), (.080, .0318), (.130, .0385), (.168, .0480))
+    parts += [lathe("Paper", [(r - .004, z) for z, r in wrap[:1]] + [(r, z) for z, r in wrap] + [(wrap[-1][1] - .005, .167)], "Cream", sides=28)]
+    parts += [lathe("Stripe", [(a, z), (a + .0022, z + .002), (b + .0022, z + .012), (b, z + .014)], "Post", sides=28) for a, b, z in ((.0358, .0382, .112), (.0410, .0445, .140))]
     return club("club_baguette", parts, .62)
 
 
@@ -904,10 +910,9 @@ def on_grip():
     """The right hand closed round a gun's grip with a finger on the trigger, and the way its arm runs: back and down."""
     lean = math.radians(12)
     handle, pulled, turn = around(grip("Ink")), around(grip("Ink") + trigger("Ink")), math.radians(50)
-    round_ = hands.slab((.030 / BIG, .039 / BIG, .095 / BIG), (0, .020 / BIG, -.035 / BIG), .026 / BIG, 12)
-    hand = hands.Hand((math.sin(turn), -math.cos(turn), 0), (0, -math.sin(lean), math.cos(lean)), (0, .004, -.026), (0, .068, -.0165)).seat(handle)
+    hand = hands.Hand((math.sin(turn), -math.cos(turn), 0), (0, -math.sin(lean), math.cos(lean)), (0, .004, -.035), (0, .068, -.0165)).seat(handle)
     hand.close(handle).close(pulled, only=(0,), most=(60, 70, 50))
-    hand.thumb((-.004, .054, .024), (.034, .034, .028), (.042, -.010, .028), on=round_, world=True)
+    hand.thumb((-.0331, .0444, -.0088), (-.0022, .0587, -.0087), (.0235, .0547, -.0085), world=True)   # low enough to be clear of the back of every gun
     return hand, (-.10, .80, -.46)
 
 
@@ -965,19 +970,24 @@ def arm_bare():
     return alone("arm_bare", grown([skin] + sleeve(hand, (0, 1, 0))))
 
 
-def under(solid):
-    """Palm up under the front of a gun, the fingers up its far side and the thumb up this one."""
-    hand = hands.Hand((-.90, -.42, 0), (.42, -.90, 0), middle=(0, .066, -.0165), left=True).seat(solid).close(solid)
-    return hand.thumb((.062, -.040, .016), (.064, -.060, .050), (.054, -.080, .080), on=solid, world=True), (.42, .70, -.52)
+def under(solid, along=0, aside=0, tilt=0, turn=0):
+    """Palm up under the front of a gun, the fingers up its far side and the thumb up this one. For a front that's too wide for that, along is metres towards the
+    muzzle, aside metres towards its owner's left, tilt how far down the fingers point and turn how far forwards, in degrees."""
+    a, t = math.radians(25 + turn), math.radians(tilt)
+    way, spot = Vector((-math.cos(a) * math.cos(t), -math.sin(a) * math.cos(t), -math.sin(t))), Vector((aside, -along, 0)) / BIG
+    hand = hands.Hand(way, (math.sin(a), -math.cos(a), 0), at=spot, middle=(0, .066, -.0165), left=True).seat(solid).close(solid)
+    return hand.thumb(*(Vector(p) + spot for p in ((.062, -.040, .016), (.064, -.060, .050), (.054, -.080, .080))), on=solid, world=True), (.42, .70, -.52)
 
 
 def over(solid):
     """From the side round a handle that runs along the top, with the fingers over it."""
     hand = hands.Hand((-.62, -.10, .78), (0, 1, 0), middle=(0, .070, -.0165), left=True).seat(solid).close(solid)
-    return hand.thumb((.040, .052, -.026), (.030, .084, -.050), (.004, .096, -.060), on=lambda p: np.minimum(hands.bar(.017 / BIG, (0, 1, 0))(p), hand.fist(p))), (.50, .62, -.60)
+    return hand.thumb((.0573, .0339, .0038), (.0838, .0516, -.0080), (.0898, .0697, -.0258)), (.50, .62, -.60)
 
 
 OVER = {"coffee_grinder"}
+# Where the hand goes under the fronts that are too wide to reach round from the middle: see under.
+FRONTS = {"disc_jockey": (-.015, -.02, 5, -2.5), "kettle": (.015, -.02, 0, -20), "pinball": (0, .010, 0, -11), "special_delivery": (0, .003, 35, -20), "terrible_twins": (0, -.013, 40, -11)}
 
 
 def on_front(make):
@@ -986,7 +996,7 @@ def on_front(make):
     hold = next(o for o in parts if o.name.startswith("Hold")).location.copy()
     for o in parts:
         o.location -= hold
-    return (over if make.__name__ in OVER else under)(around(parts))
+    return over(around(parts)) if make.__name__ in OVER else under(around(parts), *FRONTS.get(make.__name__, ()))
 
 
 def arm_fist():
@@ -1152,8 +1162,70 @@ def paste(folder, path, across=3):
     img.save()
 
 
+STEP, EDGE = .010, .035   # metres between the points of a solid, and how far past the part they go
+
+
+def solid(objs, pivot=(0, 0, 0)):
+    """How far off the skin of something points all round it are, for GunSolids.cs, in Unity's axes. Less than nothing is inside."""
+    verts = np.array([o.matrix_world @ v.co for o in objs for v in o.data.vertices])
+    shape = hands.Solid(objs, 1.0, 10)
+    low, high = verts.min(0) - EDGE, verts.max(0) + EDGE
+    low, high = np.array((-high[0], low[2], -high[1])), np.array((-low[0], high[2], -low[1]))
+    many = np.ceil((high - low) / STEP).astype(int) + 1
+    spots = low + np.stack(np.meshgrid(*[np.arange(n) for n in many], indexing="ij"), -1).reshape(-1, 3) * STEP
+    theirs = [Vector((-x, -z, y)) for x, y, z in spots]
+    off = np.array([shape.tree.find_nearest(p)[3] for p in theirs])
+    within = np.array([shape.holds(p) for p in theirs])
+    # Parts are made of pieces that overlap, so the nearest skin to somewhere inside may be inside as well: what counts is the way out.
+    tree = KDTree(int((~within).sum()))
+    for p in np.array(theirs)[~within]:
+        tree.insert(p, 0)
+    tree.balance()
+    for i in np.nonzero(within)[0]:
+        off[i] = STEP * .5 - max(tree.find(theirs[i])[2], STEP * .5)
+    px, py, pz = pivot
+    return struct.pack("<7f3i", -px, pz, -py, *low, STEP, *(int(n) for n in many)) + np.clip(np.round(off * 2000), -127, 127).astype(np.int8).tobytes()
+
+
+def solids(names, path):
+    """All of these in one file: each gun's parts as gun/Part, and what the left hand brings by its model's name."""
+    made = []
+    for name in names:
+        reset()
+        if name == "grip":   # the other hand, which is in the way too
+            made.append(("hand_grip", solid(only("hand_grip", *on_grip())[:1])))
+        elif name in OTHERS:
+            made.append((name, solid([o for o in OTHERS[name]() if o.type == "MESH"])))
+        else:
+            parts = [o for o in next(g for g in GUNS if g.__name__ == name)() if o.type == "MESH"]
+            bpy.context.view_layer.update()
+            made += [(f"{name}/{o.name.split('.')[0]}", solid([o], o.location)) for o in parts]
+        print("solid", name, flush=True)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<i", len(made)))
+        for name, data in made:
+            f.write(bytes([len(name)]) + name.encode() + data)
+
+
+SOLID = [g.__name__ for g in GUNS if g not in (wet_kipper, rubber_chicken)] + ["grip", "prop_round", "prop_shell", "prop_shell_blue", "prop_beans", "prop_jug", "prop_soap", "shot_rocket", "shot_disc", "shot_harpoon"]
+
+
 if __name__ == "__main__":
     said = sys.argv[1:]
+    if said and said[0] == "solids":   # solids: what hands keep out of while they reload. Run it after changing a gun
+        if len(said) > 1:
+            solids(said[2:], said[1])
+            sys.exit()
+        out = os.path.join(ROOT, "..", "unity", "Assets", "models", "guns", "solids.bytes")
+        bits = [f"{out}.{i}" for i in range(4)]   # four at once
+        if any([p.wait() for p in [subprocess.Popen([sys.executable, __file__, "solids", bit, *SOLID[i::4]]) for i, bit in enumerate(bits)]]):
+            sys.exit("One of them failed.")
+        made = [open(bit, "rb").read() for bit in bits]
+        with open(out, "wb") as f:
+            f.write(struct.pack("<i", sum(struct.unpack_from("<i", m)[0] for m in made)) + b"".join(m[4:] for m in made))
+        for bit in bits:
+            os.remove(bit)
+        sys.exit()
     if said and said[0] in ("draw", "paste"):   # draw <folder> [guns]: the pictures. paste <folder>: all of them on one sheet.
         folder = os.path.abspath(said[1])
         os.makedirs(folder, exist_ok=True)

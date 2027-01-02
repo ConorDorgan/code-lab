@@ -53,8 +53,11 @@ def globe(radius):
     return lambda p: np.linalg.norm(p, axis=-1) - radius
 
 
+RAYS = [Vector(v).normalized() for v in ((.57, .61, .55), (-.71, .22, .67), (.12, -.83, .54))]
+
+
 class Solid:
-    """Real models, in metres over `big`, for a hand that's made that much bigger afterwards. Call it with points from outside for how far off it is."""
+    """Real models, in metres over `big`, for a hand that's made that much bigger afterwards. Call it with points for how far off it is, which is less than nothing inside."""
 
     def __init__(self, objs, big=1.0, many=9000):
         verts, tris = [], []
@@ -78,7 +81,25 @@ class Solid:
 
     def __call__(self, p):
         p = np.asarray(p, float)
-        return np.array([self.tree.find_nearest(Vector(q))[3] for q in p.reshape(-1, 3)]).reshape(p.shape[:-1])
+        return np.array([self.off(Vector(q)) for q in p.reshape(-1, 3)]).reshape(p.shape[:-1])
+
+    def off(self, q):
+        far = self.tree.find_nearest(q)[3]
+        return -far if self.holds(q) else far
+
+    def holds(self, q):
+        """Whether a point is inside any of its parts, which overlap: a ray from there goes out through more skins than it comes in by. Two rays out of three, as one can slip between two triangles."""
+        return sum(self.leaves(q, way) for way in RAYS) >= 2
+
+    def leaves(self, q, way):
+        out = 0
+        for _ in range(80):
+            at, normal, _, _ = self.tree.ray_cast(q, way)
+            if at is None:
+                break
+            out += 1 if normal.dot(way) > 0 else -1
+            q = at + way * 1e-5
+        return out > 0
 
 
 def slab(half, centre=(0, 0, 0), round_=.014, lean=0):

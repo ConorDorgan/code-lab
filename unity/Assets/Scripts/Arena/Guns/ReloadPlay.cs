@@ -126,7 +126,9 @@ namespace FootRace
             Reload.Hand a = hands[Mathf.Max(0, i - 1)], b = hands[Mathf.Min(i, hands.Length - 1)];
             float k = a.When == b.When ? 0 : Mathf.SmoothStep(0, 1, (Time - a.When) / (b.When - a.When));
             Vector3 Spot(Reload.Hand h) => h.What == Reload.On.View ? CourseView.ToUnity(h.At) : at + turn * (h.What == Reload.On.Hold ? model.Hold : Moved(model, h.Part, CourseView.ToUnity(h.At)));
-            return (Vector3.Lerp(Spot(a), Spot(b), k), Mathf.Lerp(a.Close, b.Close, k), Mathf.Lerp(a.Roll, b.Roll, k));
+            Vector3 from = Spot(a), to = Spot(b), where = Vector3.Lerp(from, to, k);
+            if (b.Way is System.Numerics.Vector3 way) where += 4 * k * (1 - k) * (at + turn * CourseView.ToUnity(way) - (from + to) / 2); // a curve, so it doesn't slow down half way
+            return (where, Mathf.Lerp(a.Close, b.Close, k), Mathf.Lerp(a.Roll, b.Roll, k));
         }
 
         /// <summary>Whether the left hand is where it always is on a gun for two.</summary>

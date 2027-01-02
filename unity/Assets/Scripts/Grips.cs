@@ -29,27 +29,27 @@ namespace FootRace
         public static Grip Of(string item) => item switch
         {
             // Round the middle of it. The hands are a can's and a ball's size, so these sizes make each fit.
-            "energy_drink" => new Grip("hold_can", 0.26f, new Vector3(0, 0.33f, 0)),
-            "smoke_bomb" => new Grip("hold_ball", 0.26f, new Vector3(0, 0.30f, 0)),
-            "shield_bubble" => new Grip("hold_ball", 0.186f, new Vector3(0, 0.43f, 0)),
-            "first_aid_kit" => new Grip("hold_can", 0.28f, new Vector3(0.215f, 0.32f, 0)), // by one end, like a book
+            "energy_drink" => new Grip("hold_can", 0.26f, new Vector3(0.046f, 0.399f, 0.012f)),
+            "smoke_bomb" => new Grip("hold_ball", 0.26f, new Vector3(0.092f, 0.346f, 0)),
+            "shield_bubble" => new Grip("hold_ball", 0.186f, new Vector3(0.065f, 0.559f, 0)),
+            "first_aid_kit" => new Grip("hold_can", 0.28f, new Vector3(0.258f, 0.449f, 0.043f)), // by one end, like a book
             // Round a handle, a stem or a string.
-            "swap" => new Grip("hold_bar", 0.26f, new Vector3(0, 0.085f, 0), new Vector3(0, 0, -90)), // the lower arrow, from underneath
+            "swap" => new Grip("hold_bar", 0.26f, new Vector3(0, 0.039f, 0.081f), new Vector3(0, 0, -90)), // the lower arrow, from underneath
             "banana" => new Grip("hold_bar", 0.30f, new Vector3(-0.02f, 0.37f, 0)),
             "balloons" => new Grip("hold_bar", 0.34f, new Vector3(0, -0.02f, 0)),
-            "freeze_ray" => new Grip("hold_bar", 0.27f, new Vector3(0, 0.20f, -0.165f)),
+            "freeze_ray" => new Grip("hold_bar", 0.27f, new Vector3(0.044f, 0.067f, -0.098f)),
             "air_horn" => new Grip("hold_bar", 0.60f, new Vector3(0, -0.02f, 0)),
-            "pistol" => new Grip("hold_bar", 0.68f, Vector3.zero),
+            "pistol" => new Grip("hold_bar", 0.68f, new Vector3(0, -0.071f, 0)),
             "rope_spear" => new Grip("hold_bar", 0.72f, Vector3.zero, new Vector3(-90, 0, 0)), // overhand, from underneath, with the thumb towards its tail
-            "sniper" => new Grip("hold_bar", 0.62f, Vector3.zero),
+            "sniper" => new Grip("hold_bar", 0.62f, new Vector3(0, -0.058f, 0)),
             "bow" => new Grip("hand_club", 0.55f, Vector3.zero),
             "storm_curse" => new Grip("hold_bar", 0.30f, new Vector3(0, 0.12f, 0)), // by the bolt
             "meteor_shower" => new Grip("hold_ball", 0.20f, new Vector3(0, 0.34f, 0)),
-            "homing_chicken" => new Grip("hold_ball", 0.24f, new Vector3(0, 0.30f, 0.02f)), // under her belly
+            "homing_chicken" => new Grip("hold_ball", 0.24f, new Vector3(0.013f, 0.125f, 0.020f)), // under her belly
             "hot_potato" => new Grip("hold_ball", 0.25f, new Vector3(0, 0.34f, 0)),
             "earthshaker" => new Grip("hold_bar", 0.34f, new Vector3(0, 0.66f, 0)), // round the rod, under its handle
-            "rocket_ride" => new Grip("hold_can", 0.25f, new Vector3(0, 0, 0.10f), new Vector3(90, 0, 0)),
-            "trick_box" => new Grip("hold_can", 0.22f, new Vector3(0.40f, 0.5f, 0)),
+            "rocket_ride" => new Grip("hold_can", 0.25f, new Vector3(0.084f, -0.084f, 0.220f), new Vector3(90, 0, 0)),
+            "trick_box" => new Grip("hold_can", 0.22f, new Vector3(0.659f, 0.500f, 0)),
             "magic_mirror" => new Grip("hold_bar", 0.34f, new Vector3(0, 0.12f, 0)),
             "giant_fist" => new Grip(null, 0.26f, new Vector3(0, 0.44f, -0.31f)),
             _ => new Grip("hold_can", 0.26f, new Vector3(0, 0.3f, 0))
